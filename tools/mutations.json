@@ -6668,5 +6668,255 @@
   "tests": [
    "tests.test_windows_apps.LightingCadenceTests.test_animation_speed_never_changes_the_requested_hid_cadence"
   ]
+ },
+ {
+  "id": "kbl-report-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "int shift = colourLast * (slots - 1) * stride;",
+  "new": "int shift = (slots - 1) * stride;",
+  "label": "Always rewind a first-instance colour probe",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "int firstId = id - idLast * (slots - 1) * 2;",
+  "new": "int firstId = id;",
+  "label": "Do not normalize a last-instance lamp-ID probe",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return TrySlots(length, capacity, count, flags, id, red, green, blue, intensity);",
+  "new": "return TrySlots(length, maximum, count, flags, id, red, green, blue, intensity);",
+  "label": "Treat maximum padded report length as the actual slot count",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
+  ]
+ },
+ {
+  "id": "kbl-report-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (capacity > 0) {",
+  "new": "if (false) {",
+  "label": "Ignore a declared capacity conflicting with geometry",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
+  ]
+ },
+ {
+  "id": "kbl-report-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "int stride = interleaved ? 4 : 1;",
+  "new": "int stride = 4;",
+  "label": "Apply interleaved probe stride to a planar colour array",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_planar_and_single_slot_layouts_keep_their_actual_channel_planes"
+  ]
+ },
+ {
+  "id": "kbl-report-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.Interleaved = interleaved;",
+  "new": "result.Interleaved = false;",
+  "label": "Lose the verified interleaved writer stride",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.OffId = firstId;",
+  "new": "result.OffId = id;",
+  "label": "Pass the unnormalized ID probe into the writer",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.OffI = i;",
+  "new": "result.OffI = b;",
+  "label": "Colour bytes overwrite intensity positions",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.OffG = g;",
+  "new": "result.OffG = b;",
+  "label": "Green is routed into the blue channel",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_planar_and_single_slot_layouts_keep_their_actual_channel_planes"
+  ]
+ },
+ {
+  "id": "kbl-report-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.OffB = b;",
+  "new": "result.OffB = g;",
+  "label": "Blue is routed into the green channel",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "count <= 0 || flags <= 0",
+  "new": "flags <= 0",
+  "label": "Accept an invalid count offset in the report-ID byte",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout"
+  ]
+ },
+ {
+  "id": "kbl-report-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "count == flags || id <= 0",
+  "new": "id <= 0",
+  "label": "Permit count and COMPLETE to overwrite one another",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout"
+  ]
+ },
+ {
+  "id": "kbl-report-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (firstId != Math.Max(count, flags) + 1) continue;",
+  "new": "if (firstId < Math.Max(count, flags) + 1) continue;",
+  "label": "Accept unknown fields between header and ID array",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout"
+  ]
+ },
+ {
+  "id": "kbl-report-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (r + slots * 4 > length) continue;",
+  "new": "",
+  "label": "An interleaved last slot overruns the report buffer",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout"
+  ]
+ },
+ {
+  "id": "kbl-report-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": " || i + slots > length) continue;",
+  "new": ") continue;",
+  "label": "The final planar intensity plane overruns the report",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout"
+  ]
+ },
+ {
+  "id": "kbl-report-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "intensity == blue + 1;",
+  "new": "intensity == blue + 2;",
+  "label": "Misclassify consecutive RGBI probe offsets",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.Slots = slots;",
+  "new": "result.Slots = slots + 1;",
+  "label": "Invent an extra lamp slot beyond verified geometry",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
+  ]
+ },
+ {
+  "id": "kbl-report-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "result.OffCount = count; result.OffFlags = flags;",
+  "new": "result.OffCount = flags; result.OffFlags = count;",
+  "label": "Swap the count and COMPLETE header bytes",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots"
+  ]
+ },
+ {
+  "id": "kbl-report-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (candidate == null) continue;",
+  "new": "if (candidate == null) return null;",
+  "label": "Stop inference at the first nonmatching slot count",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
+  ]
+ },
+ {
+  "id": "kbl-report-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "length < 9 || length > 65535",
+  "new": "length < 9",
+  "label": "Accept report lengths beyond HIDP_CAPS storage",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout"
+  ]
+ },
+ {
+  "id": "kbl-report-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "capacity < 0 || capacity > 255",
+  "new": "capacity > 255",
+  "label": "Treat a negative capacity as valid inference input",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
+  ]
+ },
+ {
+  "id": "kbl-report-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($r.Type -ne 2) { continue }",
+  "new": "if ($false) { continue }",
+  "label": "Output metadata is selected for the Feature-only writer",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_descriptor_adapters_and_engine_handoff_use_the_verified_geometry"
+  ]
+ },
+ {
+  "id": "kbl-report-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($b[$i] -ne $val -or $offset -ge 0) { return -1 }",
+  "new": "if ($offset -ge 0) { return -1 }",
+  "label": "A shifted one-bit native probe is treated as byte-aligned",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_descriptor_adapters_and_engine_handoff_use_the_verified_geometry"
+  ]
+ },
+ {
+  "id": "kbl-report-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$offI=$multiLayout.OffI;",
+  "new": "$offI=$multiLayout.OffB;",
+  "label": "PowerShell handoff confuses intensity and blue offsets",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_descriptor_adapters_and_engine_handoff_use_the_verified_geometry"
+  ]
+ },
+ {
+  "id": "kbl-report-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (resolved != null) return null; // no guessing between valid layouts",
+  "new": "if (resolved != null) return resolved; // choose the first guess",
+  "label": "Ambiguous padded probes select a guessed layout",
+  "tests": [
+   "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
+  ]
  }
 ]

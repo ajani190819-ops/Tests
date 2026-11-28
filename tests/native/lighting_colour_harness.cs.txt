@@ -137,6 +137,44 @@ public static class LightingColourReplay {
       Check(LampEngine.ColourTestEvents.Count==1 && LampEngine.ColourTestWrites==1 && LampEngine.ColourTestReports[0][e.OffFlags]==1,"last/only batch paced");
     }
   }
+  static void ReportRouting() {
+    foreach(int length in new int[] {51,64}) for(int layout=0;layout<2;layout++)
+    for(int idLast=0;idLast<2;idLast++) for(int colourLast=0;colourLast<2;colourLast++) {
+      bool interleaved=layout==1;
+      int red=19+colourLast*7*(interleaved?4:1);
+      LampReportLayout r=LampReportLayout.Resolve(length,8,1,2,3+idLast*14,
+          red,red+(interleaved?1:8),red+(interleaved?2:16),red+(interleaved?3:24));
+      Check(r!=null && r.Slots==8 && r.OffId==3 && r.OffR==19 && r.Interleaved==interleaved,"discovery geometry");
+      LampEngine e=Fixture(0,255,interleaved);e.LampCount=11;e.ReportLen=length;e.ReportId=4;
+      e.OffCount=r.OffCount;e.OffFlags=r.OffFlags;e.OffId=r.OffId;
+      e.OffR=r.OffR;e.OffG=r.OffG;e.OffB=r.OffB;e.OffI=r.OffI;
+      byte[][] packets=new byte[][] {new byte[length],new byte[length]};Set(e,"bufs",packets);
+      for(int bi=0;bi<2;bi++) {
+        int n=System.Math.Min(8,11-bi*8);packets[bi][0]=4;packets[bi][e.OffCount]=(byte)n;
+        for(int s=0;s<n;s++) {
+          packets[bi][e.OffId+s*2]=(byte)(bi*8+s);
+          packets[bi][e.OffI+s*(interleaved?4:1)]=255;
+        }
+      }
+      for(int i=0;i<11;i++) {
+        Get<double[]>(e,"fr")[i]=20+i;Get<double[]>(e,"fg")[i]=50+i;Get<double[]>(e,"fb")[i]=80+i;
+      }
+      Send(e,true,0);Check(LampEngine.ColourTestReports.Count==2,"discovery frame count");
+      for(int bi=0;bi<2;bi++) {
+        byte[] b=LampEngine.ColourTestReports[bi];int n=bi==0?8:3;
+        Check(b[0]==4 && b[1]==n && b[2]==(bi==1?1:0),"wire header/COMPLETE");
+        for(int s=0;s<8;s++) {
+          int lamp=bi*8+s,st=interleaved?s*4:s;
+          Check(b[3+s*2]==(s<n?lamp:0) && b[4+s*2]==0,"wire lamp ID/unused slot");
+          Check(b[19+st]==(s<n?20+lamp:0),"wire red");
+          Check(b[(interleaved?20:27)+st]==(s<n?50+lamp:0),"wire green");
+          Check(b[(interleaved?21:35)+st]==(s<n?80+lamp:0),"wire blue");
+          Check(b[(interleaved?22:43)+st]==(s<n?255:0),"colour overwrote wire intensity");
+        }
+        for(int pad=51;pad<length;pad++) Check(b[pad]==0,"transport padding became another lamp");
+      }
+    }
+  }
   static void NoWriteCost() {
     LampEngine e=Fixture(0,255,false);Fill(e,20.2,5,2);Send(e,false,0);e.WriteUs=20000;
     Send(e,false,0);Check(LampEngine.ColourTestWrites==0 && e.WriteUs==0,"stale skipped-frame write cost");
@@ -190,7 +228,7 @@ public static class LightingColourReplay {
     }
   }
   public static void Run() {
-    Steady(); Modes(); HeldBlack(); Neutral(); Retry(); Layout(); NoWriteCost(); Transaction();
-    System.Console.WriteLine("Lighting actual C# colour regressions passed (eight synthetic scenarios)");
+    Steady(); Modes(); HeldBlack(); Neutral(); Retry(); Layout(); ReportRouting(); NoWriteCost(); Transaction();
+    System.Console.WriteLine("Lighting actual C# colour regressions passed (nine synthetic scenarios)");
   }
 }

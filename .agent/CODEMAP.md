@@ -1451,7 +1451,8 @@
 - L6695  f PublicNameRolloutTests
 - L6838  f LightingStateTests
 - L6977  f LightingColourTests
-- L7080  f LightingCadenceTests
+- L7080  f LightingReportTests
+- L7167  f LightingCadenceTests
 
 ## tests/wave_cases.py
 

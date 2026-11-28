@@ -67,6 +67,7 @@ try {
     [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'replay.dll'))
     [LightingColourReplay]::Run()
     [LightingCadenceReplay]::Run()
+    & (Join-Path $Root 'tests/lighting_report_state.ps1') -Root $Root
 } finally {
     # Framework keeps a loaded DLL locked until this short-lived CI process ends.
     Get-ChildItem -LiteralPath $folder -Filter '*.cs' | Remove-Item -Force

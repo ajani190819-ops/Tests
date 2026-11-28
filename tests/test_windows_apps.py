@@ -7077,6 +7077,93 @@ class LightingColourTests(unittest.TestCase):
         self.assertNotIn(".Start()", replay)
 
 
+class LightingReportTests(unittest.TestCase):
+    """Replay production report geometry with first/last synthetic HID probes.
+
+    Real Windows HID probing is not emulated here. CI separately executes the
+    actual PowerShell adapters and C# writer with synthetic native boundaries.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            raise unittest.SkipTest("portable C compiler is unavailable")
+        cls.temp = tempfile.TemporaryDirectory(prefix="lighting-report-")
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        engine = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
+        start = engine.index("public class LampReportLayout {")
+        source = engine[start:engine.index("\npublic class LampEngine {", start)]
+
+        def method(signature):
+            a = source.index(signature)
+            return source[a:source.index("\n  }\n", a) + 5]
+
+        # Keep every decision/offset calculation; adapt objects and syntax only.
+        subject = method("static LampReportLayout TrySlots(") + "\n" + method("public static LampReportLayout Resolve(")
+        subject = subject.replace("public ", "")
+        subject = re.sub(r"\bLampReportLayout (\w+)", r"LampReportLayout *\1", subject)
+        subject = subject.replace("new LampReportLayout()", "NewLayout()")
+        subject = re.sub(r"\b(result|resolved|candidate)\.", r"\1->", subject)
+        subject = subject.replace("Math.Min", "Min").replace("Math.Max", "Max").replace("null", "NULL")
+        (folder / "lighting_report_subject.h").write_text(subject, encoding="ascii")
+        cls.exe = folder / "lighting-report"
+        result = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                 "-I", str(folder), str(ROOT / "tests/native/lighting_report_harness.c"),
+                                 "-o", str(cls.exe)], capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError("lighting report harness did not compile:\n" + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Lighting report " + scenario + " passed", result.stdout)
+
+    def test_first_and_last_interleaved_probes_keep_rgbi_and_ids_in_their_own_slots(self):
+        self._run("interleaved")
+
+    def test_planar_and_single_slot_layouts_keep_their_actual_channel_planes(self):
+        self._run("planar")
+
+    def test_missing_misaligned_or_overlapping_fields_never_trigger_a_guessed_layout(self):
+        self._run("reject")
+
+    def test_slot_capacity_is_not_transport_padding_or_per_usage_report_count(self):
+        self._run("capacity")
+
+    def test_descriptor_adapters_and_engine_handoff_use_the_verified_geometry(self):
+        engine = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
+        start = engine.index("function Read-ValueCaps(")
+        caps = engine[start:engine.index("function Find-Report(", start)]
+        self.assertIn("[BitConverter]::ToInt32($buf,$o+44)", caps)
+        self.assertIn("[BitConverter]::ToUInt16($buf,$o+18)", caps)
+        self.assertIn(".LogicalMax[$u]=$logicalMax", caps)
+        self.assertIn(".BitSizes[$u]=$bits", caps)
+        start = engine.index("function Find-Report(")
+        select = engine[start:engine.index("$rAttr =Find-Report", start)]
+        self.assertIn("if ($r.Type -ne 2) { continue }", select)
+        start = engine.index("function Resolve-MultiReport(")
+        resolve = engine[start:engine.index("# ============================================================================\n# COLOUR", start)]
+        self.assertIn("[LampReportLayout]::Resolve(", resolve)
+        self.assertIn("$r.LogicalMax[$U_LAMPCOUNT]", resolve)
+        self.assertIn("$r.BitSizes[$u] -ne $widths[$u]", resolve)
+        self.assertIn("if ($null -ne $multiLayout)", resolve)
+        for field in ("Slots", "OffCount", "OffFlags", "OffId", "OffR", "OffG", "OffB", "OffI"):
+            variable = {"Slots": "slots", "OffCount": "offCnt", "OffFlags": "offFlg"}.get(field, field[0].lower()+field[1:])
+            self.assertIn("$" + variable + "=$multiLayout." + field, resolve)
+        self.assertIn("$interleaved=$multiLayout.Interleaved", resolve)
+        self.assertNotIn("Using HID spec layout", resolve)
+        self.assertNotIn("$byLen", resolve)
+        probe = engine[engine.index("function Probe-Off("):start]
+        self.assertIn("if ($b[$i] -ne $val -or $offset -ge 0) { return -1 }", probe)
+        replay = (ROOT / "tests/lighting_colour_state.ps1").read_text(encoding="ascii")
+        self.assertIn("tests/lighting_report_state.ps1", replay)
+        self.assertIn("ReportRouting();", (ROOT / "tests/native/lighting_colour_harness.cs.txt").read_text(encoding="ascii"))
+
+
 class LightingCadenceTests(unittest.TestCase):
     """Run the real Loop with deterministic synthetic clock/render/HID work."""
 

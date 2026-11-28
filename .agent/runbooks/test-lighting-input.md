@@ -20,12 +20,94 @@ to continue. Earlier fresh-log conditions below are historical, not current.
 This is removal of the standing rule, not a one-off waiver. AGENTS and current
 style/roadmap/setup guidance no longer reinstate that prerequisite.
 
-## Armoury Crate research - physical flicker still open (2026-11-16)
+## Report-layout/control-routing correction - physical flicker still open
 
-The owner still reports substantial flicker after the cadence release. This is
-research, not another shipped correction or hardware acceptance; the installed
-revision and live brightness have not been newly established. No fresh log is
-required. The released engine/EXE/settings and working M4 remain unchanged.
+Continuing the Armoury/capability audit reproduced a report-layout defect in
+released implementation `29e6b5d`. This is software evidence, not a measurement
+of the owner's installed layout or proof of the physical flicker's cause.
+Installed revision, live brightness and LED behavior are not newly established;
+no fresh log is required, and working M4 is not reopened.
+
+A GCC/UBSan replay of the released resolver produced these incompatible results
+for an eight-slot interleaved report (count/flags at bytes 1/2):
+
+| Transport length; ID and RGBI probe offsets | Released result |
+| --- | --- |
+| 51; ID 3; RGBI 19/20/21/22 | Slots 8, Interleaved=true, but planar RGBI 19/27/35/43 |
+| 64; ID 3; RGBI 19/20/21/22 | Invents 10 slots from padding; negative RGBI offsets |
+| 51; ID 17; RGBI 47/48/49/50 | Leaves last-instance ID 17 as the first ID offset |
+
+The first result pairs planar offsets with a four-byte interleaved stride,
+which can overlap intensity/other fields or exceed the buffer. The second
+confuses the collection's maximum Feature report length with payload capacity.
+The third fails to normalize repeated lamp IDs. These are independently
+reproduced defects, not proof that any one occurred on the owner's keyboard.
+
+`LampReportLayout.Resolve` now normalizes first/last ID and colour probes
+independently, verifies the supported contiguous ID/RGBI geometry and bounds,
+and passes one consistent set of offsets/stride to the unchanged writer.
+LampCount's declared logical maximum must agree with geometry; if absent/zero,
+only an unambiguous capacity is inferred. Trailing transport padding is not a
+lamp. Missing, conflicting, shifted or multi-field probes and unsupported
+widths reject rather than enabling the old guessed spec-layout fallback.
+
+The actual PowerShell adapters retain field widths/logical maxima, require
+8-bit count/flags/RGBI and 16-bit IDs, and select Feature reports for the
+Feature-only compiled engine. An Output report with matching usages can no
+longer shadow it. Device-attributes selection excludes colour-update reports,
+which also contain LampCount. Usage-page filtering is retained; the separate
+link-collection/capability-response audit is not claimed complete.
+
+Verification on these product/test bytes:
+- Five new report tests, all 208 Windows-app tests, the eight-target build,
+  and full uncached repository checks in both dependency states pass.
+- Eight output, seven cadence and four report scenarios pass GCC UBSan with
+  warnings-as-errors (19 total). Portable report tests mechanically extract the
+  production C# calculations, not a separately written resolver.
+- All 692/692 registered mutations are detected, including 25 new report cases;
+  prior 667 definitions are unchanged. Zero survivors/stale/errors/skips, clean
+  351-test pre/post gates, exact restoration, one worker, no verdict/artifact
+  cache; 342.983 seconds. Registry SHA256:
+  `b2b62c702e3f69fc2fe72d1deecd7b40f6592392b55cecf32965c0e8a9a53dd8`;
+  mutated-source fingerprint:
+  `38e1476298efb07297b60f23cbb49d43b47cdab36f9274a9ca33de2efa788418`.
+- Windows CI's existing stock Framework C#5/PowerShell5.1 entry additionally
+  runs the actual resolver/writer over both layouts, first/last probes and
+  51/64-byte reports, and AST-isolated actual PowerShell discovery/handoff
+  adapters over synthetic caps/probes. Published-tip CI status is separate from
+  Linux portability checks and hardware acceptance. No devices, owner files,
+  UI or lighting threads are started by these new replays.
+
+The entire compiled LampEngine/render/brightness body remains byte-identical
+to `29e6b5d`; only the new resolver and discovery adapters change in Aura.
+Master/curve, effects, chosen speed/dither, all Balance/Steady combinations,
+M4/M5 receiver/bindings, single-engine, exclusive-lock, pacing and PinGate(3)
+are preserved. No forced toggle, setting reset or vendor/startup change.
+Only Aura and its exactly matched Lighting EXE differ among product deliveries;
+Tray and the other seven EXEs are byte-identical. Aura SHA256:
+`7ce7135762ce6752448565b9f48e9c439a118e80b5610c9d4fb13a526f9f6ccd`;
+Lighting EXE 465920 bytes, SHA256:
+`e62889c7707786b2490f3c29572d134a0b97cb98c97aaa3de6c89fb22a77426f`.
+Implementation is committed before a separate release marker selects it;
+Hub remains 2.8.72 and plugins remain 0.0.58/0.4.13.
+
+KBL-01 remains CURRENT for the physical outcome and remaining capability audit:
+zero/per-lamp ranges, returned LampId validation and page/link routing. USB
+LevelCount is an inclusive maximum (0 unsupported, 1 permits off/on), not
+count-minus-one. Independent intensity may collapse into the same firmware
+8-bit PWM; do not ship an unproven brightness representation change. Balance/
+Steady restoration acceptance and the independent Tray rounded-master audit
+remain open, not established causes. Processed preview NEXT after Prism;
+renumbering PAUSED, ORCA-04/05 PARKED, further PLAN-02 DEFERRED. All 20 IDs and
+prior approvals/history are retained; no repeated M4/log matrix is requested.
+
+## Prior Armoury Crate research - physical flicker still open (2026-11-16)
+
+At research-only checkpoint `6549f21`, the owner still reported substantial
+flicker after the cadence release. That checkpoint was not a shipped correction
+or hardware acceptance; installed revision and live brightness were not newly
+established. No fresh log was required. Engine/EXE/settings and working M4
+remained unchanged at that checkpoint; the layout correction above follows it.
 
 - ASUS's [SDK 3.1 tips](https://www.asus.com/microsite/aurareadydevportal/tips.html)
   recommend controls around 60ms and say its own software used 64ms (15.625Hz).

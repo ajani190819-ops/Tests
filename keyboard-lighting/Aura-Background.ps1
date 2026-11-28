@@ -328,6 +328,66 @@ public class Zone {
   }
 }
 
+// Resolve byte-aligned LampMultiUpdate geometry before the engine writes it.
+// FeatureReportByteLength can include padding for OTHER reports. A value probe
+// can identify a first or a last repeated field; never assume either one.
+public class LampReportLayout {
+  public int Slots, OffCount, OffFlags, OffId, OffR, OffG, OffB, OffI;
+  public bool Interleaved;
+
+  public static LampReportLayout Resolve(int length, int capacity, int count,
+      int flags, int id, int red, int green, int blue, int intensity) {
+    if (length < 9 || length > 65535 || capacity < 0 || capacity > 255) return null;
+    if (count <= 0 || flags <= 0 || count == flags || id <= 0 || red <= 0 ||
+        green <= 0 || blue <= 0 || intensity <= 0) return null;
+    if (count >= length || flags >= length || id >= length || red >= length ||
+        green >= length || blue >= length || intensity >= length) return null;
+    int maximum = Math.Min(255, (length - 3) / 6);
+    // LampCount's logical maximum is a slot capacity, not ReportCount for
+    // one channel usage. A declared capacity must agree with the probes.
+    if (capacity > 0) {
+      if (capacity > maximum) return null;
+      return TrySlots(length, capacity, count, flags, id, red, green, blue, intensity);
+    }
+    LampReportLayout resolved = null;
+    for (int slots = 1; slots <= maximum; slots++) {
+      LampReportLayout candidate = TrySlots(length, slots, count, flags, id, red, green, blue, intensity);
+      if (candidate == null) continue;
+      if (resolved != null) return null; // no guessing between valid layouts
+      resolved = candidate;
+    }
+    return resolved;
+  }
+
+  static LampReportLayout TrySlots(int length, int slots, int count, int flags,
+      int id, int red, int green, int blue, int intensity) {
+    bool interleaved = green == red + 1 && blue == green + 1 && intensity == blue + 1;
+    int stride = interleaved ? 4 : 1;
+    for (int idLast = 0; idLast <= 1; idLast++) {
+      int firstId = id - idLast * (slots - 1) * 2;
+      // The fast writer supports the contiguous count/flags, IDs and RGBI
+      // form, with optional trailing transport padding, not unknown fields.
+      if (firstId != Math.Max(count, flags) + 1) continue;
+      for (int colourLast = 0; colourLast <= 1; colourLast++) {
+        int shift = colourLast * (slots - 1) * stride;
+        int r = red - shift, g = green - shift, b = blue - shift, i = intensity - shift;
+        if (r != firstId + slots * 2) continue;
+        if (interleaved) {
+          if (r + slots * 4 > length) continue;
+        } else {
+          if (g != r + slots || b != g + slots || i != b + slots || i + slots > length) continue;
+        }
+        LampReportLayout result = new LampReportLayout();
+        result.Slots = slots; result.OffCount = count; result.OffFlags = flags;
+        result.OffId = firstId; result.OffR = r; result.OffG = g;
+        result.OffB = b; result.OffI = i; result.Interleaved = interleaved;
+        return result;
+      }
+    }
+    return null;
+  }
+}
+
 public class LampEngine {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
   static extern IntPtr CreateFileW(string p, uint a, uint s, IntPtr sa, uint d, uint f, IntPtr t);
@@ -3035,12 +3095,20 @@ function Read-ValueCaps([int]$type,[int]$count) {
         $o=$i*72
         if ([BitConverter]::ToUInt16($buf,$o) -ne 0x59) { continue }
         $rid=[int]$buf[$o+2]; $rc=[int][BitConverter]::ToUInt16($buf,$o+20)
+        $bits=[int][BitConverter]::ToUInt16($buf,$o+18)
+        $logicalMax=[int][BitConverter]::ToInt32($buf,$o+44)
         $isR=$buf[$o+12]
         $u1=[int][BitConverter]::ToUInt16($buf,$o+56)
         $u2=if ($isR -ne 0) { [int][BitConverter]::ToUInt16($buf,$o+58) } else { $u1 }
         $key="{0}:{1}" -f $type,$rid
-        if (-not $script:reports.ContainsKey($key)) { $script:reports[$key]=@{Type=$type;Rid=$rid;Usages=@{}} }
-        for ($u=$u1;$u -le $u2;$u++) { $script:reports[$key].Usages[$u]=$rc }
+        if (-not $script:reports.ContainsKey($key)) {
+            $script:reports[$key]=@{Type=$type;Rid=$rid;Usages=@{};BitSizes=@{};LogicalMax=@{}}
+        }
+        for ($u=$u1;$u -le $u2;$u++) {
+            $script:reports[$key].Usages[$u]=$rc
+            $script:reports[$key].BitSizes[$u]=$bits
+            $script:reports[$key].LogicalMax[$u]=$logicalMax
+        }
     }
 }
 Read-ValueCaps 2 ([int][BitConverter]::ToUInt16($caps,60))
@@ -3049,13 +3117,16 @@ Read-ValueCaps 1 ([int][BitConverter]::ToUInt16($caps,54))
 function Find-Report([int[]]$must,[int[]]$mustNot) {
     foreach ($k in ($script:reports.Keys|Sort-Object)) {
         $r=$script:reports[$k]; $good=$true
+        # LampArray reports are Feature reports. Do not hand an Output report
+        # to the compiled writer's HidD_SetFeature path just because IDs match.
+        if ($r.Type -ne 2) { continue }
         foreach ($m in $must) { if (-not $r.Usages.ContainsKey($m)) { $good=$false;break } }
         if ($good -and $mustNot) { foreach ($m in $mustNot) { if ($r.Usages.ContainsKey($m)) { $good=$false;break } } }
         if ($good) { return $r }
     }
     return $null
 }
-$rAttr =Find-Report @($U_LAMPCOUNT) @()
+$rAttr =Find-Report @($U_LAMPCOUNT) @($U_RED)
 $rCtrl =Find-Report @($U_AUTONOMOUS) @()
 $rRange=Find-Report @($U_IDSTART,$U_IDEND,$U_RED) @()
 $rMulti=Find-Report @($U_RED,$U_LAMPID) @($U_IDSTART)
@@ -3132,62 +3203,40 @@ function Probe-Off($r,[int]$usage,[int]$val) {
     $len=Rpt-Len $r
     $b=New-Object byte[] $len; $b[0]=[byte]$r.Rid
     if ([HidNative]::HidP_SetUsageValue($r.Type,0x59,0,[uint16]$usage,[uint32]$val,$script:pp,$b,[uint32]$len) -ne $script:HIDOK) { return -1 }
-    for ($i=1;$i -lt $len;$i++) { if ($b[$i] -ne 0) { return $i } }
-    return -1
+    $offset=-1
+    for ($i=1;$i -lt $len;$i++) {
+        if ($b[$i] -eq 0) { continue }
+        # A one-bit probe must land on a byte boundary and identify one field.
+        if ($b[$i] -ne $val -or $offset -ge 0) { return -1 }
+        $offset=$i
+    }
+    return $offset
+}
+function Resolve-MultiReport($r) {
+    if ($null -eq $r -or $r.Type -ne 2) { return $null }
+    # The fast writer stores whole-byte count/flags/RGBI and 16-bit IDs.
+    # Refuse incompatible bit fields rather than corrupt adjacent channels.
+    $widths=@{3=8;0x55=8;0x21=16;0x51=8;0x52=8;0x53=8;0x54=8}
+    foreach ($u in $widths.Keys) {
+        if (-not $r.BitSizes.ContainsKey($u) -or $r.BitSizes[$u] -ne $widths[$u]) { return $null }
+    }
+    $capacity=0
+    if ($r.LogicalMax.ContainsKey($U_LAMPCOUNT)) { $capacity=[int]$r.LogicalMax[$U_LAMPCOUNT] }
+    return [LampReportLayout]::Resolve(
+        (Rpt-Len $r), $capacity,
+        (Probe-Off $r $U_LAMPCOUNT 1), (Probe-Off $r $U_FLAGS 1),
+        (Probe-Off $r $U_LAMPID 1), (Probe-Off $r $U_RED 1),
+        (Probe-Off $r $U_GREEN 1), (Probe-Off $r $U_BLUE 1), (Probe-Off $r $U_INTENSITY 1))
 }
 $interleaved=$false
-if ($rMulti) {
-    $mlen=Rpt-Len $rMulti
-
-    # ReportCount from the descriptor is the count for ONE usage entry and
-    # on this firmware it reads back as 1 even though the report really
-    # carries 8 lamps. Derive the true slot count from the report length:
-    #   len = 1 id + 1 count + 1 flags + slots*2 (lamp ids) + slots*4 (rgbi)
-    $slots=[int]$rMulti.Usages[$U_RED]; if ($slots -lt 1) { $slots=1 }
-    $byLen=[int][Math]::Floor(($mlen - 3) / 6)
-    if ($byLen -gt $slots) {
-        Say ("  Descriptor says {0} slot(s); report length implies {1}. Using {1}." -f $slots,$byLen) 'DarkGray'
-        $slots=$byLen
-    }
-    if ($slots -lt 1) { $slots=1 }
-
-    $offCnt=Probe-Off $rMulti $U_LAMPCOUNT 1
-    $offFlg=Probe-Off $rMulti $U_FLAGS     1
-    $offId =Probe-Off $rMulti $U_LAMPID    1
-    $offR  =Probe-Off $rMulti $U_RED       1
-    $offG  =Probe-Off $rMulti $U_GREEN     1
-    $offB  =Probe-Off $rMulti $U_BLUE      1
-    $offI  =Probe-Off $rMulti $U_INTENSITY 1
-
-    # Probe-Off reports the LAST byte HidP_SetUsageValue touched, which for
-    # a multi-instance usage is the final instance. Two layouts are possible.
-    #
-    #   planar:      R R R R R R R R G G G G G G G G B B ... I I
-    #                planes are $slots apart
-    #   interleaved: R G B I  R G B I  R G B I ...
-    #                channels are 1 apart, lamps are 4 apart
-    #
-    # Consecutive r/g/b/i offsets can only mean interleaved.
-    if ($offR -ge 0 -and $offG -eq ($offR+1) -and $offB -eq ($offG+1) -and $offI -eq ($offB+1)) {
-        $interleaved=$true
-        # Wind back from the last instance to the first.
-        $offR=$offR-($slots-1)*4; $offG=$offR+1; $offB=$offR+2; $offI=$offR+3
-        if ($offCnt -ge 0 -and $offFlg -ge 0 -and $offId -ge 0 -and $offR -gt $offId) {
-            $fast=$true
-            Say ("  Interleaved layout, {0} lamps per report." -f $slots) 'DarkGray'
-        }
-    }
-    elseif ($offId -ge 0 -and $offR -ge 0 -and $offG -ge 0 -and $offB -ge 0 -and $offI -ge 0 -and
-        $offCnt -ge 0 -and $offFlg -ge 0 -and ($offI+$slots) -le $mlen -and
-        $offR -eq ($offId+$slots*2) -and $offG -eq ($offR+$slots) -and
-        $offB -eq ($offG+$slots) -and $offI -eq ($offB+$slots)) { $fast=$true }
-
-    if (-not $fast -and $mlen -eq (3 + $slots*2 + $slots*4)) {
-        $offCnt=1; $offFlg=2; $offId=3
-        $offR=$offId+$slots*2; $offG=$offR+$slots; $offB=$offG+$slots; $offI=$offB+$slots
-        $fast=$true
-        Say "  Using HID spec layout." 'DarkGray'
-    }
+$multiLayout=Resolve-MultiReport $rMulti
+if ($null -ne $multiLayout) {
+    $slots=$multiLayout.Slots; $offCnt=$multiLayout.OffCount; $offFlg=$multiLayout.OffFlags
+    $offId=$multiLayout.OffId; $offR=$multiLayout.OffR; $offG=$multiLayout.OffG
+    $offB=$multiLayout.OffB; $offI=$multiLayout.OffI; $interleaved=$multiLayout.Interleaved
+    $fast=$true
+    $kind=if ($interleaved) { 'Interleaved' } else { 'Planar' }
+    Say ("  {0} layout, {1} lamps per report (verified descriptor/probes)." -f $kind,$slots) 'DarkGray'
 }
 
 # ============================================================================

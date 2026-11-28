@@ -6,7 +6,7 @@ Git: implementation/tests/releases; Drive: extended plans/history.
 ## Current owner status / next work
 
 Save and the released M4 fix are owner-confirmed working.
-CURRENT: residual gradient flicker; brightness/control audit. Open/startup good.
+CURRENT: residual flicker; verified layout repair, then capability audit. Open/startup good.
 
 **Current focus / monitor (20 retained IDs):**
 - **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
@@ -23,10 +23,10 @@ CURRENT: residual gradient flicker; brightness/control audit. Open/startup good.
   startup fix claimed. Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** M4 fix owner-confirmed working. No additional log request
-  or old matrix for M4. Logs optional; Steady retained. Armoury research recorded.
-  Precision/control audit next; `29e6b5d` unchanged. Balance/Steady and Tray audit open.
-  Keep choices, distinct keys, release/lock/pacing/single-engine and ASCII/C#5.
+- **KBL-01 CURRENT:** M4 owner-confirmed working. No additional log request.
+  Layout/Feature routing corrected; 692 mutations pass. Release marker pending.
+  Physical flicker, capabilities/page/link, Balance/Steady and Tray audits open.
+  Keep exact brightness/choices/keys, lock/pacing/PinGate/single-engine, ASCII/C#5.
   `test-lighting-input.md`.
 
 ## Released / owner-reported good
