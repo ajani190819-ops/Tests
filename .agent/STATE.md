@@ -24,7 +24,7 @@ CURRENT: residual flicker; verified layout repair, then capability audit. Open/s
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
 - **KBL-01 CURRENT:** M4 owner-confirmed working. No additional log request.
-  Layout/Feature routing corrected; 692 mutations pass. Release marker pending.
+  Layout/Feature routing `91f30c7` released; 692 mutations pass.
   Physical flicker, capabilities/page/link, Balance/Steady and Tray audits open.
   Keep exact brightness/choices/keys, lock/pacing/PinGate/single-engine, ASCII/C#5.
   `test-lighting-input.md`.

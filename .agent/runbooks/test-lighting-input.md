@@ -88,8 +88,10 @@ Tray and the other seven EXEs are byte-identical. Aura SHA256:
 `7ce7135762ce6752448565b9f48e9c439a118e80b5610c9d4fb13a526f9f6ccd`;
 Lighting EXE 465920 bytes, SHA256:
 `e62889c7707786b2490f3c29572d134a0b97cb98c97aaa3de6c89fb22a77426f`.
-Implementation is committed before a separate release marker selects it;
-Hub remains 2.8.72 and plugins remain 0.0.58/0.4.13.
+Verified implementation `91f30c7a5330741c6c584933fae16e8641a613e0` is
+selected by a separate release-marker commit. Update Prism Lighting through
+Project Hub with this same active Arena branch selected; no main merge is
+needed. Hub remains 2.8.72 and plugins remain 0.0.58/0.4.13.
 
 KBL-01 remains CURRENT for the physical outcome and remaining capability audit:
 zero/per-lamp ranges, returned LampId validation and page/link routing. USB
