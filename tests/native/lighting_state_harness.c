@@ -16,7 +16,7 @@ typedef unsigned UINT;
 typedef uint64_t ULONGLONG;
 typedef void *HWND;
 typedef struct { int left,top,right,bottom; } RECT;
-enum { HIT_SLIDER_MASTER=4,HIT_WIDTH_0=20,HIT_SLIDER_SPEED=32,HIT_SLIDER_BRIGHT=33 };
+enum { HIT_SLIDER_MASTER=4,HIT_WIDTH_0=20,HIT_SLIDER_SPEED=32,HIT_SLIDER_BRIGHT=33,HIT_SLIDER_UPDATE=100 };
 static int g_tab;
 #define TRUE 1
 #define FALSE 0
@@ -38,7 +38,7 @@ typedef struct {
     int swatchCount; COLORREF swatches[8]; double widths[8];
 } GroupCfg;
 typedef struct {
-    int masterBrightness; BOOL overlay, link, smooth; char onExit[16];
+    int masterBrightness; BOOL overlay, link, smooth; int updateHz; char onExit[16];
     COLORREF customColors[16]; GroupCfg kbd, bar;
 } PanelCfg;
 static const struct { const char *label, *token; } kEffects[] = {
@@ -203,6 +203,40 @@ static void TestFailedSaveRetry(void) {
     CHECK(!g_panelSaveFailed);LoadPanelCfg();
     CHECK(g_brightness.level==565&&g_cfg.kbd.speed==24&&!g_cfg.smooth&&!g_cfg.kbd.equalise&&g_cfg.bar.equalise);
 }
+static void TestUpdateRate(void) {
+    panelExists=FALSE;LoadPanelCfg();CHECK(g_cfg.updateHz==60);
+    Fixture(FALSE,FALSE,TRUE,TRUE);
+    CHECK(g_cfg.updateHz==60);
+    SetMasterBrightnessLevel(565);SavePanelCfg();
+    GroupCfg kb=g_cfg.kbd,bar=g_cfg.bar;
+    RECT track={0,0,235,10};
+    const int rates[]={5,60,144,240,37};
+    for(unsigned i=0;i<sizeof(rates)/sizeof(rates[0]);i++) {
+        g_cfg.link=TRUE;g_tab=(int)(i%2);
+        int writes=liveWrites;
+        ApplySliderDrag(HIT_SLIDER_UPDATE,0,track,rates[i]-5);FlushLiveApply();
+        CHECK(g_cfg.updateHz==rates[i]);
+        CHECK(!memcmp(&kb,&g_cfg.kbd,sizeof(kb))&&!memcmp(&bar,&g_cfg.bar,sizeof(bar)));
+        CHECK(g_brightness.level==565&&atoi(live)==565&&liveWrites==writes);
+        CHECK(!g_cfg.smooth&&!g_cfg.kbd.equalise&&g_cfg.bar.equalise);
+        char want[40];snprintf(want,sizeof(want),"\"UpdateHz\": %d",rates[i]);
+        CHECK(strstr(theme,want));LoadPanelCfg();CHECK(g_cfg.updateHz==rates[i]);
+    }
+    /* Only the root-direct integer is a setting, with safe legacy fallback. */
+    const char *bad[]={"null","4","241","144.5","true","\"144\""};
+    for(unsigned i=0;i<sizeof(bad)/sizeof(bad[0]);i++) {
+        snprintf(panel,sizeof(panel),"{\"UpdateHz\":%s,\"Kbd\":{\"UpdateHz\":144}}",bad[i]);
+        LoadPanelCfg();CHECK(g_cfg.updateHz==60);
+    }
+    strcpy(panel,"{\"metadata\":{\"UpdateHz\":144}}");LoadPanelCfg();CHECK(g_cfg.updateHz==60);
+    Fixture(FALSE,FALSE,TRUE,TRUE);
+    strcpy(panel,"{\"UpdateHz\":144,\"external\":99}");g_cfg.kbd.speed=24;
+    SavePanelCfg();LoadPanelCfg();CHECK(g_cfg.updateHz==144&&g_cfg.kbd.speed==24&&strstr(panel,"\"external\":99"));
+    /* An intentional local rate edit wins, unrelated disk edits survive. */
+    strcpy(panel,"{\"UpdateHz\":90,\"Smooth\":true,\"external\":99}");g_cfg.updateHz=240;
+    SavePanelCfg();LoadPanelCfg();CHECK(g_cfg.updateHz==240&&g_cfg.smooth);
+    g_tab=0;
+}
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
     if(!strcmp(scenario,"restore")) TestRestoration();
@@ -213,6 +247,7 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"malformed")) TestMalformedRefusal();
     else if(!strcmp(scenario,"exact-slider")) TestExactAndSlider();
     else if(!strcmp(scenario,"stale-startup")) TestStaleStartup();
+    else if(!strcmp(scenario,"update-rate")) TestUpdateRate();
     else if(!strcmp(scenario,"failed-save")) TestFailedSaveRetry();
     else CHECK(FALSE);
     printf("Lighting state %s passed\n",scenario);return 0;

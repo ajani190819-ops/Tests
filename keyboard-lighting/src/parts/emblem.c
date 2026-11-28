@@ -323,7 +323,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listTop = headerH + S(12, dpi);
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
-    int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(148, dpi);
+    int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
     g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + gap * 3 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
@@ -580,6 +580,27 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         DrawPillSwitch(mem, px, W, H, fBtn, orRc, opts[o].lbl, opts[o].val,
                        g_hoverIdx == hO, dpi, listTop, listBot);
     }
+
+    /* Global delivery cadence, not a per-zone effect speed. */
+    wchar_t hzText[24];
+    _snwprintf(hzText, 23, L"%d /s", g_cfg.updateHz);
+    RECT slHz = {c4.left + S(16, dpi), c4.top + S(172, dpi),
+                 c4.right - S(164, dpi), c4.top + S(196, dpi)};
+    int iHz = g_hitCount; AddHit(slHz, HIT_SLIDER_UPDATE, 0);
+    DrawSmoothSlider(mem, px, W, H, fBadge, fBadge, slHz, L"Target updates / second", hzText,
+                     (g_cfg.updateHz - 5) / 235.0,
+                     g_hoverIdx == iHz || g_dragKind == HIT_SLIDER_UPDATE, dpi, listTop, listBot);
+    RECT hzPick = {c4.right - S(144, dpi), c4.top + S(164, dpi),
+                   c4.right - S(16, dpi), c4.top + S(198, dpi)};
+    int iHzPick = g_hitCount; AddHit(hzPick, HIT_PICK_UPDATE, 0);
+    DrawSuiteBtn(mem, px, W, H, fBtn, hzPick, L"Rate Presets", 0,
+                 g_hoverIdx == iHzPick, dpi, listTop, listBot);
+    SelectObject(mem, fSmall);
+    SetTextColor(mem, COL_MUTED);
+    RECT hzHint = {c4.left + S(16, dpi), c4.top + S(200, dpi),
+                   c4.right - S(16, dpi), c4.top + S(222, dpi)};
+    DrawTextW(mem, L"Both zones. Speed stays the same. Device limits and overload protection apply.",
+              -1, &hzHint, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 
     RestoreDC(mem, saved);
 

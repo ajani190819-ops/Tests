@@ -162,6 +162,9 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
         g_cfg.link = !g_cfg.link;
         SyncLinkedZone();
         FlushLiveApply();
+    } else if (kind == HIT_PICK_UPDATE) {
+        OpenUpdateRatePopup(hwnd, rc);
+        return;
     } else if (kind == HIT_PICK_EFFECT) {
         OpenEffectPopup(hwnd, rc);
         return;
@@ -350,7 +353,8 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             int k = g_hits[i].kind;
             if (PtInRect(&g_hits[i].rect, pt) &&
                 (k == HIT_SLIDER_MASTER || k == HIT_SLIDER_SPEED ||
-                 k == HIT_SLIDER_BRIGHT || (k >= HIT_WIDTH_0 && k < HIT_WIDTH_0 + 8))) {
+                 k == HIT_SLIDER_BRIGHT || k == HIT_SLIDER_UPDATE ||
+                 (k >= HIT_WIDTH_0 && k < HIT_WIDTH_0 + 8))) {
                 g_dragKind = k;
                 g_dragIdx  = g_hits[i].index;
                 g_dragRect = g_hits[i].rect;
@@ -410,6 +414,10 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (id >= IDM_EFF_BASE && id < IDM_EFF_BASE + EFFECT_COUNT) {
             CurGroup()->effectIdx = id - IDM_EFF_BASE;
             SyncLinkedZone();
+            FlushLiveApply();
+            InvalidateRect(hwnd, NULL, FALSE);
+        } else if (id >= IDM_HZ_BASE && id < IDM_HZ_BASE + UPDATE_HZ_PRESET_COUNT) {
+            g_cfg.updateHz = kUpdateHzPresets[id - IDM_HZ_BASE];
             FlushLiveApply();
             InvalidateRect(hwnd, NULL, FALSE);
         } else if (id >= IDM_PAT_BASE && id < IDM_PAT_BASE + PRESET_MAX) {

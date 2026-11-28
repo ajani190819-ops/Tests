@@ -41,8 +41,8 @@ are preserved across updates. The existing setup Script actions inspect active
 prerequisites and apply only an exactly confirmed process diff, leaving it
 unsaved. Relative E stays manual printer advice; setup never edits printer or
 filament profiles. No new inspector or toolpath experiments are included.
-The owner still reports **Save does not work** after the direct-click change;
-Save remains unresolved. The fan cap above does not depend on that button.
+The owner now confirms **Save is fixed**; the earlier failed-save report is
+historical. The fan cap above does not depend on that button.
 Preset overrides still need a manual preset save in Orca. See [settings/setup and verification limits](docs/ORCA-SETTINGS-SETUP.md).
 For either plugin's release notes, open **File → Plugins → Config →
 Changelog — recent changes** (jump link beside the installed version).
@@ -52,7 +52,11 @@ local `.py` installs use this Config section and Check setup instead.
 
 The Windows app names are **Weather Report** and **Prism Lighting**. Existing
 EXE/data/shortcut paths stay compatible. Prism branding is applied in the Hub
-only for now: its own files remain gated on a fresh owner `engine.log`.
+only for now; its own names and compatible paths are unchanged. Fresh Lighting
+logs are optional diagnostics, never an edit/release prerequisite. Prism now has
+a saved global **5-240 updates/second** target (default 60, including a 144
+preset), separate from per-zone Effect Speed. See [lighting cadence and device
+limits](keyboard-lighting/README.md#scrolling-gradient-cadence).
 
 | Check | Expected value |
 | --- | --- |

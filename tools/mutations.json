@@ -6918,5 +6918,365 @@
   "tests": [
    "tests.test_windows_apps.LightingReportTests.test_slot_capacity_is_not_transport_padding_or_per_usage_report_count"
   ]
+ },
+ {
+  "id": "kbl-update-00",
+  "file": "keyboard-lighting/src/keyboard_lighting.c",
+  "old": "g_cfg.updateHz         = 60;",
+  "new": "g_cfg.updateHz         = 144;",
+  "label": "Force high rate on legacy/missing configuration",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-01",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "cfg->updateHz = updateHz >= 5 && updateHz <= 240 ? updateHz : 60;",
+  "new": "cfg->updateHz = updateHz;",
+  "label": "Accept invalid saved rate outside the supported range",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-02",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "JsonInt(root, end, \"UpdateHz\", 60)",
+  "new": "JsonInt(root, end, \"MissingHz\", 60)",
+  "label": "Ignore saved global update rate",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-03",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "MERGE_PANEL(updateHz);",
+  "new": "",
+  "label": "An unrelated native save overwrites an external rate",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-04",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "NUMBER(NULL, \"UpdateHz\", g_cfg.updateHz);",
+  "new": "NUMBER(NULL, \"UpdateHz\", 60);",
+  "label": "Save a hardcoded 60 instead of the chosen target",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-05",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "g_cfg.updateHz = 5 + (int)floor(t * 235.0 + 0.5);",
+  "new": "g_cfg.updateHz = 5 + (int)floor(t * 139.0 + 0.5);",
+  "label": "Slider cannot select targets above 144",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-06",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "g_cfg.updateHz = 5 + (int)floor(t * 235.0 + 0.5);",
+  "new": "g_cfg.updateHz = 5 + (int)floor(t * 235.0 + 0.5); cg->speed = 10;",
+  "label": "Rate slider silently resets the edited zone speed",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-07",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "        g_cfg.updateHz,",
+  "new": "        60,",
+  "label": "Native live themes erase the chosen target",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master"
+  ]
+ },
+ {
+  "id": "kbl-update-08",
+  "file": "keyboard-lighting/src/parts/engine_bootstrap.c",
+  "old": "-Fps %d -Quiet",
+  "new": "-Fps 60 -Quiet",
+  "label": "Native launcher keeps the old hardcoded rate",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_native_panel_exposes_a_separate_update_rate_control"
+  ]
+ },
+ {
+  "id": "kbl-update-09",
+  "file": "keyboard-lighting/src/keyboard_lighting.c",
+  "old": "{5, 15, 30, 60, 90, 120, 144, 165, 200, 240}",
+  "new": "{5, 15, 30, 60, 90, 120, 143, 165, 200, 240}",
+  "label": "The 144 preset is missing",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "public bool   FixedStep  = false;",
+  "new": "public bool   FixedStep  = true;",
+  "label": "Restore frame-count motion as the default",
+  "tests": [
+   "tests.test_windows_apps.LightingMotionTests.test_real_frame_and_rainbow_sample_the_same_motion_at_5_60_144_240"
+  ]
+ },
+ {
+  "id": "kbl-update-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;",
+  "new": "gr.Phase += NominalDt * gr.Speed;",
+  "label": "Always advance one nominal step on a missed frame",
+  "tests": [
+   "tests.test_windows_apps.LightingMotionTests.test_live_rate_changes_and_missed_frames_preserve_both_zone_speeds_and_phase"
+  ]
+ },
+ {
+  "id": "kbl-update-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;",
+  "new": "gr.Phase += (FixedStep ? NominalDt : dt);",
+  "label": "Selecting the new cadence loses per-zone speed",
+  "tests": [
+   "tests.test_windows_apps.LightingMotionTests.test_live_rate_changes_and_missed_frames_preserve_both_zone_speeds_and_phase"
+  ]
+ },
+ {
+  "id": "kbl-update-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;",
+  "new": "gr.Phase = (FixedStep ? NominalDt : dt) * gr.Speed;",
+  "label": "A new frame resets phase instead of accumulating time",
+  "tests": [
+   "tests.test_windows_apps.LightingMotionTests.test_real_frame_and_rainbow_sample_the_same_motion_at_5_60_144_240"
+  ]
+ },
+ {
+  "id": "kbl-update-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.XfadeLeft -= dt;",
+  "new": "gr.XfadeLeft -= NominalDt;",
+  "label": "Palette transition duration depends on delivered frames",
+  "tests": [
+   "tests.test_windows_apps.LightingMotionTests.test_palette_crossfade_countdown_stays_in_elapsed_seconds"
+  ]
+ },
+ {
+  "id": "kbl-update-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RequestedFps;\n        if (request != appliedRequest)",
+  "new": "RequestedFps;\n        if (false)",
+  "label": "A live target never reaches the scheduler",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_live_rate_changes_recalculate_deadlines_only_at_render_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-update-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (request != appliedRequest) {",
+  "new": "if (true) {",
+  "label": "Repeated unchanged themes continuously undo backoff",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_republishing_the_same_request_cannot_undo_sustained_load_backoff"
+  ]
+ },
+ {
+  "id": "kbl-update-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Fps = CappedFps(request);",
+  "new": "Fps = request;",
+  "label": "A live target bypasses the device minimum interval",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_device_minimum_interval_caps_both_startup_and_live_requests"
+  ]
+ },
+ {
+  "id": "kbl-update-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Fps = CappedFps(appliedRequest);",
+  "new": "Fps = appliedRequest;",
+  "label": "Startup target bypasses the device minimum interval",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_device_minimum_interval_caps_both_startup_and_live_requests"
+  ]
+ },
+ {
+  "id": "kbl-update-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Math.Min(rate, Math.Max(1, DeviceFpsCap));",
+  "new": "return rate;",
+  "label": "Ignore the immutable device ceiling",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_device_minimum_interval_caps_both_startup_and_live_requests"
+  ]
+ },
+ {
+  "id": "kbl-update-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "requested >= 5 && requested <= 240",
+  "new": "requested >= 5 && requested <= 144",
+  "label": "Reject newly supported high-rate targets",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_requested_5_to_240_target_is_independent_of_animation_speed"
+  ]
+ },
+ {
+  "id": "kbl-update-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (dt < 0 || dt > 1.5) dt = 0.0;",
+  "new": "if (dt < 0 || dt > 0.25) dt = 0.0;",
+  "label": "Ordinary missed frames lose elapsed animation time",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_missed_frames_preserve_measured_dt_until_a_real_wake"
+  ]
+ },
+ {
+  "id": "kbl-update-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "per = freq / Fps;\n          next = sw.ElapsedTicks + per;",
+  "new": "per = freq / 60;\n          next = sw.ElapsedTicks + per;",
+  "label": "Live FPS changes leave the old 60 Hz deadline",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_live_rate_changes_recalculate_deadlines_only_at_render_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-update-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "overrun = 0; // the old budget cannot qualify overload at a new rate",
+  "new": "/* retain qualification from the obsolete budget */",
+  "label": "Old overload run immediately backs off a fresh target",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_a_new_live_request_resets_only_the_old_overload_qualification"
+  ]
+ },
+ {
+  "id": "kbl-update-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "[ValidateRange(5, 240)]",
+  "new": "[ValidateRange(5, 144)]",
+  "label": "CLI cannot launch the new supported range",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$eng.RequestedFps=$hz",
+  "new": "$eng.Fps=$hz",
+  "label": "Live adapter writes effective FPS instead of the render mailbox",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$engine.DeviceFpsCap=$cap",
+  "new": "$engine.DeviceFpsCap=$requested",
+  "label": "Startup safety ceiling is confused with the user preference",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$engine.RequestedFps=$requested",
+  "new": "$engine.RequestedFps=60",
+  "label": "Startup mailbox discards the saved rate",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$j.PSObject.Properties['UpdateHz']",
+  "new": "$j.PSObject.Properties['MissingHz']",
+  "label": "Cadence-only messages fall through to reset unrelated settings",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_legacy_rate_only_apply_and_actual_windows_motion_replay_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-update-29",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$sb.Append(' -Fps '); [void]$sb.Append([int]$script:Cfg.UpdateHz)",
+  "new": "$sb.Append(' -Fps 60')",
+  "label": "Legacy launcher discards the saved target",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-30",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$trkUpdate.Maximum = 240",
+  "new": "$trkUpdate.Maximum = 144",
+  "label": "Legacy slider loses the upper range",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-31",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$trkUpdate.Value = [int]$script:Cfg.UpdateHz",
+  "new": "$trkUpdate.Value = 60",
+  "label": "External refresh or reopen resets the legacy rate control",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-32",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$script:Cfg.UpdateHz = [int]$trkUpdate.Value",
+  "new": "$script:Cfg.UpdateHz = 60",
+  "label": "Unrelated legacy apply resets the selected rate",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-33",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "UpdateHz   = [int]$script:Cfg.UpdateHz",
+  "new": "UpdateHz   = 60",
+  "label": "Full legacy theme discards the saved target",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_both_launchers_and_themes_carry_the_saved_global_target"
+  ]
+ },
+ {
+  "id": "kbl-update-34",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "Write-Theme -RateOnly",
+  "new": "Write-Theme; Write-LiveBrightness",
+  "label": "Legacy rate-only action rounds the exact master",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_legacy_rate_only_apply_and_actual_windows_motion_replay_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-update-35",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "if ($RateOnly) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }",
+  "new": "if ($false) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }",
+  "label": "Legacy rate change sends unrelated brightness and zone settings",
+  "tests": [
+   "tests.test_windows_apps.LightingUpdateUiTests.test_legacy_rate_only_apply_and_actual_windows_motion_replay_are_wired"
+  ]
  }
 ]

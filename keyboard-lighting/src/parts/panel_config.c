@@ -218,6 +218,8 @@ static BOOL ParsePanelJson(const char *json, size_t len, PanelCfg *cfg, int *lev
     cfg->overlay = JsonBool(root, end, "Overlay", cfg->overlay);
     cfg->link = JsonBool(root, end, "Link", cfg->link);
     cfg->smooth = JsonBool(root, end, "Smooth", cfg->smooth);
+    int updateHz = JsonInt(root, end, "UpdateHz", 60);
+    cfg->updateHz = updateHz >= 5 && updateHz <= 240 ? updateHz : 60;
     char onExit[16] = "";
     JsonStr(root, end, "OnExit", onExit, sizeof(onExit));
     if (!strcmp(onExit, "off") || !strcmp(onExit, "white") || !strcmp(onExit, "firmware"))
@@ -276,6 +278,7 @@ static void MergePanelCfg(const PanelCfg *disk, int diskLevel) {
 #define MERGE_PANEL(field) if (!memcmp(&g_cfg.field, &g_savedCfg.field, sizeof(g_cfg.field))) \
     memcpy(&g_cfg.field, &disk->field, sizeof(g_cfg.field))
     MERGE_PANEL(overlay); MERGE_PANEL(link); MERGE_PANEL(smooth);
+    MERGE_PANEL(updateHz);
     MERGE_PANEL(onExit); MERGE_PANEL(customColors);
 #undef MERGE_PANEL
     MergeGroupCfg(&g_cfg.kbd, &g_savedCfg.kbd, &disk->kbd);
@@ -331,6 +334,7 @@ static BOOL PatchPanelJson(char **json) {
     NUMBER(NULL, "MasterLevel", g_brightness.level);
     BOOLEAN(NULL, "Overlay", g_cfg.overlay); BOOLEAN(NULL, "Link", g_cfg.link);
     BOOLEAN(NULL, "Smooth", g_cfg.smooth);
+    NUMBER(NULL, "UpdateHz", g_cfg.updateHz);
     snprintf(value, sizeof(value), "\"%s\"", g_cfg.onExit); PATCH(NULL, "OnExit", value);
     size_t n = (size_t)snprintf(value, sizeof(value), "[");
     for (int i = 0; i < 16; i++)

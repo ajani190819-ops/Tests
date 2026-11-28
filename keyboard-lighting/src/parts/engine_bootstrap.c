@@ -111,7 +111,7 @@ static void StartEngine(void) {
     wchar_t cmd[2048];
     _snwprintf(cmd, 2047,
         L"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%s\""
-        L" -Effect %S -Speed %.2f -Brightness %.3f -Master %.3f -Fps 60 -Quiet"
+        L" -Effect %S -Speed %.2f -Brightness %.3f -Master %.3f -Fps %d -Quiet"
         L" -OwnerPid %lu -NativeBrightness -OnExit %S -Smooth %S"
         L" -Colors \"%S\" -Widths \"%S\" -Color \"%S\" -Color2 \"%S\""
         L"%s%s -Equalise %s -Layout %s%s"
@@ -123,6 +123,7 @@ static void StartEngine(void) {
         (double)g_cfg.kbd.speed / 10.0,
         (double)g_cfg.kbd.brightness / 100.0,
         (double)g_brightness.level / 1000.0,
+        g_cfg.updateHz,
         (unsigned long)GetCurrentProcessId(),
         g_cfg.onExit[0] ? g_cfg.onExit : "off",
         g_cfg.smooth ? "on" : "off",

@@ -12,13 +12,18 @@ public class LightingReplayClock {
   public static void End(int n) { Ends++; }
 }
 public partial class LampEngine {
+  public bool CadenceTestRealFrame;
+  public int CadenceTestChangeAt, CadenceTestChangeTo, CadenceTestRepeatAt;
   public int CadenceTestFrames, CadenceTestLimit, CadenceTestWork, CadenceTestPublishes;
   public System.Collections.Generic.List<long> CadenceTestTicks=new System.Collections.Generic.List<long>();
   public System.Collections.Generic.List<double> CadenceTestTimes=new System.Collections.Generic.List<double>();
+  public System.Collections.Generic.List<int> CadenceTestRates=new System.Collections.Generic.List<int>();
+  public System.Collections.Generic.List<double> CadenceTestDts=new System.Collections.Generic.List<double>();
   public int CadenceTestOverrun { get { return overrun; } }
   void CadenceTestFrame(double t,double dt) {
     CadenceTestTicks.Add(LightingReplayClock.Ticks);CadenceTestTimes.Add(t);CadenceTestFrames++;
-    Now=t;
+    CadenceTestRates.Add(Fps);CadenceTestDts.Add(dt);
+    if(CadenceTestRealFrame) { MotionTestSameTheme();Frame(t,dt); } else Now=t;
     if(CadenceTestWork==3 && CadenceTestFrames%120==0) LightingReplayClock.Ticks+=18000;
   }
   void CadenceTestPush() {
@@ -27,17 +32,19 @@ public partial class LampEngine {
     if((CadenceTestWork==2 || CadenceTestWork==3) && CadenceTestFrames%120!=0) WriteUs=100000;
     if(CadenceTestWork==4) WriteUs=150000;
     if(CadenceTestWork==5 && CadenceTestFrames<=120) WriteUs=100000;
+    if(CadenceTestWork==6 && CadenceTestFrames==20) LightingReplayClock.Ticks+=450000;
     LightingReplayClock.Ticks+=WriteUs;
   }
   void CadenceTestPublish() {
     double before=nextFrameAt;
     PublishFrame(); // real preview timer and serialization, no PubLoop/disk
     if(nextFrameAt!=before) CadenceTestPublishes++;
+    if(CadenceTestFrames==CadenceTestChangeAt || (CadenceTestRepeatAt>0&&CadenceTestFrames%CadenceTestRepeatAt==0)) RequestedFps=CadenceTestChangeTo;
     if(CadenceTestFrames>=CadenceTestLimit) running=false;
   }
   public void CadenceTestRun(int work,int count,int fps,double speed) {
     CadenceTestFrames=0;CadenceTestLimit=count;CadenceTestWork=work;
-    Fps=fps;Speed=speed;WriteUs=LateFrames=overrun=0;
+    Fps=RequestedFps=fps;Speed=speed;WriteUs=LateFrames=overrun=0;
     ExclusiveLock=WantExclusiveLock=true;DeviceLost=false;
     LightingReplayClock.Begins=LightingReplayClock.Ends=0;
     running=true;Loop();
@@ -78,6 +85,21 @@ public static class LightingCadenceReplay {
     for(int i=121;i<132;i++) Check(stable.CadenceTestTicks[i]-stable.CadenceTestTicks[i-1]==LightingReplayClock.Frequency/48,"NominalDt/cadence mismatch");
     Check(Run(4,1000,60,0.5).Fps==15 && Run(4,120,17,0.5).Fps==15,"15fps floor");
     Check(Run(4,1000,10,0.5).Fps==10,"lower device cap raised");
+    foreach(int rate in new int[] {5,30,60,144,240}) foreach(double speed in new double[] {0.1,0.5,1.0,5.0}) {
+      LampEngine e=Run(0,120,rate,speed);Check(e.Fps==rate,"requested rate");
+      for(int i=1;i<120;i++) Check(e.CadenceTestTicks[i]-e.CadenceTestTicks[i-1]==LightingReplayClock.Frequency/rate,"rate/speed separation");
+    }
+    foreach(int target in new int[] {5,144,240}) {
+      LampEngine e=new LampEngine();e.CadenceTestChangeAt=60;e.CadenceTestChangeTo=target;
+      e.CadenceTestRun(0,130,60,0.5);Check(e.Fps==target,"live rate ignored");
+      for(int i=0;i<130;i++) Check(e.CadenceTestRates[i]==(i<60?60:target),"live rate boundary");
+      for(int i=61;i<130;i++) Check(e.CadenceTestTicks[i]-e.CadenceTestTicks[i-1]==LightingReplayClock.Frequency/target,"live period unchanged");
+    }
+    LampEngine capped=new LampEngine();capped.DeviceFpsCap=7;capped.CadenceTestChangeAt=60;capped.CadenceTestChangeTo=240;
+    capped.CadenceTestRun(0,130,144,1.0);Check(capped.Fps==7,"device cap lost");
+    for(int i=0;i<130;i++) Check(capped.CadenceTestRates[i]==7,"startup/live cap");
+    LampEngine repeat=new LampEngine();repeat.CadenceTestRepeatAt=1;repeat.CadenceTestChangeTo=60;
+    repeat.CadenceTestRun(5,240,60,0.5);Check(repeat.Fps==48,"same request undid backoff");
     System.Console.WriteLine("Lighting actual C# cadence regressions passed (virtual time, no hardware)");
   }
 }

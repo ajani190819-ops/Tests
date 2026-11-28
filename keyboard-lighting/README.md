@@ -27,9 +27,26 @@ that the owner's window was offscreen. See the [Open record](../.agent/runbooks/
 
 ## Scrolling-gradient cadence
 
-Animation speed does not set the HID update rate: both launchers request 60 FPS,
-subject to the device's reported minimum interval and sustained-load backoff.
-Half speed changes how far the colours move per frame, not that requested rate.
+Use **Target updates / second** in the native panel's motion card (scroll if
+needed), or the global rate card in the legacy tray panel. The slider accepts
+**5-240 updates/second**; **Rate Presets** includes **60** (the unchanged default)
+and **144**. One saved target applies to both keyboard and light bar. Their
+separate **Effect Speed** settings still control how fast each effect moves.
+
+For example, leave an effect at 1.0x and select 144 instead of 60: it samples the
+same animation more often, not 2.4 times faster. The change applies live without
+restarting the engine, resetting phase or replacing zone preferences. Animation
+motion now uses elapsed time by default, including ordinary missed frames;
+palette transitions and physical decays also retain elapsed-time timing. Wake
+pauses above 1.5 seconds are not replayed as a catch-up burst. The old nominal
+stride is available only with an explicit `KBL_FIXED_STEP=1` legacy opt-in; it
+can lag wall time under missed deadlines and is not the normal timing mode.
+
+This is a **target**, not guaranteed hardware FPS. The reported device minimum
+interval, synchronous report cost, pacing/retries and sustained-load backoff can
+reduce delivered cadence. Re-sending the same target does not erase backoff;
+unchanged/quantized-identical colours still skip unnecessary HID writes. The
+20 Hz preview and its UI timers are not the selected hardware update rate.
 The continuing-flicker follow-up serializes whole colour/COMPLETE transactions
 against our gate/wake writes and handle changes. Isolated slow frames can no
 longer accumulate into a permanent FPS reduction; unchanged frames report zero

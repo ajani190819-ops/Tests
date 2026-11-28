@@ -17,6 +17,9 @@ static void ApplySliderDrag(int kind, int idx, RECT r, int mouseX) {
         cg->speed = 1 + (int)floor(t * 49.0 + 0.5);
         SyncLinkedZone();
         ScheduleLiveApply();
+    } else if (kind == HIT_SLIDER_UPDATE) {
+        g_cfg.updateHz = 5 + (int)floor(t * 235.0 + 0.5);
+        ScheduleLiveApply();
     } else if (kind == HIT_SLIDER_BRIGHT) {
         cg->brightness = (int)floor(t * 100.0 + 0.5);
         SyncLinkedZone();
@@ -42,5 +45,21 @@ static void OpenEffectPopup(HWND hwnd, RECT anchor) {
     ClientToScreen(hwnd, &pt);
     TrackPopupMenu(hMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, NULL);
     DestroyMenu(hMenu);
+}
+
+static void OpenUpdateRatePopup(HWND hwnd, RECT anchor) {
+    HMENU menu = CreatePopupMenu();
+    for (int i = 0; i < UPDATE_HZ_PRESET_COUNT; i++) {
+        wchar_t label[48];
+        _snwprintf(label, 47, L"%d updates / second%s", kUpdateHzPresets[i],
+                   kUpdateHzPresets[i] == 60 ? L" (default)" : L"");
+        AppendMenuW(menu, MF_STRING | (g_cfg.updateHz == kUpdateHzPresets[i] ? MF_CHECKED : 0),
+                    (UINT_PTR)(IDM_HZ_BASE + i), label);
+    }
+    POINT point = {anchor.left, anchor.bottom + 2};
+    ClientToScreen(hwnd, &point);
+    TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
+                   point.x, point.y, 0, hwnd, NULL);
+    DestroyMenu(menu);
 }
 

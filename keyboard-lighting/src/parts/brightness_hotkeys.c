@@ -39,7 +39,9 @@ static const wchar_t *HelpForHit(int hitIdx) {
     case HIT_PICK_EFFECT:   return L"Pick the animation pattern. Each entry lists what it does in this bar.";
     case HIT_SWATCH_ADD:    return L"Add another colour band to the palette (up to 8).";
     case HIT_SWATCH_REM:    return L"Remove the last colour band from the palette.";
-    case HIT_SLIDER_SPEED:  return L"How fast the pattern moves: 0.1x (slow drift) to 5.0x (fast).";
+    case HIT_SLIDER_SPEED:  return L"How fast the pattern moves: 0.1x (slow drift) to 5.0x (fast). Independent of the update rate.";
+    case HIT_SLIDER_UPDATE:
+    case HIT_PICK_UPDATE:   return L"Target 5-240 lighting updates/second for both zones. Animation speed stays the same; device limits and overload protection apply.";
     case HIT_SLIDER_BRIGHT: return L"Brightness of just this zone, 0-100%. 0% = this zone dark. Multiplies with Master.";
     case HIT_TOG_LOOP:      return L"Loop Travel: pattern circles the Light Bar ring. Off: it bounces back and forth.";
     case HIT_TOG_EQ:        return L"Balance Colours: gently moves palette stops toward similar visual lightness while preserving hue.";
@@ -103,11 +105,13 @@ static void WriteThemeJson(void) {
         "{\r\n"
         "  \"Brightness\": %.3f,\r\n"
         "  \"Smooth\": %s,\r\n"
+        "  \"UpdateHz\": %d,\r\n"
         "%s,\r\n"
         "%s\r\n"
         "}\r\n",
         (double)g_brightness.level / 1000.0,
         g_cfg.smooth ? "true" : "false",
+        g_cfg.updateHz,
         kb, bb);
     WriteAtomicUtf8(g_themePath, full);
 }

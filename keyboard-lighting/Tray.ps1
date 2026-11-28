@@ -356,6 +356,7 @@ $script:Cfg = [pscustomobject]@{
     Link       = $false       # copy keyboard changes onto the bar
     OnExit     = 'off'        # what the keyboard does once this app closes
     Smooth     = $true        # off = allow temporal dither (see the engine)
+    UpdateHz   = 60           # global delivery target, not effect speed
     # The Windows colour picker's 16 custom slots. It cannot remember these
     # itself - the dialog is created fresh each time it opens, and
     # CustomColors is an in-memory property, so "Add to Custom Colors" only
@@ -420,6 +421,11 @@ function Load-Cfg {
         $o = Get-Content $CfgFile -Raw | ConvertFrom-Json
         foreach ($p in 'Brightness','Overlay','Link','OnExit','Smooth') {
             if ($null -ne $o.$p) { $script:Cfg.$p = $o.$p }
+        }
+        $hz=0
+        $script:Cfg.UpdateHz=60
+        if ([int]::TryParse([string]$o.UpdateHz,[ref]$hz) -and $hz -ge 5 -and $hz -le 240) {
+            $script:Cfg.UpdateHz=$hz
         }
         if ($null -ne $o.Custom) { $script:Cfg.Custom = @($o.Custom | ForEach-Object { [int]$_ }) }
         # Files written before the split had one flat set of values; load
@@ -507,12 +513,15 @@ function New-ThemeBlock {
 }
 
 function Write-Theme {
+    param([switch]$RateOnly)
     $o = [pscustomobject]@{
         Brightness = [double]$script:Cfg.Brightness / 100.0
         Smooth     = [bool]$script:Cfg.Smooth
+        UpdateHz   = [int]$script:Cfg.UpdateHz
         Kbd        = (New-ThemeBlock $script:Cfg.Kbd)
         Bar        = (New-ThemeBlock $script:Cfg.Bar)
     }
+    if ($RateOnly) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }
     # Write to a temporary file and MOVE it into place, rather than writing
     # over the live one.
     #
@@ -638,11 +647,8 @@ function Start-Engine {
     [void]$sb.Append(' -Speed ');       [void]$sb.Append($kSpd)
     [void]$sb.Append(' -Brightness ');  [void]$sb.Append($kBrt)
     [void]$sb.Append(' -Master ');      [void]$sb.Append($mStr)
-    # 60, not higher. Two synchronous feature reports per frame on an
-    # EC-backed keyboard cost milliseconds; pushing the rate up just makes
-    # frames land unevenly. The engine measures this and backs off further
-    # if it still cannot hold cadence.
-    [void]$sb.Append(' -Fps 60 -Quiet')
+    [void]$sb.Append(' -Fps '); [void]$sb.Append([int]$script:Cfg.UpdateHz)
+    [void]$sb.Append(' -Quiet')
     # Tie the engine's life to ours. If this app dies without getting the
     # chance to clean up, the engine notices within a second and stops
     # itself, instead of being left running with no tray icon to close it.
@@ -1017,6 +1023,52 @@ $trkMaster.Value    = 100
 $cardMaster.Controls.Add($trkMaster)
 
 $y += 68 + 16
+
+# ================================================================ global update target
+$cardRate = New-Object KbLight.Card
+$cardRate.Location = New-Object System.Drawing.Point($M, $y)
+$cardRate.Size = New-Object System.Drawing.Size($CW, 100)
+$body.Controls.Add($cardRate)
+$lblUpdate = New-Object System.Windows.Forms.Label
+$lblUpdate.Text = 'TARGET UPDATES / SECOND (BOTH ZONES)'
+$lblUpdate.Location = New-Object System.Drawing.Point(16, 10)
+$lblUpdate.Size = New-Object System.Drawing.Size(($CW - 104), 18)
+$lblUpdate.Font = $fontLb
+$lblUpdate.ForeColor = $Mut
+$lblUpdate.BackColor = [System.Drawing.Color]::Transparent
+$cardRate.Controls.Add($lblUpdate)
+$valUpdate = New-Object System.Windows.Forms.Label
+$valUpdate.Location = New-Object System.Drawing.Point(($CW - 86), 10)
+$valUpdate.Size = New-Object System.Drawing.Size(70, 18)
+$valUpdate.Font = $fontVal
+$valUpdate.ForeColor = $T::Accent
+$valUpdate.TextAlign = 'TopRight'
+$valUpdate.BackColor = [System.Drawing.Color]::Transparent
+$cardRate.Controls.Add($valUpdate)
+$trkUpdate = New-Object KbLight.Slider
+$trkUpdate.Location = New-Object System.Drawing.Point(16, 32)
+$trkUpdate.Size = New-Object System.Drawing.Size(($IW - 144), 28)
+$trkUpdate.Minimum = 5
+$trkUpdate.Maximum = 240
+$trkUpdate.Value = 60
+$cardRate.Controls.Add($trkUpdate)
+$script:UpdatePresets = @(5,15,30,60,90,120,144,165,200,240)
+$cboUpdate = New-Object KbLight.Picker
+$cboUpdate.Location = New-Object System.Drawing.Point(($CW - 148), 29)
+$cboUpdate.Size = New-Object System.Drawing.Size(132, 34)
+$cboUpdate.Font = $fontSm
+[void]$cboUpdate.Items.Add('Custom')
+foreach ($hz in $script:UpdatePresets) { [void]$cboUpdate.Items.Add(('{0} /s' -f $hz)) }
+$cardRate.Controls.Add($cboUpdate)
+$lblUpdateHint = New-Object System.Windows.Forms.Label
+$lblUpdateHint.Text = 'Speed stays the same. Device limits and overload protection apply.'
+$lblUpdateHint.Location = New-Object System.Drawing.Point(16, 70)
+$lblUpdateHint.Size = New-Object System.Drawing.Size($IW, 22)
+$lblUpdateHint.Font = $fontSm
+$lblUpdateHint.ForeColor = $Mut
+$lblUpdateHint.BackColor = [System.Drawing.Color]::Transparent
+$cardRate.Controls.Add($lblUpdateHint)
+$y += 100 + 16
 
 # ================================================================ which part am I editing
 $tabs = New-Object KbLight.Tabs
@@ -1615,7 +1667,31 @@ function Sync-CfgFromUi {
     $g.Loop       = [bool]$chkLoop.Checked
     $g.On         = [bool]$chkOn.Checked
     $script:Cfg.Brightness = [int]$trkMaster.Value
+    $script:Cfg.UpdateHz = [int]$trkUpdate.Value
     Sync-Link
+}
+
+function Sync-UpdateRateControls {
+    $valUpdate.Text = ('{0} /s' -f $script:Cfg.UpdateHz)
+    $idx=0
+    for ($i=0; $i -lt $script:UpdatePresets.Count; $i++) {
+        if ($script:UpdatePresets[$i] -eq $script:Cfg.UpdateHz) { $idx=$i+1 }
+    }
+    $cboUpdate.SetQuiet($idx)
+}
+
+# This path deliberately avoids Sync-CfgFromUi/Write-LiveBrightness. A rate
+# change cannot round the engine's exact master through the legacy % slider.
+function Set-UpdateRate {
+    param([int]$hz)
+    if ($script:Suppress -or $hz -lt 5 -or $hz -gt 240) { return }
+    $script:Cfg.UpdateHz=$hz
+    Save-Cfg
+    Sync-UpdateRateControls
+    if ($script:WantOff) { return }
+    if (Test-EngineAlive) { Write-Theme -RateOnly }
+    else { [void](Start-Engine) }
+    Update-Status
 }
 
 # Load the visible group's values into the controls.
@@ -1623,6 +1699,8 @@ function Load-UiFromCfg {
     $script:Suppress = $true
     $trkMaster.Value = [Math]::Min(100, [Math]::Max(0, [int]$script:Cfg.Brightness))
     $valMB.Text = ('{0}%' -f $trkMaster.Value)
+    $trkUpdate.Value = [int]$script:Cfg.UpdateHz
+    Sync-UpdateRateControls
     $chkLink.SetQuiet([bool]$script:Cfg.Link)
     $chkSmooth.SetQuiet([bool]$script:Cfg.Smooth)
     $chkOverlay.SetQuiet([bool]$script:Cfg.Overlay)
@@ -1788,6 +1866,11 @@ function Request-Apply {
 }
 
 # ---- control events ----
+$trkUpdate.Add_ValueChanged({ Set-UpdateRate ([int]$trkUpdate.Value) })
+$cboUpdate.Add_SelectedChanged({
+    if ($script:Suppress -or $cboUpdate.SelectedItem -eq 'Custom') { return }
+    $trkUpdate.Value = [int](([string]$cboUpdate.SelectedItem -split ' ')[0])
+})
 $trkMaster.Add_ValueChanged({
     $valMB.Text = ('{0}%' -f $trkMaster.Value)
     if ($script:Suppress) { return }

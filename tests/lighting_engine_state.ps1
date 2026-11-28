@@ -20,16 +20,21 @@ function Import-Functions([string]$path, [string[]]$names) {
 }
 Import-Functions (Join-Path $Root 'keyboard-lighting/Aura-Background.ps1') @(
     'Set-StartupPreferences','Seed-Zone','Parse-Widths','Apply-LiveTheme',
-    'Sync-Live','Publish-Live','Set-Live')
+    'Sync-Live','Publish-Live','Set-Live','Set-UpdateSchedule')
 Import-Functions (Join-Path $Root 'keyboard-lighting/Tray.ps1') @(
     'New-GroupCfg','Fix-Widths','Copy-PanelObject','Merge-PanelObject',
     'Write-PanelAtomic','Get-PanelStamp','Load-Cfg','Save-Cfg',
-    'Cur','Sync-Link','Sync-CfgFromUi','Load-UiFromCfg')
+    'Cur','Sync-Link','Sync-CfgFromUi','Load-UiFromCfg',
+    'Get-EffectToken','New-ThemeBlock','Write-Theme','Sync-UpdateRateControls','Set-UpdateRate')
 function Log { param($message, $level) }
 function Sync-Sources2 { param($audio, $screen) }
 function Set-KbdBacklight { param($level); return $true }
 function Redraw-Swatches { }
 function Update-EffectInfo { }
+function Test-EngineAlive { return $true }
+function Start-Engine { throw 'Rate changes must not restart the running engine' }
+function Update-Status { }
+function Write-LiveBrightness { throw 'Rate changes must not quantize/write exact master' }
 # Minimal controls exercise the actual UI adapters without loading WinForms.
 function New-TestToggle {
     $control = [pscustomobject]@{Checked=$false}
@@ -43,6 +48,10 @@ $chkOverlay=New-TestToggle; $chkMirror=New-TestToggle; $chkReverse=New-TestToggl
 $chkLoop=New-TestToggle; $chkOn=New-TestToggle
 $trkMaster=[pscustomobject]@{Value=100}; $trkSpeed=[pscustomobject]@{Value=10}
 $trkBright=[pscustomobject]@{Value=100}
+$trkUpdate=[pscustomobject]@{Value=60}; $valUpdate=[pscustomobject]@{Text=''}
+$script:UpdatePresets=@(5,15,30,60,90,120,144,165,200,240)
+$cboUpdate=[pscustomobject]@{SelectedIndex=0}
+$cboUpdate | Add-Member ScriptMethod SetQuiet {param($index);$this.SelectedIndex=$index}
 $valMB=[pscustomobject]@{Text=''}; $valSpeed=[pscustomobject]@{Text=''}; $valBright=[pscustomobject]@{Text=''}
 $cboEffect=[pscustomobject]@{SelectedItem='Scrolling gradient'}
 $cboEffect | Add-Member ScriptMethod SetQuiet { param($index); $this.SelectedItem=@($script:Effects.Keys)[$index] }
@@ -60,6 +69,7 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) ('lighting-state-' + [guid]::NewG
 try {
     $liveFile = Join-Path $folder 'live.txt'
     $CfgFile = Join-Path $folder 'panel.json'
+    $ThemeFile = Join-Path $folder 'theme.json'
     $script:GateReassertAt = [DateTime]::UtcNow.AddDays(1)
     $script:LiveWritePending = $false
     $NativeBrightness = $true
@@ -68,7 +78,7 @@ try {
         foreach ($kbd in @($false,$true)) {
             foreach ($bar in @($false,$true)) {
                 $z0=New-Zone; $z1=New-Zone
-                $eng=[pscustomobject]@{Groups=@($z0,$z1);DitherMode=-1}
+                $eng=[pscustomobject]@{Groups=@($z0,$z1);DitherMode=-1;RequestedFps=60;DeviceFpsCap=250;Fps=60}
                 $eng | Add-Member ScriptMethod PinGate { param($level); return 0 }
                 $steady = if ($smooth) {'on'} else {'off'}
                 $ke = if ($kbd) {'on'} else {'off'}
@@ -92,7 +102,7 @@ try {
                 Assert ($z0.LiveEnabled -eq 1 -and $z1.LiveEnabled -eq 0) 'zone enabled states were conflated'
 
                 # Close/reopen all eight saved combinations through actual legacy functions.
-                $script:Cfg=[pscustomobject]@{Brightness=50;Overlay=$true;Link=$false;OnExit='white';Smooth=$true
+                $script:Cfg=[pscustomobject]@{Brightness=50;Overlay=$true;Link=$false;OnExit='white';Smooth=$true;UpdateHz=60
                     Custom=@(16777215,123,16777215,456)
                     Kbd=(New-GroupCfg 'Scrolling gradient' @('#FF0000','#00FF00') $false)
                     Bar=(New-GroupCfg 'Rainbow' @('#123456','#ABCDEF') $true)}
@@ -107,7 +117,7 @@ try {
                 Load-UiFromCfg
                 $external=Copy-PanelObject $script:Cfg
                 $external.Smooth=-not $smooth; $external.Kbd.Equalise=-not $kbd; $external.Bar.Equalise=-not $bar
-                $external.Brightness=57; $external.Overlay=$false
+                $external.Brightness=57; $external.Overlay=$false; $external.UpdateHz=144
                 $external | Add-Member NoteProperty MasterLevel 565
                 $external | Add-Member NoteProperty UnknownRoot 99
                 $external.Kbd | Add-Member NoteProperty UnknownZone 'keep'
@@ -118,14 +128,51 @@ try {
                 Assert ($saved.Kbd.Speed -eq 31 -and $saved.UnknownRoot -eq 99 -and $saved.Kbd.UnknownZone -eq 'keep') 'three-way merge lost local edit or unknown settings'
                 Assert ($chkSmooth.Checked -eq (-not $smooth) -and $chkEq.Checked -eq (-not $kbd)) 'external preferences did not refresh existing controls'
                 Assert ($trkMaster.Value -eq 57 -and -not $chkOverlay.Checked) 'external master/overlay left stale controls'
+                Assert ($trkUpdate.Value -eq 144 -and $cboUpdate.SelectedIndex -eq 7) 'external rate left stale controls'
                 # An unrelated later UI apply must not put old controls back.
                 Sync-CfgFromUi; Save-Cfg
                 $saved=Get-Content -LiteralPath $CfgFile -Raw | ConvertFrom-Json
                 Assert ($saved.Smooth -eq (-not $smooth) -and $saved.Kbd.Equalise -eq (-not $kbd) -and $saved.Bar.Equalise -eq (-not $bar)) 'later UI save restored stale checkboxes'
                 Assert ($saved.Brightness -eq 57 -and $saved.MasterLevel -eq 565) 'later UI save rounded or reverted external master'
+                Assert ($saved.UpdateHz -eq 144) 'later unrelated UI save reverted external rate'
             }
         }
     }
+    # Actual startup adapter: known minimum, unknown interval, below 15/s.
+    foreach ($pair in @(@(240,10000,100),@(144,0,144),@(240,140000,7),@(5,10000,5))) {
+        Set-UpdateSchedule $eng $pair[0] $pair[1]
+        Assert ($eng.RequestedFps -eq $pair[0] -and $eng.Fps -eq $pair[2]) 'startup target/cap conflated'
+    }
+    # Rate-only legacy apply uses the same saved key, without writing exact
+    # live master, changing either group, starting a process or forcing flags.
+    $NativeBrightness=$false; $script:WantOff=$false
+    $script:LiveLevel=565; $script:Cfg.Brightness=57
+    [IO.File]::WriteAllText($liveFile,'565')
+    $beforeZones=ConvertTo-Json -InputObject $eng.Groups -Depth 10 -Compress
+    foreach ($rate in @(5,60,144,240,37)) {
+        $script:Suppress=$false;Set-UpdateRate $rate
+        $saved=Get-Content -LiteralPath $CfgFile -Raw | ConvertFrom-Json
+        Assert ($saved.UpdateHz -eq $rate) 'legacy rate did not persist'
+        $msg=Get-Content -LiteralPath $ThemeFile -Raw | ConvertFrom-Json
+        Assert (@($msg.PSObject.Properties).Count -eq 1 -and $msg.UpdateHz -eq $rate) 'rate action published unrelated settings'
+        Apply-LiveTheme $msg
+        Assert ($eng.RequestedFps -eq $rate -and $script:LiveLevel -eq 565 -and [IO.File]::ReadAllText($liveFile) -ceq '565') 'rate action changed exact master'
+        Assert ((ConvertTo-Json -InputObject $eng.Groups -Depth 10 -Compress) -ceq $beforeZones) 'rate action changed zone state'
+        Load-Cfg;Load-UiFromCfg
+        Assert ($trkUpdate.Value -eq $rate) 'legacy rate did not restore'
+    }
+    foreach ($bad in @(4,241,'144.5','oops',$null)) {
+        $eng.RequestedFps=60
+        Apply-LiveTheme ([pscustomobject]@{UpdateHz=$bad})
+        Assert ($eng.RequestedFps -eq 60) 'invalid target was accepted'
+        Assert ((ConvertTo-Json -InputObject $eng.Groups -Depth 10 -Compress) -ceq $beforeZones) 'invalid rate-only theme changed zone state'
+    }
+    # Full themes (ordinary controls / external refresh) carry the requested
+    # target without pretending it is the device-limited/backed-off rate.
+    $script:Cfg.UpdateHz=144;Write-Theme
+    $msg=Get-Content -LiteralPath $ThemeFile -Raw | ConvertFrom-Json
+    Assert ($msg.UpdateHz -eq 144 -and $null -ne $msg.Kbd.Speed -and $null -ne $msg.Bar.Speed) 'full theme lost global target/zone speeds'
+    $NativeBrightness=$true
     # Exact master channel: apply both directions and half-percent steps, no echo.
     foreach ($level in @(500,450,440,430,500,550,565,580,0,1000)) {
         [IO.File]::WriteAllText($liveFile, [string]$level)

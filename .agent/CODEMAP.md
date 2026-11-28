@@ -407,30 +407,30 @@
 
 ## keyboard-lighting/src/keyboard_lighting.c
 
-- L248  f GetWinDpi
-- L263  f S
-- L265  f ApplyModernWindowFrame
-- L283  f FileExistsW
-- L288  f EnsureDirTree
-- L303  f CheckIsAdmin
-- L315  f ReadFileUtf8
-- L331  f WriteAtomicUtf8
-- L348  f ParseHexColor
-- L357  f FormatHexColor
-- L361  f FindEffectIndex
-- L371  f CurGroup
-- L375  f InitDefaultCfg
-- globals: g_hwnd (L184), g_appIcon (L185), g_nid (L186), g_trayVisible (L187), g_showEvent (L188), g_engineProc (L189), g_enginePid (L190), g_isAdmin (L191), g_autostart (L192), g_wantOff (L193), g_quitting (L194), g_trayHinted (L195), g_downloading (L196), g_cfg (L198), g_tab (L199), g_hits (L200), g_hitCount (L201), g_hoverIdx (L202), g_dragKind (L203), g_dragIdx (L204), g_dragRect (L205), g_scrollY (L206), g_contentH (L207), g_applyPending (L208), g_applyAtTick (L209), g_liveCols (L212), g_liveKbdN (L213), g_liveBarN (L214), g_hasLiveFrame (L215), g_lastFrameTick (L216), g_toastText (L219), g_toastAt (L220), g_lastFnPoll (L221), g_exePath (L224), g_exeDir (L225), g_cfgDir (L226), g_panelPath (L227), g_themePath (L228), g_livePath (L229), g_framePath (L230), g_layoutPath (L231), g_lockPath (L232), g_showPath (L233), g_engPidPath (L234), g_stopPath (L235), g_brightUpPath (L236), g_brightDownPath (L237), g_holdModePath (L238), g_hubTogglePath (L239), g_hubExitPath (L240), g_engineScript (L241), g_zonesBat (L242), g_statusText (L243)
+- L255  f GetWinDpi
+- L270  f S
+- L272  f ApplyModernWindowFrame
+- L290  f FileExistsW
+- L295  f EnsureDirTree
+- L310  f CheckIsAdmin
+- L322  f ReadFileUtf8
+- L338  f WriteAtomicUtf8
+- L355  f ParseHexColor
+- L364  f FormatHexColor
+- L368  f FindEffectIndex
+- L378  f CurGroup
+- L382  f InitDefaultCfg
+- globals: g_hwnd (L191), g_appIcon (L192), g_nid (L193), g_trayVisible (L194), g_showEvent (L195), g_engineProc (L196), g_enginePid (L197), g_isAdmin (L198), g_autostart (L199), g_wantOff (L200), g_quitting (L201), g_trayHinted (L202), g_downloading (L203), g_cfg (L205), g_tab (L206), g_hits (L207), g_hitCount (L208), g_hoverIdx (L209), g_dragKind (L210), g_dragIdx (L211), g_dragRect (L212), g_scrollY (L213), g_contentH (L214), g_applyPending (L215), g_applyAtTick (L216), g_liveCols (L219), g_liveKbdN (L220), g_liveBarN (L221), g_hasLiveFrame (L222), g_lastFrameTick (L223), g_toastText (L226), g_toastAt (L227), g_lastFnPoll (L228), g_exePath (L231), g_exeDir (L232), g_cfgDir (L233), g_panelPath (L234), g_themePath (L235), g_livePath (L236), g_framePath (L237), g_layoutPath (L238), g_lockPath (L239), g_showPath (L240), g_engPidPath (L241), g_stopPath (L242), g_brightUpPath (L243), g_brightDownPath (L244), g_holdModePath (L245), g_hubTogglePath (L246), g_hubExitPath (L247), g_engineScript (L248), g_zonesBat (L249), g_statusText (L250)
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
 - L3  f StepMasterBrightness
 - L9  f RegisterBrightnessHotkeys
 - L27  f HelpForHit  — One-line plain-English explanation for every control, shown in the footer
-- L64  f FormatThemeBlock
-- L98  f WriteThemeJson
-- L115  f SyncLinkedZone
-- L122  f WriteHeartbeat
+- L66  f FormatThemeBlock
+- L100  f WriteThemeJson
+- L119  f SyncLinkedZone
+- L126  f WriteHeartbeat
 
 ## keyboard-lighting/src/parts/brightness_master.c
 
@@ -476,16 +476,16 @@
 - L28  f StopEngine
 - L51  f PrepareBundledEngine
 - L81  f StartEngine
-- L169  f TurnAllLightsOff
-- L193  f MarkAutostartOff
-- L206  f AutostartMarkedOff
-- L213  f TaskExists
-- L234  f QueryAutostart
-- L239  f SetKblAutostart
-- L293  f ScheduleLiveApply
-- L305  f FlushLiveApply
-- L329  f ParseLayoutTxt
-- globals: g_barOrder (L324), g_barQ (L325), g_barLayoutN (L326), g_layoutReadAt (L327)
+- L170  f TurnAllLightsOff
+- L194  f MarkAutostartOff
+- L207  f AutostartMarkedOff
+- L214  f TaskExists
+- L235  f QueryAutostart
+- L240  f SetKblAutostart
+- L294  f ScheduleLiveApply
+- L306  f FlushLiveApply
+- L330  f ParseLayoutTxt
+- globals: g_barOrder (L325), g_barQ (L326), g_barLayoutN (L327), g_layoutReadAt (L328)
 
 ## keyboard-lighting/src/parts/m4_m5_hold.c
 
@@ -521,7 +521,8 @@
 ## keyboard-lighting/src/parts/mouse_drag_menus.c
 
 - L5  f ApplySliderDrag  — ============================================================================
-- L32  f OpenEffectPopup
+- L35  f OpenEffectPopup
+- L50  f OpenUpdateRatePopup
 
 ## keyboard-lighting/src/parts/named_colour_presets.c
 
@@ -549,13 +550,13 @@
 - L136  f JsonStr
 - L161  f ParseGroupJson
 - L207  f ParsePanelJson
-- L251  f LoadPanelCfg
-- L263  f MergeGroupCfg
-- L272  f MergePanelCfg
-- L290  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
-- L325  f PatchPanelJson
-- L363  f SyncExternalPanelCfg
-- L372  f SavePanelCfg
+- L253  f LoadPanelCfg
+- L265  f MergeGroupCfg
+- L274  f MergePanelCfg
+- L293  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
+- L328  f PatchPanelJson
+- L367  f SyncExternalPanelCfg
+- L376  f SavePanelCfg
 - globals: g_savedCfg (L4), g_savedMasterLevel (L5)
 
 ## keyboard-lighting/src/parts/picker_window_entry.c
@@ -564,11 +565,11 @@
 - L70  f RelaunchElevated
 - L91  f EnsureLogonTask
 - L137  f HandleHitAction
-- L231  f KeyboardTraySync
-- L244  f ApplyHubLightingToggle
-- L250  f ApplyHubExit
-- L257  f ShowTrayContextMenu
-- L561  f InitKblPaths
+- L234  f KeyboardTraySync
+- L247  f ApplyHubLightingToggle
+- L253  f ApplyHubExit
+- L260  f ShowTrayContextMenu
+- L569  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
@@ -1435,24 +1436,26 @@
 - L49  f strip_cs_comments_and_strings
 - L171  f lex_powershell
 - L306  f WindowsDesktopAppsTests
-- L3766  f SuiteFolderInstallTests
-- L5117  f ProjectHubUpdateVisibilityAndBranchFollowingTests
-- L5300  f AudioSwitcherReachabilityTests
-- L5484  f AudioSwitcherSessionSweepTests
-- L5625  f LightingInputTests
-- L5713  f AppOpenFocusTests
-- L5895  f HubLongevityTests
-- L5959  f HubGroupedEntriesTests
-- L6080  f BluetoothAudioEndpointTests
-- L6147  f BluetoothPanelTests
-- L6261  f RadarWindowsLocationTests
-- L6420  f SafetyMutationPropertyTests
-- L6523  f GuardSecurityReportTests
-- L6695  f PublicNameRolloutTests
-- L6838  f LightingStateTests
-- L6977  f LightingColourTests
-- L7080  f LightingReportTests
-- L7167  f LightingCadenceTests
+- L3718  f SuiteFolderInstallTests
+- L5069  f ProjectHubUpdateVisibilityAndBranchFollowingTests
+- L5252  f AudioSwitcherReachabilityTests
+- L5436  f AudioSwitcherSessionSweepTests
+- L5577  f LightingInputTests
+- L5665  f AppOpenFocusTests
+- L5847  f HubLongevityTests
+- L5911  f HubGroupedEntriesTests
+- L6032  f BluetoothAudioEndpointTests
+- L6099  f BluetoothPanelTests
+- L6213  f RadarWindowsLocationTests
+- L6372  f SafetyMutationPropertyTests
+- L6475  f GuardSecurityReportTests
+- L6647  f PublicNameRolloutTests
+- L6790  f LightingStateTests
+- L6932  f LightingColourTests
+- L7035  f LightingReportTests
+- L7122  f LightingMotionTests
+- L7192  f LightingUpdateUiTests
+- L7252  f LightingCadenceTests
 
 ## tests/wave_cases.py
 

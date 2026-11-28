@@ -62,11 +62,13 @@ try {
     [IO.File]::WriteAllText($mockPath, $mock, [Text.Encoding]::ASCII)
     $harness = Join-Path $Root 'tests/native/lighting_colour_harness.cs.txt'
     $cadence = Join-Path $Root 'tests/native/lighting_cadence_harness.cs.txt'
-    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence
+    $motion = Join-Path $Root 'tests/native/lighting_motion_harness.cs.txt'
+    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion
     if ($LASTEXITCODE -ne 0) { throw 'Lighting C# colour replay compile failed' }
     [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'replay.dll'))
     [LightingColourReplay]::Run()
     [LightingCadenceReplay]::Run()
+    [LightingMotionReplay]::Run()
     & (Join-Path $Root 'tests/lighting_report_state.ps1') -Root $Root
 } finally {
     # Framework keeps a loaded DLL locked until this short-lived CI process ends.

@@ -60,6 +60,10 @@
 #define IDM_PAT_BASE        420
 #define IDM_PAT_NEW         428
 #define IDM_PAT_DEL         429
+#define IDM_HZ_BASE         460
+
+static const int kUpdateHzPresets[] = {5, 15, 30, 60, 90, 120, 144, 165, 200, 240};
+#define UPDATE_HZ_PRESET_COUNT ((int)(sizeof(kUpdateHzPresets) / sizeof(kUpdateHzPresets[0])))
 
 /* Soft Slate Suite Palette (matches Project Hub, Bluetooth Guard & docs/UI_STYLE_GUIDE.md) */
 #define COL_BG              RGB(24, 27, 36)    /* #181B24 */
@@ -139,6 +143,7 @@ typedef struct {
     BOOL     overlay;
     BOOL     link;
     BOOL     smooth;
+    int      updateHz;       /* global target updates/second, 5..240 */
     char     onExit[16];
     COLORREF customColors[16];
     GroupCfg kbd;
@@ -172,7 +177,9 @@ enum HitKind {
     HIT_FOOT_PATTERN,
     HIT_FOOT_ZONES,
     HIT_FOOT_ELEVATE,
-    HIT_FOOT_QUIT
+    HIT_FOOT_QUIT,
+    HIT_SLIDER_UPDATE,
+    HIT_PICK_UPDATE
 };
 
 typedef struct {
@@ -378,6 +385,7 @@ static void InitDefaultCfg(void) {
     g_cfg.overlay          = TRUE;
     g_cfg.link             = FALSE;
     g_cfg.smooth           = TRUE;
+    g_cfg.updateHz         = 60;
     strncpy(g_cfg.onExit, "off", sizeof(g_cfg.onExit) - 1);
     for (int i = 0; i < 16; i++) g_cfg.customColors[i] = RGB(255, 255, 255);
 

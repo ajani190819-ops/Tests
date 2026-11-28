@@ -1,0 +1,80 @@
+// Actual production Frame/ApplyLive/RenderGroup and full Loop (virtual time).
+// Reflection is unnecessary: this partial only seeds arrays, never changes the
+// production timing/rendering decisions. No Open/Start, handles or owner files.
+public partial class LampEngine {
+  public void MotionTestInit(string effect) {
+    LampCount=16;
+    fr=new double[16];fg=new double[16];fb=new double[16];
+    er=new double[16];eg=new double[16];eb=new double[16];
+    Groups=new Zone[2];
+    for(int z=0;z<2;z++) {
+      Zone gr=new Zone();int n=z==0?4:12;
+      gr.Idx=new int[n];gr.Pos=new double[n];
+      for(int i=0;i<n;i++) {gr.Idx[i]=(z==0?0:4)+i;gr.Pos[i]=i/(double)(n-1);}
+      gr.PosAcross=gr.Pos;gr.PosLoop=(double[])gr.Pos.Clone();
+      gr.Speed=z==0?0.5:1.75;gr.Phase=z==0?0.137:0.713;
+      gr.Effect=effect;gr.Mirror=z==1;gr.Reverse=z==1;gr.Loop=z==1;
+      gr.Equalise=z==0;gr.SoftBlend=z==0;gr.Master=0.565;gr.Brightness=z==0?0.77:0.23;
+      gr.PalW=new double[] {0.5,1.0,1.5};
+      gr.Alloc();PrepPaletteG(gr,false);Groups[z]=gr;
+    }
+    DitherMode=1;
+  }
+  public void MotionTestFrame(double t,double dt) {Frame(t,dt);}
+  public double[] MotionTestColours() {
+    double[] result=new double[LampCount*3];
+    for(int i=0;i<LampCount;i++) {result[i*3]=fr[i];result[i*3+1]=fg[i];result[i*3+2]=fb[i];}
+    return result;
+  }
+  public void MotionTestSameTheme() {
+    for(int z=0;z<2;z++) {
+      Zone gr=Groups[z];
+      gr.LivePal=new PalSet((int[])gr.PalR.Clone(),(int[])gr.PalG.Clone(),(int[])gr.PalB.Clone(),(double[])gr.PalW.Clone());
+      gr.LiveFlags=z==0?20:11;gr.LiveSpeedMilli=z==0?500:1750;
+      gr.LiveEffect=gr.Effect;gr.LiveBrightness=z==0?770:230;gr.LiveMaster=565;gr.LiveEnabled=1;gr.LiveDirty=true;
+    }
+  }
+}
+public static class LightingMotionReplay {
+  static void Check(bool condition,string message) {if(!condition) throw new System.Exception("Lighting C# motion: "+message);}
+  static void CheckState(LampEngine e,double time) {
+    Check(System.Math.Abs(e.Groups[0].Phase-(0.137+time*0.5))<1e-9,"keyboard phase/time");
+    Check(System.Math.Abs(e.Groups[1].Phase-(0.713+time*1.75))<1e-9,"bar phase/time");
+    Check(e.Groups[0].Speed==0.5&&e.Groups[1].Speed==1.75,"zone speed reset");
+    Check(e.Groups[0].Master==0.565&&e.Groups[1].Master==0.565&&e.Groups[0].Brightness==0.77&&e.Groups[1].Brightness==0.23,"brightness changed");
+    Check(e.Groups[0].Equalise&&!e.Groups[1].Equalise&&e.Groups[0].SoftBlend&&!e.Groups[1].SoftBlend&&e.DitherMode==1,"selected policy changed");
+  }
+  static LampEngine Fixture(string effect) {LampEngine e=new LampEngine();e.MotionTestInit(effect);Check(!e.FixedStep,"elapsed-time default");return e;}
+  public static void Run() {
+    foreach(string effect in new string[] {"gradient","rainbow","wave","comet","scanner","breathe","pulse","cycle","strobe","ripple","aurora","static"}) {
+      double[] reference=null;
+      foreach(int rate in new int[] {5,30,60,144,240}) {
+        LampEngine e=Fixture(effect);e.Fps=rate;double last=0;
+        for(int i=0;i<=rate*4;i++) {double now=i/(double)rate;e.MotionTestFrame(now,now-last);last=now;}
+        CheckState(e,4.0);double[] rgb=e.MotionTestColours();
+        if(reference==null) reference=rgb;
+        else for(int i=0;i<rgb.Length;i++) Check(System.Math.Abs(rgb[i]-reference[i])<1e-6,effect+" output depends on FPS");
+      }
+      LampEngine live=Fixture(effect);double previous=0;
+      for(int i=0;i<400;i++) {
+        live.Fps=i<100?60:i<200?144:i<300?5:240;
+        double dt=i%43==0?0.45:1.0/live.Fps,now=previous+dt;
+        if(i%7==0) live.MotionTestSameTheme();
+        live.MotionTestFrame(now,dt);CheckState(live,now);previous=now;
+        Check(live.Groups[0].XfadeLeft==0&&live.Groups[1].XfadeLeft==0,"unchanged theme restarted fade");
+      }
+    }
+    // Run the actual scheduler AND actual Frame together through late frames,
+    // sustained backoff, a live request, device caps and repeated theme writes.
+    foreach(int work in new int[] {0,1,4,5,6}) {
+      LampEngine e=Fixture("gradient");e.CadenceTestRealFrame=true;
+      e.CadenceTestChangeAt=125;e.CadenceTestChangeTo=144;e.DeviceFpsCap=100;
+      e.CadenceTestRun(work,300,60,0.5);
+      Check(e.CadenceTestFrames==300&&e.LastError=="","actual Frame/Loop did not finish");
+      CheckState(e,e.CadenceTestTimes[299]);
+      Check(e.CadenceTestRates[124]<=60&&e.CadenceTestRates[125]==100,"live target/device cap boundary");
+      if(work==6) Check(e.CadenceTestDts[20]>0.25,"missed-frame interval was replaced by a nominal step");
+    }
+    System.Console.WriteLine("Lighting actual C# Frame/renderer/elapsed-time regressions passed (12 modes, synthetic I/O/time)");
+  }
+}

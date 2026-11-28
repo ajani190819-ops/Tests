@@ -20,6 +20,95 @@ to continue. Earlier fresh-log conditions below are historical, not current.
 This is removal of the standing rule, not a one-off waiver. AGENTS and current
 style/roadmap/setup guidance no longer reinstate that prerequisite.
 
+## Independent lighting update target
+
+The owner requested game-style frame-rate independence: the animation must keep
+its selected speed while a separate schedule controls how often it is sampled.
+The native panel now has **Target updates / second** and **Rate Presets** in the
+motion card; the legacy panel has a global rate card. Both expose 5..240/s with
+60 as the unchanged default and presets 5/15/30/60/90/120/144/165/200/240. One
+root `UpdateHz` preference is shared by keyboard and bar; per-zone Effect Speed
+continues to multiply only that zone's phase. Missing/invalid saved rates use
+60. Save/reopen, external refresh and three-way merges retain the chosen target
+and unknown fields without changing the other preferences.
+
+Both launchers pass the saved target instead of a hardcoded 60. Live themes
+publish a volatile requested-rate mailbox; only the render thread changes the
+effective FPS and period, together at a frame boundary. The reported device
+ceiling remains independent of that preference. A genuinely changed target
+gets a new frame budget and resets the old overload qualification; repeated
+identical theme writes cannot undo sustained-load backoff. Existing 120-costly-
+miss qualification, 4/5 reduction, 15/s floor (never raising a lower device cap),
+late-deadline resync, report pacing, retries and unchanged-frame write skipping
+are retained. Selected 144 or 240 is not a promise of delivered hardware FPS.
+
+Animation phase now defaults to measured elapsed seconds, preserving each
+zone's speed and existing phase through cadence changes and missed frames.
+Ordinary intervals through 1.5 seconds are no longer replaced by one nominal
+step; longer wake pauses are excluded rather than producing a catch-up storm.
+Physical decay and palette crossfades keep measured dt. The former even-stride
+clock is an explicit `KBL_FIXED_STEP=1` legacy opt-in, not the default (unset/0
+uses elapsed time); that opt-in can lag wall time under missed deadlines.
+Preview/overlay time stays unscaled; the 20 Hz preview and UI timer are separate
+from the hardware target. This clock-policy change is intentional, not an
+unproven claim that higher FPS alone eliminates the remaining physical flicker.
+
+The legacy rate-only action persists the target and sends only `UpdateHz`; it
+does not route through the rounded percent master/apply path. Valid and invalid
+cadence-only engine messages leave exact master, mode, both zone speeds,
+palettes, flags, on/off and dither untouched. This protects the new action; it
+is not completion of the separate Tray apply/refresh/resume rounded-master
+audit. Native full-theme writes retain the exact master-channel protocol.
+
+Verification boundary:
+- 222 Windows-app regressions pass locally. The new portable replay executes
+  actual Frame, PosOf, Hsv and the rainbow render branch, not only the existing
+  scheduler's Frame stub. New timing and saved-rate UI/state contracts
+  cover rate/speed separation, nonzero phase, missed deadlines, 60->144 and
+  slower changes, caps/backoff, defaults/range and external merging.
+- All 39 GCC UBSan scenarios pass with warnings-as-errors: eight output,
+  thirteen cadence, four motion, four report and ten native state scenarios.
+- Eight Windows targets build and full uncached repository checks pass in both
+  dependency states. One initial concurrent timeout-fixture child-start race
+  passed isolated and on the full rerun, with no unrelated fixture/code change.
+- Final full mutation campaign: 728/728 detected, including 36 new rate cases;
+  all prior 692 definitions unchanged. Zero survivors/stale/errors/skips, clean
+  365-test pre/post gates, exact restoration, one worker, no verdict/artifact
+  cache; 357.796 seconds. A first campaign exposed missing-file default
+  coverage; that regression was added and the entire final campaign rerun.
+  Registry SHA256:
+  `adedaf108a3433c097dfefb36e88188408508c9c6dd32309314ea0378ac8fa75`;
+  mutated-source fingerprint:
+  `8e1177e023fb42a9822c4e52f8c2008eaefc2d23e99b4a788000d77431da0376`.
+- Exact-tip Windows CI is a separate release check. The entry compiles the
+  unmodified embedded engine with stock
+  Framework C#5, replays the actual Frame/renderer over 12 deterministic modes
+  and the actual Loop+Frame together under synthetic time, and executes actual
+  isolated PowerShell startup/live/legacy-save adapters. No hardware, vendor
+  software, owner files, engine threads or physical LED measurements are used.
+
+Only Lighting's Aura, its exactly matched embedded EXE, and the legacy Tray
+product files change; seven other EXEs, Hub 2.8.72 and plugins 0.0.58/0.4.13 stay
+unchanged. Aura is 225635 bytes, SHA256
+`8522855b53aca4f0dd60865668d35df673498a18401f604e5d205b424f99a1a7`;
+Lighting EXE 467456 bytes, SHA256
+`7683f053f7ff0f297e072feacf19ff821aa8032dfd6900d6e906af91469ecee5`;
+Tray 104071 bytes, SHA256
+`eb39249bddc2cb7cc7e5d3d83615f8eb38f22f7ae5e1f1c3a183017e84889776`.
+ Preserve strict ASCII/C#5, complete-frame locking, exclusive ownership,
+PinGate(3), exact master/brightness curve, selected Balance/Steady/dither,
+independent zones, bindings and owner-confirmed M4. No vendor/startup change,
+forced toggle, undocumented selector or settings reset is part of this feature.
+
+KBL-01 remains current for the physical flicker outcome, zero/per-lamp capability,
+returned LampId and page/link audit, Balance/Steady acceptance and independent
+Tray rounded-master audit. No additional log request. PLAN-01 processed preview
+is next after Prism (native preferred/separate acceptable); renumbering paused,
+ORCA-04/05 parked, further PLAN-02 deferred. All 20 known IDs/history and prior
+Save/Open/startup/UAC current-use approvals remain; missing-request reconciliation
+is still open. Update delivery uses this branch's separate release-marker commit,
+never a merge to main.
+
 ## Report-layout/control-routing correction - physical flicker still open
 
 Continuing the Armoury/capability audit reproduced a report-layout defect in

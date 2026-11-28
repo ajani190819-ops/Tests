@@ -46,14 +46,9 @@ param(
     [ValidateRange(0.0, 1.0)]
     [double]$Brightness = 1.0,
 
-    [ValidateRange(5, 144)]
-    # Back to 60 after measuring what a frame actually costs. Each frame
-    # sends two synchronous feature reports, and on this EC-backed keyboard
-    # those take milliseconds; at 120 the pair can eat most of the 8.3 ms
-    # budget, so frames land whenever the previous write returns rather
-    # than on a steady beat - which looks like flicker, not smoothness.
-    # 60 leaves generous headroom. The engine measures its own write cost
-    # and backs the rate off further if even this is too fast.
+    # Global delivery target, independent of every group's animation speed.
+    # Device minimum intervals, report pacing and sustained-load backoff apply.
+    [ValidateRange(5, 240)]
     [int]$Fps = 60,
 
     [string]$Custom,
@@ -433,30 +428,15 @@ public class LampEngine {
   public double Brightness = 1.0;
   public int    Fps        = 60;
 
-  // Animation POSITION advances by a fixed nominal step instead of by the
-  // measured frame time. Everything physical - fire and sparkle decay, palette
-  // crossfades - still uses the real dt, because that is what makes it
-  // frame-rate independent.
-  //
-  // The two want different things. A decay needs to know how much wall-clock
-  // time actually passed. A position only needs each frame to be the same
-  // distance from the last. Feeding measured dt into the phase makes the
-  // gradient advance by 16.2ms one frame, 17.1ms the next, 15.8ms after that,
-  // and when a frame misses its deadline the loop resyncs, so the next dt is
-  // short. The loop's own notes put those misses at roughly 1% of frames from
-  // ordinary scheduler jitter - about one a second at 60fps. On twelve small
-  // bar lamps that averages away; on four large deck zones with nothing between
-  // them it is exactly the "smooth, but I can still see it if I look" step.
-  //
-  // With a fixed step every displayed position is one even stride from the
-  // previous one no matter when the frame actually landed. The cost is that a
-  // sustained run of late frames makes the animation run a little slow rather
-  // than jumping to catch up - and the adaptive backoff in Loop() lowers Fps in
-  // that case, which NominalDt follows, so real-time speed is preserved. For
-  // decorative lighting even motion beats wall-clock accuracy: nobody notices a
-  // rainbow being two percent behind the clock, everybody notices a hitch.
-  // KBL_FIXED_STEP=0 restores the old measured-dt behaviour.
-  public bool   FixedStep  = true;
+  // The requested delivery cadence is independent of animation time. Only the
+  // render thread changes Fps; the PowerShell adapter publishes this mailbox.
+  public volatile int RequestedFps = 60;
+  public int DeviceFpsCap = 250;
+
+  // Elapsed-time motion is the default, like frame-rate-independent game
+  // animation. Keep the former even-stride clock as an explicit legacy opt-in,
+  // never as a hidden consequence of selecting a higher update rate.
+  public bool   FixedStep  = false;
   double NominalDt { get { return Fps > 0 ? 1.0 / Fps : 1.0 / 60.0; } }
   public bool   Mirror     = false;
   public bool   Reverse    = false;
@@ -1839,8 +1819,8 @@ public class LampEngine {
       }
 
       // Each group keeps its own phase so changing one group's speed can
-      // never jump the other one. Position takes the even nominal step; the
-      // measured dt still goes to RenderGroup for the physical decays.
+      // never jump the other one. Elapsed time preserves motion speed across
+      // delivery-rate changes and missed deadlines, as well as physical decays.
       gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;
       RenderGroup(gr, gr.Phase, dt);
     }
@@ -2217,17 +2197,32 @@ public class LampEngine {
   }
 
 
+  int CappedFps(int requested) {
+    int rate = requested >= 5 && requested <= 240 ? requested : 60;
+    return Math.Min(rate, Math.Max(1, DeviceFpsCap));
+  }
+
   void Loop() {
     timeBeginPeriod(1);
     Stopwatch sw = Stopwatch.StartNew();
     double lastNow = 0.0;
     long freq = Stopwatch.Frequency;
+    int appliedRequest = RequestedFps;
+    Fps = CappedFps(appliedRequest);
     long per  = freq / Fps;
     long next = sw.ElapsedTicks + per;
     double nextAssert = 0.0;
     bool woke = false;
     try {
       while (running) {
+        int request = RequestedFps;
+        if (request != appliedRequest) {
+          appliedRequest = request;
+          Fps = CappedFps(request);
+          per = freq / Fps;
+          next = sw.ElapsedTicks + per;
+          overrun = 0; // the old budget cannot qualify overload at a new rate
+        }
         double now = sw.ElapsedTicks / (double)freq;
         double dt  = now - lastNow;
 
@@ -2237,7 +2232,7 @@ public class LampEngine {
         if (dt > 1.5) woke = true;
 
         lastNow = now;
-        if (dt <= 0 || dt > 0.25) dt = 1.0 / Fps;
+        if (dt < 0 || dt > 1.5) dt = 0.0; // pause across wake, not ordinary missed frames
 
         // Reconnect before drawing, so the very first frame after a resume
         // already lands on the keyboard.
@@ -2322,7 +2317,7 @@ public class LampEngine {
               overrun = 0;
               if (Fps > 15) {
                 // Clamp BEFORE changing the period. Derive both from the
-                // same integer rate so NominalDt matches the actual cadence.
+                // same integer rate. Motion still follows elapsed time.
                 // A reported device cap below 15 is never raised.
                 Fps = Math.Max(15, (Fps * 4) / 5);
                 per = freq / Fps;
@@ -3390,10 +3385,9 @@ $eng.CtrlOff    = $ctrlOffBuf
 # lose the lighting. KBL_EXCLUSIVE_LOCK=0 opts out without a rebuild.
 $eng.WantExclusiveLock = -not ($env:KBL_EXCLUSIVE_LOCK -eq '0')
 
-# Advance animation position by an even nominal step rather than by measured
-# frame time, so scheduler jitter cannot make the gradient stride unevenly.
-# KBL_FIXED_STEP=0 restores the old behaviour.
-$eng.FixedStep = -not ($env:KBL_FIXED_STEP -eq '0')
+# Animation time follows elapsed seconds, not a count of delivered frames.
+# KBL_FIXED_STEP=1 explicitly opts into the old nominal-stride behavior.
+$eng.FixedStep = ($env:KBL_FIXED_STEP -eq '1')
 
 # --- optional data sources -------------------------------------------
 # Only started when an effect actually needs them, so the idle cost of a
@@ -3482,23 +3476,20 @@ $eng.Effect     = $Effect
 $eng.Speed      = $Speed
 $eng.Brightness = $Brightness
 
-# Never drive the device faster than it says it can accept, or it flickers.
-$fpsCap = $Fps
-if ($minUpdUs -gt 0) {
-    $devMax = [int][Math]::Floor(1000000.0 / $minUpdUs)
-    if ($devMax -ge 1 -and $devMax -lt $fpsCap) {
-        Say ("  Device max update rate is {0} fps (min interval {1} us). Capping." -f $devMax,$minUpdUs) 'Yellow'
-        $fpsCap = $devMax
+# Configure the safety ceiling once; live requests never overwrite this cap.
+function Set-UpdateSchedule {
+    param($engine,[int]$requested,[int]$minimumUs)
+    $cap=250
+    if ($minimumUs -gt 0) {
+        $reported=[int][Math]::Floor(1000000.0 / $minimumUs)
+        if ($reported -ge 1) { $cap=$reported }
     }
-} else {
-    # The device declared no minimum interval. Each frame is two synchronous
-    # feature reports, and HID control transfers are scheduled per 1 ms USB
-    # frame, so much past this the writes simply queue and the render thread
-    # blocks - which looks like stutter rather than smoothness.
-    if ($fpsCap -gt 250) { $fpsCap = 250 }
+    $engine.DeviceFpsCap=$cap
+    $engine.RequestedFps=$requested
+    $engine.Fps=[Math]::Min($requested,$cap)
 }
-Say ("  Update rate {0} fps (asked {1}, device min interval {2} us)." -f $fpsCap, $Fps, $minUpdUs) 'Gray'
-$eng.Fps        = $fpsCap
+Set-UpdateSchedule $eng $Fps $minUpdUs
+Say ("  Update target {0}/s, scheduled {1}/s (device min interval {2} us)." -f $Fps, $eng.Fps, $minUpdUs) 'Gray'
 
 # Gap between the batched reports of one frame. Back-to-back control transfers
 # can share a 1 ms USB frame and the EC can drop one, which shows up as the
@@ -4390,6 +4381,12 @@ function Step-BrightRamp([int]$direction) {
 
 function Apply-LiveTheme {
     param($j)
+    $hz=0
+    if ($null -ne $j.UpdateHz -and [int]::TryParse([string]$j.UpdateHz,[ref]$hz) -and
+        $hz -ge 5 -and $hz -le 240) { $eng.RequestedFps=$hz }
+    # A cadence-only message must not round master, reset flags or change an
+    # effect/palette. Invalid cadence-only messages are equally non-destructive.
+    if ($null -ne $j.PSObject.Properties['UpdateHz'] -and @($j.PSObject.Properties).Count -eq 1) { return }
     $needAud = $false
     $needScr = $false
 

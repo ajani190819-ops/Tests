@@ -596,63 +596,15 @@ class WindowsDesktopAppsTests(unittest.TestCase):
                          "the blackout path zeroes every lamp's carried error at "
                          "once, re-syncing the keyboard lamps into a lockstep pulse")
 
-    def test_keyboard_lighting_animation_position_uses_an_even_step(self):
-        """Animation position must stride evenly; physical decay must not.
-
-        dt is used for two things that want opposite properties. A decay needs
-        to know how much wall-clock time really passed, which is what makes it
-        frame-rate independent. A position only needs each frame to be the same
-        distance from the last. Feeding measured dt into the phase makes the
-        gradient advance 16.2ms one frame, 17.1ms the next, 15.8ms after that,
-        and when a frame misses its deadline the loop resyncs so the next dt is
-        short. The loop's own notes put those misses at roughly 1% of frames
-        from ordinary scheduler jitter - about one a second at 60fps, which is
-        the residual "smooth but I can still see it if I look" step on four
-        large deck zones that have nothing between them to average it out.
-
-        The danger in fixing this is over-applying it: passing the nominal step
-        to RenderGroup as well would make fire and sparkle decay frame-rate
-        dependent again, which is a worse regression than the one being fixed.
-        So both halves are pinned here.
-        """
-        aura = (ROOT / "keyboard-lighting" / "Aura-Background.ps1").read_text(
-            encoding="ascii", errors="strict")
-
-        # Nominal step derives from Fps, so the adaptive backoff that lowers
-        # Fps on a sustained overrun keeps real-time animation speed, and a
-        # zero Fps cannot divide by zero.
-        self.assertIn(
-            "double NominalDt { get { return Fps > 0 ? 1.0 / Fps : 1.0 / 60.0; } }",
-            aura, "the nominal step is not derived from Fps, so the adaptive "
-                  "backoff would change animation speed as well as frame rate")
-        self.assertIn("public bool   FixedStep  = true;", aura,
-                      "the even-step behaviour is not on by default")
-        self.assertIn("$eng.FixedStep = -not ($env:KBL_FIXED_STEP -eq '0')", aura,
-                      "there is no way to restore the old measured-dt behaviour "
-                      "without editing the engine")
-
-        # Position takes the even step.
-        self.assertIn("gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;", aura,
-                      "animation position is still driven by measured frame time, "
-                      "so scheduler jitter makes the gradient stride unevenly")
-
-        # Physics must keep the measured dt.
-        self.assertIn("RenderGroup(gr, gr.Phase, dt);", aura,
-                      "RenderGroup no longer receives the measured dt, so the "
-                      "fire and sparkle decays become frame-rate dependent again")
-        for needle, what in (
-            ("Math.Pow(0.28, dt)", "the fire fade"),
-            ("Math.Pow(0.02, dt)", "the sparkle cooling"),
-            ("gr.XfadeLeft -= dt;", "the palette crossfade countdown"),
-        ):
-            self.assertIn(needle, aura,
-                          "%s no longer uses the measured dt, so it is no longer "
-                          "frame-rate independent" % what)
-
-        # Now drives preview/overlay windows, not group animation position.
-        # Multiplying this clock by Speed also slowed preview publication.
-        self.assertIn("Frame(now, dt);", aura,
-                      "preview/overlay timing must receive unscaled wall time")
+    def test_keyboard_lighting_motion_defaults_to_elapsed_time_and_keeps_physical_decay(self):
+        """FPS controls delivery, not the number of animation seconds elapsed."""
+        aura = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
+        self.assertIn("public bool   FixedStep  = false;", aura)
+        self.assertIn("$eng.FixedStep = ($env:KBL_FIXED_STEP -eq '1')", aura)
+        self.assertIn("gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;", aura)
+        self.assertIn("RenderGroup(gr, gr.Phase, dt);", aura)
+        for needle in ("Math.Pow(0.28, dt)", "Math.Pow(0.02, dt)", "gr.XfadeLeft -= dt;", "Frame(now, dt);"):
+            self.assertIn(needle, aura)
 
     def test_keyboard_lighting_watchdog_keeps_ghelper_contained(self):
         """The engine must re-check G-Helper's containment, not trust Setup once.
@@ -6919,6 +6871,9 @@ class LightingStateTests(unittest.TestCase):
         self.assertNotIn("FALLBACK_BRANCH_W", lifecycle)
         self.assertIn('ROOT / "keyboard-lighting" / "Aura-Background.ps1"', (ROOT / "tools/build_windows.py").read_text())
 
+    def test_update_rate_roundtrips_merges_and_never_changes_zones_or_exact_master(self):
+        self._run("update-rate")
+
     def test_failed_save_keeps_local_deltas_for_a_successful_retry(self):
         self._run("failed-save")
 
@@ -7164,6 +7119,136 @@ class LightingReportTests(unittest.TestCase):
         self.assertIn("ReportRouting();", (ROOT / "tests/native/lighting_colour_harness.cs.txt").read_text(encoding="ascii"))
 
 
+class LightingMotionTests(unittest.TestCase):
+    """Execute production Frame and rainbow sampling, not the scheduler stub.
+
+    The stock C# CI replay additionally exercises every deterministic renderer
+    and connects the actual Frame to the actual Loop under synthetic time.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            raise unittest.SkipTest("portable C compiler is unavailable")
+        cls.temp = tempfile.TemporaryDirectory(prefix="lighting-motion-")
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        engine = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
+
+        def method(signature):
+            start = engine.index(signature)
+            return engine[start:engine.index("\n  }\n", start) + 5]
+
+        fixed = re.search(r"public bool   FixedStep  = (true|false);", engine).group(1)
+        nominal = engine[engine.index("double NominalDt {"):].split("\n", 1)[0]
+        nominal = nominal.replace("double NominalDt { get {", "static double NominalDt(void) {").replace("} }", "}")
+        hsv = method("static void Hsv(").replace("out double ", "double *")
+        hsv = hsv.replace("hDeg % 360.0", "fmod(hDeg, 360.0)").replace("((hDeg / 60.0) % 2.0)", "fmod(hDeg / 60.0, 2.0)")
+        hsv = hsv.replace("r = 255*", "*r = 255*").replace("g = 255*", "*g = 255*").replace("b = 255*", "*b = 255*")
+        pos = method("static double PosOf(")
+        frame = method("void Frame(double t, double dt)").replace("void Frame(", "static void Frame(")
+        frame = frame.replace("Groups.Length", "GroupCount").replace("Zone gr =", "Zone *gr =")
+        frame = frame.replace("NominalDt :", "NominalDt() :")
+        renderer = method("void RenderGroup(")
+        start = renderer.index('case "rainbow": {') + len('case "rainbow": {')
+        body = renderer[start:renderer.index('case "wave": {', start)]
+        body = body[:body.rindex("break;")]
+        render = "static void RenderGroup(Zone gr, double t, double dt) { (void)dt;" + body + "\n}\n"
+        blank = method("void BlankGroup(").replace("void BlankGroup(", "static void BlankGroup(")
+        subject = "static bool FixedStep = " + fixed + ";\n" + nominal + "\n" + hsv + pos + render + blank + frame
+        subject = subject.replace("Zone gr,", "Zone *gr,").replace("Zone gr)", "Zone *gr)")
+        subject = subject.replace("gr.", "gr->").replace("null", "NULL")
+        subject = subject.replace("Math.Abs", "fabs").replace("Math.Floor", "floor")
+        subject = re.sub(r"\bout ", "&", subject)
+        (folder / "lighting_motion_subject.h").write_text(subject, encoding="ascii")
+        cls.exe = folder / "lighting-motion"
+        result = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(folder),
+                                 str(ROOT / "tests/native/lighting_motion_harness.c"), "-lm", "-o", str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError("lighting motion harness did not compile:\n" + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Lighting motion " + scenario + " passed", result.stdout)
+
+    def test_real_frame_and_rainbow_sample_the_same_motion_at_5_60_144_240(self):
+        self._run("rates")
+
+    def test_live_rate_changes_and_missed_frames_preserve_both_zone_speeds_and_phase(self):
+        self._run("live-missed")
+
+    def test_palette_crossfade_countdown_stays_in_elapsed_seconds(self):
+        self._run("xfade")
+
+    def test_old_fixed_stride_is_an_explicit_legacy_opt_in_only(self):
+        self._run("legacy")
+
+
+class LightingUpdateUiTests(unittest.TestCase):
+    """Requested update rate is a global preference, never an effect speed."""
+
+    def test_native_panel_exposes_a_separate_update_rate_control(self):
+        root = (ROOT / "keyboard-lighting/src/keyboard_lighting.c").read_text(encoding="ascii")
+        self.assertIn("HIT_SLIDER_UPDATE", root)
+        self.assertIn("int      updateHz;", root)
+        renderer = (ROOT / "keyboard-lighting/src/parts/emblem.c").read_text(encoding="ascii")
+        self.assertIn('L"Target updates / second"', renderer)
+        self.assertIn("HIT_PICK_UPDATE", renderer)
+        boot = (ROOT / "keyboard-lighting/src/parts/engine_bootstrap.c").read_text(encoding="ascii")
+        self.assertIn("-Fps %d -Quiet", boot)
+        self.assertIn("g_cfg.updateHz,", boot)
+        self.assertNotIn("-Fps 60 -Quiet", boot)
+
+    def test_both_launchers_and_themes_carry_the_saved_global_target(self):
+        root = (ROOT / "keyboard-lighting/src/keyboard_lighting.c").read_text(encoding="ascii")
+        self.assertIn("{5, 15, 30, 60, 90, 120, 144, 165, 200, 240}", root)
+        config = (ROOT / "keyboard-lighting/src/parts/panel_config.c").read_text(encoding="ascii")
+        self.assertIn('JsonInt(root, end, "UpdateHz", 60)', config)
+        theme = (ROOT / "keyboard-lighting/src/parts/brightness_hotkeys.c").read_text(encoding="ascii")
+        self.assertIn('\\\"UpdateHz\\\": %d', theme)
+        tray = (ROOT / "keyboard-lighting/Tray.ps1").read_text(encoding="ascii")
+        for required in ("UpdateHz   = 60", "$trkUpdate.Minimum = 5", "$trkUpdate.Maximum = 240",
+                         "$script:UpdatePresets = @(5,15,30,60,90,120,144,165,200,240)",
+                         "$script:Cfg.UpdateHz=$hz", "$trkUpdate.Value = [int]$script:Cfg.UpdateHz",
+                         "$script:Cfg.UpdateHz = [int]$trkUpdate.Value", "UpdateHz   = [int]$script:Cfg.UpdateHz",
+                         "$sb.Append(' -Fps '); [void]$sb.Append([int]$script:Cfg.UpdateHz)",
+                         "$trkUpdate.Add_ValueChanged({ Set-UpdateRate", "$cboUpdate.Add_SelectedChanged"):
+            self.assertIn(required, tray)
+        self.assertNotIn(" -Fps 60 -Quiet", tray)
+        aura = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
+        self.assertIn("[ValidateRange(5, 240)]", aura)
+        self.assertIn("[int]$Fps = 60,", aura)
+        self.assertIn("$eng.RequestedFps=$hz", aura)
+        self.assertIn("$engine.DeviceFpsCap=$cap", aura)
+        self.assertIn("$engine.RequestedFps=$requested", aura)
+
+    def test_legacy_rate_only_apply_and_actual_windows_motion_replay_are_wired(self):
+        tray = (ROOT / "keyboard-lighting/Tray.ps1").read_text(encoding="ascii")
+        apply = tray[tray.index("function Set-UpdateRate {"):tray.index("# Load the visible group's values")]
+        self.assertIn("Save-Cfg", apply)
+        self.assertIn("Write-Theme -RateOnly", apply)
+        self.assertNotIn("Sync-CfgFromUi", apply)
+        self.assertNotIn("Write-LiveBrightness", apply)
+        self.assertIn("if ($RateOnly) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }", tray)
+        aura = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
+        live = aura[aura.index("function Apply-LiveTheme {"):aura.index("    $needAud = $false", aura.index("function Apply-LiveTheme {"))]
+        self.assertIn("$hz -ge 5 -and $hz -le 240", live)
+        self.assertIn("$j.PSObject.Properties['UpdateHz']", live)
+        self.assertIn(".Count -eq 1) { return }", live)
+        replay = (ROOT / "tests/lighting_colour_state.ps1").read_text(encoding="ascii")
+        self.assertIn("lighting_motion_harness.cs.txt", replay)
+        self.assertIn("[LightingMotionReplay]::Run()", replay)
+        runtime = (ROOT / "tests/lighting_engine_state.ps1").read_text(encoding="ascii")
+        for required in ("'Set-UpdateSchedule'", "'Write-Theme'", "'Set-UpdateRate'", "Set-UpdateRate $rate", "Apply-LiveTheme $msg"):
+            self.assertIn(required, runtime)
+
+
+
 class LightingCadenceTests(unittest.TestCase):
     """Run the real Loop with deterministic synthetic clock/render/HID work."""
 
@@ -7180,6 +7265,8 @@ class LightingCadenceTests(unittest.TestCase):
         engine = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
         start = engine.index("  void Loop() {")
         loop = engine[start:engine.index("\n  }\n", start) + 5]
+        cap = engine.index("  int CappedFps(int requested) {")
+        loop = engine[cap:engine.index("\n  }\n", cap) + 5].replace("int CappedFps", "static int CappedFps") + "\n" + loop
         loop = loop.replace("void Loop()", "static void Loop(void)")
         loop = loop.replace("Stopwatch sw = Stopwatch.StartNew();", "ClockStart();")
         loop = loop.replace("Stopwatch.Frequency", "FREQ").replace("sw.ElapsedTicks", "ClockTicks()")
@@ -7221,6 +7308,24 @@ class LightingCadenceTests(unittest.TestCase):
 
     def test_backoff_never_crosses_15fps_or_raises_a_lower_device_cap(self):
         self._run("floor")
+
+    def test_requested_5_to_240_target_is_independent_of_animation_speed(self):
+        self._run("rates")
+
+    def test_live_rate_changes_recalculate_deadlines_only_at_render_boundaries(self):
+        self._run("live-rate")
+
+    def test_device_minimum_interval_caps_both_startup_and_live_requests(self):
+        self._run("device-cap")
+
+    def test_republishing_the_same_request_cannot_undo_sustained_load_backoff(self):
+        self._run("repeat-request")
+
+    def test_missed_frames_preserve_measured_dt_until_a_real_wake(self):
+        self._run("missed-dt")
+
+    def test_a_new_live_request_resets_only_the_old_overload_qualification(self):
+        self._run("new-budget")
 
     def test_all_handle_lifetimes_and_full_frame_cache_transactions_share_one_monitor(self):
         aura = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
