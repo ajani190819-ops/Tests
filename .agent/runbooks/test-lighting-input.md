@@ -100,6 +100,11 @@ PinGate(3), exact master/brightness curve, selected Balance/Steady/dither,
 independent zones, bindings and owner-confirmed M4. No vendor/startup change,
 forced toggle, undocumented selector or settings reset is part of this feature.
 
+Verified implementation `16d64d2e450bc18daf482cbd5bacbfe953223dc5` is selected by the
+separate release marker. Update Prism Lighting through Project Hub with the same
+active Arena branch selected. Exact-tip Windows CI/public-byte verification is
+kept separate from the local results above and recorded in the release handoff.
+
 KBL-01 remains current for the physical flicker outcome, zero/per-lamp capability,
 returned LampId and page/link audit, Balance/Steady acceptance and independent
 Tray rounded-master audit. No additional log request. PLAN-01 processed preview

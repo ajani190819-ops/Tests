@@ -24,7 +24,7 @@ CURRENT: independent lighting rate control; flicker/capability follow-up. Open/s
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
 - **KBL-01 CURRENT:** M4 owner-confirmed working. No additional log request.
-  Saved 5..240/s target (default60), elapsed-time motion; 728 mutations pass.
+  Rate `16d64d2`: saved 5..240/s (default60), elapsed time; 728 mutations pass.
   Physical flicker, capabilities/page/link, Balance/Steady and Tray audits open.
   Keep exact brightness/choices/keys, lock/pacing/PinGate/single-engine, ASCII/C#5.
   `test-lighting-input.md`.
