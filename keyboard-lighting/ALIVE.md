@@ -1,0 +1,111 @@
+# Alive and optional room brightness
+
+**Alive is an additional pattern, not a replacement for any existing effect.**
+Select it independently for Keys or Light Bar. It uses that group's palette,
+Effect Speed, direction, brightness and enabled state. A calm, slowly evolving
+bed remains visible even with every input disabled.
+
+## Controls
+
+In the native Prism panel, scroll to **Alive inputs & room brightness**.
+The legacy panel has **Alive / room inputs...**, with an explicit Apply button.
+Inputs are global; each group still selects its own effect and colour settings.
+
+- **Computer**: use CPU load, battery state and time since last input as coarse
+  activity signals. No typed text, foreground app names, game classification,
+  location, face/emotion recognition or speech understanding. Context labels
+  such as resting, active, busy and sound are heuristics, not scene detection.
+- **Playback**: let Alive use computer playback sound energy. This is NOT the
+  microphone. The existing Music patterns retain their separate playback use;
+  this switch does not disable their source.
+- **Microphone**: use the default Windows capture endpoint's sound energy.
+- **Camera**: use the first enumerated Windows video camera for approximate
+  image brightness and coarse left/right movement. The camera's global
+  **Mirror** option reverses these regions for a selfie view.
+- **Room brightness**: separate optional gain for **any pattern**. It requires
+  the camera and is not dependent on selecting Alive.
+
+Computer context defaults on. Playback, microphone, camera and automatic room
+brightness default OFF. Choosing Alive, loading a colour preset or updating
+Prism never grants camera/microphone consent. Enabling either physical input
+asks for confirmation with No selected. Windows privacy settings remain in
+charge: missing, busy, denied, disconnected or unsupported devices are allowed
+outcomes, not a reason to bypass permission settings.
+
+## Darker room = brighter lights
+
+The optional relationship is deliberately inverse: a darker camera estimate
+raises the lights; a brighter estimate dims them. The saved manual master is
+the maximum, not an automatically rewritten slider. Manual 0% stays off.
+The per-group brightness still multiplies that master through the same existing
+brightness curve. Automatic readings never feed back into saved MasterLevel or
+live.txt, so an automatic dim cannot become the next manual brightness input.
+
+The initial limits are **100% of manual master in a dark room** and **30% in a
+bright room**. These are configurable implementation defaults, not a calibrated
+measurement of your room. Use **Limits / Calibrate** for native limit presets,
+or the legacy dialog's numeric limits. Explicitly switching automation off
+restores the exact manual path immediately.
+
+For relative calibration, enable and allow the camera to warm, then learn a
+DARK view and a BRIGHT view. Their relative readings must differ by at least
+5% of the camera's range. Reset calibration does not change permissions.
+Tiny target changes have a deadband and output follows a five-second time
+constant to avoid hunting. A time constant is not a fixed five-second completion
+deadline. Smoothing uses elapsed time, not the selected update rate.
+
+**This is a camera estimate, NOT lux or an ambient-light sensor.** Auto-exposure,
+a bright display, scene content, a privacy shutter, an occluded lens and camera
+position can all mislead it. A covered lens may look dark and raise output up
+to the saved master. If camera exposure hides room changes or calibration is
+unusable, leave this optional feature off and use manual brightness.
+
+## Privacy, status and fallback
+
+Camera frames and short audio-analysis buffers stay in memory. No video/audio
+recording, transcription or upload is implemented. The camera reduces a frame
+to a fixed luminance grid and four movement regions, with exposure-change
+rejection, eight-sample warmup and at most four analyses per second. The owner
+selected camera/microphone support as build scope, not permission for the agent
+to activate a device; all automated checks use synthetic sources.
+
+The panel and tray tooltip show opening, warming, active and stopping capture
+states. The camera/OS indicator may remain on during opted-in use, including
+while Prism is in the tray. The numeric sensor-status.json bridge contains only
+camera/mic states, relative luminance, gain and a coarse mood. Panels reject a
+status older than four seconds or timestamped in the future.
+
+Optional physical inputs are detached/stopped when the session locks,
+disconnects or suspends, all lights are disabled/zero, their switches are off,
+or no selected effect/automatic mode needs them. Source demand is polled about
+every quarter second; actual device shutdown still depends on Windows/driver
+response. A still-closing capture is retained, not overlapped with a new one.
+Unavailable devices retry slowly. Closing Prism stops its owned sources.
+Playback retained for an existing Music effect keeps its previous semantics.
+
+Camera data older than two seconds, a future timestamp or an unavailable camera
+is not treated as darkness. Alive settles to its autonomous bed; enabled room
+automation gently returns toward the manual level. Stale audio energy is ignored.
+Saved opt-ins restore on restart without applying a stale theme's brightness,
+zone flags or update rate. Existing/unknown preference members are preserved.
+
+## Hardware and verification boundary
+
+The owner's G615JPR keyboard specification is four broad RGB zones, not per-key
+lighting. Camera regions are coarse inputs to the existing zone map; they do
+not establish lamp IDs/order, create additional keyboard zones or prove the
+light-bar segment count. The previous mapping/capability and physical-flicker
+audits remain open.
+
+The saved 5-240 updates/second target, independent group phase/speed, palettes,
+Balance/Steady/dither choices, exact master, bindings and working M4 are retained.
+Higher targets sample the same motion more finely. Device intervals, HID costs,
+pacing/retries, unchanged-frame skipping and sustained-load backoff still apply;
+144/240 requested is not guaranteed hardware FPS. Camera/audio processing may
+add system load; no hardware throughput or physical flicker claim is made.
+
+Portable production-math/control/state regressions and synthetic C#5/PowerShell
+replays exercise policy and lifecycles without devices. They do not establish
+Windows privacy prompts, real driver compatibility, camera calibration quality,
+left/right physical mapping, microphone operation or LED appearance on your
+laptop. Those remain optional owner-use checks. Fresh logs are never a gate.

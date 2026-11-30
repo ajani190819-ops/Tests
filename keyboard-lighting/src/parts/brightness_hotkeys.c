@@ -28,6 +28,12 @@ static const wchar_t *HelpForHit(int hitIdx) {
     if (hitIdx < 0 || hitIdx >= g_hitCount) return NULL;
     int kind = g_hits[hitIdx].kind;
     switch (kind) {
+    case HIT_INPUT_COMPUTER: return L"Alive: CPU, battery and last-input time only. No typed text, app names or game detection.";
+    case HIT_INPUT_PLAYBACK: return L"Alive: react to computer playback. Independent of the microphone.";
+    case HIT_INPUT_MIC: return L"Opt-in microphone sound energy for Alive. No recording/transcription. Pauses when locked or unused.";
+    case HIT_INPUT_CAMERA: return L"Opt-in first Windows camera: approximate brightness and coarse movement. No images saved or uploaded.";
+    case HIT_INPUT_AUTO: return L"Any pattern: dark room = brighter, bright room = dimmer, within limits relative to your master. 0% stays off.";
+    case HIT_INPUT_OPTIONS: return L"Adjust automatic brightness limits, camera mirroring and relative dark/bright calibration.";
     case HIT_HDR_LIGHTS:    return L"Master on/off for every light. The Fn F2 / F3 brightness keys still work while off.";
     case HIT_HDR_STARTUP:   return L"Launch Keyboard Lighting automatically when you sign in to Windows.";
     case HIT_HDR_RESTART:   return L"Restart the lighting engine - use if the lights ever freeze or after an update.";
@@ -98,7 +104,7 @@ static void FormatThemeBlock(const GroupCfg *g, const char *name, char *out, siz
 }
 
 static void WriteThemeJson(void) {
-    char kb[768], bb[768], full[2048];
+    char kb[768], bb[768], full[3072];
     FormatThemeBlock(&g_cfg.kbd, "Kbd", kb, sizeof(kb));
     FormatThemeBlock(&g_cfg.bar, "Bar", bb, sizeof(bb));
     snprintf(full, sizeof(full),
@@ -106,12 +112,18 @@ static void WriteThemeJson(void) {
         "  \"Brightness\": %.3f,\r\n"
         "  \"Smooth\": %s,\r\n"
         "  \"UpdateHz\": %d,\r\n"
+        "  \"Inputs\": {\"Computer\":%s,\"Playback\":%s,\"Microphone\":%s,\"Camera\":%s,"
+        "\"AutoBrightness\":%s,\"CameraMirror\":%s,\"Floor\":%d,\"Ceiling\":%d,\"Dark\":%d,\"Bright\":%d},\r\n"
         "%s,\r\n"
         "%s\r\n"
         "}\r\n",
         (double)g_brightness.level / 1000.0,
         g_cfg.smooth ? "true" : "false",
         g_cfg.updateHz,
+        g_cfg.inputs.computer ? "true" : "false", g_cfg.inputs.playback ? "true" : "false",
+        g_cfg.inputs.microphone ? "true" : "false", g_cfg.inputs.camera ? "true" : "false",
+        g_cfg.inputs.automatic ? "true" : "false", g_cfg.inputs.cameraMirror ? "true" : "false",
+        g_cfg.inputs.floor, g_cfg.inputs.ceiling, g_cfg.inputs.dark, g_cfg.inputs.bright,
         kb, bb);
     WriteAtomicUtf8(g_themePath, full);
 }

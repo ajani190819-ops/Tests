@@ -47,6 +47,11 @@ try {
   }
 '@
     $mock = $source.Replace($native, $shim)
+    $micPattern = [regex]'(?s)  void MicrophonePump\(\) \{.*?\n  \}'
+    if ($micPattern.Matches($mock).Count -ne 1) { throw 'Microphone worker test seam drifted' }
+    $mic = $micPattern.Match($mock).Value
+    $mock = $mock.Replace($mic,$mic.Replace('Open()','AudioTestOpen()'))
+    $mock = $mock.Replace('public class AudioCap {','public partial class AudioCap {')
     # Record the production decision; do not substitute its threshold/formula.
     $decision = [regex]'bool lampDith = [^;]+;'
     if ($decision.Matches($mock).Count -ne 1) { throw 'Dither observation seam drifted' }
@@ -68,12 +73,15 @@ try {
     $harness = Join-Path $Root 'tests/native/lighting_colour_harness.cs.txt'
     $cadence = Join-Path $Root 'tests/native/lighting_cadence_harness.cs.txt'
     $motion = Join-Path $Root 'tests/native/lighting_motion_harness.cs.txt'
-    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion
+    $alive = Join-Path $Root 'tests/native/lighting_alive_harness.cs.txt'
+    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive
     if ($LASTEXITCODE -ne 0) { throw 'Lighting C# colour replay compile failed' }
     [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'replay.dll'))
     [LightingColourReplay]::Run()
     [LightingCadenceReplay]::Run()
     [LightingMotionReplay]::Run()
+    [LightingAliveReplay]::Run()
+    & (Join-Path $Root 'tests/lighting_alive_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_report_state.ps1') -Root $Root
 } finally {
     # Framework keeps a loaded DLL locked until this short-lived CI process ends.

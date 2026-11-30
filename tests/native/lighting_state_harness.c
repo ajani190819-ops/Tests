@@ -37,7 +37,9 @@ typedef struct {
     BOOL on; int effectIdx, speed, brightness; BOOL mirror, reverse, equalise, loop;
     int swatchCount; COLORREF swatches[8]; double widths[8];
 } GroupCfg;
+#include "alive_settings.h"
 typedef struct {
+    SensorCfg inputs;
     int masterBrightness; BOOL overlay, link, smooth; int updateHz; char onExit[16];
     COLORREF customColors[16]; GroupCfg kbd, bar;
 } PanelCfg;
@@ -237,6 +239,41 @@ static void TestUpdateRate(void) {
     SavePanelCfg();LoadPanelCfg();CHECK(g_cfg.updateHz==240&&g_cfg.smooth);
     g_tab=0;
 }
+static void TestSensorRoundtrip(void) {
+    Fixture(FALSE,FALSE,TRUE,TRUE);
+    CHECK(g_cfg.inputs.computer&&!g_cfg.inputs.playback&&!g_cfg.inputs.microphone&&!g_cfg.inputs.camera&&!g_cfg.inputs.automatic);
+    SetMasterBrightnessLevel(565);SavePanelCfg();
+    g_cfg.inputs.camera=TRUE;g_cfg.inputs.microphone=TRUE;g_cfg.inputs.automatic=TRUE;
+    g_cfg.inputs.floor=20;g_cfg.inputs.ceiling=80;g_cfg.inputs.dark=150;g_cfg.inputs.bright=750;
+    int writes=liveWrites;SavePanelCfg();LoadPanelCfg();WriteThemeJson();
+    CHECK(g_cfg.inputs.camera&&g_cfg.inputs.microphone&&g_cfg.inputs.automatic);
+    CHECK(g_cfg.inputs.floor==20&&g_cfg.inputs.ceiling==80&&g_cfg.inputs.dark==150&&g_cfg.inputs.bright==750);
+    CHECK(g_brightness.level==565&&liveWrites==writes&&!g_cfg.smooth&&!g_cfg.kbd.equalise&&g_cfg.bar.equalise);
+    CHECK(strstr(theme,"\"Camera\":true")&&strstr(theme,"\"Microphone\":true")&&strstr(theme,"\"AutoBrightness\":true"));
+    /* An unrelated local edit must adopt external input toggles field-by-field. */
+    char *tmp=malloc(strlen(panel)+1);CHECK(tmp);strcpy(tmp,panel);
+    CHECK(PatchJsonMember(&tmp,"Inputs","Camera","false"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","Playback","true"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","keep","[1,2]"));
+    strcpy(panel,tmp);free(tmp);g_cfg.inputs.computer=FALSE;g_cfg.kbd.speed=24;
+    SavePanelCfg();LoadPanelCfg();
+    CHECK(!g_cfg.inputs.camera&&g_cfg.inputs.microphone&&g_cfg.inputs.playback&&!g_cfg.inputs.computer);
+    CHECK(JsonVal(JsonVal(panel,panel+strlen(panel),"Inputs"),panel+strlen(panel),"keep")&&g_cfg.kbd.speed==24&&g_brightness.level==565);
+    g_cfg.inputs.microphone=FALSE;SavePanelCfg();LoadPanelCfg();CHECK(!g_cfg.inputs.microphone);
+}
+static void TestSensorConsent(void) {
+    panelExists=TRUE;
+    strcpy(panel,"{\"Inputs\":{\"Camera\":\"true\",\"Microphone\":1,\"AutoBrightness\":null,\"Floor\":500,\"Ceiling\":-1,\"Dark\":-5,\"Bright\":2000}}");
+    LoadPanelCfg();CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.microphone&&!g_cfg.inputs.automatic);
+    CHECK(g_cfg.inputs.floor==30&&g_cfg.inputs.ceiling==100&&g_cfg.inputs.dark==100&&g_cfg.inputs.bright==800);
+    strcpy(panel,"{\"metadata\":{\"Camera\":true},\"Inputs\":{\"Camera\":true,\"Microphone\":true}}");
+    LoadPanelCfg();CHECK(g_cfg.inputs.camera&&g_cfg.inputs.microphone);
+    strcpy(panel,"{\"metadata\":{\"Inputs\":{\"Camera\":true}}}");
+    LoadPanelCfg();CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.microphone);
+    strcpy(panel,"{\"Inputs\":{\"Floor\":90,\"Ceiling\":20,\"Dark\":600,\"Bright\":500}}");
+    LoadPanelCfg();CHECK(g_cfg.inputs.floor==20&&g_cfg.inputs.ceiling==20);
+    CHECK(g_cfg.inputs.dark==600&&g_cfg.inputs.bright==500); /* unknown, not fabricated lux */
+}
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
     if(!strcmp(scenario,"restore")) TestRestoration();
@@ -249,6 +286,8 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"stale-startup")) TestStaleStartup();
     else if(!strcmp(scenario,"update-rate")) TestUpdateRate();
     else if(!strcmp(scenario,"failed-save")) TestFailedSaveRetry();
+    else if(!strcmp(scenario,"sensor-roundtrip")) TestSensorRoundtrip();
+    else if(!strcmp(scenario,"sensor-consent")) TestSensorConsent();
     else CHECK(FALSE);
     printf("Lighting state %s passed\n",scenario);return 0;
 }

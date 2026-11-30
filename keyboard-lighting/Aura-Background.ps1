@@ -25,7 +25,7 @@ param(
     [ValidateSet('wave','rainbow','breathe','comet','pulse','scanner','fire',
                  'gradient','static','off',
                  'spectrum','vumeter','beat','pulsebass',
-                 'ambient','cycle','strobe','stars','ripple','aurora',
+                 'ambient','cycle','strobe','stars','ripple','aurora','alive',
                  'battery','cpu','clock',
                  'zonetest')]
     [string]$Effect = 'gradient',
@@ -173,6 +173,7 @@ using System.Threading;
 
 public static class AuraPowerWatch {
   static int _wakes = 0;
+  public static volatile bool SensorsPaused = false;
   static bool _hooked = false;
   public static void Start() {
     if (_hooked) return;
@@ -187,9 +188,18 @@ public static class AuraPowerWatch {
     try { Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession; } catch { }
   }
   static void OnPower(object s, Microsoft.Win32.PowerModeChangedEventArgs e) {
-    if (e.Mode == Microsoft.Win32.PowerModes.Resume) Interlocked.Increment(ref _wakes);
+    if (e.Mode == Microsoft.Win32.PowerModes.Suspend) SensorsPaused = true;
+    if (e.Mode == Microsoft.Win32.PowerModes.Resume) { SensorsPaused = false; Interlocked.Increment(ref _wakes); }
   }
   static void OnSession(object s, Microsoft.Win32.SessionSwitchEventArgs e) {
+    if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock ||
+        e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLogoff ||
+        e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect ||
+        e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteDisconnect) SensorsPaused = true;
+    if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock ||
+        e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLogon ||
+        e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect ||
+        e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect) SensorsPaused = false;
     Interlocked.Increment(ref _wakes);
   }
   public static int ConsumeWakes() { return Interlocked.Exchange(ref _wakes, 0); }
@@ -326,6 +336,295 @@ public class Zone {
 // Resolve byte-aligned LampMultiUpdate geometry before the engine writes it.
 // FeatureReportByteLength can include padding for OTHER reports. A value probe
 // can identify a first or a last repeated field; never assume either one.
+// Alive uses numerical signals only. No speech, faces, process names or files.
+public class AliveOptions {
+  public bool Computer = true, Playback = false, Microphone = false;
+  public bool Camera = false, AutoBrightness = false, CameraMirror = true;
+  public int Floor = 30, Ceiling = 100, Dark = 100, Bright = 800;
+}
+
+public static class AliveMath {
+  public static double Unit(double x) {
+    if (Double.IsNaN(x) || Double.IsInfinity(x)) return 0.0;
+    return Math.Max(0.0, Math.Min(1.0, x));
+  }
+  public static double Follow(double value, double target, double dt, double seconds) {
+    if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5) return value;
+    return value + (target - value) * (1.0 - Math.Exp(-dt / seconds));
+  }
+  public static bool Fresh(double age) {
+    return age >= 0.0 && age <= 2.0;
+  }
+  public static double Room(double light, int dark, int bright, int floor, int ceiling) {
+    // A reversed/degenerate calibration is unknown, never maximum darkness.
+    if (dark < 0 || bright > 1000 || bright - dark < 50 || Double.IsNaN(light) || Double.IsInfinity(light)) return 1.0;
+    double low = Unit(Math.Min(floor, ceiling) / 100.0);
+    double high = Unit(Math.Max(floor, ceiling) / 100.0);
+    double u = Unit((light * 1000.0 - dark) / (bright - dark));
+    return high + (low - high) * u;
+  }
+  public static double CommonDelta(double a, double b, double c, double d) {
+    return (Math.Max(Math.Min(a,b), Math.Min(c,d)) + Math.Min(Math.Max(a,b), Math.Max(c,d))) * 0.5;
+  }
+  public static double Motion(double current, double previous, double exposureDelta) {
+    // Reject uniform exposure/light changes as a spatial movement signal.
+    return Unit((Math.Abs((current - previous) - exposureDelta) - 0.015) * 6.0);
+  }
+  public static double Spatial(double u, double a, double b, double c, double d, bool mirror) {
+    double f = Unit(mirror ? 1.0 - u : u) * 3.0;
+    if (f < 1.0) return a + (b - a) * f;
+    if (f < 2.0) return b + (c - b) * (f - 1.0);
+    return c + (d - c) * (f - 2.0);
+  }
+  public static int Demand(bool session, bool lit, bool alive, bool camera, bool automatic, bool microphone, bool playback) {
+    if (!session || !lit) return 0;
+    int demand = 0;
+    if (camera && (alive || automatic)) demand |= 1;
+    if (microphone && alive) demand |= 2;
+    if (playback && alive) demand |= 4;
+    return demand;
+  }
+  public static double Energy(bool computer, double cpu, double idle, double sound,
+                              double motion, bool lowBattery) {
+    double active = computer ? (0.35 * Unit(cpu) + 0.2 * (1.0 - Unit(idle / 60.0))) : 0.0;
+    double energy = Unit(0.15 + active + 0.35 * Unit(sound) + 0.3 * Unit(motion));
+    return lowBattery && computer ? energy * 0.75 : energy;
+  }
+}
+
+public sealed class RoomSample {
+  public readonly double Light, A, B, C, D, Stamp;
+  public RoomSample(double light, double a, double b, double c, double d, double stamp) {
+    Light = light; A = a; B = b; C = c; D = d; Stamp = stamp;
+  }
+}
+
+public static class SensorSession {
+  [DllImport("user32.dll", SetLastError=true)] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+  [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+  static extern bool GetUserObjectInformationW(IntPtr h, int index, System.Text.StringBuilder text, uint bytes, out uint needed);
+  [DllImport("wtsapi32.dll", SetLastError=true)]
+  static extern bool WTSQuerySessionInformationW(IntPtr server, int session, int info, out IntPtr data, out uint bytes);
+  [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr data);
+  public static bool Allowed() {
+    IntPtr desktop = IntPtr.Zero, data = IntPtr.Zero;
+    try {
+      uint bytes;
+      // WTS_CURRENT_SESSION / WTSConnectState / WTSActive. Fail closed.
+      if (!WTSQuerySessionInformationW(IntPtr.Zero, -1, 8, out data, out bytes) || bytes < 4 || Marshal.ReadInt32(data) != 0) return false;
+      desktop = OpenInputDesktop(0, false, 1);
+      if (desktop == IntPtr.Zero) return false;
+      System.Text.StringBuilder name = new System.Text.StringBuilder(256);
+      uint needed;
+      return GetUserObjectInformationW(desktop, 2, name, 512, out needed) &&
+             String.Equals(name.ToString(), "Default", StringComparison.OrdinalIgnoreCase);
+    } catch { return false; }
+    finally {
+      if (data != IntPtr.Zero) WTSFreeMemory(data);
+      if (desktop != IntPtr.Zero) CloseDesktop(desktop);
+    }
+  }
+}
+
+// Minimal Media Foundation ABI, checked against Microsoft's public SDK vtables.
+// Raw COM pointers avoid inheriting IMFAttributes incorrectly under Framework 4.
+// Every call preserves HRESULT and every acquired interface is released.
+static class RoomMf {
+  [DllImport("ole32.dll")] public static extern int CoInitializeEx(IntPtr p, uint flags);
+  [DllImport("ole32.dll")] public static extern void CoUninitialize();
+  [DllImport("mfplat.dll", ExactSpelling=true)] public static extern int MFStartup(int version, int flags);
+  [DllImport("mfplat.dll", ExactSpelling=true)] public static extern int MFShutdown();
+  [DllImport("mfplat.dll", ExactSpelling=true)] public static extern int MFCreateAttributes(out IntPtr p, uint n);
+  [DllImport("mfplat.dll", ExactSpelling=true)] public static extern int MFCreateMediaType(out IntPtr p);
+  [DllImport("mf.dll", ExactSpelling=true)] public static extern int MFEnumDeviceSources(IntPtr attrs, out IntPtr list, out uint count);
+  [DllImport("mfreadwrite.dll", ExactSpelling=true)] public static extern int MFCreateSourceReaderFromMediaSource(IntPtr source, IntPtr attrs, out IntPtr reader);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int NoArg(IntPtr p);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int GetObject(IntPtr p, out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int ByGuid(IntPtr p, ref Guid key, ref Guid value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int SetNumber(IntPtr p, ref Guid key, uint value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int GetNumber(IntPtr p, ref Guid key, out uint value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int GetSize(IntPtr p, ref Guid key, out ulong value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int SetObject(IntPtr p, ref Guid key, IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Activate(IntPtr p, ref Guid iid, out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int ReaderType(IntPtr p, uint stream, out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int SetType(IntPtr p, uint stream, IntPtr reserved, IntPtr type);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Select(IntPtr p, uint stream, int selected);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Read(IntPtr p, uint stream, uint flags, IntPtr actual, IntPtr streamFlags, IntPtr stamp, IntPtr sample);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Flush(IntPtr p, uint stream);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Lock(IntPtr p, out IntPtr bytes, out uint max, out uint length);
+  public static Delegate At(IntPtr p, int slot, Type type) {
+    return Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(p), slot * IntPtr.Size), type);
+  }
+  public static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
+  public static void Release(ref IntPtr p) { if (p != IntPtr.Zero) { Marshal.Release(p); p = IntPtr.Zero; } }
+  public static void GuidValue(IntPtr p, string key, string value) {
+    Guid k = new Guid(key), v = new Guid(value);
+    Check(((ByGuid)At(p, 24, typeof(ByGuid)))(p, ref k, ref v));
+  }
+  public static void Number(IntPtr p, string key, uint value) {
+    Guid k = new Guid(key);
+    Check(((SetNumber)At(p, 21, typeof(SetNumber)))(p, ref k, value));
+  }
+}
+
+[ComVisible(true), Guid("DEEC8D99-FA1D-4D82-84C2-2C8969944867"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IRoomReaderCallback {
+  [PreserveSig] int OnReadSample(int hr, uint stream, uint flags, long stamp, IntPtr sample);
+  [PreserveSig] int OnFlush(uint stream);
+  [PreserveSig] int OnEvent(uint stream, IntPtr ev);
+}
+
+[ComVisible(true), ClassInterface(ClassInterfaceType.None)]
+public sealed class RoomCamera : IRoomReaderCallback {
+  const uint Video = 0xFFFFFFFC;
+  readonly ManualResetEvent quit = new ManualResetEvent(false);
+  readonly ManualResetEvent received = new ManualResetEvent(false);
+  readonly ManualResetEvent callbackIdle = new ManualResetEvent(true);
+  Thread thread;
+  volatile bool closing, fault, formatChanged;
+  public volatile string Status = "off";
+  public volatile RoomSample Latest;
+  int width, height, stride, frames;
+  double[] previous;
+  public static double Clock() { return Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency; }
+  public bool Stopped { get { return thread == null || !thread.IsAlive; } }
+  public void Start() {
+    if (thread != null) return;
+    thread = new Thread(new ThreadStart(Pump)); thread.IsBackground = true;
+    thread.Priority = ThreadPriority.BelowNormal; thread.Start();
+  }
+  public void Stop() {
+    closing = true; Latest = null;
+    if (!Stopped) Status = "stopping";
+    try { quit.Set(); if (thread != null) thread.Join(800); } catch { }
+  }
+  void Format(IntPtr reader) {
+    IntPtr type = IntPtr.Zero;
+    try {
+      RoomMf.Check(((RoomMf.ReaderType)RoomMf.At(reader, 6, typeof(RoomMf.ReaderType)))(reader, Video, out type));
+      Guid k = new Guid("1652c33d-d6b2-4012-b834-72030849a37d"); ulong size;
+      RoomMf.Check(((RoomMf.GetSize)RoomMf.At(type, 8, typeof(RoomMf.GetSize)))(type, ref k, out size));
+      width = (int)(size >> 32); height = (int)(size & 0xFFFFFFFF);
+      k = new Guid("644b4e48-1e02-4516-b0eb-c01ca9d49ac6"); uint line;
+      int hr = ((RoomMf.GetNumber)RoomMf.At(type, 7, typeof(RoomMf.GetNumber)))(type, ref k, out line);
+      stride = hr < 0 ? width * 4 : unchecked((int)line);
+      if (width < 1 || height < 1 || width > 4096 || height > 4096 || Math.Abs((long)stride) < width * 4L || Math.Abs((long)stride) * height > 67108864L)
+        throw new InvalidOperationException("Unsupported camera format");
+      previous = null; frames = 0;
+    } finally { RoomMf.Release(ref type); }
+  }
+  void Pump() {
+    IntPtr attrs = IntPtr.Zero, list = IntPtr.Zero, source = IntPtr.Zero, reader = IntPtr.Zero, type = IntPtr.Zero;
+    uint count = 0; bool com = false, mf = false;
+    try {
+      Status = "opening";
+      RoomMf.Check(RoomMf.CoInitializeEx(IntPtr.Zero, 0)); com = true;
+      RoomMf.Check(RoomMf.MFStartup(0x20070, 0)); mf = true;
+      RoomMf.Check(RoomMf.MFCreateAttributes(out attrs, 2));
+      RoomMf.GuidValue(attrs, "c60ac5fe-252a-478f-a0ef-bc8fa5f7cad3", "8ac3587a-4ae7-42d8-99e0-0a6013eef90f");
+      RoomMf.Check(RoomMf.MFEnumDeviceSources(attrs, out list, out count));
+      if (count == 0 || closing) return;
+      IntPtr activation = Marshal.ReadIntPtr(list);
+      Guid iid = new Guid("279a808d-aec7-40c8-9c6b-a6b492c78a66");
+      RoomMf.Check(((RoomMf.Activate)RoomMf.At(activation, 33, typeof(RoomMf.Activate)))(activation, ref iid, out source));
+      RoomMf.Release(ref attrs);
+      RoomMf.Check(RoomMf.MFCreateAttributes(out attrs, 2));
+      RoomMf.Number(attrs, "fb394f3d-ccf1-42ee-bbb3-f9b845d5681d", 1);
+      IntPtr callback = Marshal.GetIUnknownForObject(this);
+      try {
+        Guid key = new Guid("1e3dbeac-bb43-4c35-b507-cd644464c965");
+        RoomMf.Check(((RoomMf.SetObject)RoomMf.At(attrs, 27, typeof(RoomMf.SetObject)))(attrs, ref key, callback));
+      } finally { Marshal.Release(callback); }
+      RoomMf.Check(RoomMf.MFCreateSourceReaderFromMediaSource(source, attrs, out reader));
+      RoomMf.Check(((RoomMf.Select)RoomMf.At(reader, 4, typeof(RoomMf.Select)))(reader, 0xFFFFFFFE, 0));
+      RoomMf.Check(((RoomMf.Select)RoomMf.At(reader, 4, typeof(RoomMf.Select)))(reader, Video, 1));
+      RoomMf.Check(RoomMf.MFCreateMediaType(out type));
+      RoomMf.GuidValue(type, "48eba18e-f8c9-4687-bf11-0a74c9f96a8f", "73646976-0000-0010-8000-00aa00389b71");
+      RoomMf.GuidValue(type, "f7e34c9a-42e8-4714-b74b-cb29d72c35e5", "00000016-0000-0010-8000-00aa00389b71");
+      RoomMf.Check(((RoomMf.SetType)RoomMf.At(reader, 7, typeof(RoomMf.SetType)))(reader, Video, IntPtr.Zero, type));
+      Format(reader); Status = "warming";
+      while (!closing && !quit.WaitOne(0)) {
+        received.Reset();
+        RoomMf.Check(((RoomMf.Read)RoomMf.At(reader, 9, typeof(RoomMf.Read)))(reader, Video, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero));
+        if (WaitHandle.WaitAny(new WaitHandle[] { quit, received }, 2000) != 1) break;
+        if (fault) break;
+        if (formatChanged) { formatChanged = false; Format(reader); }
+        if (quit.WaitOne(250)) break; // <=4 analyses/sec, independent of lighting Hz
+      }
+    } catch { Status = "unavailable"; }
+    finally {
+      closing = true; Latest = null;
+      if (reader != IntPtr.Zero) {
+        try { ((RoomMf.Flush)RoomMf.At(reader, 10, typeof(RoomMf.Flush)))(reader, Video); } catch { }
+      }
+      callbackIdle.WaitOne(1000);
+      RoomMf.Release(ref reader); RoomMf.Release(ref type); RoomMf.Release(ref attrs);
+      if (source != IntPtr.Zero) {
+        try { ((RoomMf.NoArg)RoomMf.At(source, 12, typeof(RoomMf.NoArg)))(source); } catch { }
+        RoomMf.Release(ref source);
+      }
+      if (list != IntPtr.Zero) {
+        for (int i = 0; i < count; i++) { IntPtr p = Marshal.ReadIntPtr(list, i * IntPtr.Size); RoomMf.Release(ref p); }
+        Marshal.FreeCoTaskMem(list);
+      }
+      if (mf) RoomMf.MFShutdown(); if (com) RoomMf.CoUninitialize();
+      Status = "unavailable";
+      // WaitHandles are owned by this instance and reclaimed when it is collected.
+    }
+  }
+  public int OnReadSample(int hr, uint stream, uint flags, long stamp, IntPtr sample) {
+    callbackIdle.Reset();
+    try {
+      if (closing) return 0;
+      if (hr < 0 || (flags & 3) != 0) { fault = true; return 0; }
+      if ((flags & 0x30) != 0) { formatChanged = true; return 0; }
+      if (sample != IntPtr.Zero) Analyse(sample);
+    } catch { fault = true; }
+    finally { callbackIdle.Set(); received.Set(); }
+    return 0;
+  }
+  public int OnFlush(uint stream) { received.Set(); return 0; }
+  public int OnEvent(uint stream, IntPtr ev) { return 0; }
+  void Analyse(IntPtr sample) {
+    IntPtr buffer = IntPtr.Zero, bytes = IntPtr.Zero; bool locked = false;
+    try {
+      RoomMf.Check(((RoomMf.GetObject)RoomMf.At(sample, 41, typeof(RoomMf.GetObject)))(sample, out buffer));
+      uint max, length;
+      RoomMf.Check(((RoomMf.Lock)RoomMf.At(buffer, 3, typeof(RoomMf.Lock)))(buffer, out bytes, out max, out length)); locked = true;
+      long pitch = Math.Abs((long)stride);
+      if (length > max || length < pitch * height || bytes == IntPtr.Zero) return;
+      // Fixed-size in-memory luminance grid, discarded on stop. No image output.
+      double[] grid = new double[32 * 18]; double sum = 0.0;
+      for (int y = 0; y < 18; y++) for (int x = 0; x < 32; x++) {
+        int row = ((2 * y + 1) * height) / 36;
+        int col = ((2 * x + 1) * width) / 64;
+        long offset = row * pitch + col * 4L;
+        IntPtr p = new IntPtr(bytes.ToInt64() + offset);
+        double lum = (0.0722 * Marshal.ReadByte(p, 0) + 0.7152 * Marshal.ReadByte(p, 1) + 0.2126 * Marshal.ReadByte(p, 2)) / 255.0;
+        grid[y * 32 + x] = lum; sum += lum;
+      }
+      double light = sum / grid.Length;
+      double[] movement = new double[4];
+      if (previous != null) {
+        double[] delta = new double[4];
+        for (int i = 0; i < grid.Length; i++) delta[(i % 32) / 8] += (grid[i] - previous[i]) / 144.0;
+        double common = AliveMath.CommonDelta(delta[0], delta[1], delta[2], delta[3]);
+        for (int i = 0; i < grid.Length; i++)
+          movement[(i % 32) / 8] += AliveMath.Motion(grid[i], previous[i], common) / 144.0;
+      }
+      previous = grid;
+      if (++frames >= 8 && !closing) {
+        Latest = new RoomSample(light, movement[0], movement[1], movement[2], movement[3], Clock());
+        Status = "active";
+      }
+    } finally {
+      if (locked) { try { ((RoomMf.NoArg)RoomMf.At(buffer, 4, typeof(RoomMf.NoArg)))(buffer); } catch { } }
+      RoomMf.Release(ref buffer);
+    }
+  }
+}
+
 public class LampReportLayout {
   public int Slots, OffCount, OffFlags, OffId, OffR, OffG, OffB, OffI;
   public bool Interleaved;
@@ -479,6 +778,13 @@ public class LampEngine {
   // Optional data sources for the reactive / info effects.
   public Zone[] Groups = new Zone[0];
 
+  public volatile AliveOptions Inputs = new AliveOptions();
+  public volatile RoomCamera Camera = null;
+  public volatile AudioCap Microphone = null;
+  public volatile int AliveMood = 0;
+  public double RoomFactor = 1.0;
+  double aliveEnergy = 0.15, roomLight = 0.0, roomTarget = 1.0;
+  double motionA, motionB, motionC, motionD;
   public AudioCap Audio  = null;
   public SysInfo  Sys    = null;
   public ScreenCap Screen = null;
@@ -690,6 +996,8 @@ public class LampEngine {
     // (the all-off path, for one) that never touch PrepPaletteG, and a
     // null table would be a crash rather than a wrong colour.
     double br = gr.Brightness * gr.Master;
+    // Output-only adjustment: never write Master/live.txt or change its curve.
+    if (RoomFactor != 1.0) br *= RoomFactor;
     if (br <= 0.0005) {
       fr[i] = 0.0; fg[i] = 0.0; fb[i] = 0.0;
       // Reset to this lamp's seed, not to zero. Zeroing every lamp at once
@@ -1792,11 +2100,58 @@ public class LampEngine {
     ob  = ToSrgb(ToLin(b) * w);
   }
 
+  void TickInputs(double dt) {
+    AliveOptions options = Inputs;
+    bool alive = false, lit = false;
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone zone = Groups[z];
+      if (!zone.Enabled || zone.Master <= 0.0 || zone.Brightness <= 0.0) continue;
+      lit = true;
+      if (zone.Effect == "alive") alive = true;
+    }
+    if (!lit || (!alive && !options.AutoBrightness)) {
+      RoomFactor = 1.0; AliveMood = 0;
+      return; // unchanged effects do not run physical sensor analysis
+    }
+    // Snapshot nullable references once: the supervisor may detach them
+    // concurrently while a frame is being rendered.
+    RoomCamera camera = Camera;
+    AudioCap playback = Audio, microphone = Microphone;
+    RoomSample sample = camera != null ? camera.Latest : null;
+    bool fresh = options.Camera && sample != null && AliveMath.Fresh(RoomCamera.Clock() - sample.Stamp);
+    double a = fresh ? sample.A : 0.0, b = fresh ? sample.B : 0.0;
+    double c = fresh ? sample.C : 0.0, d = fresh ? sample.D : 0.0;
+    motionA = AliveMath.Follow(motionA, a, dt, 0.7);
+    motionB = AliveMath.Follow(motionB, b, dt, 0.7);
+    motionC = AliveMath.Follow(motionC, c, dt, 0.7);
+    motionD = AliveMath.Follow(motionD, d, dt, 0.7);
+    double sound = 0.0;
+    if (options.Playback && playback != null && playback.Ok && playback.SignalFresh) sound = AliveMath.Unit(playback.Level);
+    if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh) sound = Math.Max(sound, AliveMath.Unit(microphone.Level));
+    double cpu = Sys != null ? Sys.Cpu : 0.0;
+    double idle = Sys != null ? Sys.IdleSeconds : 60.0;
+    bool low = Sys != null && !Sys.OnAc && Sys.Battery >= 0 && Sys.Battery < 20;
+    double energy = AliveMath.Energy(options.Computer, cpu, idle, sound, Math.Max(Math.Max(a,b), Math.Max(c,d)), low);
+    aliveEnergy = AliveMath.Follow(aliveEnergy, energy, dt, 1.2);
+    AliveMood = sound > 0.25 ? 3 : !options.Computer ? 0 : cpu > 0.65 ? 2 : idle < 60.0 ? 1 : 0;
+    roomLight = AliveMath.Follow(roomLight, fresh ? sample.Light : 0.0, dt, 3.0);
+    double target = fresh && options.AutoBrightness ?
+      AliveMath.Room(sample.Light, options.Dark, options.Bright, options.Floor, options.Ceiling) : 1.0;
+    // Hysteresis belongs to the sensor target, NOT the per-frame fade, so a
+    // higher update target refines the very same transition to its endpoint.
+    if (!options.AutoBrightness || !options.Camera) { RoomFactor = 1.0; roomTarget = 1.0; }
+    else {
+      if (!fresh || Math.Abs(target - roomTarget) > 0.01) roomTarget = target;
+      RoomFactor = AliveMath.Follow(RoomFactor, roomTarget, dt, 5.0);
+    }
+  }
+
   void Frame(double t) { Frame(t, 1.0 / Fps); }
 
   void Frame(double t, double dt) {
     ApplyLive();
     Now = t;
+    TickInputs(dt);
 
     // An overlay temporarily takes over every group, then hands control
     // straight back to whatever each group was doing.
@@ -1865,6 +2220,23 @@ public class LampEngine {
 
   void RenderGroup(Zone gr, double t, double dt) {
     switch (gr.Effect) {
+          case "alive": {
+            // Calm autonomous bed remains visible without any enabled sensor.
+            // Activity changes energy/colour gently; coarse camera movement
+            // adds local highlights, never new fictitious physical zones.
+            for (int i = 0; i < gr.N; i++) {
+              double u = PosOf(gr, i);
+              double local = AliveMath.Spatial(u, motionA, motionB, motionC, motionD, Inputs.CameraMirror);
+              double r, g, b;
+              GroupPal(gr, u * 0.65 + t * 0.025 * gr.Dir + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
+              double wave = Math.Sin(t * 0.65 + u * Math.PI * 2.0);
+              double glow = AliveMath.Unit(0.42 + aliveEnergy * 0.28 + wave * 0.10 + local * 0.20);
+              double rr, gg, bb;
+              Fade(r, g, b, glow, out rr, out gg, out bb);
+              SetZoneG(gr, i, rr, gg, bb);
+            }
+            break;
+          }
           case "gradient": {
             // A band of colour that rolls through and wraps around, like
             // looking at one face of a rotating roll of tape: each colour
@@ -2425,51 +2797,51 @@ public class LampEngine {
 [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDeviceEnumerator {
-  int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-  int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+  [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+  [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
 }
 
 [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"),
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDevice {
-  int Activate(ref Guid iid, int clsCtx, IntPtr actParams,
+  [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr actParams,
                [MarshalAs(UnmanagedType.IUnknown)] out object iface);
   // OpenPropertyStore is never called, but COM dispatches by slot order,
   // so it cannot be left out or GetId would land on the wrong function.
   // Declared with a plain pointer to avoid dragging in IPropertyStore.
-  int OpenPropertyStore(int stgmAccess, out IntPtr props);
+  [PreserveSig] int OpenPropertyStore(int stgmAccess, out IntPtr props);
   // Out as IntPtr, not [MarshalAs(LPWStr)] string: the string is allocated
   // by COM and the caller has to free it. Marshalling it as a string would
   // copy it and leak the original on every poll.
-  int GetId(out IntPtr id);
-  int GetState(out int state);
+  [PreserveSig] int GetId(out IntPtr id);
+  [PreserveSig] int GetState(out int state);
 }
 
 [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"),
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IAudioClient {
-  int Initialize(int shareMode, int streamFlags, long bufDuration,
+  [PreserveSig] int Initialize(int shareMode, int streamFlags, long bufDuration,
                  long periodicity, IntPtr format, IntPtr sessionGuid);
-  int GetBufferSize(out uint frames);
-  int GetStreamLatency(out long latency);
-  int GetCurrentPadding(out uint padding);
-  int IsFormatSupported(int shareMode, IntPtr format, IntPtr closest);
-  int GetMixFormat(out IntPtr format);
-  int GetDevicePeriod(out long defPeriod, out long minPeriod);
-  int Start();
-  int Stop();
-  int Reset();
-  int SetEventHandle(IntPtr h);
-  int GetService(ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppv);
+  [PreserveSig] int GetBufferSize(out uint frames);
+  [PreserveSig] int GetStreamLatency(out long latency);
+  [PreserveSig] int GetCurrentPadding(out uint padding);
+  [PreserveSig] int IsFormatSupported(int shareMode, IntPtr format, IntPtr closest);
+  [PreserveSig] int GetMixFormat(out IntPtr format);
+  [PreserveSig] int GetDevicePeriod(out long defPeriod, out long minPeriod);
+  [PreserveSig] int Start();
+  [PreserveSig] int Stop();
+  [PreserveSig] int Reset();
+  [PreserveSig] int SetEventHandle(IntPtr h);
+  [PreserveSig] int GetService(ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppv);
 }
 
 [ComImport, Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317"),
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IAudioCaptureClient {
-  int GetBuffer(out IntPtr data, out uint frames, out uint flags,
+  [PreserveSig] int GetBuffer(out IntPtr data, out uint frames, out uint flags,
                 out long devPos, out long qpcPos);
-  int ReleaseBuffer(uint frames);
-  int GetNextPacketSize(out uint frames);
+  [PreserveSig] int ReleaseBuffer(uint frames);
+  [PreserveSig] int GetNextPacketSize(out uint frames);
 }
 
 public class AudioCap {
@@ -2478,6 +2850,14 @@ public class AudioCap {
 
   public volatile bool  Ok      = false;
   public volatile string Err    = "";
+  public volatile string Status = "off";
+  long signalAt = 0;
+  public bool SignalFresh {
+    get {
+      long stamp = Interlocked.Read(ref signalAt);
+      return stamp > 0 && AliveMath.Fresh((Stopwatch.GetTimestamp() - stamp) / (double)Stopwatch.Frequency);
+    }
+  }
   public volatile float[] Bands = new float[BANDS];
   public volatile float Level   = 0f;   // overall loudness 0..1
   public volatile float Bass    = 0f;   // low-end energy 0..1
@@ -2501,6 +2881,9 @@ public class AudioCap {
   readonly int[] bandHi = new int[BANDS];
   double bassAvg = 0.0;
 
+  readonly bool microphone = false;
+  public AudioCap(bool input) : this() { microphone = input; }
+
   public AudioCap() {
     for (int i = 0; i < N; i++)                     // Hann window
       win[i] = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (N - 1)));
@@ -2514,17 +2897,37 @@ public class AudioCap {
   // endpoint id is. Returns null if there is nothing to play through.
   static IMMDevice GetDefaultRender(out string id) {
     id = null;
-    Type t = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
-    IMMDeviceEnumerator en = (IMMDeviceEnumerator)Activator.CreateInstance(t);
-    IMMDevice dev;
-    // 0 = eRender (speakers), 0 = eConsole
-    if (en.GetDefaultAudioEndpoint(0, 0, out dev) != 0 || dev == null) return null;
+    IMMDeviceEnumerator en = null; IMMDevice dev = null;
     IntPtr p = IntPtr.Zero;
     try {
+      Type t = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
+      en = (IMMDeviceEnumerator)Activator.CreateInstance(t);
+      if (en.GetDefaultAudioEndpoint(0, 0, out dev) != 0 || dev == null) {
+        if (dev != null) Marshal.ReleaseComObject(dev);
+        return null;
+      }
       if (dev.GetId(out p) == 0 && p != IntPtr.Zero) id = Marshal.PtrToStringUni(p);
-    } catch { }
-    finally { if (p != IntPtr.Zero) Marshal.FreeCoTaskMem(p); }
-    return dev;
+      return dev;
+    } catch { if (dev != null) Marshal.ReleaseComObject(dev); return null; }
+    finally { if (p != IntPtr.Zero) Marshal.FreeCoTaskMem(p); if (en != null) Marshal.ReleaseComObject(en); }
+  }
+
+  IMMDevice GetDefaultInput(out string id) {
+    id = null;
+    IMMDeviceEnumerator en = null; IMMDevice dev = null;
+    IntPtr p = IntPtr.Zero;
+    try {
+      Type t = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
+      en = (IMMDeviceEnumerator)Activator.CreateInstance(t);
+      // eCapture, eConsole. Windows privacy/endpoint permissions are authoritative.
+      if (en.GetDefaultAudioEndpoint(1, 0, out dev) != 0 || dev == null) {
+        if (dev != null) Marshal.ReleaseComObject(dev);
+        return null;
+      }
+      if (dev.GetId(out p) == 0 && p != IntPtr.Zero) id = Marshal.PtrToStringUni(p);
+      return dev;
+    } catch { if (dev != null) Marshal.ReleaseComObject(dev); return null; }
+    finally { if (p != IntPtr.Zero) Marshal.FreeCoTaskMem(p); if (en != null) Marshal.ReleaseComObject(en); }
   }
 
   // True when Windows is now playing through a different device than the
@@ -2532,7 +2935,7 @@ public class AudioCap {
   bool DeviceChanged() {
     try {
       string id;
-      IMMDevice d = GetDefaultRender(out id);
+      IMMDevice d = microphone ? GetDefaultInput(out id) : GetDefaultRender(out id);
       if (d != null) Marshal.ReleaseComObject(d);
       if (id == null) return false;              // nothing to switch to yet
       return (curId != null && id != curId);
@@ -2540,24 +2943,37 @@ public class AudioCap {
   }
 
   public bool Start() {
-    bool ok = Open();
-    if (!ok) return false;
+    if (th != null) return run;
+    Status = "opening";
+    // Microphone drivers may block during permission/open. Never block the
+    // supervisor's brightness, session or stop polling on an optional input.
+    if (!microphone && !Open()) { Status = "unavailable"; return false; }
     run = true;
-    th = new Thread(new ThreadStart(Pump));
+    th = new Thread(microphone ? new ThreadStart(MicrophonePump) : new ThreadStart(Pump));
     th.IsBackground = true;
     th.Priority = ThreadPriority.BelowNormal;
+    if (!microphone) { Ok = true; Status = "active"; }
     th.Start();
-    Ok = true;
     return true;
+  }
+
+  void MicrophonePump() {
+    try {
+      if (!run || !Open() || !run) return;
+      Ok = true; Status = "active";
+      Pump();
+    } finally { CloseClient(); Ok = false; Status = "unavailable"; }
   }
 
   // Open (or re-open) the capture client on whatever the default playback
   // device is right now. Split out from Start so the pump thread can call
   // it again after the user switches to Bluetooth headphones.
   bool Open() {
+    IMMDevice dev = null;
+    IntPtr fmt = IntPtr.Zero;
     try {
-      IMMDevice dev = GetDefaultRender(out curId);
-      if (dev == null) { Err = "no playback device"; return false; }
+      dev = microphone ? GetDefaultInput(out curId) : GetDefaultRender(out curId);
+      if (dev == null) { Err = microphone ? "no microphone device" : "no playback device"; return false; }
       Guid iidAc = new Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2");
       object o;
       if (dev.Activate(ref iidAc, 23, IntPtr.Zero, out o) != 0) {
@@ -2565,7 +2981,6 @@ public class AudioCap {
       }
       cli = (IAudioClient)o;
 
-      IntPtr fmt;
       if (cli.GetMixFormat(out fmt) != 0 || fmt == IntPtr.Zero) {
         Err = "no mix format"; return false;
       }
@@ -2579,11 +2994,18 @@ public class AudioCap {
         int sub = Marshal.ReadInt32(fmt, 24);
         isFloat = (sub == 3);
       }
-      if (chans < 1) chans = 2;
+      // Reject unsupported/hostile formats, rather than reading with a guessed
+      // stride. Packed 24-bit PCM is not supported by the existing analyser.
+      if (chans < 1 || chans > 32 || rate < 8000 || rate > 384000 ||
+          (!isFloat && bits != 16 && bits != 32) || (isFloat && bits != 32)) {
+        Err = "unsupported audio format"; return false;
+      }
 
       // 0 = shared, 0x00020000 = loopback, 200ms buffer
-      int hr = cli.Initialize(0, 0x00020000, 2000000, 0, fmt, IntPtr.Zero);
-      Marshal.FreeCoTaskMem(fmt);
+      int hr;
+      if (microphone) hr = cli.Initialize(0, 0, 2000000, 0, fmt, IntPtr.Zero);
+      else hr = cli.Initialize(0, 0x00020000, 2000000, 0, fmt, IntPtr.Zero);
+      Marshal.FreeCoTaskMem(fmt); fmt = IntPtr.Zero;
       if (hr != 0) { Err = "init failed 0x" + hr.ToString("X"); return false; }
 
       Guid iidCap = new Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317");
@@ -2592,12 +3014,16 @@ public class AudioCap {
       cap = (IAudioCaptureClient)oc;
 
       PrepBands();
+      if (microphone && !run) return false; // opt-out while Initialize was blocked
       if (cli.Start() != 0) { Err = "start failed"; return false; }
       Err = "";
       return true;
     } catch (Exception ex) {
       Err = ex.Message;
       return false;
+    } finally {
+      if (fmt != IntPtr.Zero) Marshal.FreeCoTaskMem(fmt);
+      if (dev != null) Marshal.ReleaseComObject(dev);
     }
   }
 
@@ -2615,6 +3041,8 @@ public class AudioCap {
     CloseClient();
     bool got = Open();
     Ok = got;
+    Status = got ? "active" : "unavailable";
+    if (!got) CloseClient();
     return got;
   }
 
@@ -2641,11 +3069,16 @@ public class AudioCap {
     }
   }
 
+  public bool Stopped { get { return th == null || !th.IsAlive; } }
+
   public void Stop() {
     run = false;
     try { if (th != null) th.Join(400); } catch { }
-    CloseClient();
+    if (Stopped) CloseClient(); // the running pump owns its COM client
     Ok = false;
+    Status = Stopped ? "off" : "stopping";
+    Interlocked.Exchange(ref signalAt, 0);
+    Level = Bass = Beat = 0f;
   }
 
   // AUDCLNT_E_DEVICE_INVALIDATED - the endpoint went away underneath us.
@@ -2655,6 +3088,7 @@ public class AudioCap {
     int sinceCheck = 0;     // ms since we last asked "is this still the device?"
     int retryIn    = 0;     // ms to wait before trying to open again
 
+    try {
     while (run) {
       try {
         // Not currently attached: keep trying to come back. This is the
@@ -2664,7 +3098,7 @@ public class AudioCap {
           Decay();
           Thread.Sleep(120);
           retryIn -= 120;
-          if (retryIn <= 0) { if (!Reopen()) retryIn = 900; }
+          if (run && retryIn <= 0) { if (!Reopen()) retryIn = microphone ? 10000 : 900; }
           continue;
         }
 
@@ -2707,6 +3141,7 @@ public class AudioCap {
         Thread.Sleep(50);
       }
     }
+    } finally { CloseClient(); Ok = false; }
   }
 
   // Mix all channels down to mono and push into the ring buffer.
@@ -2738,6 +3173,7 @@ public class AudioCap {
     Level *= 0.86f;
     Bass  *= 0.86f;
     Beat  *= 0.80f;
+    Interlocked.Exchange(ref signalAt, Stopwatch.GetTimestamp());
   }
 
   void Analyse() {
@@ -2783,6 +3219,7 @@ public class AudioCap {
     bassAvg = bassAvg * 0.95 + bs * 0.05;
     if (bs > bassAvg * 1.35 && bs > 0.18) Beat = 1.0f;
     else Beat *= 0.88f;
+    Interlocked.Exchange(ref signalAt, Stopwatch.GetTimestamp());
   }
 
   // In-place iterative radix-2 FFT.
@@ -2837,11 +3274,19 @@ public class SysInfo {
   public volatile bool  Charging = false;
   public volatile bool  OnAc     = false;
   public volatile float Cpu      = 0f;      // 0..1 smoothed
+  public volatile float IdleSeconds = 60f;
+  [StructLayout(LayoutKind.Sequential)] struct LASTINPUT { public uint size, tick; }
+  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT input);
+  [DllImport("kernel32.dll")] static extern uint GetTickCount();
 
   long pIdle = 0, pKern = 0, pUsr = 0;
   double cpuSm = 0.0;
 
   public void Poll() {
+    try {
+      LASTINPUT input = new LASTINPUT(); input.size = (uint)Marshal.SizeOf(typeof(LASTINPUT));
+      if (GetLastInputInfo(ref input)) IdleSeconds = unchecked(GetTickCount() - input.tick) / 1000f;
+    } catch { IdleSeconds = 60f; }
     try {
       PWR p;
       if (GetSystemPowerStatus(out p)) {
@@ -3422,6 +3867,7 @@ function Sync-Sources2 {
                 Say "  Audio capture: on" 'DarkGray'
             } else {
                 Say ("  Audio capture failed: " + $script:Audio.Err) 'Yellow'
+                $script:Audio.Stop()
                 $script:Audio = $null
             }
         }
@@ -4389,6 +4835,150 @@ function Step-BrightRamp([int]$direction) {
     if ($script:LiveLevel -gt 0) { $script:LastOnLevel = $script:LiveLevel }
 }
 
+# Optional physical sensors are owned by this engine only. Preferences grant
+# demand, not permission to bypass Windows privacy, lock state or device errors.
+$script:RoomCamera = $null
+$script:Microphone = $null
+$script:NextCameraTry = [DateTime]::MinValue
+$script:NextMicrophoneTry = [DateTime]::MinValue
+$script:NextSensorPoll = [DateTime]::MinValue
+$script:NextSensorStatus = [DateTime]::MinValue
+$script:CameraWanted = $false
+$script:MicrophoneWanted = $false
+$script:AliveAudioDemand = $false
+$script:AliveScreenDemand = $false
+$script:NextPlaybackTry = [DateTime]::MinValue
+
+function Set-AliveOptions {
+    param($theme)
+    if ($null -eq $theme.PSObject.Properties['Inputs']) { return }
+    $o = New-Object AliveOptions
+    $src = $theme.Inputs
+    foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror') {
+        if ($null -ne $src -and $null -ne $src.PSObject.Properties[$name]) {
+            # A string such as "false" must NEVER become microphone/camera consent.
+            $o.$name = ($src.$name -is [bool] -and [bool]$src.$name)
+        }
+    }
+    foreach ($name in 'Floor','Ceiling','Dark','Bright') {
+        $value = 0
+        $limit = if ($name -eq 'Floor' -or $name -eq 'Ceiling') { 100 } else { 1000 }
+        if ($null -ne $src -and [int]::TryParse([string]$src.$name,[ref]$value) -and $value -ge 0 -and $value -le $limit) { $o.$name = $value }
+    }
+    if ($o.Floor -gt $o.Ceiling) { $o.Floor = $o.Ceiling }
+    $eng.Inputs = $o # one immutable-after-publication options snapshot
+}
+
+function Load-AlivePreferences {
+    param([string]$path)
+    # Saved global input options are not CLI animation arguments. Restore ONLY
+    # these options, never a stale theme's master, zone flags or saved rate.
+    $eng.Inputs = New-Object AliveOptions
+    try {
+        $saved = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        Set-AliveOptions $saved
+    } catch { } # old/missing/malformed preferences remain opt-out
+}
+
+function Sync-AliveSources {
+    $now = [DateTime]::UtcNow
+    if ($now -lt $script:NextSensorPoll) { return }
+    $script:NextSensorPoll = $now.AddMilliseconds(250)
+    $options = $eng.Inputs
+    $lit = $false; $alive = $false; $audio = $false; $screen = $false
+    foreach ($z in $eng.Groups) {
+        # Existing music/screen effects keep their original source semantics.
+        if (Need-Audio $z.Effect) { $audio = $true }
+        if (Need-Screen $z.Effect) { $screen = $true }
+        if ($z.Enabled -and $z.Master -gt 0 -and $z.Brightness -gt 0) {
+            $lit = $true
+            if ($z.Effect -eq 'alive') { $alive = $true }
+        }
+    }
+    $allowed = $false
+    if ($lit -and (($options.Camera -and ($alive -or $options.AutoBrightness)) -or ($alive -and ($options.Microphone -or $options.Playback)))) {
+        try { $allowed = -not [AuraPowerWatch]::SensorsPaused -and [SensorSession]::Allowed() } catch { }
+    }
+    $demand = [AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)
+    $wantCamera = ($demand -band 1) -ne 0
+    $wantMicrophone = ($demand -band 2) -ne 0
+    if ($wantCamera -and -not $script:CameraWanted) { $script:NextCameraTry = [DateTime]::MinValue }
+    if ($wantMicrophone -and -not $script:MicrophoneWanted) { $script:NextMicrophoneTry = [DateTime]::MinValue }
+    $script:CameraWanted = $wantCamera; $script:MicrophoneWanted = $wantMicrophone
+    if ($script:RoomCamera -and (-not $wantCamera -or $script:RoomCamera.Stopped)) {
+        $eng.Camera = $null
+        $script:RoomCamera.Stop()
+        # A driver still closing must not be overlapped with a new instance.
+        if ($script:RoomCamera.Stopped) { $script:RoomCamera = $null }
+    }
+    if ($wantCamera -and -not $script:RoomCamera -and $now -ge $script:NextCameraTry) {
+        $script:NextCameraTry = $now.AddSeconds(10)
+        $script:RoomCamera = New-Object RoomCamera
+        $script:RoomCamera.Start()
+        $eng.Camera = $script:RoomCamera
+    }
+    if ($script:Microphone -and (-not $wantMicrophone -or $script:Microphone.Stopped)) {
+        $eng.Microphone = $null
+        $script:Microphone.Stop()
+        if ($script:Microphone.Stopped) { $script:Microphone = $null }
+    }
+    if ($wantMicrophone -and -not $script:Microphone -and $now -ge $script:NextMicrophoneTry) {
+        $script:NextMicrophoneTry = $now.AddSeconds(10)
+        $candidate = New-Object AudioCap -ArgumentList $true
+        if ($candidate.Start()) { $script:Microphone = $candidate; $eng.Microphone = $candidate }
+        else { $candidate.Stop() }
+    }
+    $audio = $audio -or (($demand -band 4) -ne 0)
+    if ($audio -ne $script:AliveAudioDemand -or $screen -ne $script:AliveScreenDemand -or
+        ($audio -and -not $script:Audio -and $now -ge $script:NextPlaybackTry)) {
+        $script:AliveAudioDemand = $audio; $script:AliveScreenDemand = $screen
+        $script:NextPlaybackTry = $now.AddSeconds(10)
+        Sync-Sources2 $audio $screen
+    }
+    if ($now -lt $script:NextSensorStatus) { return }
+    $script:NextSensorStatus = $now.AddSeconds(1)
+    $cameraState = 0; $micState = 0; $light = -1
+    if ($options.Camera -and $lit -and ($alive -or $options.AutoBrightness)) {
+        $cameraState = if ($allowed) { 4 } else { 5 }
+        if ($script:RoomCamera) {
+            switch ($script:RoomCamera.Status) {
+                'opening' { $cameraState = 1 }
+                'warming' { $cameraState = 2 }
+                'stopping' { $cameraState = 6 }
+            }
+            $sample = $script:RoomCamera.Latest
+            if ($wantCamera -and $sample -and [AliveMath]::Fresh([RoomCamera]::Clock() - $sample.Stamp)) {
+                $cameraState = 3; $light = [int][Math]::Round($sample.Light * 1000)
+            }
+        }
+    }
+    if ($options.Microphone -and $alive) {
+        $micState = if ($allowed) { 4 } else { 5 }
+        if ($script:Microphone) {
+            if ($script:Microphone.Status -eq 'opening') { $micState = 1 }
+            if ($script:Microphone.Status -eq 'stopping') { $micState = 6 }
+            if ($wantMicrophone -and $script:Microphone.Ok) { $micState = 3 }
+        }
+    }
+    # Numeric status only, never images/audio. The panel rejects stale status.
+    $status = [pscustomobject]@{CameraState=$cameraState;MicState=$micState;Light=$light;
+        Factor=[int][Math]::Round($eng.RoomFactor * 1000);Mood=[int]$eng.AliveMood}
+    $path = Join-Path $env:LOCALAPPDATA 'KeyboardLighting\sensor-status.json'
+    $tmp = $path + '.' + $PID + '.tmp'
+    try {
+        [IO.File]::WriteAllText($tmp, ($status | ConvertTo-Json -Compress), [Text.Encoding]::ASCII)
+        if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp,$path,[System.Management.Automation.Language.NullString]::Value) }
+        else { [IO.File]::Move($tmp,$path) }
+    } catch { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+}
+
+function Stop-AliveSources {
+    $eng.Camera = $null; $eng.Microphone = $null
+    if ($script:RoomCamera) { $script:RoomCamera.Stop(); $script:RoomCamera = $null }
+    if ($script:Microphone) { $script:Microphone.Stop(); $script:Microphone = $null }
+    Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'KeyboardLighting\sensor-status.json') -Force -ErrorAction SilentlyContinue
+}
+
 function Apply-LiveTheme {
     param($j)
     $hz=0
@@ -4397,6 +4987,8 @@ function Apply-LiveTheme {
     # A cadence-only message must not round master, reset flags or change an
     # effect/palette. Invalid cadence-only messages are equally non-destructive.
     if ($null -ne $j.PSObject.Properties['UpdateHz'] -and @($j.PSObject.Properties).Count -eq 1) { return }
+    Set-AliveOptions $j
+    if ($null -ne $j.PSObject.Properties['Inputs'] -and @($j.PSObject.Properties).Count -eq 1) { return }
     $needAud = $false
     $needScr = $false
 
@@ -4533,14 +5125,13 @@ function Apply-LiveTheme {
         Set-Live $bv
     }
 
-    # A source-sync failure (no audio device yet, no
-    # screen ready) must not swallow the settings that
-    # were already applied above, and must not stay
-    # invisible when it happens.
-    try { Sync-Sources2 $needAud $needScr } catch {
-        Write-Log ('source sync failed: ' + $_.Exception.Message)
-    }
+    # The one source owner decides after ApplyLive consumes the mailboxes.
+    # A full colour/speed theme must not drop Alive playback or a still-closing
+    # input just because it is not one of the older audio effects.
+    $script:NextSensorPoll = [DateTime]::MinValue
 }
+
+Load-AlivePreferences (Join-Path $stateDir 'panel.json')
 
 # --- wake from sleep -------------------------------------------------
 # On resume the USB port has been power-cycled: the handle is dead and the
@@ -4678,6 +5269,7 @@ try {
         # Observe external/native input before computing any relative Fn or
         # legacy action. Applying a master never echoes its rounded projection.
         Sync-Live
+        try { Sync-AliveSources } catch { Write-Log ('optional input sync failed: ' + $_.Exception.Message) }
         if (-not $NativeBrightness) {
         # --- M4/M5 brightness taps: paced like screen brightness -------
         $nowU = [DateTime]::UtcNow
@@ -5039,6 +5631,8 @@ try {
     }
 }
 finally {
+    Stop-AliveSources
+    try { if ($script:Audio) { $script:Audio.Stop() }; if ($script:Screen) { $script:Screen.Stop() } } catch { }
     try { [AuraPowerWatch]::Stop() } catch { }
     Unregister-Event -SourceIdentifier 'AuraAtk' -ErrorAction SilentlyContinue
     Say ""

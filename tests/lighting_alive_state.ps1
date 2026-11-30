@@ -1,0 +1,124 @@
+# Execute actual PS5.1 options/source lifecycle with only device/session factories
+# replaced. No camera, microphone, playback, input hooks, UI or owner files.
+param([string]$Root = (Split-Path -Parent $PSScriptRoot))
+$ErrorActionPreference='Stop'
+function Check-Alive([bool]$condition,[string]$message) { if (-not $condition) { throw ('Alive PS: ' + $message) } }
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'keyboard-lighting/Aura-Background.ps1'),[ref]$tokens,[ref]$errors)
+Check-Alive (-not $errors) 'source parse'
+foreach ($name in 'Set-AliveOptions','Load-AlivePreferences','Apply-LiveTheme','Need-Audio','Need-Screen','Sync-AliveSources','Stop-AliveSources') {
+    $match=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name}.GetNewClosure(),$true))
+    Check-Alive ($match.Count -eq 1) ('missing function ' + $name)
+    $text=$match[0].Extent.Text.Replace('function '+$name,'function script:'+$name)
+    if ($name -eq 'Sync-AliveSources') {
+        $text=$text.Replace('New-Object RoomCamera','New-TestRoomCamera').Replace('New-Object AudioCap -ArgumentList $true','New-TestMicrophone')
+        $text=$text.Replace('[SensorSession]::Allowed()','$script:TestSessionAllowed').Replace('[AuraPowerWatch]::SensorsPaused','$script:TestSessionPaused')
+    }
+    . ([scriptblock]::Create($text))
+}
+function New-TestRoomCamera {
+    $o=[pscustomobject]@{Stopped=$false;Status='opening';Latest=$null}
+    $o | Add-Member ScriptMethod Start {
+        $script:CameraStarts++
+        if ($script:FailCamera) { $this.Stopped=$true;$this.Status='unavailable';return }
+        $this.Status='active';$this.Latest=New-Object RoomSample -ArgumentList 0.4,0.5,0,0,0,([RoomCamera]::Clock())
+    }
+    $o | Add-Member ScriptMethod Stop {
+        $script:CameraStops++;$this.Latest=$null;$this.Stopped=-not $script:SlowCameraClose;$this.Status='stopping'
+    }
+    return $o
+}
+function New-TestMicrophone {
+    $o=[pscustomobject]@{Stopped=$false;Ok=$false;Status='opening'}
+    $o | Add-Member ScriptMethod Start {$script:MicStarts++;$this.Ok=-not $script:FailMicrophone;$this.Stopped=$script:FailMicrophone;$this.Status=if($this.Ok){'active'}else{'unavailable'};return $true}
+    $o | Add-Member ScriptMethod Stop {$script:MicStops++;$this.Ok=$false;$this.Status='off';$this.Stopped=$true}
+    return $o
+}
+function Sync-Sources2 {
+    param($audio,$screen)
+    $script:AudioDemand=$audio
+    if ($audio) {$script:Audio=[pscustomobject]@{Ok=$true}} else {$script:Audio=$null}
+}
+function Poll-TestInputs {
+    $script:NextSensorPoll=[DateTime]::MinValue;$script:NextSensorStatus=[DateTime]::MinValue
+    Sync-AliveSources
+}
+$folder=Join-Path ([IO.Path]::GetTempPath()) ('lighting-alive-state-'+[guid]::NewGuid().ToString('N'))
+$beforeLocal=$env:LOCALAPPDATA
+[void][IO.Directory]::CreateDirectory((Join-Path $folder 'KeyboardLighting'))
+try {
+    $env:LOCALAPPDATA=$folder
+    $script:RoomCamera=$null;$script:Microphone=$null;$script:Audio=$null;$script:Screen=$null
+    $script:NextCameraTry=$script:NextMicrophoneTry=$script:NextPlaybackTry=[DateTime]::MinValue
+    $script:AliveAudioDemand=$script:AliveScreenDemand=$script:CameraWanted=$script:MicrophoneWanted=$false
+    $script:CameraStarts=$script:CameraStops=$script:MicStarts=$script:MicStops=0
+    $script:FailCamera=$script:FailMicrophone=$script:SlowCameraClose=$false
+    $script:TestSessionAllowed=$true;$script:TestSessionPaused=$false
+    $z0=[pscustomobject]@{Effect='alive';Enabled=$true;Master=0.565;Brightness=0.77;LiveFlags=4;Speed=0.5}
+    $z1=[pscustomobject]@{Effect='gradient';Enabled=$true;Master=0.565;Brightness=0.23;LiveFlags=16;Speed=1.75}
+    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Microphone=$null;RoomFactor=1.0;AliveMood=0;DitherMode=0;RequestedFps=144}
+    $script:LiveLevel=565
+    $panelPath=Join-Path $folder 'saved-panel.json'
+    [IO.File]::WriteAllText($panelPath,'{"Brightness":1,"MasterLevel":10,"Smooth":true,"Inputs":{"Camera":true,"Microphone":true,"Floor":90,"Ceiling":20}}')
+    Load-AlivePreferences $panelPath
+    Check-Alive ($eng.Inputs.Camera -and $eng.Inputs.Microphone -and $eng.Inputs.Floor -eq 20) 'restart lost opt-in options or failed to normalize limits'
+    Check-Alive ($script:LiveLevel -eq 565 -and $z0.Master -eq 0.565 -and $eng.DitherMode -eq 0) 'restart preferences changed master or policy'
+    [IO.File]::WriteAllText($panelPath,'{"Inputs":')
+    Load-AlivePreferences $panelPath
+    Check-Alive (-not $eng.Inputs.Camera -and -not $eng.Inputs.Microphone) 'malformed startup preferences granted consent'
+    Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Camera='true';Microphone='false';Playback=1;AutoBrightness='true'}})
+    Check-Alive (-not $eng.Inputs.Camera -and -not $eng.Inputs.Microphone -and -not $eng.Inputs.Playback -and -not $eng.Inputs.AutoBrightness) 'string/numeric consent accepted'
+    Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq 0 -and $script:MicStarts -eq 0) 'default/invalid preferences acquired devices'
+    $before=ConvertTo-Json -InputObject $eng.Groups -Depth 8 -Compress
+    Apply-LiveTheme ([pscustomobject]@{Inputs=[pscustomobject]@{Camera=$true;Microphone=$true;Playback=$true}})
+    Check-Alive ($script:LiveLevel -eq 565 -and $eng.DitherMode -eq 0 -and $eng.RequestedFps -eq 144) 'sensor-only apply changed master/policy/rate'
+    Check-Alive ((ConvertTo-Json -InputObject $eng.Groups -Depth 8 -Compress) -ceq $before) 'sensor-only apply changed zone choices'
+    Poll-TestInputs;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq 1 -and $script:MicStarts -eq 1 -and $script:AudioDemand) 'all independently enabled sources did not start once'
+    $statusPath=Join-Path $folder 'KeyboardLighting\sensor-status.json'
+    $status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($status.CameraState -eq 3 -and $status.MicState -eq 3 -and $status.Light -eq 400) 'active numeric status missing'
+    Check-Alive (@($status.PSObject.Properties).Count -eq 5) 'status contains more than numeric summaries'
+    $eng.Inputs.Microphone=$false;Poll-TestInputs
+    Check-Alive ($script:MicStops -eq 1 -and $null -eq $eng.Microphone -and $script:CameraStarts -eq 1) 'mic opt-out affected another source'
+    $z0.Effect='gradient';Poll-TestInputs
+    Check-Alive ($script:CameraStops -eq 1 -and $null -eq $eng.Camera -and -not $script:AudioDemand -and $eng.Inputs.Camera) 'unused input retained or preferences reset'
+    $eng.Inputs.AutoBrightness=$true;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq 2 -and $script:MicStarts -eq 1) 'automatic brightness requires Alive or starts mic'
+    $z0.Master=$z1.Master=0;Poll-TestInputs
+    Check-Alive ($script:CameraStops -eq 2 -and $null -eq $eng.Camera) 'manual zero did not stop capture'
+    $z0.Master=$z1.Master=0.565;$z0.Effect='alive';$eng.Inputs.Microphone=$true;Poll-TestInputs
+    $camStarts=$script:CameraStarts;$micStarts=$script:MicStarts
+    $script:TestSessionAllowed=$false;Poll-TestInputs
+    Check-Alive ($null -eq $eng.Camera -and $null -eq $eng.Microphone -and -not $script:AudioDemand) 'locked/disconnected session retained optional input'
+    Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq $camStarts -and $script:MicStarts -eq $micStarts) 'paused capture retried'
+    $script:TestSessionAllowed=$true;$script:TestSessionPaused=$true;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq $camStarts -and $script:MicStarts -eq $micStarts) 'power/session event pause ignored'
+    $script:TestSessionPaused=$false;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq ($camStarts+1) -and $script:MicStarts -eq ($micStarts+1)) 'resume lost opted-in inputs'
+    # A closing driver is retained until finished; never overlap two captures.
+    $script:SlowCameraClose=$true;$eng.Inputs.Camera=$false;Poll-TestInputs
+    $camStarts=$script:CameraStarts
+    Check-Alive ($null -eq $eng.Camera -and -not $script:RoomCamera.Stopped) 'slow camera close not detached'
+    $eng.Inputs.Camera=$true;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq $camStarts -and $null -eq $eng.Camera) 'closing camera overlapped'
+    $script:SlowCameraClose=$false;$script:RoomCamera.Stopped=$true;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq ($camStarts+1)) 'closed camera never restarted'
+    # Unavailable/denied devices retry slowly, with no substitute source.
+    Stop-AliveSources;$script:FailCamera=$script:FailMicrophone=$true
+    $script:CameraWanted=$script:MicrophoneWanted=$false
+    $camStarts=$script:CameraStarts;$micStarts=$script:MicStarts
+    Poll-TestInputs;Poll-TestInputs;Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq ($camStarts+1) -and $script:MicStarts -eq ($micStarts+1)) 'unavailable sensor hot-looped'
+    $eng.Inputs.Camera=$eng.Inputs.Microphone=$eng.Inputs.Playback=$false
+    $script:NextCameraTry=$script:NextMicrophoneTry=[DateTime]::MinValue;Poll-TestInputs
+    Check-Alive (-not $script:AudioDemand -and $null -eq $eng.Camera -and $null -eq $eng.Microphone) 'revoked/failed source silently substituted or retried'
+    Stop-AliveSources
+    Check-Alive (-not (Test-Path -LiteralPath $statusPath)) 'shutdown left stale active status'
+    'Lighting actual PowerShell Alive consent/source lifecycle regressions passed (synthetic devices/session)'
+} finally {
+    $env:LOCALAPPDATA=$beforeLocal
+    [IO.Directory]::Delete($folder,$true)
+}

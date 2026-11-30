@@ -165,6 +165,9 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
     } else if (kind == HIT_PICK_UPDATE) {
         OpenUpdateRatePopup(hwnd, rc);
         return;
+    } else if (kind >= HIT_INPUT_COMPUTER && kind <= HIT_INPUT_OPTIONS) {
+        HandleAliveControl(hwnd, kind, rc);
+        return;
     } else if (kind == HIT_PICK_EFFECT) {
         OpenEffectPopup(hwnd, rc);
         return;
@@ -411,6 +414,10 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SyncMasterBrightness();
         SyncExternalPanelCfg();
         int id = LOWORD(wp);
+        if (id >= IDM_SENSOR_BASE && id < IDM_SENSOR_BASE + 40) {
+            HandleAliveMenu(hwnd, id - IDM_SENSOR_BASE);
+            return 0;
+        }
         if (id >= IDM_EFF_BASE && id < IDM_EFF_BASE + EFFECT_COUNT) {
             CurGroup()->effectIdx = id - IDM_EFF_BASE;
             SyncLinkedZone();
@@ -507,6 +514,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ApplyHubLightingToggle();
             if (ApplyHubExit()) return 0;
             WriteHeartbeat();
+            PollSensorStatus();
             PollFnBrightness();
             SyncExternalPanelCfg();
             if (FileExistsW(g_showPath)) {
@@ -583,6 +591,7 @@ static void InitKblPaths(void) {
     _snwprintf(g_livePath,   MAX_PATH, L"%s\\live.txt", g_cfgDir);
     _snwprintf(g_framePath,  MAX_PATH, L"%s\\frame.txt", g_cfgDir);
     _snwprintf(g_layoutPath, MAX_PATH, L"%s\\layout.txt", g_cfgDir);
+    _snwprintf(g_sensorPath, MAX_PATH, L"%s\\sensor-status.json", g_cfgDir);
     _snwprintf(g_lockPath,   MAX_PATH, L"%s\\running.lock", g_cfgDir);
     _snwprintf(g_showPath,   MAX_PATH, L"%s\\show.flag", g_cfgDir);
     _snwprintf(g_engPidPath, MAX_PATH, L"%s\\engine.pid", g_cfgDir);

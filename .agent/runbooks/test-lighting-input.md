@@ -49,12 +49,82 @@ zone maps still need their existing audit. No claim that four-zone hardware
 explains the rate-dependent pulsing; more temporal samples cannot create more
 physical keyboard zones, but must not change the chosen animation's character.
 
-Documentation only: engine, native app, EXEs, settings and release marker are
-unchanged. Released implementation remains
-`2112e4985223b81f673c593512980ccf80befc04`. Logs remain optional and working M4
+That model-identification receipt was documentation only: engine, native app,
+EXEs, settings and release marker were unchanged at047c4c4. At that point the
+released implementation remained `2112e4985223b81f673c593512980ccf80befc04`.
+The newer Alive implementation is recorded below; the factory specification
+and remaining physical audit boundaries are unchanged. Logs remain optional and working M4
 is not reopened. KBL-01 stays current for physical flicker, mapping/capabilities,
 Balance/Steady acceptance and the independent Tray audit; processed preview is
 next afterward, with the existing paused/parked/deferred queue unchanged.
+
+## Alive pattern and optional inverse room brightness
+
+Alive is an added effect after the existing22 numeric preset indices, not a
+replacement for a released pattern. The owner selected a blend of coarse
+context, left/right response and calm organic evolution, supporting camera,
+microphone and computer. That selection grants build scope, NOT activation
+permission. No owner sensor was opened in this work.
+
+Native and legacy panels expose separate Computer, Playback, Microphone, Camera
+and any-pattern Room brightness switches. Camera/mic/Playback/room automation
+start off; Computer context starts on. Physical inputs require explicit
+confirmation, active session, lit demand and an opted-in relevant use. Stops
+retain closing captures to avoid overlap; missing/denied devices retry slowly.
+Numeric local status expires in4s. Camera processing retains only an in-memory
+luminance grid/four motion regions, rejects uniform exposure movement, warms8
+samples and analyses at most4 times/s. Audio buffers stay in memory; no recording,
+upload, speech, face/emotion, location or app/game recognition is implemented.
+Actual source and buffer/endpoint ABI/lifetime paths are separate from their
+synthetic test seams. Windows privacy remains authoritative.
+
+Automatic room gain deliberately follows the owner's inverse direction:
+**dark -> brighter, bright -> dimmer**. It is output-only after per-group x
+manual master, before the same brightness curve. Manual master is the ceiling;
+0 stays off; no automatic reading writes MasterLevel/live.txt. Default limits
+30% bright-room /100% dark-room and dark100/bright800 relative calibration are
+implementation defaults, not owner-selected calibration. Native presets/legacy
+numeric limits, camera mirror and relative two-point learn/reset are provided.
+Calibration needs >=5% range. Target hysteresis plus a5s elapsed-time smoothing
+constant avoids cadence-dependent hunting. A stale/future/unavailable camera
+returns gently toward manual output, never interprets absence as darkness;
+explicit opt-out restores the exact manual path. Audio freshness is checked.
+Camera auto-exposure, display light, shutter/occlusion and scene content can
+mislead this estimate: it is NOT lux. Details: `keyboard-lighting/ALIVE.md`.
+
+The engine's one source manager waits for live mailboxes instead of tearing
+Alive playback down during unrelated full themes. Startup restores ONLY Inputs
+from saved preferences, never stale master/zone/rate state. Existing Music
+playback remains distinct from microphone input. Native three-way per-field
+merge and unknown JSON members, independent groups, saved Balance/Steady/dither,
+phase/speed/UpdateHz/exact master/curve, bindings/working M4 and the complete
+HID lock/exclusive/pacing/retry/backoff/PinGate(3)/single-engine rules remain.
+
+Software verification for this change:244 Windows-app Python tests, the full
+repository checks in both dependency states and all8 build targets pass (only
+Lighting EXE rebuilt;7 unchanged EXE hashes and protected patches retained).
+Full mutation campaign:791/791 detected,51 new, zero survivors/stale/errors/skips,
+clean387-test pre/post gates and exact restoration;397.284s. Registry SHA256
+`a1c1524efba3e9a6b02fc572842e5097bbcd5f785649e581d0504b6491cd353a`;
+mutated-source SHA256
+`1d9f2573530d6afb9a6ef1fb0681f3ad907b2d0879192fa768091aa6614c9e63`.
+Production numerical/control/consent/state adapters run portably. Actual C#5
+Frame/renderer/Push, camera fake-COM buffers/stride, asynchronous microphone
+cancellation and source freshness run with synthetic I/O; the stock Windows CI
+entry additionally compiles the unmodified whole engine with Framework C#5
+and executes real PowerShell5.1 source/options/session lifecycle functions with
+only device/session factories replaced. All55 portable scenarios also pass
+GCC UBSan with immediate failure on undefined behavior. A supplemental Linux
+CoreCLR smoke run is not a substitute for that Windows gate. None of these software checks
+prove native dialogs, OS consent behavior, real driver/camera/microphone support,
+calibration quality, spatial mapping or LED appearance on the owner's laptop.
+
+KBL-01 stays CURRENT for that optional physical acceptance, the existing
+flicker/capability/order/light-bar audit, Balance/Steady and independent Tray
+rounded-master audit. Four camera regions do not establish physical lamps.
+Logs remain permanently optional and M4 remains resolved. Processed preview is
+NEXT after Prism repairs; renumbering PAUSED, ORCA-04/05 PARKED and further
+PLAN-02 optimization DEFERRED. All20 task IDs/history stay retained.
 
 ## High-rate scrolling-gradient pulse correction
 

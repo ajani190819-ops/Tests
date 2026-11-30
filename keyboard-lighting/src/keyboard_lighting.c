@@ -56,11 +56,12 @@
 #define IDM_TRAY_HOLD_LATCH 210
 #define IDM_TRAY_HOLD_BURST 211
 #define IDM_TRAY_HOLD_STATE 212
-#define IDM_EFF_BASE        400
+#define IDM_EFF_BASE        500
 #define IDM_PAT_BASE        420
 #define IDM_PAT_NEW         428
 #define IDM_PAT_DEL         429
 #define IDM_HZ_BASE         460
+#define IDM_SENSOR_BASE     600
 
 static const int kUpdateHzPresets[] = {5, 15, 30, 60, 90, 120, 144, 165, 200, 240};
 #define UPDATE_HZ_PRESET_COUNT ((int)(sizeof(kUpdateHzPresets) / sizeof(kUpdateHzPresets[0])))
@@ -120,7 +121,8 @@ static const EffectDef kEffects[] = {
     { "Screen mirror",       "ambient",   "Samples live colours from your display",               0 },
     { "Battery meter",       "battery",   "Shows charge level from green (full) to red",          0 },
     { "CPU meter",           "cpu",       "Reacts to live processor load",                        0 },
-    { "Clock",               "clock",     "Shifts palette gently with the time of day",            0 }
+    { "Clock",               "clock",     "Shifts palette gently with the time of day",            0 },
+    { "Alive",               "alive",     "Living glow: activity, optional camera and sound",       1 }
 };
 #define EFFECT_COUNT ((int)(sizeof(kEffects) / sizeof(kEffects[0])))
 
@@ -138,7 +140,10 @@ typedef struct {
     double   widths[8];    /* 0.25..4.0 */
 } GroupCfg;
 
+#include "parts/alive_settings.h"
+
 typedef struct {
+    SensorCfg inputs;
     int      masterBrightness; /* rounded UI projection; controller owns 0..1000 */
     BOOL     overlay;
     BOOL     link;
@@ -179,7 +184,9 @@ enum HitKind {
     HIT_FOOT_ELEVATE,
     HIT_FOOT_QUIT,
     HIT_SLIDER_UPDATE,
-    HIT_PICK_UPDATE
+    HIT_PICK_UPDATE,
+    HIT_INPUT_COMPUTER, HIT_INPUT_PLAYBACK, HIT_INPUT_MIC, HIT_INPUT_CAMERA,
+    HIT_INPUT_AUTO, HIT_INPUT_OPTIONS
 };
 
 typedef struct {
@@ -236,6 +243,11 @@ static wchar_t          g_themePath[MAX_PATH];
 static wchar_t          g_livePath[MAX_PATH];
 static wchar_t          g_framePath[MAX_PATH];
 static wchar_t          g_layoutPath[MAX_PATH];
+static wchar_t          g_sensorPath[MAX_PATH];
+static wchar_t          g_sensorText[224] = L"Camera and microphone are off until explicitly enabled.";
+static int              g_sensorLight = -1;
+static int              g_sensorCamera = 0, g_sensorMic = 0;
+
 static wchar_t          g_lockPath[MAX_PATH];
 static wchar_t          g_showPath[MAX_PATH];
 static wchar_t          g_engPidPath[MAX_PATH];
@@ -381,6 +393,7 @@ static GroupCfg *CurGroup(void) {
 
 static void InitDefaultCfg(void) {
     ZeroMemory(&g_cfg, sizeof(g_cfg));
+    g_cfg.inputs = DefaultSensorCfg();
     g_cfg.masterBrightness = 100;
     g_cfg.overlay          = TRUE;
     g_cfg.link             = FALSE;
@@ -430,4 +443,5 @@ static void InitDefaultCfg(void) {
 #include "parts/emblem.c"
 #include "parts/mouse_drag_menus.c"
 #include "parts/window_activation.c"
+#include "parts/alive_controls.c"
 #include "parts/picker_window_entry.c"

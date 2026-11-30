@@ -18,6 +18,7 @@ static int Fps=60,OverlayMode,GroupCount=2;
 static double Now,OverlayUntil;
 static Zone zones[2],*Groups[2]={&zones[0],&zones[1]};
 static void ApplyLive(void) { }
+static void TickInputs(double dt) { (void)dt; }
 static void DrawBattery(Zone *gr) { (void)gr;CHECK(false); }
 static void DrawCpu(Zone *gr) { (void)gr;CHECK(false); }
 static void SetZoneG(Zone *gr,int i,double r,double g,double b) { gr->rgb[i][0]=r;gr->rgb[i][1]=g;gr->rgb[i][2]=b; }

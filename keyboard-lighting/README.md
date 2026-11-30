@@ -2,6 +2,21 @@
 
 The executable, configuration, and strict compatibility constraints remain in Git; this page keeps the owner-facing diagnostics needed offline.
 
+## Alive and room brightness
+
+**Alive** adds a calm palette-based glow with optional computer activity,
+playback, microphone and coarse camera movement. It is independently selectable
+for keyboard or bar. Camera/microphone default off and require explicit opt-in.
+The separate **Room brightness** switch works with any pattern: **darker room
+means brighter lights; brighter room means dimmer lights**, within configurable
+limits relative to your unchanged manual master. Manual Off always wins.
+
+Scroll to **Alive inputs & room brightness** in the native panel, or use
+**Alive / room inputs...** in the legacy panel. See [controls, defaults, privacy,
+calibration limitations and test boundary](ALIVE.md). The camera estimate is not
+lux, face/emotion recognition or game identification. Real sensors and physical
+LED behavior are not established by synthetic tests; no new log is required.
+
 ## Open the existing panel
 
 The Hub 2.8.71 follow-up adds Lighting's own show-only reveal handler for an

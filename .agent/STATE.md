@@ -1,12 +1,11 @@
 # Repository Current State
 
 **Active branch:** use `git rev-parse --abbrev-ref HEAD`; never hardcode it.
-Git: implementation/tests/releases; Drive: extended plans/history.
+Git: canonical; Drive: plans/history.
 
 ## Current owner status / next work
 
-Save and the released M4 fix are owner-confirmed working.
-CURRENT: high-rate gradient pulse correction; physical/capability follow-up.
+Save and the released M4 fix are owner-confirmed working. No additional log request.
 
 **Current focus / monitor (20 retained IDs):**
 - **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
@@ -23,11 +22,13 @@ CURRENT: high-rate gradient pulse correction; physical/capability follow-up.
   startup fix claimed. Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** M4 owner-confirmed working. No additional log request.
-  Owner model G615JPR: keyboard 4-zone RGB, not per-key.
-  5..240/s (default60) retained; `2112e49` normalizes output motion by time.
-  740 mutations pass; physical/capability, Balance/Steady and Tray audits open.
-  Keep exact brightness/choices/keys, lock/pacing/PinGate/single-engine, ASCII/C#5.
+- **KBL-01 CURRENT:** Alive context/spatial/glow; camera/mic default OFF,
+  support is not activation consent. Any-pattern room gain dark=brighter,
+  bright=dimmer; manual0 wins. `keyboard-lighting/ALIVE.md`.
+  G615JPR:4-zone keyboard.5..240/s retained;
+  `2112e49` time-based output policy.791 mutations pass. Real sensors/physical,
+  flicker/capability/order, Balance/Steady and Tray audits open before preview.
+  Keep exact controls, HID lock/pacing/PinGate/single-engine, ASCII/C#5.
   `test-lighting-input.md`.
 
 ## Released / owner-reported good
@@ -73,6 +74,5 @@ CURRENT: high-rate gradient pulse correction; physical/capability follow-up.
   before replacing EXEs. No main merge/force-push/workflow-permission bypass.
 - Behavior edits need regressions/mutations, build/check before every commit;
   regenerate CODEMAP after mapped C/Python changes. HUD build requires JDK 25.
-- Keep Drive Guide/Master synced, no source/raw-owner-evidence mirrors. The
-  owner checklist's older matrices are reference, not a request to rerun all.
+- Keep Drive Guide/Master synced, no source/raw-owner-evidence mirrors. Older matrices are reference; no rerun request.
   Context <=15,000 chars; map/Drive on demand.

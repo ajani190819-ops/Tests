@@ -1,0 +1,190 @@
+// Actual C# Frame -> Alive/any-pattern room gain -> Push. Sensor/native I/O
+// is synthetic; no Open/Start, OS privacy prompts, camera or microphone use.
+public partial class AudioCap {
+  public static readonly System.Threading.ManualResetEvent AudioTestEntered = new System.Threading.ManualResetEvent(false);
+  public static readonly System.Threading.ManualResetEvent AudioTestResume = new System.Threading.ManualResetEvent(false);
+  public static volatile bool AudioTestSuccess;
+  public static int AudioTestOpens;
+  bool AudioTestOpen() {
+    System.Threading.Interlocked.Increment(ref AudioTestOpens);AudioTestEntered.Set();
+    if (!AudioTestResume.WaitOne(5000)) return false;
+    return AudioTestSuccess;
+  }
+}
+
+public static class LightingAliveReplay {
+  const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+  static void Check(bool condition, string message) {
+    if (!condition) throw new System.Exception("Lighting C# Alive: " + message);
+  }
+  static void Set(object target, string name, object value) {
+    target.GetType().GetField(name, Hidden).SetValue(target,value);
+  }
+  static LampEngine Fixture(string effect) {
+    LampEngine e=LightingColourReplay.Fixture(0,255,false);
+    e.MotionTestInit(effect);e.DitherMode=0;
+    e.Sys=new SysInfo();e.Sys.Cpu=0.7f;e.Sys.IdleSeconds=10;e.Sys.Battery=80;e.Sys.OnAc=true;
+    return e;
+  }
+  static void Fresh(LampEngine e, double light, double motion) {
+    e.Camera.Latest=new RoomSample(light,motion,0,0,0.1,RoomCamera.Clock());
+  }
+  static void RatesAndMaster() {
+    double[] reference=null;
+    foreach(int rate in new int[] {5,60,144,240}) {
+      LampEngine e=Fixture("alive");e.Fps=rate;
+      e.Camera=new RoomCamera();e.Audio=new AudioCap();e.Microphone=new AudioCap(true);
+      e.Audio.Ok=e.Microphone.Ok=true;e.Audio.Level=0.4f;e.Microphone.Level=0.6f;
+      Set(e.Audio,"signalAt",System.Diagnostics.Stopwatch.GetTimestamp());Set(e.Microphone,"signalAt",System.Diagnostics.Stopwatch.GetTimestamp());
+      e.Inputs=new AliveOptions {Computer=true,Playback=true,Microphone=true,Camera=true,AutoBrightness=true};
+      for(int i=0;i<=rate*4;i++) {
+        Fresh(e,0.6,0.9);e.MotionTestFrame(i/(double)rate,i==0?0:1.0/rate);
+        LightingColourReplay.Send(e,false,0);
+      }
+      Check(System.Math.Abs(e.RoomFactor-(0.5+0.5*System.Math.Exp(-4.0/5)))<1e-10,"room fade changed with rate");
+      Check(e.Groups[0].Master==0.565&&e.Groups[1].Master==0.565,"automation rewrote exact master");
+      Check(e.Groups[0].Speed==0.5&&e.Groups[1].Speed==1.75&&e.DitherMode==0,"automation rewrote speed/policy");
+      Check(e.AliveMood==3,"sound context missing");
+      double[] rgb=e.MotionTestColours();
+      if(reference==null) reference=rgb;
+      else for(int n=0;n<rgb.Length;n++) Check(System.Math.Abs(rgb[n]-reference[n])<1e-6,"Alive output depends on FPS");
+      foreach(Zone group in e.Groups) group.Master=0;
+      e.MotionTestFrame(5,0.5);LightingColourReplay.Send(e,false,0);
+      foreach(double value in e.MotionTestColours()) Check(value==0,"automatic gain overrode manual Off");
+      Check(e.RoomFactor==1,"off path did not reset output-only gain");
+    }
+  }
+  static void IndependentAutomation() {
+    LampEngine e=Fixture("static");e.Camera=new RoomCamera();
+    e.Inputs=new AliveOptions {Camera=true,AutoBrightness=true,Floor=20,Ceiling=80};
+    for(int i=0;i<600;i++) {Fresh(e,1,0);e.MotionTestFrame(i/60.0,1.0/60);}
+    Check(e.RoomFactor<0.31&&e.RoomFactor>0.2,"room adjustment requires Alive");
+    e.Camera.Latest=new RoomSample(0,0,0,0,0,RoomCamera.Clock()-3);
+    double before=e.RoomFactor;e.MotionTestFrame(10.1,0.1);
+    Check(e.RoomFactor>before,"stale camera interpreted as dark instead of manual fallback");
+    e.Camera.Latest=new RoomSample(0,0,0,0,0,RoomCamera.Clock()+10);
+    before=e.RoomFactor;e.MotionTestFrame(10.2,0.1);Check(e.RoomFactor>before,"future sample accepted");
+    e.Inputs=new AliveOptions {Camera=false,AutoBrightness=true};
+    e.MotionTestFrame(10.3,0.1);Check(e.RoomFactor==1,"camera opt-out did not restore exact manual output");
+    double[] manual=e.MotionTestColours();e.Inputs=new AliveOptions();e.MotionTestFrame(10.3,0);
+    double[] again=e.MotionTestColours();
+    for(int i=0;i<manual.Length;i++) Check(manual[i]==again[i],"disabled automation changed existing pattern");
+    e.Inputs=new AliveOptions {Camera=true,AutoBrightness=true};Fresh(e,0,0);
+    e.MotionTestFrame(11,0.7);Check(e.RoomFactor==1,"dark room should reach the saved master, not exceed it");
+    foreach(Zone group in e.Groups) group.Enabled=false;
+    e.MotionTestFrame(12,1);Check(e.RoomFactor==1,"disabled groups did not reset gain");
+  }
+  static void SourceIsolation() {
+    LampEngine e=Fixture("alive");e.Sys=null;e.Groups[1].Effect="static";
+    e.Inputs=new AliveOptions {Computer=false};e.MotionTestFrame(0,0);
+    double[] baseline=e.MotionTestColours();
+    e.Audio=new AudioCap();e.Microphone=new AudioCap(true);
+    e.Audio.Ok=e.Microphone.Ok=true;e.Audio.Level=0.8f;e.Microphone.Level=0.9f;
+    long now=System.Diagnostics.Stopwatch.GetTimestamp();
+    Set(e.Audio,"signalAt",now);Set(e.Microphone,"signalAt",now);
+    e.MotionTestFrame(0,0.2);Check(e.AliveMood==0,"unchecked audio changed context");
+    e.Inputs=new AliveOptions {Computer=false,Microphone=true};
+    Set(e.Microphone,"signalAt",now-3*System.Diagnostics.Stopwatch.Frequency);
+    e.MotionTestFrame(0,0.2);Check(e.AliveMood==0,"stale microphone or unchecked playback used");
+    Set(e.Microphone,"signalAt",System.Diagnostics.Stopwatch.GetTimestamp());
+    e.MotionTestFrame(0,0.2);Check(e.AliveMood==3,"fresh opted-in microphone ignored");
+    e.Inputs=new AliveOptions {Computer=false,Playback=true};e.Microphone=null;
+    e.MotionTestFrame(0,0.2);Check(e.AliveMood==3,"playback required microphone");
+    Set(e.Audio,"signalAt",System.Diagnostics.Stopwatch.GetTimestamp()-3*System.Diagnostics.Stopwatch.Frequency);
+    e.MotionTestFrame(0,0.2);Check(e.AliveMood==0,"stale playback used");
+    e.Camera=new RoomCamera();Fresh(e,0.6,1);
+    e.Inputs=new AliveOptions {Computer=false,Camera=true};e.MotionTestFrame(0,0.2);
+    double[] changed=e.MotionTestColours();bool aliveChanged=false;
+    for(int n=0;n<12;n++) if(changed[n]!=baseline[n]) aliveChanged=true;
+    Check(aliveChanged,"Alive ignored activity/movement");
+    for(int n=12;n<changed.Length;n++) Check(changed[n]==baseline[n],"Alive bled into the other group's existing pattern");
+    e.Camera=null;e.Audio=null;e.MotionTestFrame(0,0.2);
+    Check(e.RoomFactor==1&&e.AliveMood==0,"detached sources did not fall back");
+  }
+  static void MicrophoneWorker() {
+    AudioCap.AudioTestEntered.Reset();AudioCap.AudioTestResume.Reset();AudioCap.AudioTestOpens=0;AudioCap.AudioTestSuccess=true;
+    AudioCap mic=new AudioCap(true);
+    Check(mic.Start(),"async microphone launch failed");
+    Check(AudioCap.AudioTestEntered.WaitOne(2000)&&!mic.Stopped&&!mic.Ok&&mic.Status=="opening","microphone open blocked supervisor or claimed active early");
+    mic.Stop();
+    Check(!mic.Stopped&&!mic.Ok&&!mic.SignalFresh&&mic.Status=="stopping","slow microphone close was not retained safely");
+    AudioCap.AudioTestResume.Set();
+    Check(System.Threading.SpinWait.SpinUntil(delegate {return mic.Stopped;},2000),"cancelled microphone worker never completed");
+    Check(!mic.Ok&&AudioCap.AudioTestOpens==1,"cancelled worker published a late active state or reopened");
+    AudioCap.AudioTestEntered.Reset();AudioCap.AudioTestSuccess=false;
+    AudioCap denied=new AudioCap(true);Check(denied.Start(),"failed-device launch should still be asynchronous");
+    Check(System.Threading.SpinWait.SpinUntil(delegate {return denied.Stopped;},2000),"denied device hot-looped or hung");
+    Check(!denied.Ok&&denied.Status=="unavailable"&&AudioCap.AudioTestOpens==2,"denied microphone pretended active");
+    denied.Stop();
+  }
+  static void DefaultsAndAbi() {
+    AliveOptions o=new AliveOptions();
+    Check(o.Computer&&!o.Camera&&!o.Microphone&&!o.Playback&&!o.AutoBrightness,"upgrade granted input consent");
+    Check((bool)typeof(AudioCap).GetField("microphone",Hidden).GetValue(new AudioCap(true)),"microphone client is loopback");
+    Check(!(bool)typeof(AudioCap).GetField("microphone",Hidden).GetValue(new AudioCap()),"legacy playback became microphone");
+    foreach(System.Type type in new System.Type[] {typeof(IMMDeviceEnumerator),typeof(IMMDevice),typeof(IAudioClient),typeof(IAudioCaptureClient)})
+      foreach(System.Reflection.MethodInfo method in type.GetMethods())
+        Check((method.GetMethodImplementationFlags()&System.Reflection.MethodImplAttributes.PreserveSig)!=0,"WASAPI HRESULT ABI lost: "+method.Name);
+  }
+  // Fake COM vtables exercise the production sample/buffer slots and bounded
+  // BGRx grid reader. No Media Foundation DLL or real device is called.
+  sealed class Buffers : System.IDisposable {
+    public readonly System.IntPtr sample,buffer,pixels;
+    readonly System.IntPtr svt,bvt;
+    readonly System.Collections.Generic.List<System.Delegate> keep=new System.Collections.Generic.List<System.Delegate>();
+    public uint Length=144*18;
+    public int locks,unlocks,releases;
+    public Buffers() {
+      sample=System.Runtime.InteropServices.Marshal.AllocHGlobal(System.IntPtr.Size);
+      buffer=System.Runtime.InteropServices.Marshal.AllocHGlobal(System.IntPtr.Size);
+      pixels=System.Runtime.InteropServices.Marshal.AllocHGlobal(144*18);
+      svt=System.Runtime.InteropServices.Marshal.AllocHGlobal(47*System.IntPtr.Size);
+      bvt=System.Runtime.InteropServices.Marshal.AllocHGlobal(8*System.IntPtr.Size);
+      for(int i=0;i<47;i++) System.Runtime.InteropServices.Marshal.WriteIntPtr(svt,i*System.IntPtr.Size,System.IntPtr.Zero);
+      for(int i=0;i<8;i++) System.Runtime.InteropServices.Marshal.WriteIntPtr(bvt,i*System.IntPtr.Size,System.IntPtr.Zero);
+      System.Runtime.InteropServices.Marshal.WriteIntPtr(sample,svt);System.Runtime.InteropServices.Marshal.WriteIntPtr(buffer,bvt);
+      Put(svt,41,new RoomMf.GetObject(GetBuffer));Put(bvt,3,new RoomMf.Lock(Lock));
+      Put(bvt,4,new RoomMf.NoArg(Unlock));Put(bvt,2,new RoomMf.NoArg(Release));
+      Fill(20,20,20,20);
+    }
+    void Put(System.IntPtr table,int slot,System.Delegate d) {
+      keep.Add(d);System.Runtime.InteropServices.Marshal.WriteIntPtr(table,slot*System.IntPtr.Size,System.Runtime.InteropServices.Marshal.GetFunctionPointerForDelegate(d));
+    }
+    int GetBuffer(System.IntPtr p,out System.IntPtr value) {Check(p==sample,"sample ABI");value=buffer;return 0;}
+    int Lock(System.IntPtr p,out System.IntPtr value,out uint max,out uint length) {Check(p==buffer,"buffer ABI");locks++;value=pixels;max=144*18;length=Length;return 0;}
+    int Unlock(System.IntPtr p) {Check(p==buffer,"unlock ABI");unlocks++;return 0;}
+    int Release(System.IntPtr p) {Check(p==buffer,"release ABI");releases++;return 1;}
+    public void Fill(byte a,byte b,byte c,byte d) {
+      byte[] row=new byte[144];byte[] values={a,b,c,d};
+      for(int x=0;x<32;x++) {row[x*4]=values[x/8];row[x*4+1]=values[x/8];row[x*4+2]=values[x/8];}
+      for(int y=0;y<18;y++) System.Runtime.InteropServices.Marshal.Copy(row,0,new System.IntPtr(pixels.ToInt64()+y*144),row.Length);
+    }
+    public void Dispose() {
+      foreach(System.IntPtr p in new System.IntPtr[] {sample,buffer,pixels,svt,bvt}) System.Runtime.InteropServices.Marshal.FreeHGlobal(p);
+      System.GC.KeepAlive(keep);
+    }
+  }
+  static void CameraBuffers() {
+    using(Buffers buffers=new Buffers()) {
+      RoomCamera camera=new RoomCamera();Set(camera,"width",32);Set(camera,"height",18);Set(camera,"stride",144);
+      for(int n=0;n<7;n++) camera.OnReadSample(0,0,0,0,buffers.sample);
+      Check(camera.Latest==null,"camera used unsettled exposure");
+      camera.OnReadSample(0,0,0,0,buffers.sample);
+      Check(camera.Latest!=null&&System.Math.Abs(camera.Latest.Light-20.0/255)<1e-12,"BGR buffer/stride sampling");
+      buffers.Fill(80,80,80,80);camera.OnReadSample(0,0,0,0,buffers.sample);
+      Check(camera.Latest.A<1e-9&&camera.Latest.D<1e-9,"uniform exposure invented movement");
+      buffers.Fill(180,80,80,80);camera.OnReadSample(0,0,0,0,buffers.sample);
+      Check(camera.Latest.A>0.99&&camera.Latest.B<1e-9&&camera.Latest.C<1e-9,"left movement did not stay left");
+      RoomSample last=camera.Latest;buffers.Length=1;
+      camera.OnReadSample(0,0,0,0,buffers.sample);Check(object.ReferenceEquals(last,camera.Latest),"short buffer was read");
+      buffers.Length=144*18;Set(camera,"stride",-144);
+      camera.OnReadSample(0,0,0,0,buffers.sample);Check(camera.Latest!=null,"negative stride unsafe");
+      Check(buffers.locks==buffers.unlocks&&buffers.locks==buffers.releases,"camera buffer balance locks/unlocks/releases="+buffers.locks+"/"+buffers.unlocks+"/"+buffers.releases);
+      camera.Stop();camera.OnReadSample(0,0,0,0,buffers.sample);Check(camera.Latest==null,"late callback republished after stop");
+    }
+  }
+  public static void Run() {
+    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();MicrophoneWorker();CameraBuffers();
+    System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
+  }
+}

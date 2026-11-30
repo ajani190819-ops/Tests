@@ -301,6 +301,7 @@ $Effects = [ordered]@{
     'Battery meter'        = 'battery'
     'CPU meter'            = 'cpu'
     'Clock'                = 'clock'
+    'Alive'                = 'alive'
 }
 
 # Effects that choose their own colours, so the swatches do not apply.
@@ -357,6 +358,8 @@ $script:Cfg = [pscustomobject]@{
     OnExit     = 'off'        # what the keyboard does once this app closes
     Smooth     = $true        # off = allow temporal dither (see the engine)
     UpdateHz   = 60           # global delivery target, not effect speed
+    Inputs = [pscustomobject]@{Computer=$true;Playback=$false;Microphone=$false;Camera=$false;
+        AutoBrightness=$false;CameraMirror=$true;Floor=30;Ceiling=100;Dark=100;Bright=800}
     # The Windows colour picker's 16 custom slots. It cannot remember these
     # itself - the dialog is created fresh each time it opens, and
     # CustomColors is an in-memory property, so "Add to Custom Colors" only
@@ -427,6 +430,16 @@ function Load-Cfg {
         if ([int]::TryParse([string]$o.UpdateHz,[ref]$hz) -and $hz -ge 5 -and $hz -le 240) {
             $script:Cfg.UpdateHz=$hz
         }
+        if ($null -ne $o.Inputs) {
+            foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror') {
+                if ($null -ne $o.Inputs.PSObject.Properties[$name]) { $script:Cfg.Inputs.$name = ($o.Inputs.$name -is [bool] -and [bool]$o.Inputs.$name) }
+            }
+            foreach ($name in 'Floor','Ceiling','Dark','Bright') {
+                $v=0; $limit=if ($name -eq 'Floor' -or $name -eq 'Ceiling') {100} else {1000}
+                if ([int]::TryParse([string]$o.Inputs.$name,[ref]$v) -and $v -ge 0 -and $v -le $limit) { $script:Cfg.Inputs.$name=$v }
+            }
+            if ($script:Cfg.Inputs.Floor -gt $script:Cfg.Inputs.Ceiling) { $script:Cfg.Inputs.Floor=$script:Cfg.Inputs.Ceiling }
+        }
         if ($null -ne $o.Custom) { $script:Cfg.Custom = @($o.Custom | ForEach-Object { [int]$_ }) }
         # Files written before the split had one flat set of values; load
         # them into the keyboard group so nothing is lost.
@@ -496,6 +509,133 @@ function Get-EffectToken {
     return $t
 }
 
+function Get-AliveStatus {
+    param([string]$path = (Join-Path $CfgDir 'sensor-status.json'))
+    try {
+        $age = ([DateTime]::UtcNow - (Get-Item -LiteralPath $path -ErrorAction Stop).LastWriteTimeUtc).TotalSeconds
+        if ($age -lt 0 -or $age -gt 4) { return $null }
+        $value = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json
+        foreach ($name in 'CameraState','MicState','Light','Factor','Mood') {
+            $number = $value.$name
+            if ($number -isnot [int] -and $number -isnot [long]) { return $null }
+            $min = 0; $max = 6
+            if ($name -eq 'Light') { $min = -1; $max = 1000 }
+            if ($name -eq 'Factor') { $max = 1000 }
+            if ($name -eq 'Mood') { $max = 3 }
+            if ($number -lt $min -or $number -gt $max) { return $null }
+        }
+        return $value
+    } catch { return $null }
+}
+
+function Open-AliveSettings {
+    $dialog = New-Object System.Windows.Forms.Form
+    $dialog.Text = 'Prism - Alive inputs and room brightness'
+    $dialog.ClientSize = New-Object System.Drawing.Size(460,570)
+    $dialog.FormBorderStyle = 'FixedDialog'; $dialog.MaximizeBox = $false; $dialog.MinimizeBox = $false
+    $dialog.StartPosition = 'CenterParent'
+    $dialog.BackColor = [System.Drawing.Color]::FromArgb(24,27,36); $dialog.ForeColor = [System.Drawing.Color]::FromArgb(233,237,246)
+    $dialog.Font = New-Object System.Drawing.Font('Segoe UI',9)
+    $state = @{Boxes=@{};Dark=[int]$script:Cfg.Inputs.Dark;Bright=[int]$script:Cfg.Inputs.Bright}
+    $state.Path = Join-Path $CfgDir 'sensor-status.json'
+    $dialog.Tag = $state
+    $intro = New-Object System.Windows.Forms.Label
+    $intro.Text = 'Alive combines a calm glow, activity and coarse left/right motion. Inputs are optional; no recordings, uploads or speech/face recognition.'
+    $intro.SetBounds(16,12,428,48); $dialog.Controls.Add($intro)
+    $labels = [ordered]@{Computer='Computer: CPU / battery / last-input time';Playback='Computer playback sound';
+        Microphone='Microphone sound energy (opt-in)';Camera='Camera brightness / movement (opt-in)';
+        AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)'}
+    $y = 66
+    foreach ($name in $labels.Keys) {
+        $check = New-Object System.Windows.Forms.CheckBox
+        $check.Text = $labels[$name]; $check.Tag = $name; $check.Checked = [bool]$script:Cfg.Inputs.$name
+        $check.SetBounds(18,$y,426,26); $dialog.Controls.Add($check); $state.Boxes[$name] = $check
+        $y += 29
+    }
+    foreach ($name in 'Camera','Microphone') {
+        $state.Boxes[$name].Add_CheckedChanged({
+            param($sender,$event)
+            $st = $sender.FindForm().Tag
+            if ($sender.Checked) {
+                $text = 'Enable ' + $sender.Tag + ' input when needed, including while Prism is in the tray? No images or audio are saved/uploaded. Capture pauses when locked, lights are off, or unused. Windows privacy settings apply.'
+                $answer = [System.Windows.Forms.MessageBox]::Show($sender.FindForm(),$text,'Optional sensor input','YesNo','Question','Button2')
+                if ($answer -ne 'Yes') { $sender.Checked = $false }
+            }
+            if ($sender.Tag -eq 'Camera' -and -not $sender.Checked) { $st.Boxes.AutoBrightness.Checked = $false }
+        })
+    }
+    $state.Boxes.AutoBrightness.Add_CheckedChanged({
+        param($sender,$event)
+        $st = $sender.FindForm().Tag
+        if ($sender.Checked -and -not $st.Boxes.Camera.Checked) {
+            $st.Boxes.Camera.Checked = $true
+            if (-not $st.Boxes.Camera.Checked) { $sender.Checked = $false }
+        }
+    })
+    $limits = @(@('Floor','Bright room (% of master)',[int]$script:Cfg.Inputs.Floor),@('Ceiling','Dark room (% of master)',[int]$script:Cfg.Inputs.Ceiling))
+    foreach ($row in $limits) {
+        $label = New-Object System.Windows.Forms.Label; $label.Text = $row[1]; $label.SetBounds(18,$y,290,24); $dialog.Controls.Add($label)
+        $number = New-Object System.Windows.Forms.NumericUpDown; $number.Minimum=0; $number.Maximum=100; $number.Value=$row[2]
+        $number.SetBounds(330,$y,100,25); $dialog.Controls.Add($number); $state[$row[0]] = $number
+        $y += 31
+    }
+    $hint = New-Object System.Windows.Forms.Label
+    $hint.Text = 'Any pattern. 5-second smoothing; master and manual Off are preserved. Camera exposure, screen light or a covered lens can mislead the estimate.'
+    $hint.SetBounds(18,$y,420,48); $dialog.Controls.Add($hint); $y += 52
+    foreach ($name in 'Dark','Bright') {
+        $button = New-Object System.Windows.Forms.Button; $button.Text = 'Learn ' + $name.ToUpper() + ' room'; $button.Tag=$name
+        $x = if ($name -eq 'Dark') {18} else {235}
+        $button.SetBounds($x,$y,205,30); $dialog.Controls.Add($button)
+        $button.Add_Click({
+            param($sender,$event)
+            $st = $sender.FindForm().Tag
+            try {
+                $value = Get-AliveStatus $st.Path
+                if ($null -eq $value) { throw 'stale/unavailable camera' }
+                if ($value.CameraState -ne 3 -or $value.Light -lt 0 -or $value.Light -gt 1000) { throw 'camera unavailable' }
+                $dark=$st.Dark; $bright=$st.Bright
+                if ($sender.Tag -eq 'Dark') { $dark=[int]$value.Light } else { $bright=[int]$value.Light }
+                if ($bright - $dark -lt 50) { throw 'Bright must exceed dark by at least 5%. Auto-exposure may hide room changes.' }
+                $st.Dark=$dark; $st.Bright=$bright
+                [void][System.Windows.Forms.MessageBox]::Show($sender.FindForm(),'Relative calibration staged. Apply to save.','Camera calibration')
+            } catch { [void][System.Windows.Forms.MessageBox]::Show($sender.FindForm(),('Enable and warm the camera first. ' + $_.Exception.Message),'Camera calibration') }
+        })
+    }
+    $y += 36
+    $status = New-Object System.Windows.Forms.Label; $status.SetBounds(18,$y,424,50); $dialog.Controls.Add($status); $state.Status=$status
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval=1000
+    $timer.Add_Tick({
+        param($sender,$event)
+        try {
+            $value = Get-AliveStatus $dialog.Tag.Path
+            if ($null -eq $value) { throw 'stale' }
+            $states=@('idle','opening','warming','ACTIVE','unavailable','paused','stopping')
+            $cam=[Math]::Max(0,[Math]::Min(6,[int]$value.CameraState)); $mic=[Math]::Max(0,[Math]::Min(6,[int]$value.MicState))
+            $dialog.Tag.Status.Text=('Camera: {0} | Mic: {1} | Room output: {2}% of master' -f $states[$cam],$states[$mic],([int]$value.Factor/10))
+        } catch { $dialog.Tag.Status.Text='Inputs idle / status unavailable. No recordings or uploads.' }
+    }.GetNewClosure())
+    $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,524,100,30); $dialog.Controls.Add($apply)
+    $apply.Add_Click({
+        param($sender,$event)
+        $st=$sender.FindForm().Tag
+        if ($st.Floor.Value -gt $st.Ceiling.Value) {
+            [void][System.Windows.Forms.MessageBox]::Show($sender.FindForm(),'Bright-room output must not exceed dark-room output.','Room brightness limits'); return
+        }
+        foreach ($name in $st.Boxes.Keys) { $script:Cfg.Inputs.$name=[bool]$st.Boxes[$name].Checked }
+        $script:Cfg.Inputs.Floor=[int]$st.Floor.Value; $script:Cfg.Inputs.Ceiling=[int]$st.Ceiling.Value
+        $script:Cfg.Inputs.Dark=$st.Dark; $script:Cfg.Inputs.Bright=$st.Bright
+        Save-Cfg
+        # Sensor-only messages cannot rewrite the rounded legacy master/flags.
+        if (-not $script:WantOff) {
+            if (Test-EngineAlive) { Write-Theme -InputsOnly } else { [void](Start-Engine) }
+        }
+        $sender.FindForm().Close()
+    })
+    $cancel=New-Object System.Windows.Forms.Button; $cancel.Text='Cancel'; $cancel.SetBounds(340,524,100,30); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
+    $timer.Start()
+    try { [void]$dialog.ShowDialog($form) } finally { $timer.Stop(); $timer.Dispose(); $dialog.Dispose() }
+}
+
 function New-ThemeBlock {
     param($g)
     return [pscustomobject]@{
@@ -513,15 +653,17 @@ function New-ThemeBlock {
 }
 
 function Write-Theme {
-    param([switch]$RateOnly)
+    param([switch]$RateOnly, [switch]$InputsOnly)
     $o = [pscustomobject]@{
         Brightness = [double]$script:Cfg.Brightness / 100.0
         Smooth     = [bool]$script:Cfg.Smooth
         UpdateHz   = [int]$script:Cfg.UpdateHz
+        Inputs     = $script:Cfg.Inputs
         Kbd        = (New-ThemeBlock $script:Cfg.Kbd)
         Bar        = (New-ThemeBlock $script:Cfg.Bar)
     }
     if ($RateOnly) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }
+    if ($InputsOnly) { $o = [pscustomobject]@{Inputs=$script:Cfg.Inputs} }
     # Write to a temporary file and MOVE it into place, rather than writing
     # over the live one.
     #
@@ -1248,6 +1390,16 @@ $chkAuto.Font     = $fontBd
 $body.Controls.Add($chkAuto)
 $y += 26 + 14
 
+# Global sensor controls are deliberately separate from per-zone palettes.
+$btnInputs = New-Object KbLight.FlatBtn
+$btnInputs.Text = 'Alive / room inputs...'
+$btnInputs.Location = New-Object System.Drawing.Point($M,$y)
+$btnInputs.Size = New-Object System.Drawing.Size($CW,32)
+$btnInputs.Font = $fontBd
+$btnInputs.Add_Click({ Open-AliveSettings })
+$body.Controls.Add($btnInputs)
+$y += 32 + 14
+
 # ================================================================ buttons
 $btnOff = New-Object KbLight.FlatBtn
 $btnOff.Text     = 'Turn lighting off'
@@ -1826,10 +1978,20 @@ function Update-Status {
         $parts = @()
         if ($k.On) { $parts += ('Keys: {0}' -f $k.Effect) } else { $parts += 'Keys: off' }
         if ($b.On) { $parts += ('Bar: {0}'  -f $b.Effect) } else { $parts += 'Bar: off' }
+        $sensor = Get-AliveStatus
+        $capture = @()
+        if ($sensor) {
+            $states = @('idle','opening','warming','ACTIVE','unavailable','paused','stopping')
+            if ($sensor.CameraState -in @(1,2,3,6)) { $capture += ('Camera ' + $states[$sensor.CameraState]) }
+            if ($sensor.MicState -in @(1,2,3,6)) { $capture += ('Mic ' + $states[$sensor.MicState]) }
+        }
+        if ($capture.Count) { $parts += ($capture -join ' | ') }
         $txt = ($parts -join '   ')
         $lblStatus.Text = $txt
         $dot.ForeColor  = $T::Good
-        $icon.Text      = 'Keyboard Lighting'
+        $tip = 'Keyboard Lighting'
+        if ($capture.Count) { $tip += ' | ' + ($capture -join ' | ') }
+        $icon.Text = $tip.Substring(0,[Math]::Min(63,$tip.Length))
         $miStatus.Text  = $txt
     } else {
         $msg = 'Not running'

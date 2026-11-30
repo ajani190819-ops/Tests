@@ -46,7 +46,7 @@ public static class LightingMotionReplay {
   }
   static LampEngine Fixture(string effect) {LampEngine e=new LampEngine();e.MotionTestInit(effect);Check(!e.FixedStep,"elapsed-time default");return e;}
   public static void Run() {
-    foreach(string effect in new string[] {"gradient","rainbow","wave","comet","scanner","breathe","pulse","cycle","strobe","ripple","aurora","static"}) {
+    foreach(string effect in new string[] {"gradient","rainbow","wave","comet","scanner","breathe","pulse","cycle","strobe","ripple","aurora","static","alive"}) {
       double[] reference=null;
       foreach(int rate in new int[] {5,30,60,144,240}) {
         LampEngine e=Fixture(effect);e.Fps=rate;double last=0;
@@ -75,6 +75,6 @@ public static class LightingMotionReplay {
       Check(e.CadenceTestRates[124]<=60&&e.CadenceTestRates[125]==100,"live target/device cap boundary");
       if(work==6) Check(e.CadenceTestDts[20]>0.25,"missed-frame interval was replaced by a nominal step");
     }
-    System.Console.WriteLine("Lighting actual C# Frame/renderer/elapsed-time regressions passed (12 modes, synthetic I/O/time)");
+    System.Console.WriteLine("Lighting actual C# Frame/renderer/elapsed-time regressions passed (13 modes, synthetic I/O/time)");
   }
 }

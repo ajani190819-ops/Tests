@@ -324,7 +324,8 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
     int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
-    g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + gap * 3 + S(16, dpi);
+    int hCard5 = S(194, dpi);
+    g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + gap * 4 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
     if (g_scrollY > maxSc) g_scrollY = maxSc;
@@ -601,6 +602,36 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
                    c4.right - S(16, dpi), c4.top + S(222, dpi)};
     DrawTextW(mem, L"Both zones. Speed stays the same. Device limits and overload protection apply.",
               -1, &hzHint, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+    /* ---- CARD 5: explicit input permissions and independent room dimming ---- */
+    RECT c5 = {M, c4.bottom + gap, M + CW, c4.bottom + gap + hCard5};
+    SmoothRoundRect(px, W, H, &c5, (float)S(14, dpi), COL_CARD, COL_BORDER, listTop, listBot);
+    SelectObject(mem, fCard); SetTextColor(mem, COL_TEXT);
+    RECT sTitle = {c5.left + S(16, dpi), c5.top + S(10, dpi), c5.right - S(16, dpi), c5.top + S(34, dpi)};
+    DrawTextW(mem, L"Alive inputs & room brightness", -1, &sTitle, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    int sensorW = (CW - S(48, dpi)) / 3;
+    struct { int kind; const wchar_t *label; int on; } sensors[] = {
+        {HIT_INPUT_COMPUTER, L"Computer", g_cfg.inputs.computer},
+        {HIT_INPUT_PLAYBACK, L"Playback", g_cfg.inputs.playback},
+        {HIT_INPUT_MIC, L"Microphone", g_cfg.inputs.microphone},
+        {HIT_INPUT_CAMERA, L"Camera", g_cfg.inputs.camera},
+        {HIT_INPUT_AUTO, L"Room brightness", g_cfg.inputs.automatic},
+        {HIT_INPUT_OPTIONS, L"Limits / Calibrate", 0}
+    };
+    for (int n = 0; n < 6; n++) {
+        int sx = c5.left + S(16, dpi) + (n % 3) * (sensorW + S(8, dpi));
+        int sy = c5.top + S(42 + (n / 3) * 38, dpi);
+        RECT sr = {sx, sy, sx + sensorW, sy + S(32, dpi)};
+        int hit = g_hitCount; AddHit(sr, sensors[n].kind, 0);
+        if (n == 5) DrawSuiteBtn(mem, px, W, H, fBtn, sr, sensors[n].label, 0, g_hoverIdx == hit, dpi, listTop, listBot);
+        else DrawPillSwitch(mem, px, W, H, fBtn, sr, sensors[n].label, sensors[n].on, g_hoverIdx == hit, dpi, listTop, listBot);
+    }
+    SelectObject(mem, fSmall); SetTextColor(mem, COL_MUTED);
+    RECT sHint = {c5.left + S(16, dpi), c5.top + S(122, dpi), c5.right - S(16, dpi), c5.top + S(146, dpi)};
+    DrawTextW(mem, L"Darker room = brighter lights. Limits are % of master; manual Off always wins.", -1, &sHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    RECT sStatus = {c5.left + S(16, dpi), c5.top + S(148, dpi), c5.right - S(16, dpi), c5.top + S(184, dpi)};
+    SetTextColor(mem, g_sensorCamera == 3 || g_sensorMic == 3 ? COL_WARN : COL_TELEMETRY);
+    DrawTextW(mem, g_sensorText, -1, &sStatus, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
 
     RestoreDC(mem, saved);
 

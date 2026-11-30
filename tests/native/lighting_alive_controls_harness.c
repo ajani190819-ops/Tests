@@ -1,0 +1,70 @@
+/* Actual native sensor actions; synthetic confirmations/status/save sink.
+   No Win32 UI, owner preferences, camera/microphone or engine are accessed. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+#include <wchar.h>
+typedef int BOOL;
+typedef void *HWND;
+typedef struct {int left,top,right,bottom;} RECT;
+#define TRUE 1
+#define FALSE 0
+#define IDYES 6
+#define IDNO 7
+#define MB_YESNO 4
+#define MB_DEFBUTTON2 0x100
+#define MB_ICONQUESTION 0x20
+#define MB_OK 0
+#define MB_ICONINFORMATION 0x40
+enum {HIT_INPUT_COMPUTER=1,HIT_INPUT_PLAYBACK,HIT_INPUT_MIC,HIT_INPUT_CAMERA,HIT_INPUT_AUTO,HIT_INPUT_OPTIONS};
+static const char *scenario;
+#define CHECK(c) do {if(!(c)){fprintf(stderr,"Alive controls %s line %d: %s\n",scenario,__LINE__,#c);exit(1);}}while(0)
+#include "alive_settings.h"
+static struct {SensorCfg inputs;} g_cfg;
+static int g_sensorLight=-1,answer=IDNO,prompts,flags,saves,menus;
+static int MessageBoxW(HWND hwnd,const wchar_t *text,const wchar_t *title,int style) {
+    (void)hwnd;(void)title;CHECK(text&&wcslen(text)>20);prompts++;flags=style;return answer;
+}
+static void PollSensorStatus(void) {}
+static void FlushLiveApply(void) {saves++;}
+static void InvalidateRect(HWND hwnd,const RECT *rect,BOOL erase) {(void)hwnd;(void)rect;(void)erase;}
+static void OpenAliveMenu(HWND hwnd,RECT anchor) {(void)hwnd;(void)anchor;menus++;}
+#include "lighting_alive_controls_subject.h"
+int main(int argc,char **argv) {
+    CHECK(argc==2);scenario=argv[1];g_cfg.inputs=DefaultSensorCfg();RECT rc={0};
+    if(!strcmp(scenario,"consent")) {
+        HandleAliveControl(NULL,HIT_INPUT_MIC,rc);
+        CHECK(!g_cfg.inputs.microphone&&prompts==1&&saves==0&&(flags&MB_DEFBUTTON2));
+        HandleAliveControl(NULL,HIT_INPUT_CAMERA,rc);
+        CHECK(!g_cfg.inputs.camera&&prompts==2&&saves==0&&(flags&MB_DEFBUTTON2));
+        HandleAliveControl(NULL,HIT_INPUT_AUTO,rc);
+        CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.automatic&&prompts==3&&saves==0);
+        answer=IDYES;HandleAliveControl(NULL,HIT_INPUT_MIC,rc);
+        CHECK(g_cfg.inputs.microphone&&!g_cfg.inputs.camera&&saves==1);
+        HandleAliveControl(NULL,HIT_INPUT_AUTO,rc);
+        CHECK(g_cfg.inputs.camera&&g_cfg.inputs.automatic&&g_cfg.inputs.microphone&&saves==2);
+        int before=prompts;
+        HandleAliveControl(NULL,HIT_INPUT_CAMERA,rc);
+        CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.automatic&&g_cfg.inputs.microphone&&prompts==before);
+        HandleAliveControl(NULL,HIT_INPUT_MIC,rc);
+        CHECK(!g_cfg.inputs.microphone&&prompts==before);
+        HandleAliveControl(NULL,HIT_INPUT_COMPUTER,rc);
+        HandleAliveControl(NULL,HIT_INPUT_PLAYBACK,rc);
+        CHECK(!g_cfg.inputs.computer&&g_cfg.inputs.playback&&!g_cfg.inputs.microphone&&!g_cfg.inputs.camera&&prompts==before);
+        int saved=saves;HandleAliveControl(NULL,HIT_INPUT_OPTIONS,rc);CHECK(menus==1&&saves==saved);
+    } else if(!strcmp(scenario,"calibration")) {
+        g_cfg.inputs.microphone=TRUE;g_cfg.inputs.camera=TRUE;
+        HandleAliveMenu(NULL,0);CHECK(!g_cfg.inputs.cameraMirror);
+        g_sensorLight=-1;int saved=saves;HandleAliveMenu(NULL,30);CHECK(saves==saved);
+        g_sensorLight=200;HandleAliveMenu(NULL,30);CHECK(g_cfg.inputs.dark==200&&g_cfg.inputs.bright==800);
+        g_sensorLight=220;saved=saves;HandleAliveMenu(NULL,31);CHECK(g_cfg.inputs.bright==800&&saves==saved&&prompts==1);
+        g_sensorLight=700;HandleAliveMenu(NULL,31);CHECK(g_cfg.inputs.dark==200&&g_cfg.inputs.bright==700);
+        HandleAliveMenu(NULL,12);HandleAliveMenu(NULL,22);CHECK(g_cfg.inputs.floor==20&&g_cfg.inputs.ceiling==80);
+        HandleAliveMenu(NULL,32);CHECK(g_cfg.inputs.dark==100&&g_cfg.inputs.bright==800);
+        CHECK(g_cfg.inputs.camera&&g_cfg.inputs.microphone&&!g_cfg.inputs.automatic); /* reset never changes consent */
+        g_cfg.inputs.camera=g_cfg.inputs.microphone=FALSE;
+        HandleAliveMenu(NULL,32);CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.microphone);
+    } else CHECK(false);
+    printf("Lighting Alive controls %s passed\n",scenario);return 0;
+}

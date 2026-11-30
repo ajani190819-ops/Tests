@@ -11,7 +11,7 @@ public static class LightingColourReplay {
   static void Set(LampEngine e, string name, object value) {
     typeof(LampEngine).GetField(name, Hidden).SetValue(e, value);
   }
-  static LampEngine Fixture(int mode, int scale, bool interleaved) {
+  internal static LampEngine Fixture(int mode, int scale, bool interleaved) {
     LampEngine e = new LampEngine();
     e.LampCount=16; e.Slots=8; e.ReportLen=51; e.DitherMode=mode; e.MaxR=e.MaxG=e.MaxB=scale;
     e.Interleaved=interleaved; e.OffFlags=1; e.OffR=19; e.OffG=interleaved?20:27; e.OffB=interleaved?21:35;
@@ -29,7 +29,7 @@ public static class LightingColourReplay {
     double[] fr=Get<double[]>(e,"fr"), fg=Get<double[]>(e,"fg"), fb=Get<double[]>(e,"fb");
     for(int i=0;i<e.LampCount;i++) { fr[i]=r; fg[i]=g; fb[i]=b; }
   }
-  static void Send(LampEngine e, bool force, int failAt) {
+  internal static void Send(LampEngine e, bool force, int failAt) {
     LampEngine.ColourTestWrites=0; LampEngine.ColourTestFailAt=failAt;
     LampEngine.ColourTestEvents.Clear(); LampEngine.ColourTestKinds.Clear(); LampEngine.ColourTestReports.Clear();
     typeof(LampEngine).GetMethod("Push",Hidden,null,new System.Type[] {typeof(bool)},null).Invoke(e,new object[] {force});

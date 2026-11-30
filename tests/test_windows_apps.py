@@ -6860,6 +6860,12 @@ class LightingStateTests(unittest.TestCase):
     def test_restart_uses_saved_master_not_a_stale_live_file_from_an_earlier_run(self):
         self._run("stale-startup")
 
+    def test_alive_inputs_roundtrip_and_three_way_merge_do_not_quantize_master(self):
+        self._run("sensor-roundtrip")
+
+    def test_sensor_consent_requires_root_scoped_booleans_and_bounded_settings(self):
+        self._run("sensor-consent")
+
     def test_native_executable_contains_the_exact_matched_engine_not_an_old_branch_bootstrap(self):
         engine = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_bytes()
         self.assertIn(engine, (ROOT / "keyboard-lighting/KeyboardLighting.exe").read_bytes())
@@ -7365,6 +7371,230 @@ class LightingCadenceTests(unittest.TestCase):
                     if depth == 0:
                         self.assertFalse(clean[i+1:].strip(), signature + " exits lock before method end")
 
+
+
+
+
+class LightingAliveTests(unittest.TestCase):
+    """Production numerical policy and privacy/persistence integration seams.
+
+    Windows CI additionally executes the actual Frame and camera-buffer code
+    with synthetic sources. These tests never grant sensor permission or use
+    physical devices; camera/LED acceptance is separate.
+    """
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        cc = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+        if not cc:
+            raise unittest.SkipTest('portable C compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='lighting-alive-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        cls.engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        source = cls.engine.split('public static class AliveMath {', 1)[1].split('\npublic sealed class RoomSample', 1)[0]
+        source = source[:source.rfind('}')].replace('public static ', 'static ')
+        for old, new in [('Double.IsNaN', 'isnan'), ('Double.IsInfinity', 'isinf'), ('Math.Min', 'fmin'),
+                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp')]:
+            source = source.replace(old, new)
+        (folder / 'lighting_alive_subject.h').write_text(source, encoding='ascii')
+        tick = cls.engine.split('  void TickInputs(double dt) {', 1)[1].split('\n  void Frame(double t)', 1)[0]
+        tick = 'static void TickInputs(double dt) {' + tick
+        tick = tick.replace('Groups.Length', 'GroupCount')
+        tick = tick.replace('zone.Effect == "alive"', '!strcmp(zone.Effect, "alive")')
+        tick = tick.replace('RoomCamera camera =', 'RoomCamera *camera =')
+        tick = tick.replace('AudioCap playback = Audio, microphone = Microphone;', 'AudioCap *playback = Audio, *microphone = Microphone;')
+        tick = tick.replace('RoomSample sample =', 'RoomSample *sample =')
+        for name in ('camera', 'sample', 'playback', 'microphone', 'Sys'):
+            tick = tick.replace(name + '.', name + '->')
+        for old, new in [('RoomCamera.Clock()', 'TestClock'), ('AliveMath.', ''), ('Math.Max', 'fmax'),
+                         ('Math.Min', 'fmin'), ('Math.Abs', 'fabs'), ('null', 'NULL')]:
+            tick = tick.replace(old, new)
+        (folder / 'lighting_alive_tick_subject.h').write_text(tick, encoding='ascii')
+        cls.exe = folder / 'lighting-alive'
+        result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 str(ROOT / 'tests/native/lighting_alive_harness.c'), '-lm', '-o', str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Alive production policy did not compile:\n' + result.stderr)
+        controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
+        subject = controls.split('static BOOL ConfirmAliveInput', 1)[1].split('static void OpenAliveMenu', 1)[0]
+        subject = 'static BOOL ConfirmAliveInput' + subject + 'static void HandleAliveMenu' + controls.split('static void HandleAliveMenu', 1)[1]
+        (folder / 'lighting_alive_controls_subject.h').write_text(subject, encoding='ascii')
+        cls.controls = folder / 'lighting-alive-controls'
+        result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 '-I', str(ROOT / 'keyboard-lighting/src/parts'),
+                                 str(ROOT / 'tests/native/lighting_alive_controls_harness.c'), '-o', str(cls.controls)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Alive production controls did not compile:\n' + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting Alive ' + scenario + ' passed', result.stdout)
+
+    def test_room_brightness_is_inverse_bounded_calibrated_and_unknown_is_manual(self):
+        self._run('room')
+
+    def test_smoothing_is_elapsed_time_not_requested_fps_or_sample_count(self):
+        self._run('rates')
+
+    def test_camera_regions_interpolate_and_mirror_without_inventing_lamps(self):
+        self._run('spatial')
+
+    def test_uniform_exposure_is_rejected_and_local_motion_is_bounded(self):
+        self._run('motion')
+
+    def test_computer_audio_motion_and_low_battery_have_independent_inputs(self):
+        self._run('energy')
+
+    def test_stale_future_invalid_and_wake_samples_cannot_create_brightness_jumps(self):
+        self._run('stale')
+
+    def test_physical_source_demand_requires_consent_use_light_and_session(self):
+        self._run('demand')
+
+    def test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe(self):
+        self._run('tick')
+
+    def test_native_sensor_actions_require_default_no_confirmation_and_remain_independent(self):
+        result = subprocess.run([str(self.controls), 'consent'], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_native_calibration_needs_a_fresh_usable_range_and_cannot_grant_consent(self):
+        result = subprocess.run([str(self.controls), 'calibration'], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_new_pattern_is_appended_and_menu_ids_cannot_shadow_saved_patterns(self):
+        root = (ROOT / 'keyboard-lighting/src/keyboard_lighting.c').read_text(encoding='ascii')
+        effects = root.split('static const EffectDef kEffects[] = {', 1)[1].split('};', 1)[0]
+        tokens = re.findall(r'\{\s*"[^"]+",\s*"([^"]+)"', effects)
+        self.assertEqual(tokens, ['gradient','rainbow','wave','comet','scanner','breathe','pulse','fire','static',
+                                  'cycle','strobe','stars','ripple','aurora','spectrum','vumeter','beat','pulsebass',
+                                  'ambient','battery','cpu','clock','alive'])
+        self.assertIn('case "alive": {', self.engine)
+        def ident(name):
+            return int(re.search(r'#define\s+' + name + r'\s+(\d+)', root).group(1))
+        ranges = [set(range(ident('IDM_EFF_BASE'), ident('IDM_EFF_BASE') + len(tokens))),
+                  set(range(ident('IDM_PAT_BASE'), ident('IDM_PAT_BASE') + 10)),
+                  set(range(ident('IDM_HZ_BASE'), ident('IDM_HZ_BASE') + 10)),
+                  set(range(ident('IDM_SENSOR_BASE'), ident('IDM_SENSOR_BASE') + 40))]
+        for i, a in enumerate(ranges):
+            for b in ranges[i+1:]:
+                self.assertFalse(a & b, 'effect selection shadows an unrelated menu')
+        presets = (ROOT / 'keyboard-lighting/src/parts/named_colour_presets.c').read_text(encoding='ascii')
+        self.assertNotIn('inputs', presets.lower(), 'presets must not grant sensor consent')
+        tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        self.assertIn("'Alive'                = 'alive'", tray)
+
+    def test_consent_defaults_off_and_native_and_legacy_controls_are_explicit(self):
+        defaults = (ROOT / 'keyboard-lighting/src/parts/alive_settings.h').read_text(encoding='ascii')
+        self.assertIn('{1, 0, 0, 0, 0, 1, 30, 100, 100, 800}', defaults)
+        controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
+        for needle in ('MB_DEFBUTTON2', 'ConfirmAliveInput(hwnd, FALSE)', 'ConfirmAliveInput(hwnd, TRUE)',
+                       'g_sensorCamera', 'GetSystemTimeAsFileTime', '40000000ULL', 'NIF_TIP',
+                       'g_nid.uFlags = flags', 'bright - dark < 50', 'cameraMirror'):
+            self.assertIn(needle, controls)
+        self.assertNotIn('SetMasterBrightnessLevel(', controls)
+        tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        for needle in ('Microphone=$false;Camera=$false', 'AutoBrightness=$false', 'Open-AliveSettings',
+                       "'YesNo','Question','Button2'", 'Write-Theme -InputsOnly'):
+            self.assertIn(needle, tray)
+        renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        self.assertIn('HIT_INPUT_AUTO', renderer)
+        self.assertIn('manual Off always wins', renderer)
+
+    def test_sensor_only_messages_preserve_master_flags_and_other_effects(self):
+        aura = self.engine
+        apply = aura.split('function Apply-LiveTheme {', 1)[1].split('    $needAud =', 1)[0]
+        self.assertIn('Set-AliveOptions $j', apply)
+        self.assertIn("$j.PSObject.Properties['Inputs']", apply)
+        self.assertIn('.Count -eq 1) { return }', apply)
+        setter = aura.split('function Set-AliveOptions {', 1)[1].split('function Sync-AliveSources', 1)[0]
+        self.assertIn('$src.$name -is [bool]', setter)
+        self.assertNotIn('Set-Live', setter)
+        self.assertNotIn('$eng.Fps', setter)
+        self.assertIn('if (RoomFactor != 1.0) br *= RoomFactor;', aura)
+        tick = aura.split('  void TickInputs(double dt) {', 1)[1].split('  void Frame(double t)', 1)[0]
+        self.assertIn('(!alive && !options.AutoBrightness)', tick)
+        self.assertIn('zone.Master <= 0.0', tick)
+        self.assertNotIn('gr.Master =', tick)
+        self.assertNotIn('gr.Speed =', tick)
+        self.assertNotIn('DitherMode =', tick)
+
+    def test_camera_mic_and_playback_cannot_silently_substitute_for_each_other(self):
+        aura = self.engine
+        for needle in ('en.GetDefaultAudioEndpoint(1, 0, out dev)', 'en.GetDefaultAudioEndpoint(0, 0, out dev)',
+                       'if (microphone) hr = cli.Initialize(0, 0,', 'else hr = cli.Initialize(0, 0x00020000,',
+                       'new RoomSample(light, movement[0], movement[1], movement[2], movement[3]',
+                       'if (++frames >= 8 && !closing)', 'quit.WaitOne(250)', 'if (Stopped) CloseClient()',
+                       'finally { CloseClient(); Ok = false; }'):
+            self.assertIn(needle, aura)
+        for name in ('IMMDeviceEnumerator', 'IMMDevice', 'IAudioClient', 'IAudioCaptureClient'):
+            block = aura.split('interface ' + name + ' {', 1)[1].split('\n}', 1)[0]
+            for method in re.findall(r'(?m)^  ([^/\n]*\bint \w+\([^\n]*)', block):
+                self.assertTrue(method.startswith('[PreserveSig]'), name + ' lost HRESULT ABI')
+        sync = aura.split('function Sync-AliveSources {', 1)[1].split('function Stop-AliveSources', 1)[0]
+        self.assertIn('[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)', sync)
+        self.assertIn('$script:NextCameraTry = $now.AddSeconds(10)', sync)
+        self.assertIn('$script:NextMicrophoneTry = $now.AddSeconds(10)', sync)
+        self.assertIn('$eng.Camera = $null\n        $script:RoomCamera.Stop()', sync)
+        self.assertIn('$eng.Microphone = $null\n        $script:Microphone.Stop()', sync)
+        self.assertIn('$wantCamera = ($demand -band 1) -ne 0', sync)
+        self.assertIn('$wantMicrophone = ($demand -band 2) -ne 0', sync)
+        self.assertIn('($demand -band 4) -ne 0', sync)
+        self.assertIn('$script:RoomCamera.Stopped', sync)
+        self.assertIn('$script:Microphone.Stopped', sync)
+        self.assertIn('$now.AddSeconds(10)', sync)
+
+    def test_startup_restores_only_explicit_inputs_and_async_microphone_is_safe_to_cancel(self):
+        aura = self.engine
+        self.assertIn("Load-AlivePreferences (Join-Path $stateDir 'panel.json')", aura)
+        loader = aura.split('function Load-AlivePreferences {', 1)[1].split('function Sync-AliveSources', 1)[0]
+        self.assertIn('$eng.Inputs = New-Object AliveOptions', loader)
+        self.assertIn('Set-AliveOptions $saved', loader)
+        self.assertNotIn('Apply-LiveTheme', loader)
+        self.assertNotIn('Set-Live', loader)
+        worker = aura.split('  void MicrophonePump() {', 1)[1].split('  // Open (or re-open)', 1)[0]
+        self.assertIn('if (!run || !Open() || !run) return;', worker)
+        self.assertIn('finally { CloseClient(); Ok = false;', worker)
+        self.assertIn('if (microphone && !run) return false;', aura)
+        self.assertIn('if (Stopped) CloseClient()', aura)
+        self.assertIn('playback.SignalFresh', aura)
+        self.assertIn('microphone.SignalFresh', aura)
+        self.assertIn('RoomCamera camera = Camera;', aura)
+        driver = (ROOT / 'tests/lighting_colour_state.ps1').read_text(encoding='ascii')
+        self.assertIn("$mic.Replace('Open()','AudioTestOpen()')", driver)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('mic.Status=="stopping"', replay)
+        self.assertIn('AudioTestOpens==2', replay)
+        tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        self.assertNotIn('System.System.', tray)
+        for needle in ('function Get-AliveStatus', '$age -lt 0 -or $age -gt 4', '$number -isnot [int]',
+                       "'Camera ' + $states[$sensor.CameraState]", "'Mic ' + $states[$sensor.MicState]"):
+            self.assertIn(needle, tray)
+
+    def test_privacy_lifecycle_and_actual_windows_replays_are_wired(self):
+        aura = self.engine
+        for needle in ('WTSQuerySessionInformationW(IntPtr.Zero, -1, 8,', 'OpenInputDesktop(0, false, 1)',
+                       'String.Equals(name.ToString(), "Default"', '[AuraPowerWatch]::SensorsPaused',
+                       'SessionSwitchReason.SessionLock', 'PowerModes.Suspend', 'Stop-AliveSources',
+                       'RoomMf.At(sample, 41', 'RoomMf.At(buffer, 3', 'RoomMf.At(buffer, 4',
+                       'RoomMf.At(activation, 33', 'RoomMf.At(source, 12'):
+            self.assertIn(needle, aura)
+        scene = aura.split('public sealed class RoomCamera', 1)[1].split('public class LampReportLayout', 1)[0]
+        for forbidden in ('WriteAllBytes', 'Bitmap.Save', 'FileStream', 'WebClient', 'HttpClient', 'SendInput', 'waveOut'):
+            self.assertNotIn(forbidden, scene)
+        entry = (ROOT / 'tests/lighting_colour_state.ps1').read_text(encoding='ascii')
+        self.assertIn('lighting_alive_harness.cs.txt', entry)
+        self.assertIn('[LightingAliveReplay]::Run()', entry)
+        self.assertIn('tests/lighting_alive_state.ps1', entry)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        for needle in ('OnReadSample(', 'MotionTestFrame(', 'LightingColourReplay.Send(',
+                       'RoomCamera.Clock()', 'PreserveSig', 'buffer', 'Fps=rate'):
+            self.assertIn(needle, replay)
 
 
 if __name__ == "__main__":

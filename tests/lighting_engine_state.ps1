@@ -20,12 +20,12 @@ function Import-Functions([string]$path, [string[]]$names) {
 }
 Import-Functions (Join-Path $Root 'keyboard-lighting/Aura-Background.ps1') @(
     'Set-StartupPreferences','Seed-Zone','Parse-Widths','Apply-LiveTheme',
-    'Sync-Live','Publish-Live','Set-Live','Set-UpdateSchedule')
+    'Sync-Live','Publish-Live','Set-Live','Set-UpdateSchedule','Set-AliveOptions')
 Import-Functions (Join-Path $Root 'keyboard-lighting/Tray.ps1') @(
     'New-GroupCfg','Fix-Widths','Copy-PanelObject','Merge-PanelObject',
     'Write-PanelAtomic','Get-PanelStamp','Load-Cfg','Save-Cfg',
     'Cur','Sync-Link','Sync-CfgFromUi','Load-UiFromCfg',
-    'Get-EffectToken','New-ThemeBlock','Write-Theme','Sync-UpdateRateControls','Set-UpdateRate')
+    'Get-EffectToken','New-ThemeBlock','Write-Theme','Sync-UpdateRateControls','Set-UpdateRate','Get-AliveStatus')
 function Log { param($message, $level) }
 function Sync-Sources2 { param($audio, $screen) }
 function Set-KbdBacklight { param($level); return $true }
@@ -67,6 +67,19 @@ function New-Zone {
 $folder = Join-Path ([IO.Path]::GetTempPath()) ('lighting-state-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($folder)
 try {
+    $sensorPath = Join-Path $folder 'sensor-status.json'
+    [IO.File]::WriteAllText($sensorPath,'{"CameraState":3,"MicState":3,"Light":400,"Factor":600,"Mood":2}')
+    Assert ((Get-AliveStatus $sensorPath).CameraState -eq 3) 'fresh capture status absent'
+    [IO.File]::SetLastWriteTimeUtc($sensorPath,[DateTime]::UtcNow.AddSeconds(-5))
+    Assert ($null -eq (Get-AliveStatus $sensorPath)) 'stale capture status accepted'
+    [IO.File]::SetLastWriteTimeUtc($sensorPath,[DateTime]::UtcNow.AddSeconds(5))
+    Assert ($null -eq (Get-AliveStatus $sensorPath)) 'future capture status accepted'
+    foreach ($bad in @('{"CameraState":3,"MicState":3,"Light":400,"Factor":1001,"Mood":2}',
+                       '{"CameraState":"3","MicState":3,"Light":400,"Factor":600,"Mood":2}',
+                       '{"CameraState":3,"MicState":3,"Light":400,"Factor":600}', '{')) {
+        [IO.File]::WriteAllText($sensorPath,$bad)
+        Assert ($null -eq (Get-AliveStatus $sensorPath)) 'invalid/non-numeric sensor status accepted'
+    }
     $liveFile = Join-Path $folder 'live.txt'
     $CfgFile = Join-Path $folder 'panel.json'
     $ThemeFile = Join-Path $folder 'theme.json'

@@ -220,6 +220,22 @@ static BOOL ParsePanelJson(const char *json, size_t len, PanelCfg *cfg, int *lev
     cfg->smooth = JsonBool(root, end, "Smooth", cfg->smooth);
     int updateHz = JsonInt(root, end, "UpdateHz", 60);
     cfg->updateHz = updateHz >= 5 && updateHz <= 240 ? updateHz : 60;
+    cfg->inputs = DefaultSensorCfg();
+    const char *inputs = JsonVal(root, end, "Inputs");
+    if (inputs && *inputs == '{') {
+        SensorCfg *s = &cfg->inputs;
+        s->computer = JsonBool(inputs, end, "Computer", TRUE);
+        s->playback = JsonBool(inputs, end, "Playback", FALSE);
+        s->microphone = JsonBool(inputs, end, "Microphone", FALSE);
+        s->camera = JsonBool(inputs, end, "Camera", FALSE);
+        s->automatic = JsonBool(inputs, end, "AutoBrightness", FALSE);
+        s->cameraMirror = JsonBool(inputs, end, "CameraMirror", TRUE);
+        s->floor = JsonInt(inputs, end, "Floor", 30);
+        s->ceiling = JsonInt(inputs, end, "Ceiling", 100);
+        s->dark = JsonInt(inputs, end, "Dark", 100);
+        s->bright = JsonInt(inputs, end, "Bright", 800);
+        NormalizeSensorCfg(s);
+    }
     char onExit[16] = "";
     JsonStr(root, end, "OnExit", onExit, sizeof(onExit));
     if (!strcmp(onExit, "off") || !strcmp(onExit, "white") || !strcmp(onExit, "firmware"))
@@ -279,6 +295,11 @@ static void MergePanelCfg(const PanelCfg *disk, int diskLevel) {
     memcpy(&g_cfg.field, &disk->field, sizeof(g_cfg.field))
     MERGE_PANEL(overlay); MERGE_PANEL(link); MERGE_PANEL(smooth);
     MERGE_PANEL(updateHz);
+#define MERGE_INPUT(field) if (g_cfg.inputs.field == g_savedCfg.inputs.field) g_cfg.inputs.field = disk->inputs.field
+    MERGE_INPUT(computer); MERGE_INPUT(playback); MERGE_INPUT(microphone);
+    MERGE_INPUT(camera); MERGE_INPUT(automatic); MERGE_INPUT(cameraMirror);
+    MERGE_INPUT(floor); MERGE_INPUT(ceiling); MERGE_INPUT(dark); MERGE_INPUT(bright);
+#undef MERGE_INPUT
     MERGE_PANEL(onExit); MERGE_PANEL(customColors);
 #undef MERGE_PANEL
     MergeGroupCfg(&g_cfg.kbd, &g_savedCfg.kbd, &disk->kbd);
@@ -335,6 +356,14 @@ static BOOL PatchPanelJson(char **json) {
     BOOLEAN(NULL, "Overlay", g_cfg.overlay); BOOLEAN(NULL, "Link", g_cfg.link);
     BOOLEAN(NULL, "Smooth", g_cfg.smooth);
     NUMBER(NULL, "UpdateHz", g_cfg.updateHz);
+    BOOLEAN("Inputs", "Computer", g_cfg.inputs.computer);
+    BOOLEAN("Inputs", "Playback", g_cfg.inputs.playback);
+    BOOLEAN("Inputs", "Microphone", g_cfg.inputs.microphone);
+    BOOLEAN("Inputs", "Camera", g_cfg.inputs.camera);
+    BOOLEAN("Inputs", "AutoBrightness", g_cfg.inputs.automatic);
+    BOOLEAN("Inputs", "CameraMirror", g_cfg.inputs.cameraMirror);
+    NUMBER("Inputs", "Floor", g_cfg.inputs.floor); NUMBER("Inputs", "Ceiling", g_cfg.inputs.ceiling);
+    NUMBER("Inputs", "Dark", g_cfg.inputs.dark); NUMBER("Inputs", "Bright", g_cfg.inputs.bright);
     snprintf(value, sizeof(value), "\"%s\"", g_cfg.onExit); PATCH(NULL, "OnExit", value);
     size_t n = (size_t)snprintf(value, sizeof(value), "[");
     for (int i = 0; i < 16; i++)

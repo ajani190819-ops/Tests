@@ -7398,5 +7398,515 @@
   "tests": [
    "tests.test_windows_apps.LightingColourTests.test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz"
   ]
+ },
+ {
+  "id": "kbl-alive-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return high + (low - high) * u;",
+  "new": "return low + (high - low) * u;",
+  "label": "Invert the explicitly selected dark-brighter relationship",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_room_brightness_is_inverse_bounded_calibrated_and_unknown_is_manual"
+  ]
+ },
+ {
+  "id": "kbl-alive-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bright - dark < 50 || Double.IsNaN(light)",
+  "new": "bright - dark < 0 || Double.IsNaN(light)",
+  "label": "Accept an unusably narrow camera calibration",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_room_brightness_is_inverse_bounded_calibrated_and_unknown_is_manual"
+  ]
+ },
+ {
+  "id": "kbl-alive-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return age >= 0.0 && age <= 2.0;",
+  "new": "return age <= 2.0;",
+  "label": "Accept camera samples timestamped in the future",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_stale_future_invalid_and_wake_samples_cannot_create_brightness_jumps"
+  ]
+ },
+ {
+  "id": "kbl-alive-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return age >= 0.0 && age <= 2.0;",
+  "new": "return age >= 0.0 && age <= 20.0;",
+  "label": "Use stale camera samples for twenty seconds",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_stale_future_invalid_and_wake_samples_cannot_create_brightness_jumps"
+  ]
+ },
+ {
+  "id": "kbl-alive-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Math.Exp(-dt / seconds)",
+  "new": "Math.Exp(-(1.0 / 60.0) / seconds)",
+  "label": "Make optional brightness and energy fades depend on requested cadence",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_smoothing_is_elapsed_time_not_requested_fps_or_sample_count"
+  ]
+ },
+ {
+  "id": "kbl-alive-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Math.Exp(-dt / seconds)",
+  "new": "Math.Exp(-dt * seconds)",
+  "label": "Invert the sensor smoothing time constant",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_smoothing_is_elapsed_time_not_requested_fps_or_sample_count"
+  ]
+ },
+ {
+  "id": "kbl-alive-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "dt <= 0.0 || dt > 1.5) return value;",
+  "new": "dt <= 0.0 || dt > 15.0) return value;",
+  "label": "Apply a wake-time jump to the camera gain",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_stale_future_invalid_and_wake_samples_cannot_create_brightness_jumps"
+  ]
+ },
+ {
+  "id": "kbl-alive-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(Math.Abs((current - previous) - exposureDelta) - 0.015)",
+  "new": "(Math.Abs((current - previous) + exposureDelta) - 0.015)",
+  "label": "Treat uniform auto-exposure changes as spatial movement",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_uniform_exposure_is_rejected_and_local_motion_is_bounded"
+  ]
+ },
+ {
+  "id": "kbl-alive-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(Math.Abs((current - previous) - exposureDelta) - 0.015)",
+  "new": "(((current - previous) - exposureDelta) - 0.015)",
+  "label": "Detect movement in only one luminance direction",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_uniform_exposure_is_rejected_and_local_motion_is_bounded"
+  ]
+ },
+ {
+  "id": "kbl-alive-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return (Math.Max(Math.Min(a,b), Math.Min(c,d)) + Math.Min(Math.Max(a,b), Math.Max(c,d))) * 0.5;",
+  "new": "return (a + b + c + d) * 0.25;",
+  "label": "Spread local movement into the exposure compensation signal",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_uniform_exposure_is_rejected_and_local_motion_is_bounded"
+  ]
+ },
+ {
+  "id": "kbl-alive-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Unit(mirror ? 1.0 - u : u) * 3.0",
+  "new": "Unit(u) * 3.0",
+  "label": "Ignore the selected selfie camera mirroring",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_regions_interpolate_and_mirror_without_inventing_lamps"
+  ]
+ },
+ {
+  "id": "kbl-alive-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Unit(mirror ? 1.0 - u : u) * 3.0",
+  "new": "Unit(mirror ? 1.0 - u : u) * 2.0",
+  "label": "Never reach the far-right camera region",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_regions_interpolate_and_mirror_without_inventing_lamps"
+  ]
+ },
+ {
+  "id": "kbl-alive-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!session || !lit) return 0;",
+  "new": "if (!lit) return 0;",
+  "label": "Acquire optional sensors in a locked/disconnected session",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!session || !lit) return 0;",
+  "new": "if (!session) return 0;",
+  "label": "Acquire optional sensors while all lights are off",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (camera && (alive || automatic)) demand |= 1;",
+  "new": "if (alive || automatic) demand |= 1;",
+  "label": "Let an effect select grant camera consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (camera && (alive || automatic)) demand |= 1;",
+  "new": "if (camera && alive) demand |= 1;",
+  "label": "Require Alive for otherwise independent room brightness",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (microphone && alive) demand |= 2;",
+  "new": "if (microphone) demand |= 2;",
+  "label": "Keep the microphone running for unrelated patterns",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (playback && alive) demand |= 4;",
+  "new": "if (alive) demand |= 4;",
+  "label": "Capture playback for Alive without its separate switch",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (microphone && alive) demand |= 2;",
+  "new": "if (microphone && automatic) demand |= 2;",
+  "label": "Attach microphone demand to room dimming instead of Alive",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_physical_source_demand_requires_consent_use_light_and_session"
+  ]
+ },
+ {
+  "id": "kbl-alive-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double active = computer ? (0.35",
+  "new": "double active = true ? (0.35",
+  "label": "Ignore the computer-context opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_computer_audio_motion_and_low_battery_have_independent_inputs"
+  ]
+ },
+ {
+  "id": "kbl-alive-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return lowBattery && computer ? energy * 0.75 : energy;",
+  "new": "return lowBattery ? energy * 0.75 : energy;",
+  "label": "Read low battery context when computer input is disabled",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_computer_audio_motion_and_low_battery_have_independent_inputs"
+  ]
+ },
+ {
+  "id": "kbl-alive-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (RoomFactor != 1.0) br *= RoomFactor;",
+  "new": "if (RoomFactor != 1.0) br *= 1.0;",
+  "label": "Never apply the independent room brightness gain",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_sensor_only_messages_preserve_master_flags_and_other_effects"
+  ]
+ },
+ {
+  "id": "kbl-alive-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool fresh = options.Camera && sample != null && AliveMath.Fresh(RoomCamera.Clock() - sample.Stamp);",
+  "new": "bool fresh = sample != null && AliveMath.Fresh(RoomCamera.Clock() - sample.Stamp);",
+  "label": "Use a still-attached camera after its opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool fresh = options.Camera && sample != null && AliveMath.Fresh(RoomCamera.Clock() - sample.Stamp);",
+  "new": "bool fresh = options.Camera && sample != null;",
+  "label": "Use a stale camera as current darkness/movement",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "!zone.Enabled || zone.Master <= 0.0 || zone.Brightness <= 0.0",
+  "new": "!zone.Enabled || zone.Brightness <= 0.0",
+  "label": "Treat manual master zero as sensor demand in the renderer",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomFactor = 1.0; AliveMood = 0;",
+  "new": "RoomFactor = 0.75; AliveMood = 0;",
+  "label": "Alter otherwise unchanged patterns with room brightness disabled",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomFactor = AliveMath.Follow(RoomFactor, roomTarget, dt, 5.0);",
+  "new": "RoomFactor = AliveMath.Follow(RoomFactor, roomTarget, 1.0 / 60.0, 5.0);",
+  "label": "Make the actual room tick run faster at higher update targets",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh)",
+  "new": "if (microphone != null && microphone.Ok && microphone.SignalFresh)",
+  "label": "Ignore the separate microphone opt-in during rendering",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh)",
+  "new": "if (options.Microphone && microphone != null && microphone.Ok)",
+  "label": "Keep reacting to a stuck microphone level",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-alive-30",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION",
+  "new": "MB_YESNO | MB_ICONQUESTION",
+  "label": "Make sensor activation the default confirmation action",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_sensor_actions_require_default_no_confirmation_and_remain_independent"
+  ]
+ },
+ {
+  "id": "kbl-alive-31",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (!s->microphone && !ConfirmAliveInput(hwnd, FALSE)) return;",
+  "new": "if (!s->microphone && FALSE) return;",
+  "label": "Enable microphone from the native panel without consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_sensor_actions_require_default_no_confirmation_and_remain_independent"
+  ]
+ },
+ {
+  "id": "kbl-alive-32",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (!s->camera && !ConfirmAliveInput(hwnd, TRUE)) return;",
+  "new": "if (!s->camera && FALSE) return;",
+  "label": "Enable camera from the native panel without consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_sensor_actions_require_default_no_confirmation_and_remain_independent"
+  ]
+ },
+ {
+  "id": "kbl-alive-33",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (!ConfirmAliveInput(hwnd, TRUE)) return;",
+  "new": "if (FALSE) return;",
+  "label": "Let room brightness silently enable camera access",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_sensor_actions_require_default_no_confirmation_and_remain_independent"
+  ]
+ },
+ {
+  "id": "kbl-alive-34",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (!s->camera) s->automatic = FALSE;",
+  "new": "/* camera off leaves room automation armed */",
+  "label": "Leave automatic room mode on after camera opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_sensor_actions_require_default_no_confirmation_and_remain_independent"
+  ]
+ },
+ {
+  "id": "kbl-alive-35",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (bright - dark < 50) {",
+  "new": "if (bright - dark < 0) {",
+  "label": "Save an unusably narrow native light calibration",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_calibration_needs_a_fresh_usable_range_and_cannot_grant_consent"
+  ]
+ },
+ {
+  "id": "kbl-alive-36",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "{ s->dark = 100; s->bright = 800; }",
+  "new": "{ s->dark = 100; s->bright = 800; s->camera = TRUE; }",
+  "label": "Make reset calibration grant camera consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_calibration_needs_a_fresh_usable_range_and_cannot_grant_consent"
+  ]
+ },
+ {
+  "id": "kbl-alive-37",
+  "file": "keyboard-lighting/src/parts/alive_settings.h",
+  "old": "{1, 0, 0, 0, 0, 1, 30, 100, 100, 800}",
+  "new": "{1, 0, 1, 0, 0, 1, 30, 100, 100, 800}",
+  "label": "Default an old installation into microphone capture",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_consent_defaults_off_and_native_and_legacy_controls_are_explicit"
+  ]
+ },
+ {
+  "id": "kbl-alive-38",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "s->camera = JsonBool(inputs, end, \"Camera\", FALSE);",
+  "new": "s->camera = JsonBool(inputs, end, \"Camera\", TRUE);",
+  "label": "Treat malformed/missing camera values as opt-in",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_sensor_consent_requires_root_scoped_booleans_and_bounded_settings"
+  ]
+ },
+ {
+  "id": "kbl-alive-39",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "MERGE_INPUT(camera); MERGE_INPUT(automatic);",
+  "new": "MERGE_INPUT(automatic);",
+  "label": "Lose an external camera revocation during an unrelated native save",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_alive_inputs_roundtrip_and_three_way_merge_do_not_quantize_master"
+  ]
+ },
+ {
+  "id": "kbl-alive-40",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "g_cfg.inputs.camera ? \"true\" : \"false\"",
+  "new": "\"false\"",
+  "label": "Drop the camera option from the actual live theme writer",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_alive_inputs_roundtrip_and_three_way_merge_do_not_quantize_master"
+  ]
+ },
+ {
+  "id": "kbl-alive-41",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$dialog = New-Object System.Windows.Forms.Form",
+  "new": "$dialog = New-Object System.System.Windows.Forms.Form",
+  "label": "Break the legacy sensor dialog constructor",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_startup_restores_only_explicit_inputs_and_async_microphone_is_safe_to_cancel"
+  ]
+ },
+ {
+  "id": "kbl-alive-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "($src.$name -is [bool] -and [bool]$src.$name)",
+  "new": "([bool]$src.$name)",
+  "label": "Let string values grant physical sensor consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_sensor_only_messages_preserve_master_flags_and_other_effects"
+  ]
+ },
+ {
+  "id": "kbl-alive-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)",
+  "new": "[AliveMath]::Demand($true,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)",
+  "label": "Bypass the session gate at the real source manager call",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
+  ]
+ },
+ {
+  "id": "kbl-alive-44",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$script:NextCameraTry = $now.AddSeconds(10)",
+  "new": "$script:NextCameraTry = $now.AddMilliseconds(10)",
+  "label": "Hot-loop missing/denied camera drivers",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
+  ]
+ },
+ {
+  "id": "kbl-alive-45",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$eng.Camera = $null\n        $script:RoomCamera.Stop()",
+  "new": "$script:RoomCamera.Stop()",
+  "label": "Retain a revoked camera in the renderer while it closes",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
+  ]
+ },
+ {
+  "id": "kbl-alive-46",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Load-AlivePreferences (Join-Path $stateDir 'panel.json')",
+  "new": "# skip saved input restoration",
+  "label": "Lose sensor opt-ins across engine restart",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_startup_restores_only_explicit_inputs_and_async_microphone_is_safe_to_cancel"
+  ]
+ },
+ {
+  "id": "kbl-alive-47",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "[PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);",
+  "new": "int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);",
+  "label": "Break WASAPI HRESULT ABI in the endpoint enumerator",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
+  ]
+ },
+ {
+  "id": "kbl-alive-48",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.At(activation, 33,",
+  "new": "RoomMf.At(activation, 32,",
+  "label": "Use an IMFAttributes slot instead of ActivateObject",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_privacy_lifecycle_and_actual_windows_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-alive-49",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.At(sample, 41,",
+  "new": "RoomMf.At(sample, 40,",
+  "label": "Call the wrong IMFSample vtable slot",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_privacy_lifecycle_and_actual_windows_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-alive-50",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (++frames >= 8 && !closing)",
+  "new": "if (++frames >= 1 && !closing)",
+  "label": "Interpret unsettled camera exposure immediately",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
+  ]
+ },
+ {
+  "id": "kbl-alive-51",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!run || !Open() || !run) return;",
+  "new": "if (!Open()) return;",
+  "label": "Publish a late microphone open after the owner stopped it",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_startup_restores_only_explicit_inputs_and_async_microphone_is_safe_to_cancel"
+  ]
  }
 ]
