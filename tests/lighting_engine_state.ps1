@@ -2,6 +2,14 @@
 # owner files or engine threads. Run with stock Windows PowerShell 5.1 in CI.
 param([string]$Root = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
+# Keep the first real replay failure visible through the checks API as well as
+# downloadable logs. Rethrow it; reporting must never turn a failed gate green.
+trap {
+    $detail = ($_ | Out-String).Trim() + "`n" + $_.ScriptStackTrace
+    $detail = $detail.Replace('%','%25').Replace("`r",'%0D').Replace("`n",'%0A')
+    Write-Host ('::error::' + $detail)
+    break
+}
 function Assert([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }
 }
