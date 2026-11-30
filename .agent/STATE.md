@@ -24,7 +24,7 @@ CURRENT: high-rate gradient pulse correction; physical/capability follow-up.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
 - **KBL-01 CURRENT:** M4 owner-confirmed working. No additional log request.
-  5..240/s (default60) retained; output motion now uses elapsed sample time.
+  5..240/s (default60) retained; `2112e49` normalizes output motion by time.
   740 mutations pass; physical/capability, Balance/Steady and Tray audits open.
   Keep exact brightness/choices/keys, lock/pacing/PinGate/single-engine, ASCII/C#5.
   `test-lighting-input.md`.

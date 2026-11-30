@@ -89,7 +89,10 @@ Lighting EXE is 467968 bytes, SHA256
 `a5c24dde6b64e2ca73a22b889df99780de6f433c6b4d342369d73f6639727318`.
 Tray, native panel/source, seven other EXEs and both protected review patches
 are unchanged. Hub remains 2.8.72; plugins remain 0.0.58/0.4.13.
-Implementation verification precedes the separate release-marker commit.
+Verified implementation `2112e4985223b81f673c593512980ccf80befc04` is selected
+by the separate release-marker commit. Update Prism Lighting through Project
+Hub with the same active Arena branch selected; no main merge. Exact-tip CI
+and anonymous public-byte checks are separate release-handoff verification.
 
 This proves correction of a rate-dependent software path, not physical LED
 acceptance or actual 144/240 Hz hardware delivery. KBL-01 stays CURRENT for that
