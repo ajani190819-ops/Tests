@@ -20,6 +20,42 @@ to continue. Earlier fresh-log conditions below are historical, not current.
 This is removal of the standing rule, not a one-off waiver. AGENTS and current
 style/roadmap/setup guidance no longer reinstate that prerequisite.
 
+## Owner model verified - G615JPR keyboard has four RGB zones
+
+The owner's supplied System Model screenshot identifies
+`ROG Strix G16 G615JPR_G615JPR`. ASUS's US G615 specification table includes
+G615JPR-WB74 and G615JPR-AS96; their Keyboard and Touchpad entries specify
+**Backlit Chiclet Keyboard 4-Zone RGB**, not per-key RGB. Four broad keyboard
+lighting zones is therefore the supported model specification, no longer just
+an inference from Prism's four preview cells. It is separate from the light bar.
+
+Sources checked:
+- Manufacturer specifications:
+  <https://rog.asus.com/us/laptops/rog-strix/rog-strix-g16-2025/spec/>.
+  The table contains both four-zone and per-key G615 configurations; match the
+  G615JPR entries, not the family name alone or the older G614 comparison.
+- A matching G615JPR asusctl device report independently describes four keyboard
+  zones and an N-KEY 0b05:19b6 controller:
+  <https://github.com/OpenGamingCollective/asusctl/issues/398>.
+  This is another owner's report, not a USB query of this owner's machine.
+
+This verifies the model's keyboard-lighting specification, not the installed
+HID lamp IDs, physical zone boundaries/order or a twelve-segment light-bar
+count. The native live preview still assigns four lamps to the keyboard and
+all remaining lamps to the bar in `PollLivePreviewFrame`; fallback preview
+uses four plus twelve. That display cannot independently prove discovery or
+mapping. Actual capability/position responses, fallback handling and saved
+zone maps still need their existing audit. No claim that four-zone hardware
+explains the rate-dependent pulsing; more temporal samples cannot create more
+physical keyboard zones, but must not change the chosen animation's character.
+
+Documentation only: engine, native app, EXEs, settings and release marker are
+unchanged. Released implementation remains
+`2112e4985223b81f673c593512980ccf80befc04`. Logs remain optional and working M4
+is not reopened. KBL-01 stays current for physical flicker, mapping/capabilities,
+Balance/Steady acceptance and the independent Tray audit; processed preview is
+next afterward, with the existing paused/parked/deferred queue unchanged.
+
 ## High-rate scrolling-gradient pulse correction
 
 The owner reports candle-like pulsing at very high update targets, not simply
