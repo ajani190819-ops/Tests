@@ -7576,6 +7576,16 @@ class LightingAliveTests(unittest.TestCase):
                        "'Camera ' + $states[$sensor.CameraState]", "'Mic ' + $states[$sensor.MicState]"):
             self.assertIn(needle, tray)
 
+    def test_lifecycle_fixture_snapshots_do_not_alias_live_powershell_counters(self):
+        fixture = (ROOT / 'tests/lighting_alive_state.ps1').read_text(encoding='ascii')
+        snapshots = re.findall(r'\$([A-Za-z]\w*)\s*=\s*\$script:([A-Za-z]\w*)', fixture)
+        self.assertGreaterEqual(len(snapshots), 4)
+        for local, shared in snapshots:
+            self.assertNotEqual(local.casefold(), shared.casefold(),
+                                'PowerShell snapshot aliases its mutable script counter')
+        for name in ('CameraStarts', 'MicStarts'):
+            self.assertTrue(any(shared == name for local, shared in snapshots))
+
     def test_privacy_lifecycle_and_actual_windows_replays_are_wired(self):
         aura = self.engine
         for needle in ('WTSQuerySessionInformationW(IntPtr.Zero, -1, 8,', 'OpenInputDesktop(0, false, 1)',

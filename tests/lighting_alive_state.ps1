@@ -89,29 +89,31 @@ try {
     $z0.Master=$z1.Master=0;Poll-TestInputs
     Check-Alive ($script:CameraStops -eq 2 -and $null -eq $eng.Camera) 'manual zero did not stop capture'
     $z0.Master=$z1.Master=0.565;$z0.Effect='alive';$eng.Inputs.Microphone=$true;Poll-TestInputs
-    $camStarts=$script:CameraStarts;$micStarts=$script:MicStarts
+    # PowerShell variable names are case-insensitive. Snapshot names must not
+    # alias the live script:MicStarts counter in this script scope.
+    $beforeCameraCount=$script:CameraStarts;$beforeMicCount=$script:MicStarts
     $script:TestSessionAllowed=$false;Poll-TestInputs
     Check-Alive ($null -eq $eng.Camera -and $null -eq $eng.Microphone -and -not $script:AudioDemand) 'locked/disconnected session retained optional input'
     Poll-TestInputs
-    Check-Alive ($script:CameraStarts -eq $camStarts -and $script:MicStarts -eq $micStarts) 'paused capture retried'
+    Check-Alive ($script:CameraStarts -eq $beforeCameraCount -and $script:MicStarts -eq $beforeMicCount) 'paused capture retried'
     $script:TestSessionAllowed=$true;$script:TestSessionPaused=$true;Poll-TestInputs
-    Check-Alive ($script:CameraStarts -eq $camStarts -and $script:MicStarts -eq $micStarts) 'power/session event pause ignored'
+    Check-Alive ($script:CameraStarts -eq $beforeCameraCount -and $script:MicStarts -eq $beforeMicCount) 'power/session event pause ignored'
     $script:TestSessionPaused=$false;Poll-TestInputs
-    Check-Alive ($script:CameraStarts -eq ($camStarts+1) -and $script:MicStarts -eq ($micStarts+1)) 'resume lost opted-in inputs'
+    Check-Alive ($script:CameraStarts -eq ($beforeCameraCount+1) -and $script:MicStarts -eq ($beforeMicCount+1)) 'resume lost opted-in inputs'
     # A closing driver is retained until finished; never overlap two captures.
     $script:SlowCameraClose=$true;$eng.Inputs.Camera=$false;Poll-TestInputs
-    $camStarts=$script:CameraStarts
+    $beforeCameraCount=$script:CameraStarts
     Check-Alive ($null -eq $eng.Camera -and -not $script:RoomCamera.Stopped) 'slow camera close not detached'
     $eng.Inputs.Camera=$true;Poll-TestInputs
-    Check-Alive ($script:CameraStarts -eq $camStarts -and $null -eq $eng.Camera) 'closing camera overlapped'
+    Check-Alive ($script:CameraStarts -eq $beforeCameraCount -and $null -eq $eng.Camera) 'closing camera overlapped'
     $script:SlowCameraClose=$false;$script:RoomCamera.Stopped=$true;Poll-TestInputs
-    Check-Alive ($script:CameraStarts -eq ($camStarts+1)) 'closed camera never restarted'
+    Check-Alive ($script:CameraStarts -eq ($beforeCameraCount+1)) 'closed camera never restarted'
     # Unavailable/denied devices retry slowly, with no substitute source.
     Stop-AliveSources;$script:FailCamera=$script:FailMicrophone=$true
     $script:CameraWanted=$script:MicrophoneWanted=$false
-    $camStarts=$script:CameraStarts;$micStarts=$script:MicStarts
+    $beforeCameraCount=$script:CameraStarts;$beforeMicCount=$script:MicStarts
     Poll-TestInputs;Poll-TestInputs;Poll-TestInputs
-    Check-Alive ($script:CameraStarts -eq ($camStarts+1) -and $script:MicStarts -eq ($micStarts+1)) 'unavailable sensor hot-looped'
+    Check-Alive ($script:CameraStarts -eq ($beforeCameraCount+1) -and $script:MicStarts -eq ($beforeMicCount+1)) 'unavailable sensor hot-looped'
     $eng.Inputs.Camera=$eng.Inputs.Microphone=$eng.Inputs.Playback=$false
     $script:NextCameraTry=$script:NextMicrophoneTry=[DateTime]::MinValue;Poll-TestInputs
     Check-Alive (-not $script:AudioDemand -and $null -eq $eng.Camera -and $null -eq $eng.Microphone) 'revoked/failed source silently substituted or retried'

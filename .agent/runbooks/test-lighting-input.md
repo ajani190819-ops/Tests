@@ -100,7 +100,7 @@ merge and unknown JSON members, independent groups, saved Balance/Steady/dither,
 phase/speed/UpdateHz/exact master/curve, bindings/working M4 and the complete
 HID lock/exclusive/pacing/retry/backoff/PinGate(3)/single-engine rules remain.
 
-Software verification for this change:244 Windows-app Python tests, the full
+Software verification for this change:245 Windows-app Python tests, the full
 repository checks in both dependency states and all8 build targets pass (only
 Lighting EXE rebuilt;7 unchanged EXE hashes and protected patches retained).
 Full mutation campaign:791/791 detected,51 new, zero survivors/stale/errors/skips,
