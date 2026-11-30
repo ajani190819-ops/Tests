@@ -20,6 +20,85 @@ to continue. Earlier fresh-log conditions below are historical, not current.
 This is removal of the standing rule, not a one-off waiver. AGENTS and current
 style/roadmap/setup guidance no longer reinstate that prerequisite.
 
+## High-rate scrolling-gradient pulse correction
+
+The owner reports candle-like pulsing at very high update targets, not simply
+fast flicker. The requirement is the same animation sampled more finely, with
+no reduction of the requested target, speed/brightness/palette changes, forced
+Steady/Balance/dither toggle or preference reset. This follow-up reproduces a
+host-output policy defect; it does not establish the complete physical cause.
+
+The output writer decided whether a target was moving from a fixed 0.05-source-
+byte change per rendered frame. That made its sensitivity depend on cadence:
+3 source units/second at 60 Hz, 7.2 at 144 and 12 at 240. Replaying the identical
+6-unit/second ramp over two seconds against the released writer produced:
+
+| Sample rate | Samples using the permitted moving-dither path |
+| --- | --- |
+| 60 Hz | 120 / 120 |
+| 144 Hz | 0 / 288 |
+| 240 Hz | 0 / 480 |
+
+Uneven delivery could alternate dithering and straight rounding, repeatedly
+clearing the fractional carry. The phase/gradient was already elapsed-time
+based; this later output-policy gate was not. The correction uses the actual
+Frame sample timestamps, preserving the former 60 Hz sensitivity as 3 source
+units/second. It does not use requested FPS, effective FPS or HID-write time.
+The timestamp advances for every colour sample, including skipped and failed
+transfers. First, nonadvancing/reset and >1.5-second-gap stamps retain the old
+0.05 fallback, so legacy/direct Push calls do not divide by zero or lose their
+noise floor. The normal render loop already pauses phase across wake gaps.
+
+Saved explicit/auto dither policy remains authoritative. Held/off/near-black
+colours still round and clear carry immediately; permitted moving colours keep
+feedback, and neutral device-space RGB keeps shared codes. No brightness curve,
+master, zone speed/phase, palette, UI, settings, receiver/bindings, M4, device
+ceiling, deadline/backoff, pacing/retry, transaction lock, exclusive ownership,
+PinGate(3), single-engine, vendor or startup behavior is changed.
+
+Verification on this correction:
+- The new portable replay fails against the released per-frame gate and passes
+  after the correction. Identical wall-time ramps cover rising/falling motion
+  at 0/1.5/2.9/3.1/6/30 source units/second, 5/30/60/144/240 Hz, explicit on/off
+  and auto policy, full/coarse channel ranges, fractional-code mean, irregular
+  2..400 ms intervals/live cadence switches, skipped writes, reset/duplicate
+  clocks, neutral RGB, held colours and blackout.
+- All 226 Windows-app Python tests and 43 GCC UBSan scenarios pass with
+  warnings-as-errors: 12 output, 13 cadence, 4 motion, 4 report, 10 native state.
+  All eight Windows build targets and full uncached repository checks pass in
+  both dependency states; embedded Aura matches its EXE byte for byte.
+- Full mutation campaign: 740/740 detected, including 12 new rate-policy cases;
+  all prior 728 definitions unchanged. Zero survivors/stale/errors/skips, clean
+  369-test pre/post gates, exact restoration, one worker, no verdict/artifact
+  cache; 350.569 seconds. Registry SHA256:
+  `f67510016e6f25d10b32dbe2ced40c5e6fe410cd899bdc53124bcafeaad30639`;
+  mutated-source fingerprint:
+  `51b51fc661309fa1a97b2a29ae3d369b5da5a7d12a08fbe869b83ee95a64c880`.
+- The stock Framework C#5/PowerShell5.1 CI gate additionally executes the actual
+  Frame -> gradient/palette/brightness -> Push pipeline at 5/60/144/240 Hz with
+  all saved dither policies and both full/coarse ranges. It observes, rather
+  than substitutes, the production policy decision at every sample. Actual C#
+  analytic/jitter/skipped-write cases and the existing 12-mode renderer,
+  Loop+Frame and isolated PowerShell adapters also run. Completed exact-tip CI
+  results are a separate release-handoff check, not inferred from Linux tests.
+
+Only Aura and its byte-matched Lighting EXE change among product files. Aura
+is 226358 bytes, SHA256
+`f1e2e08afc7352d53cb9002dafe2e094a633c15377d98a0b21362c0c1e3175dc`;
+Lighting EXE is 467968 bytes, SHA256
+`a5c24dde6b64e2ca73a22b889df99780de6f433c6b4d342369d73f6639727318`.
+Tray, native panel/source, seven other EXEs and both protected review patches
+are unchanged. Hub remains 2.8.72; plugins remain 0.0.58/0.4.13.
+Implementation verification precedes the separate release-marker commit.
+
+This proves correction of a rate-dependent software path, not physical LED
+acceptance or actual 144/240 Hz hardware delivery. KBL-01 stays CURRENT for that
+outcome, capability/page/link and Balance/Steady acceptance, and the independent
+Tray rounded-master audit. Logs remain permanently optional; working M4 is not
+reopened. Processed preview NEXT after Prism; renumbering PAUSED, ORCA-04/05
+PARKED, further PLAN-02 DEFERRED. All 20 known task IDs/history and earlier
+current-use approvals are retained; missing-request reconciliation stays open.
+
 ## Independent lighting update target
 
 The owner requested game-style frame-rate independence: the animation must keep
@@ -60,7 +139,7 @@ palettes, flags, on/off and dither untouched. This protects the new action; it
 is not completion of the separate Tray apply/refresh/resume rounded-master
 audit. Native full-theme writes retain the exact master-channel protocol.
 
-Verification boundary:
+Rate-feature release verification boundary (prior baseline):
 - 222 Windows-app regressions pass locally. The new portable replay executes
   actual Frame, PosOf, Hsv and the rainbow render branch, not only the existing
   scheduler's Frame stub. New timing and saved-rate UI/state contracts
@@ -87,8 +166,8 @@ Verification boundary:
   isolated PowerShell startup/live/legacy-save adapters. No hardware, vendor
   software, owner files, engine threads or physical LED measurements are used.
 
-Only Lighting's Aura, its exactly matched embedded EXE, and the legacy Tray
-product files change; seven other EXEs, Hub 2.8.72 and plugins 0.0.58/0.4.13 stay
+For that rate-feature release, Lighting's Aura, its matched EXE and legacy Tray
+product files changed; seven other EXEs, Hub 2.8.72 and plugins 0.0.58/0.4.13 stay
 unchanged. Aura is 225635 bytes, SHA256
 `8522855b53aca4f0dd60865668d35df673498a18401f604e5d205b424f99a1a7`;
 Lighting EXE 467456 bytes, SHA256

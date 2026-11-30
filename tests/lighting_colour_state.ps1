@@ -25,6 +25,7 @@ try {
     if ([regex]::Matches($source, [regex]::Escape($native)).Count -ne 1) { throw 'HID test seam drifted' }
     $shim = @'
   public static int ColourTestWrites, ColourTestFailAt;
+  public static bool[] ColourTestLampDither = new bool[256];
   public static readonly object ColourTestIOLock = new object();
   public static System.Action<byte[]> ColourTestBeforeWrite;
   public static System.Collections.Generic.List<int> ColourTestEvents = new System.Collections.Generic.List<int>();
@@ -46,6 +47,10 @@ try {
   }
 '@
     $mock = $source.Replace($native, $shim)
+    # Record the production decision; do not substitute its threshold/formula.
+    $decision = [regex]'bool lampDith = [^;]+;'
+    if ($decision.Matches($mock).Count -ne 1) { throw 'Dither observation seam drifted' }
+    $mock = $decision.Replace($mock, '$0 ColourTestLampDither[i] = lampDith;')
     $pace = [regex]'(?s)  void Pace\(int us\) \{.*?\n  \}'
     if ($pace.Matches($mock).Count -ne 1) { throw 'Pacing test seam drifted' }
     $mock = $pace.Replace($mock, '  void Pace(int us) { lock (ColourTestIOLock) { ColourTestEvents.Add(-us); } }')

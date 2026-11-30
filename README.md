@@ -55,8 +55,9 @@ EXE/data/shortcut paths stay compatible. Prism branding is applied in the Hub
 only for now; its own names and compatible paths are unchanged. Fresh Lighting
 logs are optional diagnostics, never an edit/release prerequisite. Prism now has
 a saved global **5-240 updates/second** target (default 60, including a 144
-preset), separate from per-zone Effect Speed. See [lighting cadence and device
-limits](keyboard-lighting/README.md#scrolling-gradient-cadence).
+preset), separate from per-zone Effect Speed. Moving-colour output policy also
+uses elapsed sample time rather than a rate-dependent per-frame threshold.
+See [lighting cadence and device limits](keyboard-lighting/README.md#scrolling-gradient-cadence).
 
 | Check | Expected value |
 | --- | --- |

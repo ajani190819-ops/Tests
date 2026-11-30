@@ -6,7 +6,7 @@ Git: implementation/tests/releases; Drive: extended plans/history.
 ## Current owner status / next work
 
 Save and the released M4 fix are owner-confirmed working.
-CURRENT: independent lighting rate control; flicker/capability follow-up. Open/startup good.
+CURRENT: high-rate gradient pulse correction; physical/capability follow-up.
 
 **Current focus / monitor (20 retained IDs):**
 - **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
@@ -24,8 +24,8 @@ CURRENT: independent lighting rate control; flicker/capability follow-up. Open/s
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
 - **KBL-01 CURRENT:** M4 owner-confirmed working. No additional log request.
-  Rate `16d64d2`: saved 5..240/s (default60), elapsed time; 728 mutations pass.
-  Physical flicker, capabilities/page/link, Balance/Steady and Tray audits open.
+  5..240/s (default60) retained; output motion now uses elapsed sample time.
+  740 mutations pass; physical/capability, Balance/Steady and Tray audits open.
   Keep exact brightness/choices/keys, lock/pacing/PinGate/single-engine, ASCII/C#5.
   `test-lighting-input.md`.
 

@@ -28,6 +28,8 @@ void UnlockHid(pthread_mutex_t **guard) { CHECK(!pthread_mutex_unlock(*guard)); 
 static double Fr[16], Fg[16], Fb[16], Er[16], Eg[16], Eb[16];
 static double *fr=Fr, *fg=Fg, *fb=Fb, *er=Er, *eg=Eg, *eb=Eb;
 static double *frPrev, *fgPrev, *fbPrev;
+static double Now, targetsAt;
+static bool lampDitherTrace[16];
 static int Pr[16], Pg[16], Pb[16], *pr=Pr, *pg=Pg, *pb=Pb, *nr, *ng, *nb2;
 static byte reports[2][51], sent[2][51], *bufs[2]={reports[0],reports[1]};
 static int writes, failAt, events[8], eventCount;
@@ -57,6 +59,7 @@ static void ClearIO(int fail) { writes=eventCount=0; failAt=fail; memset(sent,0,
 static void Fixture(int mode,int scale,bool interleaved) {
     free(nr);free(ng);free(nb2);free(frPrev);free(fgPrev);free(fbPrev);
     nr=ng=nb2=NULL;frPrev=fgPrev=fbPrev=NULL;
+    Now=0.0;targetsAt=-1.0;memset(lampDitherTrace,0,sizeof(lampDitherTrace));
     LampCount=16;Slots=8;ReportLen=51;nbatch=2;DitherMode=mode;MaxR=MaxG=MaxB=scale;
     Interleaved=interleaved;OffFlags=1;OffR=19;OffG=interleaved?20:27;OffB=interleaved?21:35;
     ReportPaceUs=1000;WriteUs=WriteUsMax=WriteFails=failRun=0;DeviceLost=false;
@@ -212,6 +215,76 @@ static void TestTransaction(void) {
         h=NULL;CHECK(!PinGate(3));ReAssert(true);h=(void*)1;CHECK(PinGate(3));
     }
 }
+/* The same physical signal at different sample rates, not a larger colour
+   delta simply because the test loops more often. Units are source bytes/s. */
+static void TestRateMotion(void) {
+    const int rates[]={5,30,60,144,240};
+    const double speeds[]={0.0,1.5,2.9,3.1,6.0,30.0};
+    for(int mode=-1;mode<=1;mode++) for(int coarse=0;coarse<2;coarse++)
+    for(unsigned rate=0;rate<sizeof(rates)/sizeof(rates[0]);rate++)
+    for(unsigned speed=0;speed<sizeof(speeds)/sizeof(speeds[0]);speed++) for(int direction=-1;direction<=1;direction+=2) {
+        Fixture(mode,coarse?63:255,false);
+        bool wanted=(mode==1||(mode==-1&&coarse))&&speeds[speed]>3.0;
+        int n=rates[rate]*2;double sumError=0,start=direction<0?80.1:8.1;
+        Fill(start,start*0.4,start*0.15);Push(false);
+        for(int frame=1;frame<=n;frame++) {
+            Now=frame/(double)rates[rate];double r=start+direction*speeds[speed]*Now;
+            Fill(r,r*0.4,r*0.15);ClearIO(0);Push(false);
+            for(int i=0;i<LampCount;i++) CHECK(lampDitherTrace[i]==wanted);
+            if(!wanted) CheckRounded();
+            sumError+=pr[0]-r*MaxR/255.0;
+        }
+        if(wanted) CHECK(fabs(sumError)<2.001); /* feedback conserves code mean */
+    }
+}
+static void TestRateJitter(void) {
+    const double steps[]={1.0/60,1.0/144,1.0/240,0.002,0.009,0.05,0.2,0.4};
+    for(int coarse=0;coarse<2;coarse++) {
+        Fixture(1,coarse?63:255,false);Fill(8.1,3.24,1.215);Push(false);
+        for(int frame=0;frame<800;frame++) {
+            Now+=steps[frame%8];double r=8.1+3.6*fmod(Now,8.0);
+            Fill(r,r*0.4,r*0.15);ClearIO(0);Push(false);
+            for(int i=0;i<LampCount;i++) CHECK(lampDitherTrace[i]);
+        }
+    }
+}
+static void TestRateChoices(void) {
+    const int rates[]={5,60,144,240};
+    for(int mode=-1;mode<=1;mode++) for(int coarse=0;coarse<2;coarse++)
+    for(unsigned rate=0;rate<sizeof(rates)/sizeof(rates[0]);rate++) {
+        Fixture(mode,coarse?63:255,false);
+        for(int frame=0;frame<rates[rate];frame++) {
+            Now=frame/(double)rates[rate];double r=8.1+30.0*Now;
+            Fill(r,r,r);ClearIO(0);Push(false);
+            for(int i=0;i<LampCount;i++) CHECK(pr[i]==pg[i]&&pg[i]==pb[i]);
+            if(mode==0||(mode==-1&&!coarse)) CheckRounded();
+        }
+        Now+=1.0/rates[rate];ClearIO(0);Push(false);CheckRounded();
+        Now+=1.0/rates[rate];ClearIO(0);Push(false);CHECK(writes==0);
+        Fill(0.0004,0.0004,0.0004);Now+=1.0/rates[rate];ClearIO(0);Push(false);CheckRounded();
+        for(int i=0;i<LampCount;i++) CHECK(!lampDitherTrace[i]);
+        Now+=1.0/rates[rate];ClearIO(0);Push(false);CHECK(writes==0);
+    }
+}
+static void TestRateClock(void) {
+    /* Rounding can leave many samples without a HID write. The motion clock
+       belongs to samples, so those skips cannot stretch the motion interval. */
+    Fixture(0,255,false);Fill(8,3,1);Push(false);DitherMode=1;
+    for(int frame=1;frame<=4;frame++) {
+        Now=frame/240.0;Fill(8+6*Now,3,1);ClearIO(0);Push(false);
+        CHECK(writes==0);
+        for(int i=0;i<LampCount;i++) CHECK(lampDitherTrace[i]);
+    }
+    /* Direct/legacy Push calls with no advancing sample stamp retain their
+       former 60 Hz sensitivity; a clock reset/gap never divides by zero. */
+    double times[]={Now,-1.0,0.0,4.0};
+    for(int frame=0;frame<4;frame++) {
+        Now=times[frame];Fill(9+frame*0.1,3,1);ClearIO(0);Push(false);
+        for(int i=0;i<LampCount;i++) CHECK(lampDitherTrace[i]);
+    }
+    Fill(9.31,3,1);ClearIO(0);Push(false);CheckRounded();
+    for(int i=0;i<LampCount;i++) CHECK(!lampDitherTrace[i]);
+}
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
     if(!strcmp(scenario,"steady")) TestSteady();
@@ -222,6 +295,10 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"layout")) TestLayout();
     else if(!strcmp(scenario,"no-write-cost")) TestNoWriteCost();
     else if(!strcmp(scenario,"transaction")) TestTransaction();
+    else if(!strcmp(scenario,"rate-motion")) TestRateMotion();
+    else if(!strcmp(scenario,"rate-jitter")) TestRateJitter();
+    else if(!strcmp(scenario,"rate-choices")) TestRateChoices();
+    else if(!strcmp(scenario,"rate-clock")) TestRateClock();
     else CHECK(false);
     free(nr);free(ng);free(nb2);free(frPrev);free(fgPrev);free(fbPrev);
     printf("Lighting colour %s passed\n",scenario);return 0;

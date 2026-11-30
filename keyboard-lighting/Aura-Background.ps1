@@ -1161,6 +1161,7 @@ public class LampEngine {
   int overrun = 0;                      // consecutive frames whose writes overflowed
   double[] er, eg, eb;     // carried quantisation error, for temporal dither
   double[] frPrev, fgPrev, fbPrev;   // last targets, for moving-only dither
+  double targetsAt = -1.0;             // wall-time stamp of those targets
 
   // ---- live frame publishing -------------------------------------
   // The control panel used to redraw the preview by re-implementing the
@@ -1406,6 +1407,15 @@ public class LampEngine {
     int last = nbatch - 1;
     bool changed = force;
     bool dith = UseDither;
+    // A fixed 0.05-byte delta per FRAME silently changed the moving/held
+    // policy with refresh rate: the same 6-byte/s fade dithered at 60 Hz,
+    // but rounded at 144/240 Hz. Jitter could alternate both policies and
+    // repeatedly clear their carry. Preserve the old 60 Hz sensitivity in
+    // source bytes/SECOND, using actual sample time, never requested FPS.
+    double elapsed = Now - targetsAt;
+    double motionStep = targetsAt >= 0.0 && elapsed > 0.0 && elapsed <= 1.5
+                      ? 3.0 * elapsed : 0.05;
+    targetsAt = Now; // includes unchanged samples; not a HID-write timestamp
 
     // Staging buffers for what this frame WANTS to send. pr/pg/pb must keep
     // describing what the device actually has until the writes come back
@@ -1430,7 +1440,7 @@ public class LampEngine {
         // straight rather than shimmer forever between adjacent codes.
         double df0 = fr[i] - frPrev[i], df1 = fg[i] - fgPrev[i], df2 = fb[i] - fbPrev[i];
         frPrev[i] = fr[i]; fgPrev[i] = fg[i]; fbPrev[i] = fb[i];
-        bool moving = df0 > 0.05 || df0 < -0.05 || df1 > 0.05 || df1 < -0.05 || df2 > 0.05 || df2 < -0.05;
+        bool moving = df0 > motionStep || df0 < -motionStep || df1 > motionStep || df1 < -motionStep || df2 > motionStep || df2 < -motionStep;
         bool lampDith = dith && moving && peak > 0.0005;
         // Keep neutral colours neutral during low-level temporal dithering.
         // Independent RGB error phases can make a requested white/grey emit

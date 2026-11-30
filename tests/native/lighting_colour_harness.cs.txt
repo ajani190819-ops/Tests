@@ -227,8 +227,69 @@ public static class LightingColourReplay {
       }
     }
   }
+  static void RatePolicy() {
+    foreach(int mode in new int[] {-1,0,1}) foreach(int scale in new int[] {255,63})
+    foreach(int rate in new int[] {5,30,60,144,240}) foreach(double speed in new double[] {0,1.5,2.9,3.1,6,30})
+    foreach(int direction in new int[] {-1,1}) {
+      double start=direction<0?80.1:8.1;
+      LampEngine e=Fixture(mode,scale,false);Fill(e,start,start*0.4,start*0.15);Send(e,false,0);
+      bool wanted=(mode==1||(mode==-1&&scale<255))&&speed>3;
+      double error=0;
+      for(int frame=1;frame<=rate*2;frame++) {
+        e.Now=frame/(double)rate;double r=start+direction*speed*e.Now;
+        Fill(e,r,r*0.4,r*0.15);Send(e,false,0);
+        for(int i=0;i<16;i++) Check(LampEngine.ColourTestLampDither[i]==wanted,"motion policy depends on sample rate");
+        if(!wanted) CheckRounded(e);
+        error+=Get<int[]>(e,"pr")[0]-r*scale/255.0;
+      }
+      if(wanted) Check(System.Math.Abs(error)<2.001,"fractional mean changed with sample rate");
+    }
+    foreach(int scale in new int[] {255,63}) {
+      LampEngine e=Fixture(1,scale,false);Fill(e,8.1,3.24,1.215);Send(e,false,0);
+      double[] steps=new double[] {1.0/60,1.0/144,1.0/240,0.002,0.009,0.05,0.2,0.4};
+      for(int frame=0;frame<800;frame++) {
+        e.Now+=steps[frame%steps.Length];double r=8.1+3.6*(e.Now%8.0);
+        Fill(e,r,r*0.4,r*0.15);Send(e,false,0);
+        for(int i=0;i<16;i++) Check(LampEngine.ColourTestLampDither[i],"jitter/live cadence chatters policy");
+      }
+    }
+    LampEngine skipped=Fixture(0,255,false);Fill(skipped,8,3,1);Send(skipped,false,0);skipped.DitherMode=1;
+    for(int frame=1;frame<=4;frame++) {
+      skipped.Now=frame/240.0;Fill(skipped,8+6*skipped.Now,3,1);Send(skipped,false,0);
+      Check(LampEngine.ColourTestWrites==0,"synthetic sub-code sample unexpectedly wrote");
+      for(int i=0;i<16;i++) Check(LampEngine.ColourTestLampDither[i],"skipped HID write stretched motion clock");
+    }
+  }
+  static void GradientRates() {
+    // The real Frame/gradient/palette/brightness pipeline feeds the real Push,
+    // not just an analytic ramp. Observe policy at every sample, not only at
+    // the final timestamp where a per-frame gate defect would be invisible.
+    foreach(int mode in new int[] {-1,0,1}) foreach(int scale in new int[] {255,63})
+    foreach(int rate in new int[] {5,60,144,240}) {
+      LampEngine e=Fixture(mode,scale,false);e.MotionTestInit("gradient");e.DitherMode=mode;
+      double[] previous=null;double last=0;
+      for(int frame=0;frame<=rate*2;frame++) {
+        double now=frame/(double)rate,dt=now-last;e.MotionTestFrame(now,dt);
+        double[] rgb=e.MotionTestColours();Send(e,false,0);
+        if(previous!=null) for(int i=0;i<16;i++) {
+          double peak=System.Math.Max(rgb[i*3],System.Math.Max(rgb[i*3+1],rgb[i*3+2]));
+          double velocity=0;
+          for(int c=0;c<3;c++) velocity=System.Math.Max(velocity,System.Math.Abs(rgb[i*3+c]-previous[i*3+c])/dt);
+          bool wanted=(mode==1||(mode==-1&&scale<255))&&velocity>3.0&&peak>0.0005;
+          Check(LampEngine.ColourTestLampDither[i]==wanted,"real gradient output policy changed with cadence");
+        }
+        if(mode==0||(mode==-1&&scale==255)) CheckRounded(e);
+        previous=rgb;last=now;
+      }
+      // Held colours become quiet immediately at every cadence, regardless of
+      // whether the preceding gradient was allowed to dither.
+      e.Now+=1.0/rate;Send(e,false,0);CheckRounded(e);
+      e.Now+=1.0/rate;Send(e,false,0);Check(LampEngine.ColourTestWrites==0,"held high-rate gradient shimmered");
+    }
+  }
   public static void Run() {
+    RatePolicy(); GradientRates();
     Steady(); Modes(); HeldBlack(); Neutral(); Retry(); Layout(); ReportRouting(); NoWriteCost(); Transaction();
-    System.Console.WriteLine("Lighting actual C# colour regressions passed (nine synthetic scenarios)");
+    System.Console.WriteLine("Lighting actual C# colour and rate-invariant gradient/writer regressions passed");
   }
 }

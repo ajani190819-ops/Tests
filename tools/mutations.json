@@ -7278,5 +7278,125 @@
   "tests": [
    "tests.test_windows_apps.LightingUpdateUiTests.test_legacy_rate_only_apply_and_actual_windows_motion_replay_are_wired"
   ]
+ },
+ {
+  "id": "kbl-rate-policy-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 3.0 * elapsed : 0.05;",
+  "new": "? 0.05 : 0.05;",
+  "label": "Restore fixed per-frame motion threshold at every refresh rate",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double elapsed = Now - targetsAt;",
+  "new": "double elapsed = 1.0 / 60.0;",
+  "label": "Use a nominal interval instead of actual sample time",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_jitter_and_live_rate_changes_cannot_chatter_the_output_policy"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double elapsed = Now - targetsAt;",
+  "new": "double elapsed = targetsAt - Now;",
+  "label": "Reverse elapsed-time subtraction and silently use the fallback",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "targetsAt = Now; // includes unchanged samples; not a HID-write timestamp",
+  "new": "/* lose the motion sample stamp */",
+  "label": "Never advance the colour-target time stamp",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_jitter_and_live_rate_changes_cannot_chatter_the_output_policy"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "targetsAt = Now; // includes unchanged samples; not a HID-write timestamp",
+  "new": "if (force) targetsAt = Now;",
+  "label": "Only forced frames advance the motion clock",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_skipped_writes_do_not_stretch_the_motion_clock_or_break_legacy_pushes"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "targetsAt = Now; // includes unchanged samples; not a HID-write timestamp",
+  "new": "if (WriteUs != 0) targetsAt = Now;",
+  "label": "A preceding skipped HID write prevents the next sample stamp",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_skipped_writes_do_not_stretch_the_motion_clock_or_break_legacy_pushes"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 3.0 * elapsed : 0.05;",
+  "new": "? 6.0 * elapsed : 0.05;",
+  "label": "Halve permitted motion sensitivity while normalizing cadence",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 3.0 * elapsed : 0.05;",
+  "new": "? 1.5 * elapsed : 0.05;",
+  "label": "Double permitted motion sensitivity while normalizing cadence",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "elapsed > 0.0 && elapsed <= 1.5",
+  "new": "elapsed >= 0.0 && elapsed <= 1.5",
+  "label": "Duplicate timestamps create a zero threshold instead of legacy sensitivity",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_skipped_writes_do_not_stretch_the_motion_clock_or_break_legacy_pushes"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 3.0 * elapsed : 0.05;",
+  "new": "? 3.0 * elapsed : 0.0;",
+  "label": "Clock reset/legacy calls lose the held-target noise floor",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_skipped_writes_do_not_stretch_the_motion_clock_or_break_legacy_pushes"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "elapsed > 0.0 && elapsed <= 1.5",
+  "new": "elapsed > 0.0",
+  "label": "Long clock gaps suppress small direct/live target motion",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_skipped_writes_do_not_stretch_the_motion_clock_or_break_legacy_pushes"
+  ]
+ },
+ {
+  "id": "kbl-rate-policy-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 3.0 * elapsed : 0.05;",
+  "new": "? 3.0 / elapsed : 0.05;",
+  "label": "Invert the elapsed-time normalization",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz"
+  ]
  }
 ]

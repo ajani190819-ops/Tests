@@ -6981,6 +6981,10 @@ class LightingColourTests(unittest.TestCase):
         push = push.replace("Math.Min", "Min").replace("Math.Max", "Max").replace("Math.Abs", "fabs")
         push = push.replace("Stopwatch.GetTimestamp()", "Timestamp()")
         push = push.replace("Stopwatch.Frequency", "1000000L")
+        # Observe the actual policy decision without replacing its arithmetic.
+        push, count = re.subn(r"(bool lampDith = [^;]+;)", r"\1 lampDitherTrace[i] = lampDith;", push)
+        if count != 1:
+            raise AssertionError("lighting dither policy observation seam drifted")
         subject = "static bool UseDither(void) {" + getter + "\n}\n" + dither + "\n" + push
         (folder / "lighting_colour_subject.h").write_text(subject, encoding="ascii")
         cls.exe = folder / "lighting-colour"
@@ -7018,6 +7022,18 @@ class LightingColourTests(unittest.TestCase):
 
     def test_unchanged_frames_do_not_reuse_a_previous_slow_write_cost(self):
         self._run("no-write-cost")
+
+    def test_dither_motion_policy_uses_elapsed_time_at_5_60_144_and_240_hz(self):
+        self._run("rate-motion")
+
+    def test_jitter_and_live_rate_changes_cannot_chatter_the_output_policy(self):
+        self._run("rate-jitter")
+
+    def test_high_rate_preserves_steady_held_blackout_and_neutral_choices(self):
+        self._run("rate-choices")
+
+    def test_skipped_writes_do_not_stretch_the_motion_clock_or_break_legacy_pushes(self):
+        self._run("rate-clock")
 
     def test_windows_ci_replays_actual_csharp_without_opening_hardware(self):
         entry = (ROOT / "tests/lighting_engine_state.ps1").read_text(encoding="ascii")

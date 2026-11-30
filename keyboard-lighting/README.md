@@ -52,6 +52,15 @@ against our gate/wake writes and handle changes. Isolated slow frames can no
 longer accumulate into a permanent FPS reduction; unchanged frames report zero
 HID cost. Preview and timed overlays now use a speed-independent wall clock.
 
+The high-rate pulse follow-up also makes the moving/held output decision use
+actual elapsed sample time. A fixed per-frame threshold previously made the
+same fade use permitted dithering at 60 Hz but straight rounding at 144/240 Hz;
+uneven timing could alternate those paths and clear carry repeatedly. The
+correction retains the old 60 Hz motion sensitivity in units/second, including
+skipped HID writes. It honors saved dither/Steady policy, keeps held/off/black
+quiet and does not lower your target. See the [software reproduction and
+verification](../.agent/runbooks/test-lighting-input.md#high-rate-scrolling-gradient-pulse-correction).
+
 Settings, selected speeds, exact brightness, working M4 controls, gate pin,
 report pacing/retries and selected dithering remain unchanged. These software
 regressions do not prove physical flicker is eliminated. The owner still reports
