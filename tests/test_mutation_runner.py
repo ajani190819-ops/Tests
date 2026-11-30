@@ -368,10 +368,29 @@ class Cases(unittest.TestCase):
         self.assertIn("TimeoutExpired", str(result["infrastructure"]))
 
     def test_timeout_terminates_descendants_not_only_the_test_worker(self):
-        result = self.execute("test_descendant_timeout", timeout=0.5)
-        self.assertTrue(self.fixture.with_suffix(".child").exists(), "worker did not start its child")
+        child = self.fixture.with_suffix(".child")
+        launch = subprocess.Popen
+        startup_seconds = 0.0
+
+        def start_ready(*args, **kwargs):
+            nonlocal startup_seconds
+            started = time.perf_counter()
+            process = launch(*args, **kwargs)
+            # Concurrent compiler/test jobs can delay a fresh Python worker.
+            # Begin this fixture's short communicate timeout only once it has
+            # actually spawned a descendant. Production timeouts are unchanged.
+            while not child.exists() and process.poll() is None and time.perf_counter() - started < 4:
+                time.sleep(0.005)
+            startup_seconds += time.perf_counter() - started
+            return process
+
+        with mock.patch.object(mutate.subprocess, "Popen", side_effect=start_ready):
+            result = self.execute("test_descendant_timeout", timeout=0.5)
+        self.assertTrue(child.exists(), "worker did not start its child")
         self.assertEqual(result["status"], "error")
-        self.assertLess(result["wall_seconds"], 2, "descendant retained the output pipe after timeout")
+        self.assertIn("TimeoutExpired", str(result["infrastructure"]))
+        self.assertLess(result["wall_seconds"] - startup_seconds, 2,
+                        "descendant retained the output pipe after timeout")
 
     def test_worker_crash_without_a_result_is_not_detection(self):
         (self.root / "tools" / "mutation_worker.py").write_text("raise SystemExit(1)\n")
