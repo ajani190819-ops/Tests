@@ -152,8 +152,16 @@ mutated-source SHA256
 `cda5da9c63513f223745775418882bfa9ff43ea0db33f20a5e96367ee53ef014`.
 The Lighting EXE embeds its exact matching Aura; seven other EXEs and protected
 patches are unchanged. Stock Windows C#5/PS5.1 CI remains the Windows gate, not
-replaced by the supplemental Linux runtime. Real LED reactivity, consent/driver
-behavior and native layout acceptance remain open; no new log is requested.
+replaced by the supplemental Linux runtime. Its first correction run compiled
+successfully but caught an older five-field positive status fixture in the
+startup adapter replay. The strict production reader correctly requires eight
+fields. The fixture now carries/asserts the three relative meters; invalid
+range/type examples include the other required fields so rejection remains
+independent. Missing-meter, malformed, stale and future cases remain rejected.
+A fail-first portable schema regression catches the old positive fixture before
+Windows execution. This fixture-only repair changes no product/EXE bytes or
+mutation targets. Real LED reactivity, consent/driver behavior and native layout
+acceptance remain open; no new log is requested.
 
 ### Initial Alive release verification (historical)
 

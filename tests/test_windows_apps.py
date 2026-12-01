@@ -7643,6 +7643,24 @@ class LightingAliveTests(unittest.TestCase):
         for needle in ('function Get-AliveStatus', '$age -lt 0 -or $age -gt 4', '$number -isnot [int]',
                        "'Camera ' + $states[$sensor.CameraState]", "'Mic ' + $states[$sensor.MicState]"):
             self.assertIn(needle, tray)
+        # The stock Windows startup replay also calls this real strict reader.
+        # Its positive fixture must evolve with the publisher/reader schema;
+        # keep negative range/type cases independent of missing meter fields.
+        startup = (ROOT / 'tests/lighting_engine_state.ps1').read_text(encoding='ascii')
+        literal = re.search(r"WriteAllText\(\$sensorPath,'([^']+)'\)", startup)
+        self.assertIsNotNone(literal)
+        fresh = json.loads(literal.group(1))
+        reader = tray.split('function Get-AliveStatus {', 1)[1].split('function Open-AliveSettings', 1)[0]
+        fields = re.search(r'foreach \(\$name in ([^\n]+)\) \{', reader)
+        self.assertIsNotNone(fields)
+        self.assertEqual(set(fresh), set(re.findall(r"'([^']+)'", fields.group(1))),
+                         'Windows fresh-status fixture does not match the actual reader schema')
+        self.assertTrue(all(type(value) is int for value in fresh.values()))
+        for name, value in (('Activity', 600), ('Sound', 300), ('Movement', 200)):
+            self.assertEqual(fresh[name], value)
+        bad_cases = startup.split('foreach ($bad in @(', 1)[1].split(')) {', 1)[0]
+        for literal in re.findall(r"'([^']+)'", bad_cases)[:2]:
+            self.assertEqual(set(json.loads(literal)), set(fresh))
 
     def test_lifecycle_fixture_snapshots_do_not_alias_live_powershell_counters(self):
         fixture = (ROOT / 'tests/lighting_alive_state.ps1').read_text(encoding='ascii')
