@@ -22,14 +22,13 @@ Save and the released M4 fix are owner-confirmed working. No additional log requ
   startup fix claimed. Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** Alive context/spatial/glow; camera/mic default OFF,
-  support is not activation consent. Any-pattern room gain dark=brighter,
-  bright=dimmer; manual0 wins. `keyboard-lighting/ALIVE.md`.
-  G615JPR:4-zone keyboard.5..240/s retained;
-  `2112e49` time-based output policy.791 mutations pass. Real sensors/physical,
-  flicker/capability/order, Balance/Steady and Tray audits open before preview.
-  Keep exact controls, HID lock/pacing/PinGate/single-engine, ASCII/C#5.
-  `test-lighting-input.md`.
+- **KBL-01 CURRENT:** Alive response strengthened; live relative meters added.
+  Software verified; owner LED outcome OPEN. Camera/mic default OFF, support
+  is not consent. Any-pattern room gain dark=brighter/bright=dimmer; manual0
+  wins. `keyboard-lighting/ALIVE.md`. G615JPR:4-zone keyboard.5..240/s, elapsed
+  phase/exact controls retained. Physical/sensor, flicker/capability/order,
+  Balance/Steady and independent Tray audits OPEN before preview. Keep HID
+  lock/pacing/PinGate/single-engine, ASCII/C#5. `test-lighting-input.md`.
 
 ## Released / owner-reported good
 

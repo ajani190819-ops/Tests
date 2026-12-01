@@ -28,7 +28,7 @@ static const wchar_t *HelpForHit(int hitIdx) {
     if (hitIdx < 0 || hitIdx >= g_hitCount) return NULL;
     int kind = g_hits[hitIdx].kind;
     switch (kind) {
-    case HIT_INPUT_COMPUTER: return L"Alive: CPU, battery and last-input time only. No typed text, app names or game detection.";
+    case HIT_INPUT_COMPUTER: return L"Alive: typing/mouse activity lifts the glow promptly, then settles over a few seconds. CPU/battery only; no typed text or app detection.";
     case HIT_INPUT_PLAYBACK: return L"Alive: react to computer playback. Independent of the microphone.";
     case HIT_INPUT_MIC: return L"Opt-in microphone sound energy for Alive. No recording/transcription. Pauses when locked or unused.";
     case HIT_INPUT_CAMERA: return L"Opt-in first Windows camera: approximate brightness and coarse movement. No images saved or uploaded.";

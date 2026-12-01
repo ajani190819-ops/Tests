@@ -515,12 +515,12 @@ function Get-AliveStatus {
         $age = ([DateTime]::UtcNow - (Get-Item -LiteralPath $path -ErrorAction Stop).LastWriteTimeUtc).TotalSeconds
         if ($age -lt 0 -or $age -gt 4) { return $null }
         $value = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json
-        foreach ($name in 'CameraState','MicState','Light','Factor','Mood') {
+        foreach ($name in 'CameraState','MicState','Light','Factor','Mood','Activity','Sound','Movement') {
             $number = $value.$name
             if ($number -isnot [int] -and $number -isnot [long]) { return $null }
             $min = 0; $max = 6
             if ($name -eq 'Light') { $min = -1; $max = 1000 }
-            if ($name -eq 'Factor') { $max = 1000 }
+            if ($name -in @('Factor','Activity','Sound','Movement')) { $max = 1000 }
             if ($name -eq 'Mood') { $max = 3 }
             if ($number -lt $min -or $number -gt $max) { return $null }
         }
@@ -602,8 +602,8 @@ function Open-AliveSettings {
         })
     }
     $y += 36
-    $status = New-Object System.Windows.Forms.Label; $status.SetBounds(18,$y,424,50); $dialog.Controls.Add($status); $state.Status=$status
-    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval=1000
+    $status = New-Object System.Windows.Forms.Label; $status.SetBounds(18,$y,424,112); $dialog.Controls.Add($status); $state.Status=$status
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval=250
     $timer.Add_Tick({
         param($sender,$event)
         try {
@@ -611,7 +611,11 @@ function Open-AliveSettings {
             if ($null -eq $value) { throw 'stale' }
             $states=@('idle','opening','warming','ACTIVE','unavailable','paused','stopping')
             $cam=[Math]::Max(0,[Math]::Min(6,[int]$value.CameraState)); $mic=[Math]::Max(0,[Math]::Min(6,[int]$value.MicState))
-            $dialog.Tag.Status.Text=('Camera: {0} | Mic: {1} | Room output: {2}% of master' -f $states[$cam],$states[$mic],([int]$value.Factor/10))
+            $dialog.Tag.Status.Text=(('Camera: {0} | Mic: {1} | Room output: {2:0}% of master' + "`r`n" +
+                'Live response: Computer {3:0}% | Sound {4:0}% | Movement {5:0}%' + "`r`n" +
+                'Relative signals, not CPU %, volume or lux. Select Alive to use these inputs.') -f
+                $states[$cam],$states[$mic],([int]$value.Factor/10.0),([int]$value.Activity/10.0),
+                ([int]$value.Sound/10.0),([int]$value.Movement/10.0))
         } catch { $dialog.Tag.Status.Text='Inputs idle / status unavailable. No recordings or uploads.' }
     }.GetNewClosure())
     $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,524,100,30); $dialog.Controls.Add($apply)

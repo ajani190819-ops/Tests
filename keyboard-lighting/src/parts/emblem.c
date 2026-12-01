@@ -324,7 +324,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
     int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
-    int hCard5 = S(194, dpi);
+    int hCard5 = S(262, dpi);
     g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + gap * 4 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
@@ -629,7 +629,28 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     SelectObject(mem, fSmall); SetTextColor(mem, COL_MUTED);
     RECT sHint = {c5.left + S(16, dpi), c5.top + S(122, dpi), c5.right - S(16, dpi), c5.top + S(146, dpi)};
     DrawTextW(mem, L"Darker room = brighter lights. Limits are % of master; manual Off always wins.", -1, &sHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
-    RECT sStatus = {c5.left + S(16, dpi), c5.top + S(148, dpi), c5.right - S(16, dpi), c5.top + S(184, dpi)};
+    RECT sMeterHint = {c5.left + S(16, dpi), c5.top + S(148, dpi), c5.right - S(16, dpi), c5.top + S(168, dpi)};
+    DrawTextW(mem, L"Live response (relative, not CPU %, volume or lux). Select Alive to use these inputs.",
+              -1, &sMeterHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+    struct { const wchar_t *label; int value; } meters[] = {
+        {L"Computer", g_sensorActivity}, {L"Sound", g_sensorSound}, {L"Movement", g_sensorMovement}
+    };
+    for (int n = 0; n < 3; n++) {
+        int sx = c5.left + S(16, dpi) + n * (sensorW + S(8, dpi));
+        wchar_t text[48];
+        if (meters[n].value < 0) _snwprintf(text, 47, L"%s --", meters[n].label);
+        else _snwprintf(text, 47, L"%s %d%%", meters[n].label, (meters[n].value + 5) / 10);
+        RECT label = {sx, c5.top + S(170, dpi), sx + sensorW, c5.top + S(190, dpi)};
+        SetTextColor(mem, meters[n].value > 0 ? COL_TELEMETRY : COL_MUTED);
+        DrawTextW(mem, text, -1, &label, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+        RECT track = {sx, c5.top + S(194, dpi), sx + sensorW, c5.top + S(202, dpi)};
+        SmoothRoundRect(px, W, H, &track, (float)S(4, dpi), COL_IDLE_SLATE, COL_IDLE_SLATE, listTop, listBot);
+        if (meters[n].value > 0) {
+            RECT fill = track; fill.right = fill.left + (sensorW * meters[n].value + 999) / 1000;
+            SmoothRoundRect(px, W, H, &fill, (float)S(4, dpi), COL_ACCENT, COL_ACCENT, listTop, listBot);
+        }
+    }
+    RECT sStatus = {c5.left + S(16, dpi), c5.top + S(212, dpi), c5.right - S(16, dpi), c5.top + S(252, dpi)};
     SetTextColor(mem, g_sensorCamera == 3 || g_sensorMic == 3 ? COL_WARN : COL_TELEMETRY);
     DrawTextW(mem, g_sensorText, -1, &sStatus, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
 

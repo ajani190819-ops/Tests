@@ -54,7 +54,10 @@ Line numbers drift — search for the symbol names.
      off and the existing brightness curve is retained. Physical camera/mic
      need consent+lit use+unlocked session, slow retry and non-overlapping stop.
      Camera is relative luminance, not lux/recognition. No recordings/uploads.
-     See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
+     Alive-only response uses a3s recent-input window, fast eased attack/soft
+     release and lifted sound/region signals; do not change shared Music analysis.
+     Three bounded relative meters join the fresh numeric status (not CPU/volume/
+     lux). See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
      permission/driver/LED acceptance. Existing playback Music sources stay separate.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.

@@ -100,7 +100,64 @@ merge and unknown JSON members, independent groups, saved Balance/Steady/dither,
 phase/speed/UpdateHz/exact master/curve, bindings/working M4 and the complete
 HID lock/exclusive/pacing/retry/backoff/PinGate(3)/single-engine rules remain.
 
-Software verification for this change:245 Windows-app Python tests, the full
+### Reactivity correction - response must be visible, not just nonzero
+
+The owner could not tell that Alive was reactive. The initial source weighted
+recent input over60s, then smoothed energy over1.2s; the autonomous wave could
+mask a much smaller input change. Frozen-wave regressions failed against that
+release: at400ms the linear glow rose only3.4% for recent input,0.5% for an
+ordinary sound level and about0.4% locally for a small movement signal. That is
+software evidence of weak contrast, not proof of the installed/hardware cause.
+
+Alive now uses a3s recent-input window, independent CPU contribution,0.12s
+attack/0.9s release, lifted sound and camera-region responses and a quieter
+intentional background wave. Noise floors, source freshness and bounded output
+remain. Continuous typing holds a group-level lift; no per-key recognition or
+flash is claimed. Shared Music analysis and SysInfo polling are byte-identical.
+All-off/unused frames clear old response energy. No other effect is retuned.
+
+The source bridge adds only three bounded0..1000 relative response values:
+Computer/Activity, Sound and Movement. Native bars and legacy numeric readouts
+show them, separately from capture state and room output. These are not CPU%,
+volume or lux. Status publishes at most4/s; native polling is600ms, legacy250ms,
+not a physical timing promise. Invalid/missing native meters show --; stale or
+future status expires instead of leaving an old nonzero response on screen.
+
+The actual C# Frame/Fade/master curve/Push replay uses a single-colour palette
+and paired quiet/stimulated engines at identical elapsed phases. At400ms:
+
+| Synthetic input | Rendered RGB ratio | Quantized output-code ratio |
+| --- | --- | --- |
+| Recent typing/mouse time | 1.239x | 1.250x |
+| Playback OR microphone Level0.08 | 1.159x | 1.143x |
+| Camera region0.02, stimulated side | 1.192x | 1.179x |
+
+These fixture numbers match at5/60/144/240/s, with master0.565, Keys brightness
+0.77 and the other group's static output unchanged. They are not measured LED
+brightness or hardware latency. Portable tests require minimum amplitude and
+latency, local movement contrast, a soft tail/noise rejection, rate invariance,
+opt-outs/manual0 and production numeric status parsing. Windows CI also runs
+the actual PowerShell publisher/legacy reader with invalid, stale and future
+meters. No real sensor, HID endpoint or owner preferences are used.
+
+Current local verification:251 Windows-app Python tests (23 Alive), all8 build
+targets and full uncached checks in both dependency states pass. Eight portable
+harnesses/61 scenario executions pass GCC UBSan; supplemental C#5 compilation
+and all synthetic C# replays pass under CoreCLR.819/819 mutations detected,
+28 new, no survivors/stale/errors/skips, clean394-test pre/post gates and exact
+source restoration;373.674s. Existing791 definitions retained, except the
+computer-opt-out needle follows its extracted Activity helper. Registry SHA256
+`c87f5bb85df8c266e764f065b8310f8f68ab2936218bd3d12f40a464f173d2c8`;
+mutated-source SHA256
+`cda5da9c63513f223745775418882bfa9ff43ea0db33f20a5e96367ee53ef014`.
+The Lighting EXE embeds its exact matching Aura; seven other EXEs and protected
+patches are unchanged. Stock Windows C#5/PS5.1 CI remains the Windows gate, not
+replaced by the supplemental Linux runtime. Real LED reactivity, consent/driver
+behavior and native layout acceptance remain open; no new log is requested.
+
+### Initial Alive release verification (historical)
+
+Software verification for that change:245 Windows-app Python tests, the full
 repository checks in both dependency states and all8 build targets pass (only
 Lighting EXE rebuilt;7 unchanged EXE hashes and protected patches retained).
 Full mutation campaign:791/791 detected,51 new, zero survivors/stale/errors/skips,

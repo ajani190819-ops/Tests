@@ -12,8 +12,10 @@ means brighter lights; brighter room means dimmer lights**, within configurable
 limits relative to your unchanged manual master. Manual Off always wins.
 
 Scroll to **Alive inputs & room brightness** in the native panel, or use
-**Alive / room inputs...** in the legacy panel. See [controls, defaults, privacy,
-calibration limitations and test boundary](ALIVE.md). The camera estimate is not
+**Alive / room inputs...** in the legacy panel. Alive now has a faster, stronger
+input response and live Computer / Sound / Movement strength readouts, rather
+than tiny changes hidden under its background wave. See [controls, defaults,
+privacy, calibration limitations and test boundary](ALIVE.md). The camera estimate is not
 lux, face/emotion recognition or game identification. Real sensors and physical
 LED behavior are not established by synthetic tests; no new log is required.
 

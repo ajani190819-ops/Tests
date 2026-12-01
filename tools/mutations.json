@@ -7592,8 +7592,8 @@
  {
   "id": "kbl-alive-20",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "double active = computer ? (0.35",
-  "new": "double active = true ? (0.35",
+  "old": "double active = computer ? Activity(cpu, idle) : 0.0;",
+  "new": "double active = Activity(cpu, idle);",
   "label": "Ignore the computer-context opt-out",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_computer_audio_motion_and_low_battery_have_independent_inputs"
@@ -7907,6 +7907,286 @@
   "label": "Publish a late microphone open after the owner stopped it",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_startup_restores_only_explicit_inputs_and_async_microphone_is_safe_to_cancel"
+  ]
+ },
+ {
+  "id": "kbl-alive-52",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "idle / 3.0",
+  "new": "idle / 60.0",
+  "label": "Restore the minute-long recent-input plateau",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_default_computer_response_is_visible_prompt_and_settles_after_short_idle"
+  ]
+ },
+ {
+  "id": "kbl-alive-53",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "0.25 * Unit(cpu) + 0.6",
+  "new": "0.0 * Unit(cpu) + 0.6",
+  "label": "Lose visible CPU response during otherwise idle use",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_default_computer_response_is_visible_prompt_and_settles_after_short_idle"
+  ]
+ },
+ {
+  "id": "kbl-alive-54",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "0.6 * (1.0 - Unit(idle / 3.0))",
+  "new": "0.2 * (1.0 - Unit(idle / 3.0))",
+  "label": "Make default typing and mouse response too weak to stand out",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_default_computer_response_is_visible_prompt_and_settles_after_short_idle"
+  ]
+ },
+ {
+  "id": "kbl-alive-55",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "target > value ? 0.12 : 0.9",
+  "new": "target > value ? 1.2 : 0.9",
+  "label": "Blur short activity changes behind a slow attack",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-56",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "target > value ? 0.12 : 0.9",
+  "new": "target > value ? 0.12 : 0.06",
+  "label": "Turn the soft response tail into a sharp flashing edge",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-57",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "energy * 0.55 + wave",
+  "new": "energy * 0.28 + wave",
+  "label": "Hide ordinary sound under the autonomous base glow",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_ordinary_sound_produces_visible_contrast_without_changing_music_analysis"
+  ]
+ },
+ {
+  "id": "kbl-alive-58",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "wave * 0.05 + local",
+  "new": "wave * 0.10 + local",
+  "label": "Let the autonomous wave mask opposing input changes",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-59",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "local * 0.45);",
+  "new": "local * 0.20);",
+  "label": "Make small camera movement imperceptibly local again",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_small_camera_region_movement_produces_visible_local_not_just_global_contrast"
+  ]
+ },
+ {
+  "id": "kbl-alive-60",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Math.Sqrt(Unit((level - 0.01) / 0.24));",
+  "new": "return Unit(level);",
+  "label": "Use raw low audio levels without Alive-only shaping",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_ordinary_sound_produces_visible_contrast_without_changing_music_analysis"
+  ]
+ },
+ {
+  "id": "kbl-alive-61",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Math.Sqrt(Unit((level - 0.01) / 0.24));",
+  "new": "return Math.Sqrt(Unit(level / 0.24));",
+  "label": "Treat tiny microphone/background noise as an Alive response",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-62",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Math.Sqrt(Unit((level - 0.002) * 10.0));",
+  "new": "return Unit(level);",
+  "label": "Fail to lift movement diluted across a camera region",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_small_camera_region_movement_produces_visible_local_not_just_global_contrast"
+  ]
+ },
+ {
+  "id": "kbl-alive-63",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Math.Sqrt(Unit((level - 0.002) * 10.0));",
+  "new": "return Math.Sqrt(Unit((level + 0.002) * 10.0));",
+  "label": "Invent movement from a quiet camera region",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-64",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "aliveEnergy = AliveMath.React(aliveEnergy, energy, dt);",
+  "new": "aliveEnergy = AliveMath.Follow(aliveEnergy, energy, dt, 1.2);",
+  "label": "Keep a fast helper but retain a slow actual frame response",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_default_computer_response_is_visible_prompt_and_settles_after_short_idle"
+  ]
+ },
+ {
+  "id": "kbl-alive-65",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "0.65 * Unit(sound) + 0.2",
+  "new": "0.05 * Unit(sound) + 0.2",
+  "label": "Drop the real Alive sound response to a token change",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_ordinary_sound_produces_visible_contrast_without_changing_music_analysis"
+  ]
+ },
+ {
+  "id": "kbl-alive-66",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double local = AliveMath.Spatial(u, motionA, motionB, motionC, motionD, Inputs.CameraMirror);",
+  "new": "double local = 0.0 * AliveMath.Spatial(u, motionA, motionB, motionC, motionD, Inputs.CameraMirror);",
+  "label": "Disconnect regional motion from the production shader",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_small_camera_region_movement_produces_visible_local_not_just_global_contrast"
+  ]
+ },
+ {
+  "id": "kbl-alive-67",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "value >= 0 && value <= 1000 ? value : -1",
+  "new": "value >= 0 ? value : -1",
+  "label": "Draw unbounded live response meter input",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
+ },
+ {
+  "id": "kbl-alive-68",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "g_sensorActivity = g_sensorSound = g_sensorMovement = -1;",
+  "new": "/* retain the last live meter values */",
+  "label": "Keep stale activity visible after the bridge or engine disappears",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
+ },
+ {
+  "id": "kbl-alive-69",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "g_sensorSound = AliveMeterValue(root, end, \"Sound\");",
+  "new": "g_sensorSound = AliveMeterValue(root, end, \"Activity\");",
+  "label": "Display computer activity as sound response",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
+ },
+ {
+  "id": "kbl-alive-70",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "a.QuadPart - b.QuadPart > 40000000ULL",
+  "new": "a.QuadPart - b.QuadPart > 400000000ULL",
+  "label": "Accept a stale native response meter for forty seconds",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
+ },
+ {
+  "id": "kbl-alive-71",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Activity=[int][Math]::Round($eng.AliveActivity * 1000);",
+  "new": "Activity=0;",
+  "label": "Publish a permanently empty activity meter",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay"
+  ]
+ },
+ {
+  "id": "kbl-alive-72",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "{L\"Movement\", g_sensorMovement}",
+  "new": "{L\"Movement\", g_sensorSound}",
+  "label": "Wire the native movement meter to the wrong input",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay"
+  ]
+ },
+ {
+  "id": "kbl-alive-73",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$script:NextSensorStatus = $now.AddMilliseconds(250)",
+  "new": "$script:NextSensorStatus = $now.AddSeconds(1)",
+  "label": "Sample brief live response status too slowly",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay"
+  ]
+ },
+ {
+  "id": "kbl-alive-74",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveActivity = alive && options.Computer ? AliveMath.Activity(cpu, idle) : 0.0;",
+  "new": "AliveActivity = AliveMath.Activity(cpu, idle);",
+  "label": "Show computer activity after its opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-75",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveSound = alive ? sound : 0.0;",
+  "new": "AliveSound = 0.0;",
+  "label": "Leave sound response working but show an empty meter",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_ordinary_sound_produces_visible_contrast_without_changing_music_analysis"
+  ]
+ },
+ {
+  "id": "kbl-alive-76",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveMovement = alive ? movement : 0.0;",
+  "new": "AliveMovement = 0.0;",
+  "label": "Leave movement response working but show an empty meter",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_small_camera_region_movement_produces_visible_local_not_just_global_contrast"
+  ]
+ },
+ {
+  "id": "kbl-alive-77",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "aliveEnergy = 0.15; motionA = motionB = motionC = motionD = 0.0;",
+  "new": "/* retain old input energy while unrelated effects run */",
+  "label": "Carry an old response across a lights-off or unrelated-effect interval",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave"
+  ]
+ },
+ {
+  "id": "kbl-alive-78",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$timer.Interval=250",
+  "new": "$timer.Interval=1000",
+  "label": "Keep the legacy live response readout too slow",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay"
+  ]
+ },
+ {
+  "id": "kbl-alive-79",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "([int]$value.Sound/10.0)",
+  "new": "([int]$value.Activity/10.0)",
+  "label": "Display computer activity as legacy sound response",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay"
   ]
  }
 ]

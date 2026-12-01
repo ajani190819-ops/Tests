@@ -12,6 +12,15 @@ public partial class AudioCap {
   }
 }
 
+public partial class LampEngine {
+  public void MotionTestMonoPalette() {
+    foreach(Zone gr in Groups) {
+      gr.PalR=new int[] {192};gr.PalG=new int[] {192};gr.PalB=new int[] {192};gr.PalW=new double[] {1};
+      PrepPaletteG(gr,false);
+    }
+  }
+}
+
 public static class LightingAliveReplay {
   const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
   static void Check(bool condition, string message) {
@@ -101,6 +110,74 @@ public static class LightingAliveReplay {
     e.Camera=null;e.Audio=null;e.MotionTestFrame(0,0.2);
     Check(e.RoomFactor==1&&e.AliveMood==0,"detached sources did not fall back");
   }
+  static void AdvanceResponse(LampEngine e,int rate,double seconds) {
+    int count=(int)System.Math.Ceiling(rate*seconds);
+    for(int i=0;i<count;i++) {
+      double dt=System.Math.Min(1.0/rate,seconds-i/(double)rate);
+      long stamp=System.Diagnostics.Stopwatch.GetTimestamp();
+      if(e.Audio!=null) Set(e.Audio,"signalAt",stamp);
+      if(e.Microphone!=null) Set(e.Microphone,"signalAt",stamp);
+      if(e.Camera!=null) {
+        RoomSample s=e.Camera.Latest;
+        e.Camera.Latest=new RoomSample(s.Light,s.A,s.B,s.C,s.D,RoomCamera.Clock());
+      }
+      e.MotionTestFrame(i/(double)rate+dt,dt);
+    }
+  }
+  static int[] WireRed(LampEngine e) {
+    LightingColourReplay.Send(e,false,0);
+    return (int[])((int[])typeof(LampEngine).GetField("pr",Hidden).GetValue(e)).Clone();
+  }
+  static void ResponseContrast() {
+    // Same elapsed phase on both sides, one-colour palette, actual Fade,
+    // master curve and quantized Push. Hue drift/any changed float cannot pass.
+    foreach(string source in new string[] {"computer","playback","microphone","movement"}) {
+      double[] reference=null;
+      foreach(int rate in new int[] {5,60,144,240}) {
+        LampEngine quiet=Fixture("alive"),active=Fixture("alive");
+        quiet.MotionTestMonoPalette();active.MotionTestMonoPalette();
+        foreach(LampEngine e in new LampEngine[] {quiet,active}) {
+          e.Fps=rate;e.Sys.Cpu=0.1f;e.Sys.IdleSeconds=60;e.Groups[1].Effect="static";
+          e.Inputs=new AliveOptions {Computer=source=="computer",Playback=source=="playback",
+            Microphone=source=="microphone",Camera=source=="movement",CameraMirror=false};
+          e.Audio=new AudioCap();e.Microphone=new AudioCap(true);e.Audio.Ok=e.Microphone.Ok=true;
+          e.Camera=new RoomCamera();e.Camera.Latest=new RoomSample(0.5,0,0,0,0,RoomCamera.Clock());
+          AdvanceResponse(e,rate,10);
+        }
+        if(source=="computer") active.Sys.IdleSeconds=0.15f;
+        else if(source=="playback") active.Audio.Level=0.08f;
+        else if(source=="microphone") active.Microphone.Level=0.08f;
+        else active.Camera.Latest=new RoomSample(0.5,0.02,0,0,0,RoomCamera.Clock());
+        AdvanceResponse(quiet,rate,0.4);AdvanceResponse(active,rate,0.4);
+        double[] baseline=quiet.MotionTestColours(),changed=active.MotionTestColours();
+        int[] quietWire=WireRed(quiet),activeWire=WireRed(active);
+        double ratio=changed[0]/baseline[0],wireRatio=activeWire[0]/(double)quietWire[0];
+        Check(ratio>(source=="computer"?1.18:1.12),source+" response too weak/slow after 400ms");
+        Check(wireRatio>(source=="computer"?1.16:1.10)&&activeWire[0]-quietWire[0]>=2,source+" response lost at quantized output");
+        if(source=="movement") {
+          Check(ratio/(changed[9]/baseline[9])>1.12,"small camera movement is not visibly local");
+          Check(active.AliveMovement>0.4&&active.AliveSound==0&&active.AliveActivity==0,"movement meter/source isolation");
+        } else {
+          for(int i=0;i<12;i++) Check(changed[i]/baseline[i]>(source=="computer"?1.18:1.12),source+" missed a broad keyboard zone");
+          Check(source=="computer"?active.AliveActivity>0.5:active.AliveSound>0.5,"live input meter missing");
+        }
+        for(int i=12;i<changed.Length;i++) Check(changed[i]==baseline[i],source+" altered the other group's existing effect");
+        for(int i=4;i<activeWire.Length;i++) Check(activeWire[i]==quietWire[i],source+" altered the other group's wire bytes");
+        Check(active.Groups[0].Master==0.565&&active.Groups[1].Brightness==0.23&&active.RoomFactor==1,"reaction changed saved manual output");
+        Check(active.Groups[0].Speed==0.5&&active.Groups[1].Speed==1.75&&active.DitherMode==0,"reaction changed speed/output policy");
+        if(reference==null) reference=changed;
+        else for(int i=0;i<changed.Length;i++) Check(System.Math.Abs(changed[i]-reference[i])<1e-6,"response contrast depends on update rate");
+        System.Console.WriteLine("Alive "+source+" "+rate+"/s: RGB "+ratio.ToString("F3")+"x, wire "+wireRatio.ToString("F3")+"x at 400ms (synthetic)");
+        active.Inputs=new AliveOptions {Computer=false};
+        AdvanceResponse(quiet,rate,4);AdvanceResponse(active,rate,4);
+        baseline=quiet.MotionTestColours();changed=active.MotionTestColours();
+        Check(changed[0]/baseline[0]<1.03&&active.AliveActivity==0&&active.AliveSound==0&&active.AliveMovement==0,"unchecked inputs did not settle");
+        foreach(Zone gr in active.Groups) gr.Master=0;
+        active.MotionTestFrame(20,0.2);
+        foreach(double value in active.MotionTestColours()) Check(value==0,"response/automation overrode manual Off");
+      }
+    }
+  }
   static void MicrophoneWorker() {
     AudioCap.AudioTestEntered.Reset();AudioCap.AudioTestResume.Reset();AudioCap.AudioTestOpens=0;AudioCap.AudioTestSuccess=true;
     AudioCap mic=new AudioCap(true);
@@ -184,7 +261,7 @@ public static class LightingAliveReplay {
     }
   }
   public static void Run() {
-    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();MicrophoneWorker();CameraBuffers();
+    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();MicrophoneWorker();CameraBuffers();
     System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
   }
 }

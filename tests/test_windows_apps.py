@@ -7396,7 +7396,7 @@ class LightingAliveTests(unittest.TestCase):
         source = cls.engine.split('public static class AliveMath {', 1)[1].split('\npublic sealed class RoomSample', 1)[0]
         source = source[:source.rfind('}')].replace('public static ', 'static ')
         for old, new in [('Double.IsNaN', 'isnan'), ('Double.IsInfinity', 'isinf'), ('Math.Min', 'fmin'),
-                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp')]:
+                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt')]:
             source = source.replace(old, new)
         (folder / 'lighting_alive_subject.h').write_text(source, encoding='ascii')
         tick = cls.engine.split('  void TickInputs(double dt) {', 1)[1].split('\n  void Frame(double t)', 1)[0]
@@ -7412,6 +7412,19 @@ class LightingAliveTests(unittest.TestCase):
                          ('Math.Min', 'fmin'), ('Math.Abs', 'fabs'), ('null', 'NULL')]:
             tick = tick.replace(old, new)
         (folder / 'lighting_alive_tick_subject.h').write_text(tick, encoding='ascii')
+        # Freeze palette/phase and execute the actual spatial/wave/glow path.
+        # A changed float alone is not enough: input contrast must dominate the
+        # autonomous bed without relying on another effect or a brighter master.
+        shader = cls.engine.split('case "alive": {', 1)[1].split('case "gradient":', 1)[0]
+        expressions = {name: re.search(r'double ' + name + r' = ([^;]+);', shader).group(1)
+                       for name in ('local', 'wave', 'glow')}
+        glow = ('static double RenderGlow(double aliveEnergy, double wave, double local) { return ' +
+                expressions['glow'] + '; }\nstatic double RenderAlive(double u, double t) {\n' +
+                ''.join('double ' + name + ' = ' + expressions[name] + ';\n' for name in ('local', 'wave')) +
+                'return RenderGlow(aliveEnergy, wave, local);\n}\n')
+        for old, new in [('AliveMath.', ''), ('Math.Sin', 'sin'), ('Math.PI', '3.14159265358979323846')]:
+            glow = glow.replace(old, new)
+        (folder / 'lighting_alive_glow_subject.h').write_text(glow, encoding='ascii')
         cls.exe = folder / 'lighting-alive'
         result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
                                  str(ROOT / 'tests/native/lighting_alive_harness.c'), '-lm', '-o', str(cls.exe)],
@@ -7429,6 +7442,22 @@ class LightingAliveTests(unittest.TestCase):
                                 capture_output=True, text=True, timeout=30)
         if result.returncode:
             raise AssertionError('Alive production controls did not compile:\n' + result.stderr)
+        parser = (ROOT / 'keyboard-lighting/src/parts/panel_config.c').read_text(encoding='ascii')
+        status = parser[parser.index('static int JsonSpace('):parser.index('static BOOL JsonBool(')]
+        start = parser.index('static int JsonInt(')
+        status += parser[start:parser.index('\n}\n', start) + 3]
+        status += controls[:controls.index('static BOOL ConfirmAliveInput')]
+        # wchar format convention is the only Windows/Linux adaptation.
+        status = status.replace('_snwprintf', 'swprintf').replace('Camera: %s | Mic: %s | Context: %s',
+                                                                  'Camera: %ls | Mic: %ls | Context: %ls')
+        status = status.replace('Keyboard Lighting%s%s', 'Keyboard Lighting%ls%ls')
+        (folder / 'lighting_alive_status_subject.h').write_text(status, encoding='ascii')
+        cls.status = folder / 'lighting-alive-status'
+        result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 str(ROOT / 'tests/native/lighting_alive_status_harness.c'), '-o', str(cls.status)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Alive production status reader did not compile:\n' + result.stderr)
 
     def _run(self, scenario):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
@@ -7458,6 +7487,45 @@ class LightingAliveTests(unittest.TestCase):
 
     def test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe(self):
         self._run('tick')
+
+    def test_default_computer_response_is_visible_prompt_and_settles_after_short_idle(self):
+        self._run('response-computer')
+
+    def test_ordinary_sound_produces_visible_contrast_without_changing_music_analysis(self):
+        self._run('response-sound')
+
+    def test_small_camera_region_movement_produces_visible_local_not_just_global_contrast(self):
+        self._run('response-movement')
+
+    def test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave(self):
+        self._run('response-envelope')
+
+    def test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values(self):
+        for scenario in ('meters', 'freshness'):
+            result = subprocess.run([str(self.status), scenario], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay(self):
+        sync = self.engine.split('function Sync-AliveSources {', 1)[1].split('function Stop-AliveSources', 1)[0]
+        for field in ('Activity', 'Sound', 'Movement'):
+            self.assertIn('$eng.Alive' + field, sync)
+        self.assertIn('$script:NextSensorStatus = $now.AddMilliseconds(250)', sync)
+        controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
+        renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        for field in ('Activity', 'Sound', 'Movement'):
+            self.assertIn('g_sensor' + field + ' = AliveMeterValue(root, end, "' + field + '")', controls)
+            self.assertIn('g_sensor' + field + '}', renderer)
+        self.assertIn('Live response (relative, not CPU %, volume or lux)', renderer)
+        self.assertIn('sensorW * meters[n].value', renderer)
+        tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        for field in ('Activity', 'Sound', 'Movement'):
+            self.assertIn('$value.' + field + '/10.0', tray)
+        self.assertIn("'Activity','Sound','Movement'", tray)
+        self.assertIn('$timer.Interval=250', tray)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('ResponseContrast();', replay)
+        self.assertIn('quiet.MotionTestMonoPalette()', replay)
+        self.assertIn('wireRatio', replay)
 
     def test_native_sensor_actions_require_default_no_confirmation_and_remain_independent(self):
         result = subprocess.run([str(self.controls), 'consent'], capture_output=True, text=True, timeout=10)

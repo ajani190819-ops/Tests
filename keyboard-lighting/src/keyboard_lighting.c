@@ -247,6 +247,7 @@ static wchar_t          g_sensorPath[MAX_PATH];
 static wchar_t          g_sensorText[224] = L"Camera and microphone are off until explicitly enabled.";
 static int              g_sensorLight = -1;
 static int              g_sensorCamera = 0, g_sensorMic = 0;
+static int              g_sensorActivity = -1, g_sensorSound = -1, g_sensorMovement = -1;
 
 static wchar_t          g_lockPath[MAX_PATH];
 static wchar_t          g_showPath[MAX_PATH];

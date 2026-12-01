@@ -32,6 +32,44 @@ asks for confirmation with No selected. Windows privacy settings remain in
 charge: missing, busy, denied, disconnected or unsupported devices are allowed
 outcomes, not a reason to bypass permission settings.
 
+## What visibly reacts
+
+- **Typing / mouse use:** Computer input now lifts the whole group's glow
+  promptly instead of remaining almost unchanged for a minute. Recent-input
+  influence falls over a three-second window; CPU load adds a separate lift.
+  It uses last-input time, not individual keys or their contents. Continuous
+  typing tends to hold the glow up; this is not a per-keystroke flash effect.
+- **Sound:** opted-in playback or microphone energy produces a stronger lift,
+  including ordinary levels well below full scale. A small noise floor and an
+  Alive-only response curve avoid treating silence as activity. The existing
+  Music analyser, FFT and playback/microphone separation are unchanged.
+- **Movement:** small changes in a camera region receive more emphasis, giving
+  that side a brighter highlight instead of a barely measurable global change.
+  Noise and uniform exposure rejection remain; regions are not hand tracking.
+
+Inputs have a quick, eased attack (0.12-second time constant) and a soft
+0.9-second release. These are elapsed-time constants, not completion deadlines
+or a promise of physical LED latency. The intentional autonomous wave remains,
+but is quieter relative to the inputs so it does not bury their response.
+No target rate, saved speed, palette, manual master or other effect is changed.
+This is a separate Alive response correction, not a fix claim for the existing
+gradient flicker or hardware mapping audits.
+
+The input card now shows **Computer / Sound / Movement** live response meters;
+the legacy dialog shows the same percentages. These are relative response
+strengths, **not CPU utilisation, measured volume, lux or recognition**. A zero
+means no contribution from that source (including disabled, stale or unused
+inputs). The native panel shows `--` if current meter status is unavailable.
+The bridge refreshes at most four times per second; panel polling/Windows work
+can add delay. Capture-state indicators remain separate from response strength.
+
+To see the default response without enabling a sensor: select Alive for Keys,
+leave Computer on, pause typing/mouse use for about five seconds, then resume.
+The Computer meter and glow should lift, then settle after you stop. This is an
+optional visual check, not a new log or settings-reset requirement. Very low
+manual/zone brightness or an all-black palette can naturally hide a response;
+Prism never raises your saved master or overrides Off to force one visible.
+
 ## Darker room = brighter lights
 
 The optional relationship is deliberately inverse: a darker camera estimate
@@ -72,8 +110,10 @@ to activate a device; all automated checks use synthetic sources.
 The panel and tray tooltip show opening, warming, active and stopping capture
 states. The camera/OS indicator may remain on during opted-in use, including
 while Prism is in the tray. The numeric sensor-status.json bridge contains only
-camera/mic states, relative luminance, gain and a coarse mood. Panels reject a
-status older than four seconds or timestamped in the future.
+camera/mic states, relative luminance, gain, a coarse mood and three relative
+input strengths. It contains no key identities, image/audio samples or history.
+Panels reject a status older than four seconds or timestamped in the future;
+meters cannot retain a stale nonzero reading after that fallback.
 
 Optional physical inputs are detached/stopped when the session locks,
 disconnects or suspends, all lights are disabled/zero, their switches are off,

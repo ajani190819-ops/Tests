@@ -1,6 +1,12 @@
 /* Sensor controls never acquire camera/audio devices on the native UI thread.
    Only fresh, numeric engine status crosses the file boundary. */
+static int AliveMeterValue(const char *root, const char *end, const char *name) {
+    int value = JsonInt(root, end, name, -1);
+    return value >= 0 && value <= 1000 ? value : -1;
+}
+
 static void PollSensorStatus(void) {
+    g_sensorActivity = g_sensorSound = g_sensorMovement = -1;
     g_sensorLight = -1;
     g_sensorCamera = g_sensorMic = 0;
     wcsncpy(g_sensorText, L"Inputs idle. Camera/mic open only when enabled and needed; no recordings or uploads.", 223);
@@ -18,6 +24,9 @@ static void PollSensorStatus(void) {
     if (!json) goto update_tip;
     const char *end = json + len, *root = JsonRoot(json, end);
     if (root) {
+        g_sensorActivity = AliveMeterValue(root, end, "Activity");
+        g_sensorSound = AliveMeterValue(root, end, "Sound");
+        g_sensorMovement = AliveMeterValue(root, end, "Movement");
         g_sensorCamera = JsonInt(root, end, "CameraState", 0);
         g_sensorMic = JsonInt(root, end, "MicState", 0);
         if (g_sensorCamera < 0 || g_sensorCamera > 6) g_sensorCamera = 4;

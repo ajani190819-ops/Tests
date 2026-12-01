@@ -16,6 +16,11 @@ foreach ($name in 'Set-AliveOptions','Load-AlivePreferences','Apply-LiveTheme','
     }
     . ([scriptblock]::Create($text))
 }
+$trayAst=[Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'keyboard-lighting/Tray.ps1'),[ref]$tokens,[ref]$errors)
+Check-Alive (-not $errors) 'legacy source parse'
+$reader=@($trayAst.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-AliveStatus'},$true))
+Check-Alive ($reader.Count -eq 1) 'missing legacy numeric status reader'
+. ([scriptblock]::Create($reader[0].Extent.Text))
 function New-TestRoomCamera {
     $o=[pscustomobject]@{Stopped=$false;Status='opening';Latest=$null}
     $o | Add-Member ScriptMethod Start {
@@ -56,7 +61,7 @@ try {
     $script:TestSessionAllowed=$true;$script:TestSessionPaused=$false
     $z0=[pscustomobject]@{Effect='alive';Enabled=$true;Master=0.565;Brightness=0.77;LiveFlags=4;Speed=0.5}
     $z1=[pscustomobject]@{Effect='gradient';Enabled=$true;Master=0.565;Brightness=0.23;LiveFlags=16;Speed=1.75}
-    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Microphone=$null;RoomFactor=1.0;AliveMood=0;DitherMode=0;RequestedFps=144}
+    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
     $script:LiveLevel=565
     $panelPath=Join-Path $folder 'saved-panel.json'
     [IO.File]::WriteAllText($panelPath,'{"Brightness":1,"MasterLevel":10,"Smooth":true,"Inputs":{"Camera":true,"Microphone":true,"Floor":90,"Ceiling":20}}')
@@ -79,7 +84,23 @@ try {
     $statusPath=Join-Path $folder 'KeyboardLighting\sensor-status.json'
     $status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
     Check-Alive ($status.CameraState -eq 3 -and $status.MicState -eq 3 -and $status.Light -eq 400) 'active numeric status missing'
-    Check-Alive (@($status.PSObject.Properties).Count -eq 5) 'status contains more than numeric summaries'
+    Check-Alive (@($status.PSObject.Properties).Count -eq 8 -and $status.Activity -eq 600 -and $status.Sound -eq 300 -and $status.Movement -eq 200) 'status lost relative input meters or contains non-summary fields'
+    $validStatus=[IO.File]::ReadAllText($statusPath)
+    Check-Alive ($null -ne (Get-AliveStatus $statusPath)) 'legacy rejected current numeric response meters'
+    foreach ($field in 'Activity','Sound','Movement') {
+        foreach ($bad in @(-1,1001,'500',0.5,$true,$null)) {
+            $candidate=$validStatus | ConvertFrom-Json
+            $candidate.$field=$bad
+            [IO.File]::WriteAllText($statusPath,($candidate | ConvertTo-Json -Compress))
+            Check-Alive ($null -eq (Get-AliveStatus $statusPath)) ('legacy accepted invalid meter ' + $field)
+        }
+    }
+    [IO.File]::WriteAllText($statusPath,$validStatus)
+    [IO.File]::SetLastWriteTimeUtc($statusPath,[DateTime]::UtcNow.AddSeconds(-6))
+    Check-Alive ($null -eq (Get-AliveStatus $statusPath)) 'legacy retained stale response'
+    [IO.File]::SetLastWriteTimeUtc($statusPath,[DateTime]::UtcNow.AddSeconds(6))
+    Check-Alive ($null -eq (Get-AliveStatus $statusPath)) 'legacy accepted future response'
+    [IO.File]::SetLastWriteTimeUtc($statusPath,[DateTime]::UtcNow)
     $eng.Inputs.Microphone=$false;Poll-TestInputs
     Check-Alive ($script:MicStops -eq 1 -and $null -eq $eng.Microphone -and $script:CameraStarts -eq 1) 'mic opt-out affected another source'
     $z0.Effect='gradient';Poll-TestInputs

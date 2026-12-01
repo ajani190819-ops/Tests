@@ -384,10 +384,30 @@ public static class AliveMath {
     if (playback && alive) demand |= 4;
     return demand;
   }
+  public static double Activity(double cpu, double idle) {
+    // Recent input, not key contents. A minute-long plateau hid ordinary use.
+    return Unit(0.25 * Unit(cpu) + 0.6 * (1.0 - Unit(idle / 3.0)));
+  }
+  public static double Sound(double level) {
+    // Shape ONLY Alive's response; keep the Music analyser/FFT unchanged.
+    return Math.Sqrt(Unit((level - 0.01) / 0.24));
+  }
+  public static double Movement(double level) {
+    // The camera averages 144 samples/region: small moving objects are diluted.
+    // Reject tiny noise, then lift a partial-region signal, not just a full bin.
+    return Math.Sqrt(Unit((level - 0.002) * 10.0));
+  }
+  public static double React(double value, double target, double dt) {
+    return Follow(value, target, dt, target > value ? 0.12 : 0.9);
+  }
+  public static double Glow(double energy, double wave, double local) {
+    // Preserve a lit autonomous bed; input contrast dominates its gentle wave.
+    return Unit(0.42 + energy * 0.55 + wave * 0.05 + local * 0.45);
+  }
   public static double Energy(bool computer, double cpu, double idle, double sound,
                               double motion, bool lowBattery) {
-    double active = computer ? (0.35 * Unit(cpu) + 0.2 * (1.0 - Unit(idle / 60.0))) : 0.0;
-    double energy = Unit(0.15 + active + 0.35 * Unit(sound) + 0.3 * Unit(motion));
+    double active = computer ? Activity(cpu, idle) : 0.0;
+    double energy = Unit(0.15 + active + 0.65 * Unit(sound) + 0.2 * Unit(motion));
     return lowBattery && computer ? energy * 0.75 : energy;
   }
 }
@@ -782,6 +802,7 @@ public class LampEngine {
   public volatile RoomCamera Camera = null;
   public volatile AudioCap Microphone = null;
   public volatile int AliveMood = 0;
+  public double AliveActivity = 0.0, AliveSound = 0.0, AliveMovement = 0.0;
   public double RoomFactor = 1.0;
   double aliveEnergy = 0.15, roomLight = 0.0, roomTarget = 1.0;
   double motionA, motionB, motionC, motionD;
@@ -2111,6 +2132,8 @@ public class LampEngine {
     }
     if (!lit || (!alive && !options.AutoBrightness)) {
       RoomFactor = 1.0; AliveMood = 0;
+      AliveActivity = AliveSound = AliveMovement = 0.0;
+      aliveEnergy = 0.15; motionA = motionB = motionC = motionD = 0.0;
       return; // unchanged effects do not run physical sensor analysis
     }
     // Snapshot nullable references once: the supervisor may detach them
@@ -2119,21 +2142,25 @@ public class LampEngine {
     AudioCap playback = Audio, microphone = Microphone;
     RoomSample sample = camera != null ? camera.Latest : null;
     bool fresh = options.Camera && sample != null && AliveMath.Fresh(RoomCamera.Clock() - sample.Stamp);
-    double a = fresh ? sample.A : 0.0, b = fresh ? sample.B : 0.0;
-    double c = fresh ? sample.C : 0.0, d = fresh ? sample.D : 0.0;
-    motionA = AliveMath.Follow(motionA, a, dt, 0.7);
-    motionB = AliveMath.Follow(motionB, b, dt, 0.7);
-    motionC = AliveMath.Follow(motionC, c, dt, 0.7);
-    motionD = AliveMath.Follow(motionD, d, dt, 0.7);
+    double a = fresh ? AliveMath.Movement(sample.A) : 0.0, b = fresh ? AliveMath.Movement(sample.B) : 0.0;
+    double c = fresh ? AliveMath.Movement(sample.C) : 0.0, d = fresh ? AliveMath.Movement(sample.D) : 0.0;
+    motionA = AliveMath.React(motionA, a, dt);
+    motionB = AliveMath.React(motionB, b, dt);
+    motionC = AliveMath.React(motionC, c, dt);
+    motionD = AliveMath.React(motionD, d, dt);
     double sound = 0.0;
     if (options.Playback && playback != null && playback.Ok && playback.SignalFresh) sound = AliveMath.Unit(playback.Level);
     if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh) sound = Math.Max(sound, AliveMath.Unit(microphone.Level));
     double cpu = Sys != null ? Sys.Cpu : 0.0;
     double idle = Sys != null ? Sys.IdleSeconds : 60.0;
     bool low = Sys != null && !Sys.OnAc && Sys.Battery >= 0 && Sys.Battery < 20;
-    double energy = AliveMath.Energy(options.Computer, cpu, idle, sound, Math.Max(Math.Max(a,b), Math.Max(c,d)), low);
-    aliveEnergy = AliveMath.Follow(aliveEnergy, energy, dt, 1.2);
-    AliveMood = sound > 0.25 ? 3 : !options.Computer ? 0 : cpu > 0.65 ? 2 : idle < 60.0 ? 1 : 0;
+    sound = AliveMath.Sound(sound);
+    double movement = Math.Max(Math.Max(a,b), Math.Max(c,d));
+    double energy = AliveMath.Energy(options.Computer, cpu, idle, sound, movement, low);
+    aliveEnergy = AliveMath.React(aliveEnergy, energy, dt);
+    AliveActivity = alive && options.Computer ? AliveMath.Activity(cpu, idle) : 0.0;
+    AliveSound = alive ? sound : 0.0; AliveMovement = alive ? movement : 0.0;
+    AliveMood = !alive ? 0 : sound > 0.25 ? 3 : !options.Computer ? 0 : cpu > 0.65 ? 2 : idle < 3.0 ? 1 : 0;
     roomLight = AliveMath.Follow(roomLight, fresh ? sample.Light : 0.0, dt, 3.0);
     double target = fresh && options.AutoBrightness ?
       AliveMath.Room(sample.Light, options.Dark, options.Bright, options.Floor, options.Ceiling) : 1.0;
@@ -2230,7 +2257,7 @@ public class LampEngine {
               double r, g, b;
               GroupPal(gr, u * 0.65 + t * 0.025 * gr.Dir + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
               double wave = Math.Sin(t * 0.65 + u * Math.PI * 2.0);
-              double glow = AliveMath.Unit(0.42 + aliveEnergy * 0.28 + wave * 0.10 + local * 0.20);
+              double glow = AliveMath.Glow(aliveEnergy, wave, local);
               double rr, gg, bb;
               Fade(r, g, b, glow, out rr, out gg, out bb);
               SetZoneG(gr, i, rr, gg, bb);
@@ -4936,7 +4963,7 @@ function Sync-AliveSources {
         Sync-Sources2 $audio $screen
     }
     if ($now -lt $script:NextSensorStatus) { return }
-    $script:NextSensorStatus = $now.AddSeconds(1)
+    $script:NextSensorStatus = $now.AddMilliseconds(250)
     $cameraState = 0; $micState = 0; $light = -1
     if ($options.Camera -and $lit -and ($alive -or $options.AutoBrightness)) {
         $cameraState = if ($allowed) { 4 } else { 5 }
@@ -4962,7 +4989,9 @@ function Sync-AliveSources {
     }
     # Numeric status only, never images/audio. The panel rejects stale status.
     $status = [pscustomobject]@{CameraState=$cameraState;MicState=$micState;Light=$light;
-        Factor=[int][Math]::Round($eng.RoomFactor * 1000);Mood=[int]$eng.AliveMood}
+        Factor=[int][Math]::Round($eng.RoomFactor * 1000);Mood=[int]$eng.AliveMood;
+        Activity=[int][Math]::Round($eng.AliveActivity * 1000);Sound=[int][Math]::Round($eng.AliveSound * 1000);
+        Movement=[int][Math]::Round($eng.AliveMovement * 1000)}
     $path = Join-Path $env:LOCALAPPDATA 'KeyboardLighting\sensor-status.json'
     $tmp = $path + '.' + $PID + '.tmp'
     try {

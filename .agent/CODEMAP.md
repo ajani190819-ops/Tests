@@ -407,28 +407,29 @@
 
 ## keyboard-lighting/src/keyboard_lighting.c
 
-- L267  f GetWinDpi
-- L282  f S
-- L284  f ApplyModernWindowFrame
-- L302  f FileExistsW
-- L307  f EnsureDirTree
-- L322  f CheckIsAdmin
-- L334  f ReadFileUtf8
-- L350  f WriteAtomicUtf8
-- L367  f ParseHexColor
-- L376  f FormatHexColor
-- L380  f FindEffectIndex
-- L390  f CurGroup
-- L394  f InitDefaultCfg
-- globals: g_hwnd (L198), g_appIcon (L199), g_nid (L200), g_trayVisible (L201), g_showEvent (L202), g_engineProc (L203), g_enginePid (L204), g_isAdmin (L205), g_autostart (L206), g_wantOff (L207), g_quitting (L208), g_trayHinted (L209), g_downloading (L210), g_cfg (L212), g_tab (L213), g_hits (L214), g_hitCount (L215), g_hoverIdx (L216), g_dragKind (L217), g_dragIdx (L218), g_dragRect (L219), g_scrollY (L220), g_contentH (L221), g_applyPending (L222), g_applyAtTick (L223), g_liveCols (L226), g_liveKbdN (L227), g_liveBarN (L228), g_hasLiveFrame (L229), g_lastFrameTick (L230), g_toastText (L233), g_toastAt (L234), g_lastFnPoll (L235), g_exePath (L238), g_exeDir (L239), g_cfgDir (L240), g_panelPath (L241), g_themePath (L242), g_livePath (L243), g_framePath (L244), g_layoutPath (L245), g_sensorPath (L246), g_sensorText (L247), g_sensorLight (L248), g_sensorCamera (L249), g_lockPath (L251), g_showPath (L252), g_engPidPath (L253), g_stopPath (L254), g_brightUpPath (L255), g_brightDownPath (L256), g_holdModePath (L257), g_hubTogglePath (L258), g_hubExitPath (L259), g_engineScript (L260), g_zonesBat (L261), g_statusText (L262)
+- L268  f GetWinDpi
+- L283  f S
+- L285  f ApplyModernWindowFrame
+- L303  f FileExistsW
+- L308  f EnsureDirTree
+- L323  f CheckIsAdmin
+- L335  f ReadFileUtf8
+- L351  f WriteAtomicUtf8
+- L368  f ParseHexColor
+- L377  f FormatHexColor
+- L381  f FindEffectIndex
+- L391  f CurGroup
+- L395  f InitDefaultCfg
+- globals: g_hwnd (L198), g_appIcon (L199), g_nid (L200), g_trayVisible (L201), g_showEvent (L202), g_engineProc (L203), g_enginePid (L204), g_isAdmin (L205), g_autostart (L206), g_wantOff (L207), g_quitting (L208), g_trayHinted (L209), g_downloading (L210), g_cfg (L212), g_tab (L213), g_hits (L214), g_hitCount (L215), g_hoverIdx (L216), g_dragKind (L217), g_dragIdx (L218), g_dragRect (L219), g_scrollY (L220), g_contentH (L221), g_applyPending (L222), g_applyAtTick (L223), g_liveCols (L226), g_liveKbdN (L227), g_liveBarN (L228), g_hasLiveFrame (L229), g_lastFrameTick (L230), g_toastText (L233), g_toastAt (L234), g_lastFnPoll (L235), g_exePath (L238), g_exeDir (L239), g_cfgDir (L240), g_panelPath (L241), g_themePath (L242), g_livePath (L243), g_framePath (L244), g_layoutPath (L245), g_sensorPath (L246), g_sensorText (L247), g_sensorLight (L248), g_sensorCamera (L249), g_sensorActivity (L250), g_lockPath (L252), g_showPath (L253), g_engPidPath (L254), g_stopPath (L255), g_brightUpPath (L256), g_brightDownPath (L257), g_holdModePath (L258), g_hubTogglePath (L259), g_hubExitPath (L260), g_engineScript (L261), g_zonesBat (L262), g_statusText (L263)
 
 ## keyboard-lighting/src/parts/alive_controls.c
 
-- L3  f PollSensorStatus
-- L47  f ConfirmAliveInput
-- L62  f OpenAliveMenu
-- L90  f HandleAliveMenu
-- L113  f HandleAliveControl
+- L3  f AliveMeterValue
+- L8  f PollSensorStatus
+- L56  f ConfirmAliveInput
+- L71  f OpenAliveMenu
+- L99  f HandleAliveMenu
+- L122  f HandleAliveControl
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
