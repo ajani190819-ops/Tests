@@ -2818,14 +2818,23 @@ public class LampEngine {
 // ====================================================================
 //  AUDIO LOOPBACK CAPTURE
 //  Pure WASAPI over COM interop - no NAudio, no drivers, no downloads.
-//  Captures whatever the speakers are playing and turns it into a
-//  16-band spectrum the lighting effects can read.
+//  One loopback worker per active render endpoint; games on a non-default
+//  headset are included without a microphone, routing changes or game hooks.
+//  Combine analysed envelopes, not unsynchronised raw device sample clocks.
 // ====================================================================
 [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDeviceEnumerator {
-  [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+  [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
   [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+  [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+}
+
+[ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-C0A3F71473E8"),
+ InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceCollection {
+  [PreserveSig] int GetCount(out uint count);
+  [PreserveSig] int Item(uint index, out IMMDevice device);
 }
 
 [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"),
@@ -2871,6 +2880,21 @@ interface IAudioCaptureClient {
   [PreserveSig] int GetNextPacketSize(out uint frames);
 }
 
+public static class PlaybackMath {
+  public static float Merge(float current, float value) {
+    // Max per feature keeps quiet/mirrored endpoints from diluting/doubling it.
+    return (float)Math.Max(current, AliveMath.Unit(value));
+  }
+  public static bool Format(int tag, int chans, int rate, int bits, int align) {
+    return chans >= 1 && chans <= 32 && rate >= 8000 && rate <= 384000 &&
+      ((tag == 3 && bits == 32) || (tag == 1 && (bits == 16 || bits == 24 || bits == 32))) &&
+      align == chans * (bits / 8);
+  }
+  public static double Pcm24(int value) {
+    return (value >= 0x800000 ? value - 0x1000000 : value) / 8388608.0;
+  }
+}
+
 public class AudioCap {
   const int N = 1024;                 // FFT size
   public const int BANDS = 16;
@@ -2895,7 +2919,7 @@ public class AudioCap {
   Thread th;
   volatile bool run = false;
 
-  int rate = 48000, chans = 2, bits = 32;
+  int rate = 48000, chans = 2, bits = 32, blockAlign = 8;
   bool isFloat = true;
 
   readonly double[] ring = new double[N];
@@ -2909,7 +2933,13 @@ public class AudioCap {
   double bassAvg = 0.0;
 
   readonly bool microphone = false;
+  readonly string endpointId = null; // non-null only for a pinned render worker
+  readonly object stateLock = new object();
+  readonly System.Collections.Generic.Dictionary<string, AudioCap> outputs =
+    new System.Collections.Generic.Dictionary<string, AudioCap>(StringComparer.Ordinal);
+  public volatile int PlaybackDevices = 0;
   public AudioCap(bool input) : this() { microphone = input; }
+  AudioCap(string id) : this() { endpointId = id; }
 
   public AudioCap() {
     for (int i = 0; i < N; i++)                     // Hann window
@@ -2920,23 +2950,53 @@ public class AudioCap {
   // be spotted. Null until the first successful open.
   string curId = null;
 
-  // Ask Windows which device sound is going to right now, and what its
-  // endpoint id is. Returns null if there is nothing to play through.
-  static IMMDevice GetDefaultRender(out string id) {
-    id = null;
-    IMMDeviceEnumerator en = null; IMMDevice dev = null;
-    IntPtr p = IntPtr.Zero;
+  static IMMDeviceEnumerator NewAudioEnumerator() {
+    Type t = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
+    return (IMMDeviceEnumerator)Activator.CreateInstance(t);
+  }
+
+  // null means discovery failed, NOT that all devices disappeared. Keep healthy
+  // workers through a transient enumeration failure; each still detects errors.
+  static string[] ActiveRenderIds() {
+    IMMDeviceEnumerator en = null; IMMDeviceCollection devices = null;
     try {
-      Type t = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
-      en = (IMMDeviceEnumerator)Activator.CreateInstance(t);
-      if (en.GetDefaultAudioEndpoint(0, 0, out dev) != 0 || dev == null) {
+      en = NewAudioEnumerator();
+      // eRender / DEVICE_STATE_ACTIVE only; never enumerate physical inputs.
+      if (en.EnumAudioEndpoints(0, 1, out devices) != 0 || devices == null) return null;
+      uint count;
+      if (devices.GetCount(out count) != 0) return null;
+      var ids = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+      for (uint i = 0; i < count; i++) {
+        IMMDevice dev = null; IntPtr id = IntPtr.Zero;
+        try {
+          if (devices.Item(i, out dev) != 0 || dev == null || dev.GetId(out id) != 0 || id == IntPtr.Zero) return null;
+          string value = Marshal.PtrToStringUni(id);
+          if (!String.IsNullOrEmpty(value)) ids.Add(value);
+        } finally {
+          if (id != IntPtr.Zero) Marshal.FreeCoTaskMem(id);
+          if (dev != null) Marshal.ReleaseComObject(dev);
+        }
+      }
+      string[] result = new string[ids.Count]; ids.CopyTo(result); return result;
+    } catch { return null; }
+    finally {
+      if (devices != null) Marshal.ReleaseComObject(devices);
+      if (en != null) Marshal.ReleaseComObject(en);
+    }
+  }
+
+  static IMMDevice GetRenderEndpoint(string id) {
+    IMMDeviceEnumerator en = null; IMMDevice dev = null;
+    try {
+      en = NewAudioEnumerator();
+      int state;
+      if (en.GetDevice(id, out dev) != 0 || dev == null || dev.GetState(out state) != 0 || state != 1) {
         if (dev != null) Marshal.ReleaseComObject(dev);
         return null;
       }
-      if (dev.GetId(out p) == 0 && p != IntPtr.Zero) id = Marshal.PtrToStringUni(p);
       return dev;
     } catch { if (dev != null) Marshal.ReleaseComObject(dev); return null; }
-    finally { if (p != IntPtr.Zero) Marshal.FreeCoTaskMem(p); if (en != null) Marshal.ReleaseComObject(en); }
+    finally { if (en != null) Marshal.ReleaseComObject(en); }
   }
 
   IMMDevice GetDefaultInput(out string id) {
@@ -2944,8 +3004,7 @@ public class AudioCap {
     IMMDeviceEnumerator en = null; IMMDevice dev = null;
     IntPtr p = IntPtr.Zero;
     try {
-      Type t = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
-      en = (IMMDeviceEnumerator)Activator.CreateInstance(t);
+      en = NewAudioEnumerator();
       // eCapture, eConsole. Windows privacy/endpoint permissions are authoritative.
       if (en.GetDefaultAudioEndpoint(1, 0, out dev) != 0 || dev == null) {
         if (dev != null) Marshal.ReleaseComObject(dev);
@@ -2957,12 +3016,13 @@ public class AudioCap {
     finally { if (p != IntPtr.Zero) Marshal.FreeCoTaskMem(p); if (en != null) Marshal.ReleaseComObject(en); }
   }
 
-  // True when Windows is now playing through a different device than the
-  // one we opened. Cheap enough to call once a second.
+  // Only the optional microphone follows the current default input. Render
+  // additions/removals are reconciled independently by the playback manager.
   bool DeviceChanged() {
     try {
       string id;
-      IMMDevice d = microphone ? GetDefaultInput(out id) : GetDefaultRender(out id);
+      if (!microphone) return false; // render workers stay pinned, not default-bound
+      IMMDevice d = GetDefaultInput(out id);
       if (d != null) Marshal.ReleaseComObject(d);
       if (id == null) return false;              // nothing to switch to yet
       return (curId != null && id != curId);
@@ -2971,17 +3031,86 @@ public class AudioCap {
 
   public bool Start() {
     if (th != null) return run;
-    Status = "opening";
-    // Microphone drivers may block during permission/open. Never block the
-    // supervisor's brightness, session or stop polling on an optional input.
-    if (!microphone && !Open()) { Status = "unavailable"; return false; }
-    run = true;
-    th = new Thread(microphone ? new ThreadStart(MicrophonePump) : new ThreadStart(Pump));
+    Status = "opening"; run = true;
+    // All device discovery/open work stays off the PowerShell supervisor.
+    th = new Thread(microphone ? new ThreadStart(MicrophonePump) :
+      (endpointId == null ? new ThreadStart(PlaybackPump) : new ThreadStart(Pump)));
     th.IsBackground = true;
     th.Priority = ThreadPriority.BelowNormal;
-    if (!microphone) { Ok = true; Status = "active"; }
     th.Start();
     return true;
+  }
+
+  // The manager alone owns this dictionary. Keep a closing worker until its
+  // thread has actually exited, including a slow driver open/close operation.
+  void RefreshPlayback(string[] ids) {
+    if (ids == null) return;
+    var wanted = new System.Collections.Generic.HashSet<string>(ids, StringComparer.Ordinal);
+    foreach (string id in new System.Collections.Generic.List<string>(outputs.Keys)) {
+      AudioCap item = outputs[id];
+      if (!wanted.Contains(id)) item.RequestStop();
+      if (item.Stopped) { item.Stop(); outputs.Remove(id); }
+    }
+    foreach (string id in wanted) {
+      if (!run) break;
+      if (String.IsNullOrEmpty(id) || outputs.ContainsKey(id)) continue;
+      AudioCap item = new AudioCap(id);
+      outputs.Add(id, item);
+      item.Start();
+    }
+  }
+
+  void MixPlayback() {
+    float level = 0, bass = 0, beat = 0;
+    float[] bands = new float[BANDS];
+    int available = 0; bool fresh = false;
+    foreach (AudioCap item in outputs.Values) {
+      if (!item.run || !item.Ok) continue;
+      available++;
+      if (!item.SignalFresh) continue;
+      fresh = true;
+      level = PlaybackMath.Merge(level, item.Level);
+      bass = PlaybackMath.Merge(bass, item.Bass);
+      beat = PlaybackMath.Merge(beat, item.Beat);
+      float[] values = item.Bands;
+      for (int b = 0; b < BANDS; b++) bands[b] = PlaybackMath.Merge(bands[b], values[b]);
+    }
+    lock (stateLock) {
+      if (!run) return;
+      Bands = bands; Level = level; Bass = bass; Beat = beat;
+      PlaybackDevices = available;
+      Ok = available > 0;
+      Status = Ok ? "active" : "unavailable";
+      Err = Ok ? "" : "no available playback output";
+      Interlocked.Exchange(ref signalAt, fresh ? Stopwatch.GetTimestamp() : 0);
+    }
+  }
+
+  void PlaybackPump() {
+    double nextScan = 0;
+    try {
+      while (run) {
+        try {
+          double now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+          if (now >= nextScan) {
+            nextScan = now + 1.0;
+            RefreshPlayback(ActiveRenderIds());
+          }
+          MixPlayback();
+        } catch {
+          lock (stateLock) {
+            if (run) { Ok = false; Status = "unavailable"; Err = "playback monitor unavailable"; ClearSignal(); }
+          }
+        }
+        Thread.Sleep(8);
+      }
+    } finally {
+      foreach (AudioCap item in outputs.Values) item.RequestStop();
+      // Stopped must not become true while an old endpoint worker is alive.
+      foreach (AudioCap item in outputs.Values) while (!item.Stopped) Thread.Sleep(20);
+      outputs.Clear();
+      lock (stateLock) { ClearSignal(); Ok = false; Status = "off"; }
+    }
   }
 
   void MicrophonePump() {
@@ -2992,14 +3121,13 @@ public class AudioCap {
     } finally { CloseClient(); Ok = false; Status = "unavailable"; }
   }
 
-  // Open (or re-open) the capture client on whatever the default playback
-  // device is right now. Split out from Start so the pump thread can call
-  // it again after the user switches to Bluetooth headphones.
+  // Open one explicitly enumerated render endpoint, or the separately opted-in
+  // default microphone. A render endpoint never falls back to an input device.
   bool Open() {
     IMMDevice dev = null;
     IntPtr fmt = IntPtr.Zero;
     try {
-      dev = microphone ? GetDefaultInput(out curId) : GetDefaultRender(out curId);
+      dev = microphone ? GetDefaultInput(out curId) : GetRenderEndpoint(endpointId);
       if (dev == null) { Err = microphone ? "no microphone device" : "no playback device"; return false; }
       Guid iidAc = new Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2");
       object o;
@@ -3015,16 +3143,18 @@ public class AudioCap {
       chans   = Marshal.ReadInt16(fmt, 2) & 0xFFFF;
       rate    = Marshal.ReadInt32(fmt, 4);
       bits    = Marshal.ReadInt16(fmt, 14) & 0xFFFF;
-      isFloat = (tag == 3);
-      if (tag == 0xFFFE && Marshal.ReadInt16(fmt, 16) >= 22) {
-        // WAVEFORMATEXTENSIBLE: the real type is in SubFormat at +24
-        int sub = Marshal.ReadInt32(fmt, 24);
-        isFloat = (sub == 3);
+      blockAlign = Marshal.ReadInt16(fmt, 12) & 0xFFFF;
+      if (tag == 0xFFFE) {
+        if (Marshal.ReadInt16(fmt, 16) < 22) { Err = "short audio format"; return false; }
+        Guid sub = (Guid)Marshal.PtrToStructure((IntPtr)(fmt.ToInt64() + 24), typeof(Guid));
+        if (sub == new Guid("00000003-0000-0010-8000-00AA00389B71")) tag = 3;
+        else if (sub == new Guid("00000001-0000-0010-8000-00AA00389B71")) tag = 1;
+        else { Err = "unsupported audio subtype"; return false; }
+        int validBits = Marshal.ReadInt16(fmt, 18) & 0xFFFF;
+        if (validBits < 1 || validBits > bits) { Err = "invalid audio precision"; return false; }
       }
-      // Reject unsupported/hostile formats, rather than reading with a guessed
-      // stride. Packed 24-bit PCM is not supported by the existing analyser.
-      if (chans < 1 || chans > 32 || rate < 8000 || rate > 384000 ||
-          (!isFloat && bits != 16 && bits != 32) || (isFloat && bits != 32)) {
+      isFloat = (tag == 3);
+      if (!PlaybackMath.Format(tag, chans, rate, bits, blockAlign)) {
         Err = "unsupported audio format"; return false;
       }
 
@@ -3041,8 +3171,9 @@ public class AudioCap {
       cap = (IAudioCaptureClient)oc;
 
       PrepBands();
-      if (microphone && !run) return false; // opt-out while Initialize was blocked
+      if (!run) return false; // opt-out while Initialize was blocked
       if (cli.Start() != 0) { Err = "start failed"; return false; }
+      if (!run) return false;
       Err = "";
       return true;
     } catch (Exception ex) {
@@ -3060,15 +3191,21 @@ public class AudioCap {
     try { if (cap != null) Marshal.ReleaseComObject(cap); } catch { }
     try { if (cli != null) Marshal.ReleaseComObject(cli); } catch { }
     cap = null; cli = null;
+    ClearSignal();
+    Array.Clear(ring, 0, ring.Length); Array.Clear(smooth, 0, smooth.Length);
+    ringPos = 0; bassAvg = 0;
   }
 
-  // Re-open on the current default device. Called from the pump thread
+  // Re-open on the pinned output or current default microphone. Called from the pump thread
   // when the endpoint changes or goes invalid.
   bool Reopen() {
     CloseClient();
-    bool got = Open();
-    Ok = got;
-    Status = got ? "active" : "unavailable";
+    bool got = run && Open();
+    lock (stateLock) {
+      got = got && run;
+      Ok = got;
+      Status = got ? "active" : (run ? "unavailable" : "stopping");
+    }
     if (!got) CloseClient();
     return got;
   }
@@ -3098,14 +3235,21 @@ public class AudioCap {
 
   public bool Stopped { get { return th == null || !th.IsAlive; } }
 
+  void ClearSignal() {
+    Interlocked.Exchange(ref signalAt, 0);
+    Bands = new float[BANDS]; Level = Bass = Beat = 0f; PlaybackDevices = 0;
+  }
+
+  void RequestStop() {
+    lock (stateLock) { run = false; Ok = false; Status = "stopping"; ClearSignal(); }
+  }
+
   public void Stop() {
-    run = false;
+    RequestStop();
     try { if (th != null) th.Join(400); } catch { }
     if (Stopped) CloseClient(); // the running pump owns its COM client
     Ok = false;
     Status = Stopped ? "off" : "stopping";
-    Interlocked.Exchange(ref signalAt, 0);
-    Level = Bass = Beat = 0f;
   }
 
   // AUDCLNT_E_DEVICE_INVALIDATED - the endpoint went away underneath us.
@@ -3129,11 +3273,8 @@ public class AudioCap {
           continue;
         }
 
-        // A loopback client stays bound to the endpoint it was opened on,
-        // for ever. Switching output to Bluetooth headphones does not move
-        // it - it just goes quiet, because the speakers it is still
-        // watching are no longer being fed. Poll for the switch and
-        // re-open on the new device.
+        // Only a microphone tracks default-input switches. A render worker
+        // stays pinned; switching/adding outputs is the manager's job.
         sinceCheck += 8;
         if (sinceCheck >= 1000) {
           sinceCheck = 0;
@@ -3143,28 +3284,31 @@ public class AudioCap {
         uint avail;
         int hr = cap.GetNextPacketSize(out avail);
         if (hr == E_INVALIDATED) { CloseClient(); Ok = false; retryIn = 0; continue; }
-        if (hr != 0) { Thread.Sleep(10); continue; }
+        if (hr != 0) { CloseClient(); Ok = false; retryIn = microphone ? 10000 : 900; continue; }
         if (avail == 0) { Thread.Sleep(8); Decay(); continue; }
 
         while (avail > 0 && run) {
           IntPtr p; uint frames, flags; long dp, qp;
           int hb = cap.GetBuffer(out p, out frames, out flags, out dp, out qp);
           if (hb == E_INVALIDATED) { CloseClient(); Ok = false; retryIn = 0; break; }
-          if (hb != 0) break;
-          bool silent = (flags & 0x2) != 0;
-          if (frames > 0) {
-            if (silent) {
-              for (int i = 0; i < frames; i++) { ring[ringPos] = 0.0; ringPos = (ringPos + 1) % N; }
-            } else {
-              Ingest(p, (int)frames);
+          if (hb != 0) { CloseClient(); Ok = false; retryIn = microphone ? 10000 : 900; break; }
+          try {
+            bool silent = (flags & 0x2) != 0;
+            if (frames > 0) {
+              if (silent) {
+                for (int i = 0; i < frames; i++) { ring[ringPos] = 0.0; ringPos = (ringPos + 1) % N; }
+              } else {
+                Ingest(p, (int)frames);
+              }
             }
-          }
-          cap.ReleaseBuffer(frames);
-          if (cap.GetNextPacketSize(out avail) != 0) break;
+          } finally { cap.ReleaseBuffer(frames); }
+          if (cap.GetNextPacketSize(out avail) != 0) { CloseClient(); Ok = false; break; }
         }
         if (cli == null) continue;      // invalidated inside the drain loop
         Analyse();
       } catch {
+        CloseClient(); Ok = false;
+        retryIn = microphone ? 10000 : 900;
         Thread.Sleep(50);
       }
     }
@@ -3173,7 +3317,7 @@ public class AudioCap {
 
   // Mix all channels down to mono and push into the ring buffer.
   void Ingest(IntPtr p, int frames) {
-    int stride = (bits / 8) * chans;
+    int stride = blockAlign;
     for (int f = 0; f < frames; f++) {
       double s = 0.0;
       IntPtr baseP = (IntPtr)(p.ToInt64() + (long)f * stride);
@@ -3184,11 +3328,16 @@ public class AudioCap {
           s += BitConverter.ToSingle(BitConverter.GetBytes(raw), 0);
         } else if (bits == 16) {
           s += Marshal.ReadInt16(baseP, c * 2) / 32768.0;
+        } else if (bits == 24) {
+          int at = c * 3;
+          int raw = Marshal.ReadByte(baseP, at) | (Marshal.ReadByte(baseP, at + 1) << 8) | (Marshal.ReadByte(baseP, at + 2) << 16);
+          s += PlaybackMath.Pcm24(raw);
         } else if (bits == 32) {
           s += Marshal.ReadInt32(baseP, c * 4) / 2147483648.0;
         }
       }
-      ring[ringPos] = s / chans;
+      double mono = s / chans;
+      ring[ringPos] = Double.IsNaN(mono) || Double.IsInfinity(mono) ? 0.0 : Math.Max(-1.0, Math.Min(1.0, mono));
       ringPos = (ringPos + 1) % N;
     }
   }
@@ -3886,20 +4035,25 @@ function Need-Screen { param($e) return ($e -eq 'ambient') }
 # Either group can demand a source, so decide from both at once.
 function Sync-Sources2 {
     param([bool]$wantAudio, [bool]$wantScreen)
+    if ($script:Audio -and $script:Audio.Stopped) {
+        $script:Audio.Stop(); $eng.Audio = $null; $script:Audio = $null
+    }
     if ($wantAudio) {
         if (-not $script:Audio) {
             $script:Audio = New-Object AudioCap
             if ($script:Audio.Start()) {
                 $eng.Audio = $script:Audio
-                Say "  Audio capture: on" 'DarkGray'
+                Say "  Playback monitor: all active output devices (no microphone)" 'DarkGray'
             } else {
                 Say ("  Audio capture failed: " + $script:Audio.Err) 'Yellow'
                 $script:Audio.Stop()
-                $script:Audio = $null
+                if ($script:Audio.Stopped) { $script:Audio = $null }
             }
         }
     } elseif ($script:Audio) {
-        $script:Audio.Stop(); $eng.Audio = $null; $script:Audio = $null
+        $eng.Audio = $null
+        if ($script:Audio.Status -ne 'stopping') { $script:Audio.Stop() }
+        if ($script:Audio.Stopped) { $script:Audio = $null }
     }
 
     if ($wantScreen) {
@@ -3916,31 +4070,7 @@ function Sync-Sources2 {
 
 function Sync-Sources {
     param($tok)
-    if (Need-Audio $tok) {
-        if (-not $script:Audio) {
-            $script:Audio = New-Object AudioCap
-            if ($script:Audio.Start()) {
-                $eng.Audio = $script:Audio
-                Say ("  Audio capture: on") 'DarkGray'
-            } else {
-                Say ("  Audio capture failed: " + $script:Audio.Err) 'Yellow'
-                $script:Audio = $null
-            }
-        }
-    } elseif ($script:Audio) {
-        $script:Audio.Stop(); $eng.Audio = $null; $script:Audio = $null
-    }
-
-    if (Need-Screen $tok) {
-        if (-not $script:Screen) {
-            $script:Screen = New-Object ScreenCap
-            $script:Screen.Start()
-            $eng.Screen = $script:Screen
-            Say "  Screen sampling: on" 'DarkGray'
-        }
-    } elseif ($script:Screen) {
-        $script:Screen.Stop(); $eng.Screen = $null; $script:Screen = $null
-    }
+    Sync-Sources2 (Need-Audio $tok) (Need-Screen $tok)
 }
 $eng.Interleaved = $interleaved
 $eng.Equalise   = ($Equalise -eq 'on')
@@ -4957,6 +5087,7 @@ function Sync-AliveSources {
     }
     $audio = $audio -or (($demand -band 4) -ne 0)
     if ($audio -ne $script:AliveAudioDemand -or $screen -ne $script:AliveScreenDemand -or
+        ($script:Audio -and ($script:Audio.Stopped -or $script:Audio.Status -eq 'stopping')) -or
         ($audio -and -not $script:Audio -and $now -ge $script:NextPlaybackTry)) {
         $script:AliveAudioDemand = $audio; $script:AliveScreenDemand = $screen
         $script:NextPlaybackTry = $now.AddSeconds(10)

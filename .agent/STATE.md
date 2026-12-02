@@ -1,11 +1,10 @@
 # Repository Current State
 
 **Active branch:** use `git rev-parse --abbrev-ref HEAD`; never hardcode it.
-Git: canonical; Drive: plans/history.
 
 ## Current owner status / next work
 
-Save and the released M4 fix are owner-confirmed working. No additional log request.
+Save/M4 owner-confirmed. No additional log request.
 
 **Current focus / monitor (20 retained IDs):**
 - **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
@@ -22,13 +21,14 @@ Save and the released M4 fix are owner-confirmed working. No additional log requ
   startup fix claimed. Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** Alive response strengthened; live relative meters added.
-  Software verified; owner LED outcome OPEN. Camera/mic default OFF, support
-  is not consent. Any-pattern room gain dark=brighter/bright=dimmer; manual0
-  wins. `keyboard-lighting/ALIVE.md`. G615JPR:4-zone keyboard.5..240/s, elapsed
-  phase/exact controls retained. Physical/sensor, flicker/capability/order,
-  Balance/Steady and independent Tray audits OPEN before preview. Keep HID
-  lock/pacing/PinGate/single-engine, ASCII/C#5. `test-lighting-input.md`.
+- **KBL-01 CURRENT:** all-playback capture for games/music/video across active
+  outputs; mic separate. `keyboard-lighting/PLAYBACK.md`. Real game/driver/LED
+  outcome OPEN, including Alive response/meters. Camera/mic default OFF;
+  support is not consent. Room gain dark=brighter/bright=dimmer; manual0 wins.
+  G615JPR:4-zone keyboard. Keep5..240/s, elapsed phase/exact choices, HID lock/
+  pacing/PinGate/single-engine, ASCII/C#5. Physical/sensor, flicker/capability/
+  order, Balance/Steady and independent Tray audits OPEN before preview.
+  `test-lighting-input.md`; Alive defaults/details: `keyboard-lighting/ALIVE.md`.
 
 ## Released / owner-reported good
 
@@ -74,4 +74,4 @@ Save and the released M4 fix are owner-confirmed working. No additional log requ
 - Behavior edits need regressions/mutations, build/check before every commit;
   regenerate CODEMAP after mapped C/Python changes. HUD build requires JDK 25.
 - Keep Drive Guide/Master synced, no source/raw-owner-evidence mirrors. Older matrices are reference; no rerun request.
-  Context <=15,000 chars; map/Drive on demand.
+  Context <=15,000; map/Drive on demand.

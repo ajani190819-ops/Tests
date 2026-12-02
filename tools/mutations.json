@@ -8188,5 +8188,385 @@
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_relative_meters_are_published_rendered_and_covered_in_actual_windows_replay"
   ]
+ },
+ {
+  "id": "kbl-playback-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "en.EnumAudioEndpoints(0, 1, out devices)",
+  "new": "en.EnumAudioEndpoints(1, 1, out devices)",
+  "label": "Enumerate microphone inputs instead of render outputs",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_playback_enumerates_all_active_render_endpoints_not_one_default"
+  ]
+ },
+ {
+  "id": "kbl-playback-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "en.EnumAudioEndpoints(0, 1, out devices)",
+  "new": "en.EnumAudioEndpoints(0, 15, out devices)",
+  "label": "Include disabled and unplugged endpoints",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_playback_enumerates_all_active_render_endpoints_not_one_default"
+  ]
+ },
+ {
+  "id": "kbl-playback-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "en.GetDevice(id, out dev)",
+  "new": "en.GetDefaultAudioEndpoint(0, 0, out dev)",
+  "label": "Bind every worker to the default instead of its enumerated output",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_playback_enumerates_all_active_render_endpoints_not_one_default"
+  ]
+ },
+ {
+  "id": "kbl-playback-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "for (uint i = 0; i < count; i++)",
+  "new": "for (uint i = 1; i < count; i++)",
+  "label": "Omit the first active endpoint",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_playback_com_slots_discovery_and_buffer_ownership_are_exact"
+  ]
+ },
+ {
+  "id": "kbl-playback-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (ids == null) return;",
+  "new": "if (ids == null) ids = new string[0];",
+  "label": "Treat discovery failure as every device being removed",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HashSet<string>(ids, StringComparer.Ordinal)",
+  "new": "HashSet<string>(StringComparer.Ordinal)",
+  "label": "Forget all discovered output IDs",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!wanted.Contains(id)) item.RequestStop();",
+  "new": "if (wanted.Contains(id)) item.RequestStop();",
+  "label": "Stop the healthy outputs that are still wanted",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (item.Stopped) { item.Stop(); outputs.Remove(id); }",
+  "new": "{ item.Stop(); outputs.Remove(id); }",
+  "label": "Drop and overlap a still-closing endpoint worker",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "String.IsNullOrEmpty(id) || outputs.ContainsKey(id)",
+  "new": "String.IsNullOrEmpty(id)",
+  "label": "Start duplicate workers for existing endpoint IDs",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!run) break;\n      if (String.IsNullOrEmpty(id)",
+  "new": "if (String.IsNullOrEmpty(id)",
+  "label": "Start new endpoint workers after manager cancellation",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AudioCap item = new AudioCap(id);",
+  "new": "AudioCap item = new AudioCap();",
+  "label": "Recursively start another manager instead of a pinned endpoint",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "nextScan = now + 1.0;",
+  "new": "nextScan = now + 60.0;",
+  "label": "Leave new game output devices undiscovered for a minute",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "while (!item.Stopped) Thread.Sleep(20);",
+  "new": "if (!item.Stopped) Thread.Sleep(20);",
+  "label": "Claim stopped before every child has actually exited",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_hotplug_reconciliation_retains_unique_and_still_closing_workers"
+  ]
+ },
+ {
+  "id": "kbl-playback-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return (float)Math.Max(current, AliveMath.Unit(value));",
+  "new": "return (float)Math.Min(current, AliveMath.Unit(value));",
+  "label": "Lose sound energy during multi-output aggregation",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return (float)Math.Max(current, AliveMath.Unit(value));",
+  "new": "return (float)(current + AliveMath.Unit(value));",
+  "label": "Double mirrored output energy and clip simultaneous sound",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return (float)Math.Max(current, AliveMath.Unit(value));",
+  "new": "return value;",
+  "label": "Let silent later outputs erase a game or propagate NaN",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_invalid_audio_never_poisons_the_combined_response"
+  ]
+ },
+ {
+  "id": "kbl-playback-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "level = PlaybackMath.Merge(level, item.Level);",
+  "new": "level = PlaybackMath.Merge(level, item.Bass);",
+  "label": "Use bass instead of overall level in the combined playback",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bass = PlaybackMath.Merge(bass, item.Bass);",
+  "new": "bass = PlaybackMath.Merge(bass, item.Level);",
+  "label": "Lose endpoint bass features",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "beat = PlaybackMath.Merge(beat, item.Beat);",
+  "new": "beat = 0;",
+  "label": "Drop game/transient beat response",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bands[b] = PlaybackMath.Merge(bands[b], values[b])",
+  "new": "bands[b] = PlaybackMath.Merge(bands[b], values[0])",
+  "label": "Replace all output spectrum bands with bass",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!item.run || !item.Ok) continue;",
+  "new": "if (!item.run) continue;",
+  "label": "Include an unavailable endpoint in the combined response",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!item.SignalFresh) continue;",
+  "new": "/* accept stale endpoint summaries */",
+  "label": "Keep a dead game output response indefinitely",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "fresh ? Stopwatch.GetTimestamp() : 0",
+  "new": "Stopwatch.GetTimestamp()",
+  "label": "Publish stale combined sound as fresh",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Ok = available > 0;",
+  "new": "Ok = true;",
+  "label": "Claim working capture with no available endpoints",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed"
+  ]
+ },
+ {
+  "id": "kbl-playback-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "align == chans * (bits / 8)",
+  "new": "align >= 1",
+  "label": "Read unsupported padded or wrong-stride audio frames",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bits == 16 || bits == 24 || bits == 32",
+  "new": "bits == 16 || bits == 32",
+  "label": "Reject packed 24-bit playback on another headset",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "tag == 3 && bits == 32",
+  "new": "tag == 3 && bits >= 24",
+  "label": "Accept an unsupported floating-point container",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "chans >= 1 && chans <= 32",
+  "new": "chans >= 1",
+  "label": "Accept an unbounded channel count",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "value >= 0x800000 ? value - 0x1000000 : value",
+  "new": "value",
+  "label": "Lose packed PCM24 sign extension",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_packed_pcm24_keeps_sign_and_headphone_or_surround_frame_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-playback-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": " / 8388608.0;",
+  "new": " / 32768.0;",
+  "label": "Scale packed PCM24 as 16-bit PCM",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_packed_pcm24_keeps_sign_and_headphone_or_surround_frame_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-playback-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "00000003-0000-0010-8000-00AA00389B71",
+  "new": "00000003-0000-0010-8000-00AA00389B72",
+  "label": "Match the wrong extensible audio subtype GUID",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "validBits < 1 || validBits > bits",
+  "new": "validBits < 0",
+  "label": "Accept impossible extensible valid-bit precision",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool got = run && Open();",
+  "new": "bool got = Open();",
+  "label": "Reopen a cancelled endpoint worker",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_audio_worker_owns_open_close_packet_release_and_bounded_stop"
+  ]
+ },
+ {
+  "id": "kbl-playback-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "got = got && run;",
+  "new": "/* ignore cancellation during open */",
+  "label": "Publish a late active state after stop",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_audio_worker_owns_open_close_packet_release_and_bounded_stop"
+  ]
+ },
+ {
+  "id": "kbl-playback-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "finally { cap.ReleaseBuffer(frames); }",
+  "new": "finally { }",
+  "label": "Leak a capture packet on ingest/error paths",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_audio_worker_owns_open_close_packet_release_and_bounded_stop"
+  ]
+ },
+ {
+  "id": "kbl-playback-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "for (int c = 0; c < chans; c++)",
+  "new": "for (int c = 0; c < Math.Min(chans, 2); c++)",
+  "label": "Ignore game audio carried only by surround channels",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_common_and_surround_formats_require_recognized_types_and_exact_stride"
+  ]
+ },
+ {
+  "id": "kbl-playback-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($script:Audio.Stopped) { $script:Audio = $null }",
+  "new": "$script:Audio = $null",
+  "label": "Discard a manager that still owns closing playback workers",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_audio_worker_owns_open_close_packet_release_and_bounded_stop"
+  ]
+ },
+ {
+  "id": "kbl-playback-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "} catch {\n        CloseClient(); Ok = false;\n        retryIn = microphone ? 10000 : 900;",
+  "new": "} catch {",
+  "label": "Never close or reopen a throwing playback packet client",
+  "tests": [
+   "tests.test_windows_apps.LightingPlaybackTests.test_audio_worker_owns_open_close_packet_release_and_bounded_stop"
+  ]
  }
 ]

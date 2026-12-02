@@ -52,6 +52,15 @@ try {
     $mic = $micPattern.Match($mock).Value
     $mock = $mock.Replace($mic,$mic.Replace('Open()','AudioTestOpen()'))
     $mock = $mock.Replace('public class AudioCap {','public partial class AudioCap {')
+    # Only COM factories/releases are synthetic. Execute actual enumeration,
+    # endpoint opens, packet reads, FFT, merge and threaded teardown decisions.
+    $factory = [regex]'(?s)  static IMMDeviceEnumerator NewAudioEnumerator\(\) \{.*?\n  \}'
+    if ($factory.Matches($mock).Count -ne 1) { throw 'Playback COM factory seam drifted' }
+    $mock = $factory.Replace($mock, '  static IMMDeviceEnumerator NewAudioEnumerator() { return LightingPlaybackReplay.NewEnumerator(); }')
+    $audioAt = $mock.IndexOf('public partial class AudioCap {')
+    $audioEnd = $mock.IndexOf('public class SysInfo {', $audioAt)
+    $audioSource = $mock.Substring($audioAt, $audioEnd - $audioAt)
+    $mock = $mock.Substring(0, $audioAt) + $audioSource.Replace('Marshal.ReleaseComObject', 'LightingPlaybackReplay.Release') + $mock.Substring($audioEnd)
     # Record the production decision; do not substitute its threshold/formula.
     $decision = [regex]'bool lampDith = [^;]+;'
     if ($decision.Matches($mock).Count -ne 1) { throw 'Dither observation seam drifted' }
@@ -74,13 +83,16 @@ try {
     $cadence = Join-Path $Root 'tests/native/lighting_cadence_harness.cs.txt'
     $motion = Join-Path $Root 'tests/native/lighting_motion_harness.cs.txt'
     $alive = Join-Path $Root 'tests/native/lighting_alive_harness.cs.txt'
-    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive
+    $playback = Join-Path $Root 'tests/native/lighting_playback_harness.cs.txt'
+    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive $playback
     if ($LASTEXITCODE -ne 0) { throw 'Lighting C# colour replay compile failed' }
     [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'replay.dll'))
     [LightingColourReplay]::Run()
     [LightingCadenceReplay]::Run()
     [LightingMotionReplay]::Run()
     [LightingAliveReplay]::Run()
+    [LightingPlaybackReplay]::Run()
+    & (Join-Path $Root 'tests/lighting_playback_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_alive_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_report_state.ps1') -Root $Root
 } finally {

@@ -59,6 +59,12 @@ Line numbers drift — search for the symbol names.
      Three bounded relative meters join the fresh numeric status (not CPU/volume/
      lux). See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
      permission/driver/LED acceptance. Existing playback Music sources stay separate.
+   - Playback uses one async WASAPI shared-loopback worker per active render
+     endpoint, deduplicated/pinned by ID. Fresh per-feature maxima combine outputs
+     without raw cross-clock mixing; no app/game filter, hooks or microphone
+     fallback. Discovery failure retains healthy workers; closing managers/workers
+     are retained until actual exit. Music demand stays separate from Alive's
+     Playback opt-in. Formats/limits and evidence: `keyboard-lighting/PLAYBACK.md`.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.
 

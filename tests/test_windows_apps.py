@@ -7594,7 +7594,7 @@ class LightingAliveTests(unittest.TestCase):
 
     def test_camera_mic_and_playback_cannot_silently_substitute_for_each_other(self):
         aura = self.engine
-        for needle in ('en.GetDefaultAudioEndpoint(1, 0, out dev)', 'en.GetDefaultAudioEndpoint(0, 0, out dev)',
+        for needle in ('en.GetDefaultAudioEndpoint(1, 0, out dev)', 'en.EnumAudioEndpoints(0, 1, out devices)',
                        'if (microphone) hr = cli.Initialize(0, 0,', 'else hr = cli.Initialize(0, 0x00020000,',
                        'new RoomSample(light, movement[0], movement[1], movement[2], movement[3]',
                        'if (++frames >= 8 && !closing)', 'quit.WaitOne(250)', 'if (Stopped) CloseClient()',
@@ -7625,10 +7625,10 @@ class LightingAliveTests(unittest.TestCase):
         self.assertIn('Set-AliveOptions $saved', loader)
         self.assertNotIn('Apply-LiveTheme', loader)
         self.assertNotIn('Set-Live', loader)
-        worker = aura.split('  void MicrophonePump() {', 1)[1].split('  // Open (or re-open)', 1)[0]
+        worker = aura.split('  void MicrophonePump() {', 1)[1].split('  // Open one explicitly enumerated', 1)[0]
         self.assertIn('if (!run || !Open() || !run) return;', worker)
         self.assertIn('finally { CloseClient(); Ok = false;', worker)
-        self.assertIn('if (microphone && !run) return false;', aura)
+        self.assertIn('if (!run) return false; // opt-out while Initialize was blocked', aura)
         self.assertIn('if (Stopped) CloseClient()', aura)
         self.assertIn('playback.SignalFresh', aura)
         self.assertIn('microphone.SignalFresh', aura)
@@ -7691,6 +7691,147 @@ class LightingAliveTests(unittest.TestCase):
         for needle in ('OnReadSample(', 'MotionTestFrame(', 'LightingColourReplay.Send(',
                        'RoomCamera.Clock()', 'PreserveSig', 'buffer', 'Fps=rate'):
             self.assertIn(needle, replay)
+
+
+
+class LightingPlaybackTests(unittest.TestCase):
+    """All-output loopback only; no microphone, game hook or actual device."""
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        cc = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+        if not cc:
+            raise unittest.SkipTest('portable C compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='lighting-playback-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        cls.engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        math = cls.engine.split('public static class PlaybackMath {', 1)[1].split('\npublic class AudioCap {', 1)[0]
+        unit = cls.engine.split('  public static double Unit(double x) {', 1)[1].split('\n  }', 1)[0]
+        source = 'static double Unit(double x) {' + unit + '\n}\n' + math[:math.rfind('}')]
+        for a, b in [('public static ', 'static '), ('AliveMath.', ''), ('Math.Max', 'fmax'),
+                     ('Math.Min', 'fmin'), ('Double.IsNaN', 'isnan'), ('Double.IsInfinity', 'isinf')]:
+            source = source.replace(a, b)
+        (folder / 'lighting_playback_subject.h').write_text(source, encoding='ascii')
+        cls.exe = folder / 'playback'
+        result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 str(ROOT / 'tests/native/lighting_playback_harness.c'), '-lm', '-o', str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Production playback math did not compile:\n' + result.stderr)
+
+    def _run(self, case):
+        result = subprocess.run([str(self.exe), case], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_common_and_surround_formats_require_recognized_types_and_exact_stride(self):
+        self._run('formats')
+        audio = self.engine.split('public class AudioCap {', 1)[1].split('public class SysInfo {', 1)[0]
+        for needle in ('blockAlign = Marshal.ReadInt16(fmt, 12)', 'if (Marshal.ReadInt16(fmt, 16) < 22)',
+                       '00000003-0000-0010-8000-00AA00389B71', '00000001-0000-0010-8000-00AA00389B71',
+                       'validBits < 1 || validBits > bits', 'PlaybackMath.Format(tag, chans, rate, bits, blockAlign)',
+                       'int stride = blockAlign;', 'Double.IsNaN(mono) || Double.IsInfinity(mono)',
+                       'for (int c = 0; c < chans; c++)', 'double mono = s / chans;'):
+            self.assertIn(needle, audio)
+
+    def test_packed_pcm24_keeps_sign_and_headphone_or_surround_frame_boundaries(self):
+        self._run('pcm24')
+        self.assertIn('PlaybackMath.Pcm24(raw)', self.engine)
+        self.assertIn('Marshal.ReadByte(baseP, at + 2) << 16', self.engine)
+
+    def test_simultaneous_output_features_are_not_diluted_doubled_or_cross_clock_mixed(self):
+        self._run('merge')
+        mix = self.engine.split('  void MixPlayback() {', 1)[1].split('  void PlaybackPump()', 1)[0]
+        for feature in ('level', 'bass', 'beat'):
+            self.assertIn(feature + ' = PlaybackMath.Merge(' + feature + ', item.' + feature.title() + ');', mix)
+        self.assertIn('bands[b] = PlaybackMath.Merge(bands[b], values[b])', mix)
+        self.assertIn('if (!item.run || !item.Ok) continue;', mix)
+        self.assertIn('if (!item.SignalFresh) continue;', mix)
+        self.assertIn('fresh ? Stopwatch.GetTimestamp() : 0', mix)
+        self.assertIn('if (!run) return;', mix)
+        self.assertIn('Ok = available > 0;', mix)
+
+    def test_invalid_audio_never_poisons_the_combined_response(self):
+        self._run('bounds')
+
+    def test_playback_com_slots_discovery_and_buffer_ownership_are_exact(self):
+        source = self.engine
+        expected = {
+            'IMMDeviceEnumerator': ['EnumAudioEndpoints', 'GetDefaultAudioEndpoint', 'GetDevice'],
+            'IMMDeviceCollection': ['GetCount', 'Item'],
+            'IMMDevice': ['Activate', 'OpenPropertyStore', 'GetId', 'GetState'],
+            'IAudioClient': ['Initialize', 'GetBufferSize', 'GetStreamLatency', 'GetCurrentPadding',
+                             'IsFormatSupported', 'GetMixFormat', 'GetDevicePeriod', 'Start', 'Stop',
+                             'Reset', 'SetEventHandle', 'GetService'],
+            'IAudioCaptureClient': ['GetBuffer', 'ReleaseBuffer', 'GetNextPacketSize']}
+        for name, names in expected.items():
+            body = source.split('interface ' + name + ' {', 1)[1].split('\n}', 1)[0]
+            self.assertEqual(re.findall(r'\[PreserveSig\] int (\w+)\(', body), names)
+        discover = source.split('  static string[] ActiveRenderIds() {', 1)[1].split('  static IMMDevice GetRenderEndpoint', 1)[0]
+        for needle in ('devices.GetCount(out count) != 0', 'for (uint i = 0; i < count; i++)',
+                       'dev.GetId(out id) != 0', 'StringComparer.Ordinal', 'ids.Add(value)',
+                       'Marshal.FreeCoTaskMem(id)', 'Marshal.ReleaseComObject(dev)',
+                       'Marshal.ReleaseComObject(devices)', 'Marshal.ReleaseComObject(en)'):
+            self.assertIn(needle, discover)
+        self.assertIn('if (!microphone) return false;', source)
+        self.assertIn('state != 1', source)
+        self.assertIn('0BD7A1BE-7A1A-44DB-8397-C0A3F71473E8', source)
+        audio = source.split('public class AudioCap {', 1)[1].split('public class SysInfo {', 1)[0]
+        for forbidden in ('FileStream', 'WriteAllBytes', 'HttpClient', 'WebClient', 'SendInput', 'GetProcesses'):
+            self.assertNotIn(forbidden, audio)
+
+    def test_hotplug_reconciliation_retains_unique_and_still_closing_workers(self):
+        refresh = self.engine.split('  void RefreshPlayback(string[] ids) {', 1)[1].split('  void MixPlayback()', 1)[0]
+        for needle in ('if (ids == null) return;', 'HashSet<string>(ids, StringComparer.Ordinal)',
+                       'if (!wanted.Contains(id)) item.RequestStop();', 'if (item.Stopped)',
+                       'outputs.Remove(id)', 'outputs.ContainsKey(id)', 'if (!run) break;',
+                       'AudioCap item = new AudioCap(id);', 'outputs.Add(id, item);', 'item.Start();'):
+            self.assertIn(needle, refresh)
+        pump = self.engine.split('  void PlaybackPump() {', 1)[1].split('  void MicrophonePump()', 1)[0]
+        for needle in ('nextScan = now + 1.0', 'RefreshPlayback(ActiveRenderIds())', 'MixPlayback()',
+                       'Thread.Sleep(8)', 'item.RequestStop()', 'while (!item.Stopped) Thread.Sleep(20)', 'outputs.Clear()', 'playback monitor unavailable'):
+            self.assertIn(needle, pump)
+        self.assertLess(pump.index('item.RequestStop()'), pump.index('while (!item.Stopped)'))
+
+    def test_audio_worker_owns_open_close_packet_release_and_bounded_stop(self):
+        audio = self.engine.split('public class AudioCap {', 1)[1].split('public class SysInfo {', 1)[0]
+        start = audio.split('  public bool Start() {', 1)[1].split('  void RefreshPlayback', 1)[0]
+        self.assertNotIn('Open()', start)
+        self.assertIn('new ThreadStart(PlaybackPump)', start)
+        self.assertIn('new ThreadStart(Pump)', start)
+        for needle in ('lock (stateLock)', 'bool got = run && Open();', 'got = got && run;',
+                       'if (!run) return false;', 'finally { cap.ReleaseBuffer(frames); }',
+                       'retryIn = microphone ? 10000 : 900', 'th.Join(400)', 'RequestStop();',
+                       'Array.Clear(ring, 0, ring.Length)', 'Array.Clear(smooth, 0, smooth.Length)'):
+            self.assertIn(needle, audio)
+        sync = self.engine.split('function Sync-Sources2 {', 1)[1].split('function Sync-Sources {', 1)[0]
+        for needle in ('$script:Audio.Stopped', "if ($script:Audio.Status -ne 'stopping')", '$eng.Audio = $null'):
+            self.assertIn(needle, sync)
+        self.assertIn("($script:Audio.Stopped -or $script:Audio.Status -eq 'stopping')", self.engine)
+        self.assertEqual(sync.count('if ($script:Audio.Stopped) { $script:Audio = $null }'), 2)
+        pump = audio.split('  void Pump() {', 1)[1].split('  void Ingest(', 1)[0]
+        self.assertIn('} catch {\n        CloseClient(); Ok = false;\n        retryIn = microphone ? 10000 : 900;', pump)
+
+    def test_actual_windows_audio_replays_and_legacy_readout_explain_all_playback(self):
+        driver = (ROOT / 'tests/lighting_colour_state.ps1').read_text(encoding='ascii')
+        for needle in ('lighting_playback_harness.cs.txt', '[LightingPlaybackReplay]::Run()', 'tests/lighting_playback_state.ps1'):
+            self.assertIn(needle, driver)
+        replay = (ROOT / 'tests/native/lighting_playback_harness.cs.txt').read_text(encoding='ascii')
+        for needle in ('IMMDeviceEnumerator', 'IMMDeviceCollection', 'IAudioCaptureClient', 'NonDefaultGame',
+                       'Hotplug', 'SlowClose', 'BlockedOpen', 'Formats', 'MusicRender', 'MixPlayback',
+                       'MicrophoneSeparation', 'throwing packet client', 'PCM next-frame boundary'):
+            self.assertIn(needle, replay)
+        tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        self.assertIn('All outputs: games, music, videos. No microphone.', tray)
+
+    def test_playback_enumerates_all_active_render_endpoints_not_one_default(self):
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        self.assertIn('en.EnumAudioEndpoints(0, 1, out devices)', engine)
+        self.assertIn('en.GetDevice(id, out dev)', engine)
+        self.assertNotIn('GetDefaultAudioEndpoint(0, 0,', engine)
+        self.assertIn('interface IMMDeviceCollection {', engine)
 
 
 if __name__ == "__main__":

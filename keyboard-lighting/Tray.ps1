@@ -1793,7 +1793,7 @@ function Update-EffectInfo {
     $tok = Get-EffectToken $g
     $msg = ''
     if ($NeedAudio -contains $tok) {
-        $msg = 'Listens to whatever is playing through your speakers.'
+        $msg = 'All outputs: games, music, videos. No microphone.'
     } elseif ($NeedScreen -contains $tok) {
         $msg = 'Copies the colours on your screen.'
     } elseif ($tok -eq 'battery') {

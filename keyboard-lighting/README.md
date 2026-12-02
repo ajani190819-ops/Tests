@@ -2,6 +2,19 @@
 
 The executable, configuration, and strict compatibility constraints remain in Git; this page keeps the owner-facing diagnostics needed offline.
 
+## Audio-reactive patterns: all PC playback
+
+Spectrum, VU Meter, Beat Flash and Bass Pulse now monitor **all active Windows
+output devices automatically**: games, music, videos and simultaneous playback,
+including a game routed to a non-default headset. There is no app whitelist,
+game hook or required microphone. Your output routing/settings stay unchanged.
+New outputs and reconnects are discovered automatically. Alive uses the same
+playback summary only when its separate Playback switch is enabled.
+
+The confirmed old limitation was capture of only one default output; it was not
+proof of the exact Destiny/Call of Duty symptom. Real game/driver and LED
+acceptance remain open. See [playback scope, limitations and verification](PLAYBACK.md).
+
 ## Alive and room brightness
 
 **Alive** adds a calm palette-based glow with optional computer activity,

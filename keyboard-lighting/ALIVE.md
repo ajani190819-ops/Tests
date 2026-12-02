@@ -15,9 +15,10 @@ Inputs are global; each group still selects its own effect and colour settings.
   activity signals. No typed text, foreground app names, game classification,
   location, face/emotion recognition or speech understanding. Context labels
   such as resting, active, busy and sound are heuristics, not scene detection.
-- **Playback**: let Alive use computer playback sound energy. This is NOT the
-  microphone. The existing Music patterns retain their separate playback use;
-  this switch does not disable their source.
+- **Playback**: let Alive use sound energy from all active Windows output
+  devices (games, music and videos together). This is NOT the microphone. The
+  Music patterns retain their separate playback demand; this switch does not
+  disable their source. See [all-playback scope and limitations](PLAYBACK.md).
 - **Microphone**: use the default Windows capture endpoint's sound energy.
 - **Camera**: use the first enumerated Windows video camera for approximate
   image brightness and coarse left/right movement. The camera's global
@@ -42,7 +43,8 @@ outcomes, not a reason to bypass permission settings.
 - **Sound:** opted-in playback or microphone energy produces a stronger lift,
   including ordinary levels well below full scale. A small noise floor and an
   Alive-only response curve avoid treating silence as activity. The existing
-  Music analyser, FFT and playback/microphone separation are unchanged.
+  Music FFT/response equations and playback/microphone separation are retained;
+  playback routing now covers all active outputs.
 - **Movement:** small changes in a camera region receive more emphasis, giving
   that side a brighter highlight instead of a barely measurable global change.
   Noise and uniform exposure rejection remain; regions are not hand tracking.
@@ -121,7 +123,8 @@ or no selected effect/automatic mode needs them. Source demand is polled about
 every quarter second; actual device shutdown still depends on Windows/driver
 response. A still-closing capture is retained, not overlapped with a new one.
 Unavailable devices retry slowly. Closing Prism stops its owned sources.
-Playback retained for an existing Music effect keeps its previous semantics.
+Music effects continue to demand playback independently of Alive's opt-in;
+that capture now includes all active output devices, not just the default one.
 
 Camera data older than two seconds, a future timestamp or an unavailable camera
 is not treated as darkness. Alive settles to its autonomous bed; enabled room

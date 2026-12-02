@@ -1,5 +1,68 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
+## All-output playback capture - games as well as music/video
+
+Owner selected **all PC playback automatically**, including simultaneous sounds
+across active output devices; no microphone permission is implied. Released
+source captured only one default render endpoint, with no music-app whitelist.
+That is a confirmed limitation, not proof of the exact Destiny/Call of Duty
+cause. The new route enumerates active eRender endpoints every1s, deduplicates
+IDs, and opens each on its own asynchronous pinned shared-loopback worker.
+Every8ms the manager combines fresh Level/Bass/Beat and each spectrum band by
+maximum, not raw unsynchronised samples or a sum. This merge policy is an
+implementation choice, not a separate owner selection: quiet outputs do not
+dilute sound and mirrored playback does not double it. All output spectra may
+contribute; it is not a sample-accurate or additive remix.
+
+Discovery failure retains healthy workers; invalidated/failed clients retry
+independently. An output blocked in open/close cannot stall another. Public Stop
+waits at most400ms, but the supervisor retains the manager until every child
+actually exits, including a slow driver; reappearing IDs cannot overlap their
+closing worker. Packet buffers release in finally, COM and format allocations
+are owned by the worker, stale/failed summaries are excluded and teardown clears
+samples/smoothing. Exact block alignment and float32/PCM16/24/32 (including full
+extensible subtype/valid-bit checks) cover ordinary stereo/surround output.
+Unsupported endpoints do not prevent another from contributing. Microphone
+remains a separate explicitly opted-in default input with no loopback flag.
+
+FFT/response equations, SysInfo, other effects, settings and HID paths are not
+retuned. No game hooks/process recognition, microphone fallback, game/Windows
+routing changes, recordings or uploads. Alive Playback remains opt-in; Music
+effects request the same all-output source independently. Driver/OS limitations,
+real games and physical LEDs still require owner-use acceptance, not a new log
+gate. Usage and the optional no-settings-change check: `keyboard-lighting/PLAYBACK.md`.
+The existing Prism audits remain next, followed by processed preview; other
+paused/parked/deferred work and all20 stable task IDs/history stay retained.
+
+### Playback software verification
+
+The new endpoint-enumeration regression first failed against the released
+single-default path, then passed with all-output capture.260 Windows-app tests
+(now9 dedicated playback tests), all8 build targets and full uncached checks in
+both dependency states pass.101 UBSan tests cover10 portable native harnesses
+and82 scenario executions with no skips/undefined-behavior diagnostics.
+Supplemental C#5-language compilation of the unmodified whole engine and all5
+actual synthetic replays passes, including non-default game sound with silent
+default output, all4 Music renderers, duplicate/unsupported outputs, discovery
+failure, merge/staleness, hotplug/invalidation/throwing packet recovery,
+blocked-open/slow-close isolation, PCM24 frame boundaries, surround/nonfinite
+samples and actual explicit microphone flow/flags. The PowerShell supervisor
+replay covers retained manager ownership through a slow stop/restart. The stock
+Windows Framework C#5/PowerShell5.1 CI gate is still required; supplemental Linux
+CoreCLR execution is not a replacement for it or proof of a real driver/game.
+
+Full mutation campaign:857/857 detected (38 new, all819 previous definitions
+byte-equivalent), zero survivors/stale/mutation/gate errors/skips, clean403-test
+pre/post gates and exact restoration of87 source hashes;427.724s. Registry
+normalized SHA256
+`07d582ad4dd7c31df67623c58af070b78266b1b54f55066cec138313a4e6ebaf`;
+mutated-source SHA256
+`b0ef5aa8815cedce46bb3d712de99addc4c73d4c661ad622a5af159a2691ac8e`.
+The521728-byte Lighting EXE embeds its exact267074-byte Aura; seven other EXEs
+and both protected patches are unchanged. No real playback endpoint,
+microphone, camera, HID device, game process or owner preference was opened or
+changed. Real Destiny/Call of Duty behavior and LEDs remain OPEN.
+
 ## Current owner confirmation - M4 fix is working
 
 The owner now confirms that the M4 fix is working.
