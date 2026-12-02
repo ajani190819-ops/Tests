@@ -32,6 +32,13 @@ privacy, calibration limitations and test boundary](ALIVE.md). The camera estima
 lux, face/emotion recognition or game identification. Real sensors and physical
 LED behavior are not established by synthetic tests; no new log is required.
 
+Switching a camera/microphone input Off now cancels opening and releases Prism's
+capture interfaces. **Stopping** remains visible while cleanup is unfinished,
+even with the switch unchecked; a slow driver is not treated as already released.
+Microphone uses shared mode. Prism does not alter other apps' settings; sharing
+while On still depends on Windows/driver support. See [release and coexistence
+limits](ALIVE.md#releasing-the-camera-and-microphone).
+
 ## Open the existing panel
 
 The Hub 2.8.71 follow-up adds Lighting's own show-only reveal handler for an

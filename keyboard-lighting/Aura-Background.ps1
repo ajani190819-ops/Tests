@@ -478,6 +478,12 @@ static class RoomMf {
   }
   public static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
   public static void Release(ref IntPtr p) { if (p != IntPtr.Zero) { Marshal.Release(p); p = IntPtr.Zero; } }
+  public static void ReleaseQuiet(ref IntPtr p) {
+    try { Release(ref p); } catch { p = IntPtr.Zero; }
+  }
+  public static void Shutdown(IntPtr p, int slot) {
+    if (p != IntPtr.Zero) { try { ((NoArg)At(p, slot, typeof(NoArg)))(p); } catch { } }
+  }
   public static void GuidValue(IntPtr p, string key, string value) {
     Guid k = new Guid(key), v = new Guid(value);
     Check(((ByGuid)At(p, 24, typeof(ByGuid)))(p, ref k, ref v));
@@ -502,7 +508,8 @@ public sealed class RoomCamera : IRoomReaderCallback {
   readonly ManualResetEvent received = new ManualResetEvent(false);
   readonly ManualResetEvent callbackIdle = new ManualResetEvent(true);
   Thread thread;
-  volatile bool closing, fault, formatChanged;
+  volatile bool closing, stopRequested, fault, formatChanged;
+  readonly object stateLock = new object();
   public volatile string Status = "off";
   public volatile RoomSample Latest;
   int width, height, stride, frames;
@@ -515,9 +522,15 @@ public sealed class RoomCamera : IRoomReaderCallback {
     thread.Priority = ThreadPriority.BelowNormal; thread.Start();
   }
   public void Stop() {
-    closing = true; Latest = null;
-    if (!Stopped) Status = "stopping";
-    try { quit.Set(); if (thread != null) thread.Join(800); } catch { }
+    bool firstStop;
+    lock (stateLock) {
+      firstStop = !stopRequested; stopRequested = true; closing = true; Latest = null;
+      Status = Stopped ? "off" : "stopping";
+    }
+    // Only the worker owns its COM objects. Repeat Off must not repeatedly
+    // block the supervisor on the same driver that is already shutting down.
+    try { quit.Set(); if (firstStop && thread != null) thread.Join(800); } catch { }
+    lock (stateLock) { Status = Stopped ? "off" : "stopping"; }
   }
   void Format(IntPtr reader) {
     IntPtr type = IntPtr.Zero;
@@ -535,19 +548,23 @@ public sealed class RoomCamera : IRoomReaderCallback {
     } finally { RoomMf.Release(ref type); }
   }
   void Pump() {
-    IntPtr attrs = IntPtr.Zero, list = IntPtr.Zero, source = IntPtr.Zero, reader = IntPtr.Zero, type = IntPtr.Zero;
+    IntPtr attrs = IntPtr.Zero, list = IntPtr.Zero, activation = IntPtr.Zero;
+    IntPtr source = IntPtr.Zero, reader = IntPtr.Zero, type = IntPtr.Zero;
     uint count = 0; bool com = false, mf = false;
     try {
-      Status = "opening";
+      lock (stateLock) { if (closing) return; Status = "opening"; }
       RoomMf.Check(RoomMf.CoInitializeEx(IntPtr.Zero, 0)); com = true;
+      if (closing) return;
       RoomMf.Check(RoomMf.MFStartup(0x20070, 0)); mf = true;
+      if (closing) return;
       RoomMf.Check(RoomMf.MFCreateAttributes(out attrs, 2));
       RoomMf.GuidValue(attrs, "c60ac5fe-252a-478f-a0ef-bc8fa5f7cad3", "8ac3587a-4ae7-42d8-99e0-0a6013eef90f");
       RoomMf.Check(RoomMf.MFEnumDeviceSources(attrs, out list, out count));
       if (count == 0 || closing) return;
-      IntPtr activation = Marshal.ReadIntPtr(list);
+      activation = Marshal.ReadIntPtr(list);
       Guid iid = new Guid("279a808d-aec7-40c8-9c6b-a6b492c78a66");
       RoomMf.Check(((RoomMf.Activate)RoomMf.At(activation, 33, typeof(RoomMf.Activate)))(activation, ref iid, out source));
+      if (closing) return; // a late activation belongs only to cleanup
       RoomMf.Release(ref attrs);
       RoomMf.Check(RoomMf.MFCreateAttributes(out attrs, 2));
       RoomMf.Number(attrs, "fb394f3d-ccf1-42ee-bbb3-f9b845d5681d", 1);
@@ -556,14 +573,20 @@ public sealed class RoomCamera : IRoomReaderCallback {
         Guid key = new Guid("1e3dbeac-bb43-4c35-b507-cd644464c965");
         RoomMf.Check(((RoomMf.SetObject)RoomMf.At(attrs, 27, typeof(RoomMf.SetObject)))(attrs, ref key, callback));
       } finally { Marshal.Release(callback); }
+      if (closing) return;
       RoomMf.Check(RoomMf.MFCreateSourceReaderFromMediaSource(source, attrs, out reader));
+      if (closing) return;
       RoomMf.Check(((RoomMf.Select)RoomMf.At(reader, 4, typeof(RoomMf.Select)))(reader, 0xFFFFFFFE, 0));
+      if (closing) return;
       RoomMf.Check(((RoomMf.Select)RoomMf.At(reader, 4, typeof(RoomMf.Select)))(reader, Video, 1));
       RoomMf.Check(RoomMf.MFCreateMediaType(out type));
+      if (closing) return;
       RoomMf.GuidValue(type, "48eba18e-f8c9-4687-bf11-0a74c9f96a8f", "73646976-0000-0010-8000-00aa00389b71");
       RoomMf.GuidValue(type, "f7e34c9a-42e8-4714-b74b-cb29d72c35e5", "00000016-0000-0010-8000-00aa00389b71");
       RoomMf.Check(((RoomMf.SetType)RoomMf.At(reader, 7, typeof(RoomMf.SetType)))(reader, Video, IntPtr.Zero, type));
-      Format(reader); Status = "warming";
+      if (closing) return;
+      Format(reader);
+      lock (stateLock) { if (closing) return; Status = "warming"; }
       while (!closing && !quit.WaitOne(0)) {
         received.Reset();
         RoomMf.Check(((RoomMf.Read)RoomMf.At(reader, 9, typeof(RoomMf.Read)))(reader, Video, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero));
@@ -572,24 +595,29 @@ public sealed class RoomCamera : IRoomReaderCallback {
         if (formatChanged) { formatChanged = false; Format(reader); }
         if (quit.WaitOne(250)) break; // <=4 analyses/sec, independent of lighting Hz
       }
-    } catch { Status = "unavailable"; }
+    } catch { } // unavailable only AFTER cleanup; never force a busy device open
     finally {
-      closing = true; Latest = null;
+      lock (stateLock) { closing = true; Latest = null; Status = "stopping"; }
       if (reader != IntPtr.Zero) {
         try { ((RoomMf.Flush)RoomMf.At(reader, 10, typeof(RoomMf.Flush)))(reader, Video); } catch { }
       }
       callbackIdle.WaitOne(1000);
-      RoomMf.Release(ref reader); RoomMf.Release(ref type); RoomMf.Release(ref attrs);
-      if (source != IntPtr.Zero) {
-        try { ((RoomMf.NoArg)RoomMf.At(source, 12, typeof(RoomMf.NoArg)))(source); } catch { }
-        RoomMf.Release(ref source);
-      }
+      // Shut down this source AND IMFActivate's cached object before releasing
+      // reader/session references. None of these operations owns other apps.
+      RoomMf.Shutdown(source, 12);
+      RoomMf.Shutdown(activation, 34);
+      // A callback may still hold a sample buffer after a slow native call.
+      // Keep its owner Stopping until that buffer is returned as well.
+      callbackIdle.WaitOne();
+      RoomMf.ReleaseQuiet(ref reader); RoomMf.ReleaseQuiet(ref type); RoomMf.ReleaseQuiet(ref attrs);
+      RoomMf.ReleaseQuiet(ref source);
       if (list != IntPtr.Zero) {
-        for (int i = 0; i < count; i++) { IntPtr p = Marshal.ReadIntPtr(list, i * IntPtr.Size); RoomMf.Release(ref p); }
+        for (int i = 0; i < count; i++) { IntPtr p = Marshal.ReadIntPtr(list, i * IntPtr.Size); RoomMf.ReleaseQuiet(ref p); }
         Marshal.FreeCoTaskMem(list);
       }
-      if (mf) RoomMf.MFShutdown(); if (com) RoomMf.CoUninitialize();
-      Status = "unavailable";
+      try { if (mf) RoomMf.MFShutdown(); } catch { }
+      try { if (com) RoomMf.CoUninitialize(); } catch { }
+      lock (stateLock) { previous = null; Latest = null; Status = stopRequested ? "off" : "unavailable"; }
       // WaitHandles are owned by this instance and reclaimed when it is collected.
     }
   }
@@ -633,10 +661,13 @@ public sealed class RoomCamera : IRoomReaderCallback {
         for (int i = 0; i < grid.Length; i++)
           movement[(i % 32) / 8] += AliveMath.Motion(grid[i], previous[i], common) / 144.0;
       }
-      previous = grid;
-      if (++frames >= 8 && !closing) {
-        Latest = new RoomSample(light, movement[0], movement[1], movement[2], movement[3], Clock());
-        Status = "active";
+      lock (stateLock) {
+        if (closing) return;
+        previous = grid;
+        if (++frames >= 8) {
+          Latest = new RoomSample(light, movement[0], movement[1], movement[2], movement[3], Clock());
+          Status = "active";
+        }
       }
     } finally {
       if (locked) { try { ((RoomMf.NoArg)RoomMf.At(buffer, 4, typeof(RoomMf.NoArg)))(buffer); } catch { } }
@@ -3116,9 +3147,12 @@ public class AudioCap {
   void MicrophonePump() {
     try {
       if (!run || !Open() || !run) return;
-      Ok = true; Status = "active";
+      lock (stateLock) { if (!run) return; Ok = true; Status = "active"; }
       Pump();
-    } finally { CloseClient(); Ok = false; Status = "unavailable"; }
+    } finally {
+      CloseClient();
+      lock (stateLock) { Ok = false; Status = run ? "unavailable" : "off"; }
+    }
   }
 
   // Open one explicitly enumerated render endpoint, or the separately opted-in
@@ -3127,7 +3161,9 @@ public class AudioCap {
     IMMDevice dev = null;
     IntPtr fmt = IntPtr.Zero;
     try {
+      if (!run) return false;
       dev = microphone ? GetDefaultInput(out curId) : GetRenderEndpoint(endpointId);
+      if (!run) return false;
       if (dev == null) { Err = microphone ? "no microphone device" : "no playback device"; return false; }
       Guid iidAc = new Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2");
       object o;
@@ -3135,6 +3171,7 @@ public class AudioCap {
         Err = "activate failed"; return false;
       }
       cli = (IAudioClient)o;
+      if (!run) return false;
 
       if (cli.GetMixFormat(out fmt) != 0 || fmt == IntPtr.Zero) {
         Err = "no mix format"; return false;
@@ -3158,6 +3195,7 @@ public class AudioCap {
         Err = "unsupported audio format"; return false;
       }
 
+      if (!run) return false;
       // 0 = shared, 0x00020000 = loopback, 200ms buffer
       int hr;
       if (microphone) hr = cli.Initialize(0, 0, 2000000, 0, fmt, IntPtr.Zero);
@@ -3165,13 +3203,14 @@ public class AudioCap {
       Marshal.FreeCoTaskMem(fmt); fmt = IntPtr.Zero;
       if (hr != 0) { Err = "init failed 0x" + hr.ToString("X"); return false; }
 
+      if (!run) return false; // opt-out while Initialize was blocked
       Guid iidCap = new Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317");
       object oc;
       if (cli.GetService(ref iidCap, out oc) != 0) { Err = "no capture service"; return false; }
       cap = (IAudioCaptureClient)oc;
 
       PrepBands();
-      if (!run) return false; // opt-out while Initialize was blocked
+      if (!run) return false; // opt-out while GetService was blocked
       if (cli.Start() != 0) { Err = "start failed"; return false; }
       if (!run) return false;
       Err = "";
@@ -3245,8 +3284,9 @@ public class AudioCap {
   }
 
   public void Stop() {
+    bool wait = run;
     RequestStop();
-    try { if (th != null) th.Join(400); } catch { }
+    try { if (wait && th != null) th.Join(400); } catch { }
     if (Stopped) CloseClient(); // the running pump owns its COM client
     Ok = false;
     Status = Stopped ? "off" : "stopping";
@@ -5064,7 +5104,7 @@ function Sync-AliveSources {
     $script:CameraWanted = $wantCamera; $script:MicrophoneWanted = $wantMicrophone
     if ($script:RoomCamera -and (-not $wantCamera -or $script:RoomCamera.Stopped)) {
         $eng.Camera = $null
-        $script:RoomCamera.Stop()
+        if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }
         # A driver still closing must not be overlapped with a new instance.
         if ($script:RoomCamera.Stopped) { $script:RoomCamera = $null }
     }
@@ -5076,7 +5116,7 @@ function Sync-AliveSources {
     }
     if ($script:Microphone -and (-not $wantMicrophone -or $script:Microphone.Stopped)) {
         $eng.Microphone = $null
-        $script:Microphone.Stop()
+        if ($script:Microphone.Status -ne 'stopping') { $script:Microphone.Stop() }
         if ($script:Microphone.Stopped) { $script:Microphone = $null }
     }
     if ($wantMicrophone -and -not $script:Microphone -and $now -ge $script:NextMicrophoneTry) {
@@ -5118,6 +5158,14 @@ function Sync-AliveSources {
             if ($wantMicrophone -and $script:Microphone.Ok) { $micState = 3 }
         }
     }
+    # Off requests release; they do not prove a slow driver's release finished.
+    # Show Stopping even after the option is unchecked, until its thread exits.
+    if ($script:RoomCamera -and -not $script:RoomCamera.Stopped -and $script:RoomCamera.Status -eq 'stopping') {
+        $cameraState = 6; $light = -1
+    }
+    if ($script:Microphone -and -not $script:Microphone.Stopped -and $script:Microphone.Status -eq 'stopping') {
+        $micState = 6
+    }
     # Numeric status only, never images/audio. The panel rejects stale status.
     $status = [pscustomobject]@{CameraState=$cameraState;MicState=$micState;Light=$light;
         Factor=[int][Math]::Round($eng.RoomFactor * 1000);Mood=[int]$eng.AliveMood;
@@ -5134,8 +5182,14 @@ function Sync-AliveSources {
 
 function Stop-AliveSources {
     $eng.Camera = $null; $eng.Microphone = $null
-    if ($script:RoomCamera) { $script:RoomCamera.Stop(); $script:RoomCamera = $null }
-    if ($script:Microphone) { $script:Microphone.Stop(); $script:Microphone = $null }
+    if ($script:RoomCamera) {
+        $script:RoomCamera.Stop()
+        if ($script:RoomCamera.Stopped) { $script:RoomCamera = $null }
+    }
+    if ($script:Microphone) {
+        $script:Microphone.Stop()
+        if ($script:Microphone.Stopped) { $script:Microphone = $null }
+    }
     Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'KeyboardLighting\sensor-status.json') -Force -ErrorAction SilentlyContinue
 }
 

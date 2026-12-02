@@ -7597,7 +7597,7 @@ class LightingAliveTests(unittest.TestCase):
         for needle in ('en.GetDefaultAudioEndpoint(1, 0, out dev)', 'en.EnumAudioEndpoints(0, 1, out devices)',
                        'if (microphone) hr = cli.Initialize(0, 0,', 'else hr = cli.Initialize(0, 0x00020000,',
                        'new RoomSample(light, movement[0], movement[1], movement[2], movement[3]',
-                       'if (++frames >= 8 && !closing)', 'quit.WaitOne(250)', 'if (Stopped) CloseClient()',
+                       'if (++frames >= 8)', 'quit.WaitOne(250)', 'if (Stopped) CloseClient()',
                        'finally { CloseClient(); Ok = false; }'):
             self.assertIn(needle, aura)
         for name in ('IMMDeviceEnumerator', 'IMMDevice', 'IAudioClient', 'IAudioCaptureClient'):
@@ -7608,8 +7608,8 @@ class LightingAliveTests(unittest.TestCase):
         self.assertIn('[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)', sync)
         self.assertIn('$script:NextCameraTry = $now.AddSeconds(10)', sync)
         self.assertIn('$script:NextMicrophoneTry = $now.AddSeconds(10)', sync)
-        self.assertIn('$eng.Camera = $null\n        $script:RoomCamera.Stop()', sync)
-        self.assertIn('$eng.Microphone = $null\n        $script:Microphone.Stop()', sync)
+        self.assertIn("$eng.Camera = $null\n        if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }", sync)
+        self.assertIn("$eng.Microphone = $null\n        if ($script:Microphone.Status -ne 'stopping') { $script:Microphone.Stop() }", sync)
         self.assertIn('$wantCamera = ($demand -band 1) -ne 0', sync)
         self.assertIn('$wantMicrophone = ($demand -band 2) -ne 0', sync)
         self.assertIn('($demand -band 4) -ne 0', sync)
@@ -7627,7 +7627,8 @@ class LightingAliveTests(unittest.TestCase):
         self.assertNotIn('Set-Live', loader)
         worker = aura.split('  void MicrophonePump() {', 1)[1].split('  // Open one explicitly enumerated', 1)[0]
         self.assertIn('if (!run || !Open() || !run) return;', worker)
-        self.assertIn('finally { CloseClient(); Ok = false;', worker)
+        self.assertIn('finally {\n      CloseClient();', worker)
+        self.assertIn('Status = run ? "unavailable" : "off";', worker)
         self.assertIn('if (!run) return false; // opt-out while Initialize was blocked', aura)
         self.assertIn('if (Stopped) CloseClient()', aura)
         self.assertIn('playback.SignalFresh', aura)
@@ -7678,7 +7679,7 @@ class LightingAliveTests(unittest.TestCase):
                        'String.Equals(name.ToString(), "Default"', '[AuraPowerWatch]::SensorsPaused',
                        'SessionSwitchReason.SessionLock', 'PowerModes.Suspend', 'Stop-AliveSources',
                        'RoomMf.At(sample, 41', 'RoomMf.At(buffer, 3', 'RoomMf.At(buffer, 4',
-                       'RoomMf.At(activation, 33', 'RoomMf.At(source, 12'):
+                       'RoomMf.At(activation, 33', 'RoomMf.Shutdown(source, 12)', 'RoomMf.Shutdown(activation, 34)'):
             self.assertIn(needle, aura)
         scene = aura.split('public sealed class RoomCamera', 1)[1].split('public class LampReportLayout', 1)[0]
         for forbidden in ('WriteAllBytes', 'Bitmap.Save', 'FileStream', 'WebClient', 'HttpClient', 'SendInput', 'waveOut'):
@@ -7832,6 +7833,111 @@ class LightingPlaybackTests(unittest.TestCase):
         self.assertIn('en.GetDevice(id, out dev)', engine)
         self.assertNotIn('GetDefaultAudioEndpoint(0, 0,', engine)
         self.assertIn('interface IMMDeviceCollection {', engine)
+
+
+class LightingDeviceReleaseTests(unittest.TestCase):
+    """Capture belongs to Prism only; synthetic replay, not a real call/device."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        cls.camera = cls.engine.split('public sealed class RoomCamera', 1)[1].split('public class LampReportLayout', 1)[0]
+        cls.audio = cls.engine.split('public class AudioCap {', 1)[1].split('public class SysInfo {', 1)[0]
+        cls.sync = cls.engine.split('function Sync-AliveSources {', 1)[1].split('function Apply-LiveTheme {', 1)[0]
+
+    def test_camera_shutdown_releases_own_source_and_activation_cache_before_session(self):
+        camera = self.camera
+        for needle in ('RoomMf.Shutdown(source, 12);', 'RoomMf.Shutdown(activation, 34);',
+                       'RoomMf.ReleaseQuiet(ref reader);', 'RoomMf.ReleaseQuiet(ref type);',
+                       'RoomMf.ReleaseQuiet(ref attrs);', 'RoomMf.ReleaseQuiet(ref source);',
+                       'RoomMf.ReleaseQuiet(ref p);', 'Marshal.FreeCoTaskMem(list);'):
+            self.assertIn(needle, camera)
+        self.assertLess(camera.index('RoomMf.Shutdown(source, 12);'), camera.index('RoomMf.ReleaseQuiet(ref reader);'))
+        self.assertLess(camera.index('RoomMf.Shutdown(activation, 34);'), camera.index('RoomMf.ReleaseQuiet(ref source);'))
+        self.assertLess(camera.index('RoomMf.ReleaseQuiet(ref source);'), camera.index('RoomMf.MFShutdown();'))
+        self.assertIn('callbackIdle.WaitOne();', camera)
+        self.assertLess(camera.index('RoomMf.Shutdown(activation, 34);'), camera.index('callbackIdle.WaitOne();'))
+        self.assertLess(camera.index('callbackIdle.WaitOne();'), camera.index('RoomMf.ReleaseQuiet(ref reader);'))
+
+    def test_camera_off_cancels_setup_at_acquisition_boundaries(self):
+        camera = self.camera
+        for needle in ('lock (stateLock) { if (closing) return; Status = "opening"; }',
+                       'out source));\n      if (closing) return;',
+                       'out reader));\n      if (closing) return;',
+                       'Video, IntPtr.Zero, type));\n      if (closing) return;',
+                       'lock (stateLock) { if (closing) return; Status = "warming"; }',
+                       'while (!closing && !quit.WaitOne(0))'):
+            self.assertIn(needle.replace('\\n', '\n'), camera)
+        self.assertGreaterEqual(camera.count('if (closing) return;'), 9)
+
+    def test_individual_cleanup_failures_do_not_skip_remaining_device_release(self):
+        native = self.engine.split('static class RoomMf {', 1)[1].split('[ComVisible(true)', 1)[0]
+        self.assertIn('try { Release(ref p); } catch { p = IntPtr.Zero; }', native)
+        self.assertIn('if (p != IntPtr.Zero) { try { ((NoArg)At(p, slot, typeof(NoArg)))(p); } catch { } }', native)
+        self.assertIn('try { if (mf) RoomMf.MFShutdown(); } catch { }', self.camera)
+        self.assertIn('try { if (com) RoomMf.CoUninitialize(); } catch { }', self.camera)
+        self.assertIn('previous = null; Latest = null; Status = stopRequested ? "off" : "unavailable";', self.camera)
+
+    def test_stopping_camera_and_late_callback_cannot_claim_active_or_off_early(self):
+        for needle in ('firstStop = !stopRequested; stopRequested = true; closing = true; Latest = null;',
+                       'Status = Stopped ? "off" : "stopping";',
+                       'lock (stateLock) { Status = Stopped ? "off" : "stopping"; }',
+                       'if (firstStop && thread != null) thread.Join(800);',
+                       'lock (stateLock) {\n        if (closing) return;\n        previous = grid;',
+                       'lock (stateLock) { closing = true; Latest = null; Status = "stopping"; }'):
+            self.assertIn(needle.replace('\\n', '\n'), self.camera)
+        self.assertLess(self.camera.index('RoomMf.CoUninitialize();'), self.camera.index('Status = stopRequested ? "off"'))
+
+    def test_microphone_remains_shared_without_changing_other_apps_device_controls(self):
+        self.assertIn('if (microphone) hr = cli.Initialize(0, 0, 2000000, 0, fmt, IntPtr.Zero);', self.audio)
+        self.assertIn('en.GetDefaultAudioEndpoint(1, 0, out dev)', self.audio)
+        for forbidden in ('SetDefaultEndpoint', 'SetDefaultAudioEndpoint', 'SetMasterVolume', 'SetMute',
+                          'IAMCameraControl', 'IAMVideoProcAmp', 'IKsControl', 'SetPrivacy', 'Process.Kill', 'GetProcesses'):
+            self.assertNotIn(forbidden, self.audio + self.camera)
+
+    def test_microphone_off_releases_capture_and_cannot_publish_late_active(self):
+        mic = self.audio.split('  void MicrophonePump() {', 1)[1].split('  // Open one explicitly', 1)[0]
+        self.assertIn('lock (stateLock) { if (!run) return; Ok = true; Status = "active"; }', mic)
+        self.assertIn('CloseClient();\n      lock (stateLock) { Ok = false; Status = run ? "unavailable" : "off"; }'.replace('\\n', '\n'), mic)
+        close = self.audio.split('  void CloseClient() {', 1)[1].split('  bool Reopen()', 1)[0]
+        self.assertIn('cli.Stop()', close)
+        self.assertIn('Marshal.ReleaseComObject(cap)', close)
+        self.assertIn('Marshal.ReleaseComObject(cli)', close)
+        self.assertIn('if (wait && th != null) th.Join(400);', self.audio)
+        opening = self.audio.split('  bool Open() {', 1)[1].split('  void CloseClient()', 1)[0]
+        self.assertIn('GetRenderEndpoint(endpointId);\n      if (!run) return false;', opening)
+        self.assertIn('cli = (IAudioClient)o;\n      if (!run) return false;', opening)
+        self.assertIn('if (!run) return false; // opt-out while Initialize was blocked', opening)
+        self.assertIn('if (!run) return false; // opt-out while GetService was blocked', opening)
+        self.assertIn('if (!run) return false;\n      // 0 = shared', opening)
+        self.assertGreaterEqual(opening.count('if (!run) return false;'), 7)
+
+    def test_unchecked_inputs_show_stopping_until_owned_workers_finish(self):
+        for name in ('RoomCamera', 'Microphone'):
+            self.assertIn("if ($script:" + name + ".Status -ne 'stopping') { $script:" + name + '.Stop() }', self.sync)
+            self.assertIn("if ($script:" + name + " -and -not $script:" + name + ".Stopped -and $script:" + name + ".Status -eq 'stopping')", self.sync)
+            stop = self.sync.split('function Stop-AliveSources {', 1)[1]
+            self.assertIn('if ($script:' + name + '.Stopped) { $script:' + name + ' = $null }', stop)
+        self.assertIn('$cameraState = 6; $light = -1', self.sync)
+        self.assertIn('$micState = 6', self.sync)
+        native = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
+        legacy = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        self.assertIn('L"unavailable", L"paused", L"stopping"', native)
+        self.assertIn('states[g_sensorCamera], states[g_sensorMic]', native)
+        self.assertIn("'paused','stopping'", legacy)
+
+    def test_actual_camera_and_microphone_release_replays_are_wired(self):
+        driver = (ROOT / 'tests/lighting_colour_state.ps1').read_text(encoding='ascii')
+        for needle in ('lighting_sensor_release_harness.cs.txt', '[LightingSensorReleaseReplay]::Run()',
+                       'Camera native test seam drifted', 'LightingSensorReleaseReplay.Callback(this)'):
+            self.assertIn(needle, driver)
+        replay = (ROOT / 'tests/native/lighting_sensor_release_harness.cs.txt').read_text(encoding='ascii')
+        for needle in ('NormalStop', 'CancelledSetup', 'PartialFailure', 'SlowShutdown', 'OffBeforeStart',
+                       'OtherAppCameraLease', 'OtherAppMicrophoneLease', 'SetupAfterOff', 'SlowCallback', 'world.Released()'):
+            self.assertIn(needle, replay)
+        audio = (ROOT / 'tests/native/lighting_playback_harness.cs.txt').read_text(encoding='ascii')
+        for needle in ('AudioTestUseRealOpen = true', 'spec.InterfaceReleases == 2', 'blocked.InterfaceReleases == expectedReleases'):
+            self.assertIn(needle, audio)
 
 
 if __name__ == "__main__":

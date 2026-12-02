@@ -61,6 +61,28 @@ try {
     $audioEnd = $mock.IndexOf('public class SysInfo {', $audioAt)
     $audioSource = $mock.Substring($audioAt, $audioEnd - $audioAt)
     $mock = $mock.Substring(0, $audioAt) + $audioSource.Replace('Marshal.ReleaseComObject', 'LightingPlaybackReplay.Release') + $mock.Substring($audioEnd)
+    # The actual camera worker uses synthetic native imports/CCW only. Its
+    # setup, cancellation, shutdown order and pointer ownership stay intact.
+    $cameraAt = $mock.IndexOf('static class RoomMf {')
+    $cameraEnd = $mock.IndexOf('public class LampReportLayout {', $cameraAt)
+    $cameraSource = $mock.Substring($cameraAt, $cameraEnd - $cameraAt)
+    $cameraImports = @{
+        'int CoInitializeEx(IntPtr p, uint flags)' = 'return LightingSensorReleaseReplay.CoInitializeEx(p, flags);'
+        'void CoUninitialize()' = 'LightingSensorReleaseReplay.CoUninitialize();'
+        'int MFStartup(int version, int flags)' = 'return LightingSensorReleaseReplay.MFStartup(version, flags);'
+        'int MFShutdown()' = 'return LightingSensorReleaseReplay.MFShutdown();'
+        'int MFCreateAttributes(out IntPtr p, uint n)' = 'return LightingSensorReleaseReplay.MFCreateAttributes(out p, n);'
+        'int MFCreateMediaType(out IntPtr p)' = 'return LightingSensorReleaseReplay.MFCreateMediaType(out p);'
+        'int MFEnumDeviceSources(IntPtr attrs, out IntPtr list, out uint count)' = 'return LightingSensorReleaseReplay.MFEnumDeviceSources(attrs, out list, out count);'
+        'int MFCreateSourceReaderFromMediaSource(IntPtr source, IntPtr attrs, out IntPtr reader)' = 'return LightingSensorReleaseReplay.MFCreateSourceReaderFromMediaSource(source, attrs, out reader);'
+    }
+    foreach ($signature in $cameraImports.Keys) {
+        $declaration = [regex]('  \[DllImport\([^\r\n]+\)\] public static extern ' + [regex]::Escape($signature) + ';')
+        if ($declaration.Matches($cameraSource).Count -ne 1) { throw ('Camera native test seam drifted: ' + $signature) }
+        $cameraSource = $declaration.Replace($cameraSource, ('  public static ' + $signature + ' { ' + $cameraImports[$signature] + ' }'))
+    }
+    $cameraSource = $cameraSource.Replace('Marshal.GetIUnknownForObject(this)', 'LightingSensorReleaseReplay.Callback(this)').Replace('Marshal.Release(callback)', 'LightingSensorReleaseReplay.ReleaseCallback(callback)')
+    $mock = $mock.Substring(0, $cameraAt) + $cameraSource + $mock.Substring($cameraEnd)
     # Record the production decision; do not substitute its threshold/formula.
     $decision = [regex]'bool lampDith = [^;]+;'
     if ($decision.Matches($mock).Count -ne 1) { throw 'Dither observation seam drifted' }
@@ -84,7 +106,8 @@ try {
     $motion = Join-Path $Root 'tests/native/lighting_motion_harness.cs.txt'
     $alive = Join-Path $Root 'tests/native/lighting_alive_harness.cs.txt'
     $playback = Join-Path $Root 'tests/native/lighting_playback_harness.cs.txt'
-    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive $playback
+    $sensorRelease = Join-Path $Root 'tests/native/lighting_sensor_release_harness.cs.txt'
+    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive $playback $sensorRelease
     if ($LASTEXITCODE -ne 0) { throw 'Lighting C# colour replay compile failed' }
     [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'replay.dll'))
     [LightingColourReplay]::Run()
@@ -92,6 +115,7 @@ try {
     [LightingMotionReplay]::Run()
     [LightingAliveReplay]::Run()
     [LightingPlaybackReplay]::Run()
+    [LightingSensorReleaseReplay]::Run()
     & (Join-Path $Root 'tests/lighting_playback_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_alive_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_report_state.ps1') -Root $Root

@@ -36,7 +36,7 @@ function New-TestRoomCamera {
 function New-TestMicrophone {
     $o=[pscustomobject]@{Stopped=$false;Ok=$false;Status='opening'}
     $o | Add-Member ScriptMethod Start {$script:MicStarts++;$this.Ok=-not $script:FailMicrophone;$this.Stopped=$script:FailMicrophone;$this.Status=if($this.Ok){'active'}else{'unavailable'};return $true}
-    $o | Add-Member ScriptMethod Stop {$script:MicStops++;$this.Ok=$false;$this.Status='off';$this.Stopped=$true}
+    $o | Add-Member ScriptMethod Stop {$script:MicStops++;$this.Ok=$false;$this.Stopped=-not $script:SlowMicClose;$this.Status=if($this.Stopped){'off'}else{'stopping'}}
     return $o
 }
 function Sync-Sources2 {
@@ -57,7 +57,7 @@ try {
     $script:NextCameraTry=$script:NextMicrophoneTry=$script:NextPlaybackTry=[DateTime]::MinValue
     $script:AliveAudioDemand=$script:AliveScreenDemand=$script:CameraWanted=$script:MicrophoneWanted=$false
     $script:CameraStarts=$script:CameraStops=$script:MicStarts=$script:MicStops=0
-    $script:FailCamera=$script:FailMicrophone=$script:SlowCameraClose=$false
+    $script:FailCamera=$script:FailMicrophone=$script:SlowCameraClose=$script:SlowMicClose=$false
     $script:TestSessionAllowed=$true;$script:TestSessionPaused=$false
     $z0=[pscustomobject]@{Effect='alive';Enabled=$true;Master=0.565;Brightness=0.77;LiveFlags=4;Speed=0.5}
     $z1=[pscustomobject]@{Effect='gradient';Enabled=$true;Master=0.565;Brightness=0.23;LiveFlags=16;Speed=1.75}
@@ -125,10 +125,23 @@ try {
     $script:SlowCameraClose=$true;$eng.Inputs.Camera=$false;Poll-TestInputs
     $beforeCameraCount=$script:CameraStarts
     Check-Alive ($null -eq $eng.Camera -and -not $script:RoomCamera.Stopped) 'slow camera close not detached'
+    $stopping=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($stopping.CameraState -eq 6 -and $stopping.Light -eq -1) 'unchecked camera falsely showed Off before release'
+    $beforeStopCount=$script:CameraStops;Poll-TestInputs
+    Check-Alive ($script:CameraStops -eq $beforeStopCount) 'same slow camera stop was repeatedly waited on'
     $eng.Inputs.Camera=$true;Poll-TestInputs
     Check-Alive ($script:CameraStarts -eq $beforeCameraCount -and $null -eq $eng.Camera) 'closing camera overlapped'
     $script:SlowCameraClose=$false;$script:RoomCamera.Stopped=$true;Poll-TestInputs
     Check-Alive ($script:CameraStarts -eq ($beforeCameraCount+1)) 'closed camera never restarted'
+    $script:SlowMicClose=$true;$eng.Inputs.Microphone=$false;Poll-TestInputs
+    $stopping=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($stopping.MicState -eq 6 -and $null -eq $eng.Microphone -and -not $script:Microphone.Stopped) 'unchecked microphone falsely showed Off before release'
+    $beforeStopCount=$script:MicStops;$beforeMicCount=$script:MicStarts;Poll-TestInputs
+    Check-Alive ($script:MicStops -eq $beforeStopCount) 'same slow microphone stop was repeatedly waited on'
+    $eng.Inputs.Microphone=$true;Poll-TestInputs
+    Check-Alive ($script:MicStarts -eq $beforeMicCount -and $null -eq $eng.Microphone) 'closing microphone was overlapped'
+    $script:SlowMicClose=$false;$script:Microphone.Stopped=$true;Poll-TestInputs
+    Check-Alive ($script:MicStarts -eq ($beforeMicCount+1)) 'closed microphone never restarted'
     # Unavailable/denied devices retry slowly, with no substitute source.
     Stop-AliveSources;$script:FailCamera=$script:FailMicrophone=$true
     $script:CameraWanted=$script:MicrophoneWanted=$false
@@ -138,7 +151,16 @@ try {
     $eng.Inputs.Camera=$eng.Inputs.Microphone=$eng.Inputs.Playback=$false
     $script:NextCameraTry=$script:NextMicrophoneTry=[DateTime]::MinValue;Poll-TestInputs
     Check-Alive (-not $script:AudioDemand -and $null -eq $eng.Camera -and $null -eq $eng.Microphone) 'revoked/failed source silently substituted or retried'
+    # Even a full source stop retains live closing owners until they finish.
+    $script:RoomCamera=New-TestRoomCamera;$script:Microphone=New-TestMicrophone
+    $eng.Camera=$script:RoomCamera;$eng.Microphone=$script:Microphone
+    $script:SlowCameraClose=$script:SlowMicClose=$true
     Stop-AliveSources
+    Check-Alive ($null -eq $eng.Camera -and $null -eq $eng.Microphone -and $null -ne $script:RoomCamera -and $null -ne $script:Microphone) 'full stop dropped live capture owners'
+    $script:SlowCameraClose=$script:SlowMicClose=$false
+    $script:RoomCamera.Stopped=$script:Microphone.Stopped=$true
+    Stop-AliveSources
+    Check-Alive ($null -eq $script:RoomCamera -and $null -eq $script:Microphone) 'finished stop retained capture owners'
     Check-Alive (-not (Test-Path -LiteralPath $statusPath)) 'shutdown left stale active status'
     'Lighting actual PowerShell Alive consent/source lifecycle regressions passed (synthetic devices/session)'
 } finally {

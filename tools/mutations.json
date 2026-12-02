@@ -7842,8 +7842,8 @@
  {
   "id": "kbl-alive-45",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "$eng.Camera = $null\n        $script:RoomCamera.Stop()",
-  "new": "$script:RoomCamera.Stop()",
+  "old": "$eng.Camera = $null\n        if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }",
+  "new": "if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }",
   "label": "Retain a revoked camera in the renderer while it closes",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
@@ -7892,8 +7892,8 @@
  {
   "id": "kbl-alive-50",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "if (++frames >= 8 && !closing)",
-  "new": "if (++frames >= 1 && !closing)",
+  "old": "if (++frames >= 8)",
+  "new": "if (++frames >= 1)",
   "label": "Interpret unsettled camera exposure immediately",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
@@ -8567,6 +8567,366 @@
   "label": "Never close or reopen a throwing playback packet client",
   "tests": [
    "tests.test_windows_apps.LightingPlaybackTests.test_audio_worker_owns_open_close_packet_release_and_bounded_stop"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.Shutdown(source, 12);",
+  "new": "// omitted shutdown of source",
+  "label": "Retain the camera source shutdown lease",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.Shutdown(activation, 34);",
+  "new": "// omitted shutdown of activation",
+  "label": "Retain the camera activation shutdown lease",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.ReleaseQuiet(ref reader);",
+  "new": "// omitted release of reader",
+  "label": "Leak the camera reader reference after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.ReleaseQuiet(ref type);",
+  "new": "// omitted release of type",
+  "label": "Leak the camera type reference after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.ReleaseQuiet(ref attrs);",
+  "new": "// omitted release of attrs",
+  "label": "Leak the camera attrs reference after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.ReleaseQuiet(ref source);",
+  "new": "// omitted release of source",
+  "label": "Leak the camera source reference after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RoomMf.ReleaseQuiet(ref p);",
+  "new": "// omitted release of p",
+  "label": "Leak the camera p reference after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Marshal.FreeCoTaskMem(list);",
+  "new": "// retain enumerated device allocation",
+  "label": "Leak the camera activation list",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "callbackIdle.WaitOne();",
+  "new": "callbackIdle.WaitOne(10);",
+  "label": "Claim camera cleanup finished while a callback still owns its buffer",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_shutdown_releases_own_source_and_activation_cache_before_session"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "lock (stateLock) { if (closing) return; Status = \"opening\"; }",
+  "new": "lock (stateLock) {  Status = \"opening\"; }",
+  "label": "Continue camera setup before startup after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_off_cancels_setup_at_acquisition_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "out source));\n      if (closing) return;",
+  "new": "out source));\n      ",
+  "label": "Continue camera setup after activation after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_off_cancels_setup_at_acquisition_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "out reader));\n      if (closing) return;",
+  "new": "out reader));\n      ",
+  "label": "Continue camera setup after reader creation after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_off_cancels_setup_at_acquisition_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Video, IntPtr.Zero, type));\n      if (closing) return;",
+  "new": "Video, IntPtr.Zero, type));\n      ",
+  "label": "Continue camera setup after media-type selection after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_off_cancels_setup_at_acquisition_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "lock (stateLock) { if (closing) return; Status = \"warming\"; }",
+  "new": "lock (stateLock) {  Status = \"warming\"; }",
+  "label": "Continue camera setup before warming after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_off_cancels_setup_at_acquisition_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "while (!closing && !quit.WaitOne(0))",
+  "new": "while (!quit.WaitOne(0))",
+  "label": "Allow camera reads after its closing flag",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_camera_off_cancels_setup_at_acquisition_boundaries"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "try { Release(ref p); } catch { p = IntPtr.Zero; }",
+  "new": "try { p = IntPtr.Zero; } catch { p = IntPtr.Zero; }",
+  "label": "Forget the actual pointer Release in camera cleanup",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_individual_cleanup_failures_do_not_skip_remaining_device_release"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "try { if (mf) RoomMf.MFShutdown(); } catch { }",
+  "new": "if (mf) RoomMf.MFShutdown();",
+  "label": "Let failed MF shutdown skip remaining cleanup",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_individual_cleanup_failures_do_not_skip_remaining_device_release"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "try { if (com) RoomMf.CoUninitialize(); } catch { }",
+  "new": "if (com) RoomMf.CoUninitialize();",
+  "label": "Let failed COM shutdown skip final capture state",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_individual_cleanup_failures_do_not_skip_remaining_device_release"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "previous = null; Latest = null; Status = stopRequested ? \"off\" : \"unavailable\";",
+  "new": "Latest = null; Status = stopRequested ? \"off\" : \"unavailable\";",
+  "label": "Retain a camera luminance grid after cleanup",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_individual_cleanup_failures_do_not_skip_remaining_device_release"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "firstStop = !stopRequested; stopRequested = true; closing = true; Latest = null;",
+  "new": "firstStop = true; stopRequested = true; closing = true; Latest = null;",
+  "label": "Repeated camera Off waits again on the same slow driver",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_stopping_camera_and_late_callback_cannot_claim_active_or_off_early"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (firstStop && thread != null) thread.Join(800);",
+  "new": "if (thread != null) thread.Join(800);",
+  "label": "Block every camera supervisor poll during slow shutdown",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_stopping_camera_and_late_callback_cannot_claim_active_or_off_early"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "lock (stateLock) { Status = Stopped ? \"off\" : \"stopping\"; }",
+  "new": "lock (stateLock) { Status = \"off\"; }",
+  "label": "Report camera Off after a bounded wait even if capture is still alive",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_stopping_camera_and_late_callback_cannot_claim_active_or_off_early"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "lock (stateLock) {\n        if (closing) return;\n        previous = grid;",
+  "new": "lock (stateLock) {\n        previous = grid;",
+  "label": "Let a late camera callback restore data/Active after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_stopping_camera_and_late_callback_cannot_claim_active_or_off_early"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "lock (stateLock) { if (!run) return; Ok = true; Status = \"active\"; }",
+  "new": "lock (stateLock) { Ok = true; Status = \"active\"; }",
+  "label": "Let late microphone initialization publish Active after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Status = run ? \"unavailable\" : \"off\";",
+  "new": "Status = \"active\";",
+  "label": "Claim the microphone is Active after teardown",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "GetRenderEndpoint(endpointId);\n      if (!run) return false;",
+  "new": "GetRenderEndpoint(endpointId);\n      ",
+  "label": "Continue microphone acquisition after Off during device discovery",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "cli = (IAudioClient)o;\n      if (!run) return false;",
+  "new": "cli = (IAudioClient)o;\n      ",
+  "label": "Continue microphone acquisition after Off during client activation",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!run) return false; // opt-out while Initialize was blocked",
+  "new": " // opt-out while Initialize was blocked",
+  "label": "Continue microphone acquisition after Off during shared initialization",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!run) return false; // opt-out while GetService was blocked",
+  "new": " // opt-out while GetService was blocked",
+  "label": "Continue microphone acquisition after Off during capture service",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (wait && th != null) th.Join(400);",
+  "new": "if (th != null) th.Join(400);",
+  "label": "Repeated microphone Off stalls the supervisor again",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_microphone_off_releases_capture_and_cannot_publish_late_active"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }",
+  "new": "$script:RoomCamera.Stop()",
+  "label": "Repeat Stop on every poll of the same closing RoomCamera",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($script:RoomCamera -and -not $script:RoomCamera.Stopped -and $script:RoomCamera.Status -eq 'stopping')",
+  "new": "if ($script:RoomCamera -and $options.Camera -and $script:RoomCamera.Status -eq 'stopping')",
+  "label": "Hide closing RoomCamera behind its unchecked input option",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "        $script:RoomCamera.Stop()\n        if ($script:RoomCamera.Stopped) { $script:RoomCamera = $null }\n    }\n",
+  "new": "        $script:RoomCamera.Stop()\n        $script:RoomCamera = $null\n    }\n",
+  "label": "Drop the last RoomCamera owner while full shutdown is still running",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($script:Microphone.Status -ne 'stopping') { $script:Microphone.Stop() }",
+  "new": "$script:Microphone.Stop()",
+  "label": "Repeat Stop on every poll of the same closing Microphone",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($script:Microphone -and -not $script:Microphone.Stopped -and $script:Microphone.Status -eq 'stopping')",
+  "new": "if ($script:Microphone -and $options.Microphone -and $script:Microphone.Status -eq 'stopping')",
+  "label": "Hide closing Microphone behind its unchecked input option",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
+  ]
+ },
+ {
+  "id": "kbl-sensor-release-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "        $script:Microphone.Stop()\n        if ($script:Microphone.Stopped) { $script:Microphone = $null }\n    }\n",
+  "new": "        $script:Microphone.Stop()\n        $script:Microphone = $null\n    }\n",
+  "label": "Drop the last Microphone owner while full shutdown is still running",
+  "tests": [
+   "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
   ]
  }
 ]

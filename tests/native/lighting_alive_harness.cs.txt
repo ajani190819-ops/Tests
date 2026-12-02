@@ -3,9 +3,10 @@
 public partial class AudioCap {
   public static readonly System.Threading.ManualResetEvent AudioTestEntered = new System.Threading.ManualResetEvent(false);
   public static readonly System.Threading.ManualResetEvent AudioTestResume = new System.Threading.ManualResetEvent(false);
-  public static volatile bool AudioTestSuccess;
+  public static volatile bool AudioTestSuccess, AudioTestUseRealOpen;
   public static int AudioTestOpens;
   bool AudioTestOpen() {
+    if (AudioTestUseRealOpen) return Open();
     System.Threading.Interlocked.Increment(ref AudioTestOpens);AudioTestEntered.Set();
     if (!AudioTestResume.WaitOne(5000)) return false;
     return AudioTestSuccess;

@@ -1,5 +1,65 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
+## Camera/microphone Off releases Prism ownership
+
+The owner requires optional physical inputs not to override other apps,
+particularly after Off. The microphone already requested WASAPI shared mode;
+that mode and all other apps' settings stay unchanged. There is no new process
+recognition, automatic yield/priority rule, forced permission, routing change or
+exclusive-mode override. Concurrent On use remains Windows/driver-dependent.
+
+Camera Off now cancels opening at acquisition boundaries and explicitly shuts
+down both its IMFMediaSource and IMFActivate cached object. Its worker drains
+outstanding callback buffers and releases reader/type/attributes/source/list,
+then balances MF/COM startup. Late callbacks cannot republish Active/data.
+Microphone Off cancels setup before further client acquisition/start and releases
+capture/client references on its worker. Normal/partial-failure paths are covered
+by actual-code synthetic COM/native-factory replays, not a real device/call test.
+
+The supervisor detaches inputs immediately on its next demand poll (250ms), but
+shows Stopping, including for unchecked switches, until the owning thread exits.
+First Stop joins are bounded800ms camera/400ms audio; repeated Off does not wait
+again on the same stalled driver. These are supervisor responsiveness limits,
+not shutdown deadlines. Closing owners survive full-source cleanup and cannot
+be overlapped on rapid re-enable. No sensor is opened when it is unused/off.
+Existing opt-in/default-No confirmation, session/zero/unused gates and slow
+unavailable retry remain. Playback/Music, effects, master and HID paths stay intact.
+
+`tests/native/lighting_sensor_release_harness.cs.txt` executes actual camera
+setup/release with synthetic vtables/refcounts, cancellation at activate/reader/
+type, acquired-pointer failures, slow shutdown, a delayed callback, repeated
+Off and Off-before-Start. The audio replay exercises actual shared microphone
+opening/cancellation at discovery/activation/format/Initialize/GetService, slow
+Stop and capture/client releases. The actual PowerShell supervisor replay covers
+unchecked Stopping, repeat-stop suppression and retained/non-overlapping owners.
+Synthetic independent other-app leases are not a Zoom interoperability result.
+Stock Framework C#5/PowerShell5.1 CI is required in addition to supplemental
+Linux CoreCLR replay; real camera/mic/call/HID/game/LED acceptance remains OPEN.
+
+If the owner elects to check coexistence, leave Prism camera/mic Off and use the
+other app normally. If already opted in, turn each off and allow Stopping to
+finish; a persistent Stopping is a release still pending, not permission to claim
+success. No reset, new log, privacy change or exclusive-mode change is required.
+Queue: this software release check, then existing Prism physical/flicker/
+capability/order, Balance/Steady and independent Tray audits, then processed
+preview. Renumbering remains PAUSED; Orca research PARKED; further optimization
+DEFERRED. All20 IDs/history retained; no extra hardware acceptance claimed.
+
+### Device-release software verification
+
+268 Windows-app tests (eight dedicated device-release regressions), the eight
+Zig0.17.1 build targets and full uncached checks in both dependency states pass.
+101 UBSan tests cover10 portable harnesses/82 executions, with no skips or
+undefined-behavior diagnostics. All six actual C# synthetic replays pass;
+baseline replay reproduced cached ownership, late setup, slow/repeated Stop,
+outstanding callback and Off-before-Start regressions without real devices.
+893/893 mutations detected (36 new;855 prior definitions unchanged, two adapted
+only for the new guard/warmup context), zero survivors/stale/errors/skips,
+clean411-test pre/post gates and exact source restoration;455.072s. The524288-byte
+Lighting EXE embeds its exact269641-byte Aura; Tray/seven other EXEs/protected
+patches and original audio analysis/SysInfo are unchanged. Stock Windows CI and
+exact-tip public-byte release verification remain separate mandatory gates.
+
 ## All-output playback capture - games as well as music/video
 
 Owner selected **all PC playback automatically**, including simultaneous sounds

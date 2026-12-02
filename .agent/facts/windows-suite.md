@@ -59,6 +59,13 @@ Line numbers drift — search for the symbol names.
      Three bounded relative meters join the fresh numeric status (not CPU/volume/
      lux). See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
      permission/driver/LED acceptance. Existing playback Music sources stay separate.
+   - Physical-input Off cancels opening and releases only Prism's ownership.
+     Camera shutdown includes IMFActivate's cached object and callback-buffer
+     drain before final MF/COM teardown; mic remains WASAPI shared. Unchecked
+     inputs still report Stopping until worker exit. Bounded first joins do not
+     prove device release; repeat polls do not rejoin, closing owners are retained
+     and never overlapped. Other apps/settings are untouched; real On sharing
+     and Zoom coexistence remain driver/owner-use checks, not synthetic evidence.
    - Playback uses one async WASAPI shared-loopback worker per active render
      endpoint, deduplicated/pinned by ID. Fresh per-feature maxima combine outputs
      without raw cross-clock mixing; no app/game filter, hooks or microphone

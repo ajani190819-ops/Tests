@@ -21,14 +21,14 @@ Save/M4 owner-confirmed. No additional log request.
   startup fix claimed. Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** all-playback capture for games/music/video across active
-  outputs; mic separate. `keyboard-lighting/PLAYBACK.md`. Real game/driver/LED
-  outcome OPEN, including Alive response/meters. Camera/mic default OFF;
-  support is not consent. Room gain dark=brighter/bright=dimmer; manual0 wins.
-  G615JPR:4-zone keyboard. Keep5..240/s, elapsed phase/exact choices, HID lock/
-  pacing/PinGate/single-engine, ASCII/C#5. Physical/sensor, flicker/capability/
-  order, Balance/Steady and independent Tray audits OPEN before preview.
-  `test-lighting-input.md`; Alive defaults/details: `keyboard-lighting/ALIVE.md`.
+- **KBL-01 CURRENT:** all-output playback for games/music/video; mic separate.
+  Camera/mic default OFF; support is not consent. Off cancels opening/releases
+  Prism capture; Stopping lasts until cleanup ends. Real sharing/driver/game/
+  LED and Alive acceptance OPEN. `keyboard-lighting/ALIVE.md`, `PLAYBACK.md`.
+  Room gain dark=brighter/bright=dimmer; manual0 wins. G615JPR:4-zone keyboard.
+  Keep5..240/s, phase/exact choices, HID lock/pacing/PinGate/single-engine,
+  ASCII/C#5. Physical/flicker/capability/order, Balance/Steady and Tray audits
+  OPEN before processed preview. `test-lighting-input.md`.
 
 ## Released / owner-reported good
 

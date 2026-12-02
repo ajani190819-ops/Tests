@@ -132,6 +132,39 @@ automation gently returns toward the manual level. Stale audio energy is ignored
 Saved opt-ins restore on restart without applying a stale theme's brightness,
 zone flags or update rate. Existing/unknown preference members are preserved.
 
+## Releasing the camera and microphone
+
+Turning either input Off revokes Prism's capture, not just its lighting effect.
+An opening camera is cancelled at acquisition boundaries. Cleanup explicitly
+shuts down its media source and the activation object's cached source, drains
+any outstanding callback buffer, then releases reader/type/attribute/source and
+enumeration references before ending its Media Foundation/COM session.
+Microphone capture stays **WASAPI shared mode**, separate from playback. Off
+cancels late opening, stops its client and releases capture/client interfaces.
+No other application's devices, volume, routing, privacy or exclusive-mode
+settings are changed. No app-detection or automatic priority/yield rule is added.
+
+**Stopping means release is still in progress**, even if its switch is already
+unchecked. A first Stop waits at most 800ms for the camera or 400ms for audio
+on the supervisor; cleanup continues on the owning worker, with no repeated
+wait on each poll. These are responsiveness bounds, not a device-release deadline.
+A stuck driver/callback can leave Stopping visible; Prism retains that owner and
+will not start an overlapping capture if the switch is turned back on.
+
+When inputs are On, concurrent use by a calling/recording app still depends on
+Windows, its camera frame server and the driver. Camera sharing is not guaranteed;
+a missing/busy/denied device falls back without forcing it open. To reserve a
+physical input for another app, leave that Prism input Off. There is no need to
+enable a sensor to use playback-reactive Music effects.
+
+The release replay executes actual camera and microphone lifecycle code with
+synthetic native/COM factories: normal release, Off during setup, acquired-pointer
+failure cleanup, slow shutdown, a delayed callback, repeated Off and non-overlap.
+Separate fake other-app leases are invariants, **not a real interoperability test**.
+Actual camera/microphone sharing or release alongside Zoom or another app remains
+an owner-use acceptance check; no physical device or call was activated by these
+regressions. No fresh log or settings reset is required.
+
 ## Hardware and verification boundary
 
 The owner's G615JPR keyboard specification is four broad RGB zones, not per-key
