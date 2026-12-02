@@ -9,7 +9,9 @@ static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 #include "lighting_alive_subject.h"
 typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright;} AliveOptions;
-typedef struct {bool Enabled;double Master,Brightness;const char *Effect;} Zone;
+typedef struct {bool Enabled;double Master,Brightness;const char *Effect;
+    int N;double Pos[12];bool Loop,Mirror;double Dir;
+} Zone;
 typedef struct {double Light,A,B,C,D,Stamp;} RoomSample;
 typedef struct {RoomSample *Latest;} RoomCamera;
 typedef struct {bool Ok,SignalFresh;float Level;} AudioCap;
@@ -23,7 +25,29 @@ static SysInfo *Sys;
 static double RoomFactor=1,roomTarget=1,roomLight,aliveEnergy=0.15,motionA,motionB,motionC,motionD,TestClock;
 static double AliveActivity,AliveSound,AliveMovement;
 #include "lighting_alive_tick_subject.h"
+/* Observe real shader palette coordinates and linear fade weights, not an
+   imitation shader. Actual nonlinear colour/output is replayed in C# too. */
+static double TestGlow[12],TestPalette[12];
+static int TestSamples;
+static void GroupPal(Zone gr,double f,double *r,double *g,double *b) {
+    (void)gr;TestPalette[TestSamples++]=f;*r=*g=*b=1;
+}
+static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {
+    (void)r;(void)g;(void)b;*rr=*gg=*bb=w;
+}
+static void SetZoneG(Zone gr,int slot,double r,double g,double b) {
+    (void)gr;CHECK(r==g&&g==b);TestGlow[slot]=r;
+}
 #include "lighting_alive_glow_subject.h"
+static Zone ShapeZone(int n) {
+    Zone gr={.Enabled=true,.Master=0.565,.Brightness=0.77,.Effect="alive",.N=n,.Dir=1};
+    for(int i=0;i<n;i++) gr.Pos[i]=n>1?i/(double)(n-1):0;
+    return gr;
+}
+static void Render(Zone gr,double t) {TestSamples=0;RenderOrganic(gr,t);CHECK(TestSamples==gr.N);}
+static double RenderAlive(double u,double t) {
+    Zone gr=ShapeZone(1);gr.Pos[0]=u;Render(gr,t);return TestGlow[0];
+}
 static void Advance(int rate,double seconds) {
     int count=(int)ceil(rate*seconds);
     for(int i=0;i<count;i++) {
@@ -35,7 +59,7 @@ static void Advance(int rate,double seconds) {
 }
 static void TickFixture(void) {
     Inputs=(AliveOptions){false,true,true,true,true,true,30,100,100,800};
-    Groups[0]=(Zone){true,0.565,0.77,"alive"};Groups[1]=(Zone){true,0.565,0.23,"gradient"};
+    Groups[0]=ShapeZone(4);Groups[1]=ShapeZone(12);Groups[1].Brightness=0.23;Groups[1].Effect="gradient";
     RoomFactor=roomTarget=1;roomLight=motionA=motionB=motionC=motionD=0;aliveEnergy=0.15;TestClock=100;AliveMood=0;
     Camera=NULL;Audio=Microphone=NULL;Sys=NULL;AliveActivity=AliveSound=AliveMovement=0;
 }
@@ -163,12 +187,12 @@ int main(int argc,char **argv) {
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
             TickFixture();Inputs=(AliveOptions){false,false,false,true,false,false,30,100,100,800};
             RoomSample sample={0.5,0,0,0,0,100};RoomCamera camera={&sample};Camera=&camera;
-            int rate=rates[n];Advance(rate,10);double rest=RenderGlow(aliveEnergy,0,0);
+            int rate=rates[n];Advance(rate,10);double rest=RenderAlive(0,0),restRight=RenderAlive(1,0);
             sample.A=0.02;Advance(rate,0.4);
             double left=RenderAlive(0,0),right=RenderAlive(1,0);
             printf("movement %d Hz left %.6f right %.6f (%.3fx local)\n",rate,left,right,left/right);
-            CHECK(left/rest>1.35&&left/right>1.30&&AliveMovement>0.4&&AliveSound==0&&AliveActivity==0);
-            Inputs.CameraMirror=true;CHECK(fabs(RenderAlive(1,0)-left)<1e-12);
+            CHECK(left/rest>1.35&&(left/rest)/(right/restRight)>1.30&&AliveMovement>0.4&&AliveSound==0&&AliveActivity==0);
+            Inputs.CameraMirror=true;CHECK(fabs(RenderAlive(1,0)/restRight-left/rest)<1e-12);
             CHECK(RoomFactor==1&&Groups[0].Master==0.565);
         }
     } else if(!strcmp(scenario,"response-envelope")) {
@@ -198,6 +222,98 @@ int main(int argc,char **argv) {
             Inputs.Computer=false;TickInputs(0.1);CHECK(AliveActivity==0);
             Groups[0].Effect="gradient";TickInputs(0.1);
             CHECK(AliveActivity==0&&AliveSound==0&&AliveMovement==0&&aliveEnergy==0.15);
+        }
+    } else if(!strcmp(scenario,"organic-motion")) {
+        TickFixture();Inputs=(AliveOptions){.CameraMirror=true};Advance(60,10);
+        CHECK(aliveEnergy==0.15&&AliveActivity==0&&AliveSound==0&&AliveMovement==0);
+        Zone gr=ShapeZone(4);double lo[4]={2,2,2,2},hi[4]={0},firstPalette=0,lastPalette=0;
+        int visited=0,spatialFrames=0,gathered[2]={0},split[2]={0};
+        for(int frame=0;frame<=240;frame++) {
+            double t=frame/5.0;Render(gr,t);int lead=0;double low=2,high=0;
+            for(int i=0;i<4;i++) {
+                lo[i]=fmin(lo[i],TestGlow[i]);hi[i]=fmax(hi[i],TestGlow[i]);
+                if(TestGlow[i]>TestGlow[lead]) lead=i;
+                low=fmin(low,TestGlow[i]);high=fmax(high,TestGlow[i]);
+                CHECK(TestGlow[i]>0.20&&TestGlow[i]<0.56); /* lit bed, not strobe/blackout */
+            }
+            visited|=1<<lead;if(high-low>0.12) spatialFrames++;
+            if(frame==0) firstPalette=TestPalette[0];
+            lastPalette=TestPalette[0];
+            // Dense geometry checks do not invent physical keys: render above
+            // is still ONLY four coarse zones, even with a one-colour palette.
+            for(int loop=0;loop<2;loop++) {
+                Zone shape=gr;shape.Loop=loop;double body[101];int peaks[101],count=0;
+                for(int i=0;i<=100;i++) {body[i]=AliveBody(shape,i/100.0,t);CHECK(body[i]>=0&&body[i]<=1);}
+                for(int i=0;i<=100;i++) {
+                    double left=i>0?body[i-1]:(loop?body[99]:-1);
+                    double right=i<100?body[i+1]:(loop?body[1]:-1);
+                    if(body[i]>0.60&&body[i]>left&&body[i]>=right) peaks[count++]=i;
+                }
+                if(count==1) gathered[loop]++;
+                for(int a=0;a<count;a++) for(int b=a+1;b<count;b++) {
+                    double valley=1;for(int i=peaks[a];i<=peaks[b];i++) valley=fmin(valley,body[i]);
+                    if(peaks[b]-peaks[a]>25&&valley<0.80*fmin(body[peaks[a]],body[peaks[b]])) split[loop]++;
+                }
+            }
+        }
+        for(int i=0;i<4;i++) CHECK(hi[i]/lo[i]>1.65); /* old tiny sine cannot pass */
+        CHECK(visited==15&&spatialFrames>180&&firstPalette-lastPalette>4.5);
+        CHECK(gathered[0]>10&&split[0]>10&&gathered[1]>10&&split[1]>10);
+        printf("organic four-zone leads=%x, spatial=%d/241, gather=%d/%d split=%d/%d, palette travel=%.3f\n",
+               visited,spatialFrames,gathered[0],gathered[1],split[0],split[1],firstPalette-lastPalette);
+    } else if(!strcmp(scenario,"organic-geometry")) {
+        TickFixture();Inputs=(AliveOptions){.CameraMirror=true};Zone gr=ShapeZone(12);
+        for(int loop=0;loop<2;loop++) for(int frame=-600;frame<=600;frame++) {
+            gr.Loop=loop;gr.Mirror=false;gr.Dir=1;double t=frame/5.0,normal[12],palette[12];
+            Render(gr,-t);memcpy(normal,TestGlow,sizeof(normal));memcpy(palette,TestPalette,sizeof(palette));
+            gr.Dir=-1;Render(gr,t);
+            for(int i=0;i<12;i++) CHECK(fabs(TestGlow[i]-normal[i])<1e-12&&fabs(TestPalette[i]-palette[i])<1e-12);
+            gr.Dir=1;Render(gr,t);
+            if(loop) CHECK(fabs(TestGlow[0]-TestGlow[11])<1e-12&&fabs(TestPalette[11]-TestPalette[0]-1)<1e-12);
+            gr.Mirror=true;Render(gr,t);
+            for(int i=0;i<6;i++) CHECK(fabs(TestGlow[i]-TestGlow[11-i])<1e-12&&fabs(TestPalette[i]-TestPalette[11-i])<1e-12);
+        }
+        double maxStep=0,maxPaletteStep=0;
+        for(int loop=0;loop<2;loop++) {
+            gr=ShapeZone(12);gr.Loop=loop;Render(gr,0);double before[12],palBefore[12];
+            memcpy(before,TestGlow,sizeof(before));memcpy(palBefore,TestPalette,sizeof(palBefore));
+            for(int frame=1;frame<=240*24;frame++) {
+                Render(gr,frame/240.0);
+                for(int i=0;i<12;i++) {
+                    double step=fabs(TestGlow[i]-before[i]),palStep=fabs(TestPalette[i]-palBefore[i]);
+                    maxStep=fmax(maxStep,step);maxPaletteStep=fmax(maxPaletteStep,palStep);
+                    CHECK(step<0.009&&palStep<0.007); /* no seam/cusp/pop; no frame RNG */
+                }
+                memcpy(before,TestGlow,sizeof(before));memcpy(palBefore,TestPalette,sizeof(palBefore));
+            }
+        }
+        printf("organic continuous 240/s maxima: linear-weight %.6f, palette %.6f\n",maxStep,maxPaletteStep);
+    } else if(!strcmp(scenario,"organic-shape")) {
+        // At an equal gather/split phase one cycle later, translating a rigid
+        // pair leaves its ring integral unchanged. Breathing widths must not.
+        Zone gr=ShapeZone(12);gr.Loop=true;int reshaped=0;double largest=0;
+        for(int frame=0;frame<96;frame++) {
+            double t=frame*0.5,area=0,nextArea=0;
+            for(int i=0;i<512;i++) {
+                area+=AliveBody(gr,i/512.0,t)/512;
+                nextArea+=AliveBody(gr,i/512.0,t+2*3.14159265358979323846/0.47)/512;
+            }
+            double change=fabs(nextArea-area);largest=fmax(largest,change);if(change>0.025) reshaped++;
+        }
+        CHECK(reshaped>30);printf("organic non-rigid cycles: %d/96, maximum area change %.6f\n",reshaped,largest);
+    } else if(!strcmp(scenario,"organic-response")) {
+        // Retain the original strong response thresholds at EVERY body phase,
+        // not just wherever the moving pool happens to be brightest at t=0.
+        TickFixture();Inputs=(AliveOptions){.CameraMirror=false};Zone gr=ShapeZone(4);
+        for(int source=0;source<3;source++) for(int loop=0;loop<2;loop++) for(int frame=-50;frame<=240;frame++) {
+            double t=frame/5.0,rest=source==0?0.175:0.15,quiet[4];gr.Loop=loop;
+            aliveEnergy=rest;motionA=0;Render(gr,t);memcpy(quiet,TestGlow,sizeof(quiet));
+            double sound=source==1?Sound(0.08):0,movement=source==2?Movement(0.02):0;
+            aliveEnergy=React(rest,Energy(source==0,0.1,0.15,sound,movement,false),0.4);
+            motionA=source==2?React(0,movement,0.4):0;Render(gr,t);
+            if(source<2) for(int i=0;i<4;i++) CHECK(TestGlow[i]/quiet[i]>(source==0?1.30:1.25));
+            else CHECK(TestGlow[0]/quiet[0]>1.35&&(TestGlow[0]/quiet[0])/(TestGlow[3]/quiet[3])>1.30);
+            for(int i=0;i<4;i++) CHECK(TestGlow[i]>=0&&TestGlow[i]<=1);
         }
     } else if(!strcmp(scenario,"demand")) {
         for(int flags=0;flags<128;flags++) {

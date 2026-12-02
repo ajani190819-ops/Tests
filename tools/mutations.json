@@ -9498,5 +9498,195 @@
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
   ]
+ },
+ {
+  "id": "kbl-organic-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double drift = t * 0.105 + 0.035 * Math.Sin(t * 0.73) + 0.018 * Math.Sin(t * 1.31);",
+  "new": "double drift = 0.0;",
+  "label": "Freeze the primary roaming body",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double separation = 0.04 + 0.44 * stretch;",
+  "new": "double separation = 0.04;",
+  "label": "Keep the pools permanently gathered",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double separation = 0.04 + 0.44 * stretch;",
+  "new": "double separation = 0.48;",
+  "label": "Keep a rigid permanently separated pair on loops",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Loop) {\n      a = drift - Math.Floor(drift);",
+  "new": "if (false) {\n      a = drift - Math.Floor(drift);",
+  "label": "Use bouncing line centres on looped geometry",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam"
+  ]
+ },
+ {
+  "id": "kbl-organic-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "a = 0.5 + 0.46 * Math.Sin(drift * Math.PI * 2.0);",
+  "new": "a = drift - Math.Floor(drift);",
+  "label": "Teleport the line body through its ends",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam"
+  ]
+ },
+ {
+  "id": "kbl-organic-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double wa = 0.16 + 0.055 * (0.5 + 0.5 * Math.Sin(t * 0.61 + 1.7));",
+  "new": "double wa = 0.016 + 0.0055 * (0.5 + 0.5 * Math.Sin(t * 0.61 + 1.7));",
+  "label": "Make primary pools too narrow for coarse zones",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double wa = 0.16 + 0.055 * (0.5 + 0.5 * Math.Sin(t * 0.61 + 1.7));",
+  "new": "double wa = 0.60 + 0.055 * (0.5 + 0.5 * Math.Sin(t * 0.61 + 1.7));",
+  "label": "Smear primary pools until spatial movement disappears",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double wa = 0.16 + 0.055 * (0.5 + 0.5 * Math.Sin(t * 0.61 + 1.7));\n    double wb = 0.13 + 0.06 * (0.5 + 0.5 * Math.Sin(t * 0.83 - 0.4));",
+  "new": "double wa = 0.1875;\n    double wb = 0.16;",
+  "label": "Freeze both widths into a rigid repeating pair",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_body_keeps_reshaping_instead_of_translating_a_rigid_pair"
+  ]
+ },
+ {
+  "id": "kbl-organic-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double second = (0.5 + 0.5 * stretch) * Math.Exp(-0.5 * db * db);",
+  "new": "double second = 0.0 * db;",
+  "label": "Remove the splitting secondary pool",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double da = Gap(gr, u, a) / wa, db = Gap(gr, u, b) / wb;",
+  "new": "double da = (u - a) / wa, db = (u - b) / wb;",
+  "label": "Break body continuity at a loop seam",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam"
+  ]
+ },
+ {
+  "id": "kbl-organic-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double travel = t * gr.Dir;",
+  "new": "double travel = t;",
+  "label": "Ignore the selected motion direction",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam"
+  ]
+ },
+ {
+  "id": "kbl-organic-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double span = gr.Loop ? 1.0 : 0.65;",
+  "new": "double span = 0.65;",
+  "label": "Open a colour seam on looped Alive groups",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam"
+  ]
+ },
+ {
+  "id": "kbl-organic-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double body = AliveBody(gr, u, travel);",
+  "new": "double body = 1.0;",
+  "label": "Fall back to a uniform glow instead of a roaming body",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double body = AliveBody(gr, u, travel);",
+  "new": "double body = AliveBody(gr, u, 0.0);",
+  "label": "Pin autonomous geometry at its initial phase",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double body = AliveBody(gr, u, travel);",
+  "new": "double body = AliveBody(gr, gr.Pos[i], travel);",
+  "label": "Bypass mirrored body positions",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam"
+  ]
+ },
+ {
+  "id": "kbl-organic-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "u * span - travel * 0.11 + body * 0.18",
+  "new": "u * span - travel * 0.025 + body * 0.18",
+  "label": "Retain the old barely moving palette pace",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double glow = response * (0.5 + 0.5 * body);",
+  "new": "double glow = response * (0.95 + 0.05 * body);",
+  "label": "Hide body motion in a tiny amplitude envelope",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
+ },
+ {
+  "id": "kbl-organic-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double glow = response * (0.5 + 0.5 * body);",
+  "new": "double glow = (0.5 + 0.5 * body) * 0.5 + response * 0.01;",
+  "label": "Let organic motion bury real input contrast",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_organic_motion_preserves_input_contrast_through_its_entire_cycle"
+  ]
+ },
+ {
+  "id": "kbl-organic-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double glow = response * (0.5 + 0.5 * body);",
+  "new": "double glow = response * body;",
+  "label": "Lose the continuously lit bed between narrow pools",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
+  ]
  }
 ]

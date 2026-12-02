@@ -7553,18 +7553,24 @@ class LightingAliveTests(unittest.TestCase):
                          ('Math.Min', 'fmin'), ('Math.Abs', 'fabs'), ('null', 'NULL')]:
             tick = tick.replace(old, new)
         (folder / 'lighting_alive_tick_subject.h').write_text(tick, encoding='ascii')
-        # Freeze palette/phase and execute the actual spatial/wave/glow path.
-        # A changed float alone is not enough: input contrast must dominate the
-        # autonomous bed without relying on another effect or a brighter master.
+        # Execute the entire production Alive case and its geometry/body helpers.
+        # Only palette sampling and linear Fade/output are recording stubs here;
+        # the stock C# replay also covers real palette/Fade/master/quantized Push.
+        geometry = ''
+        for name in ('Gap', 'PosOf', 'AliveBody'):
+            match = re.search(r'  static double ' + name + r'\(.*?\n  \}', cls.engine, re.S)
+            if not match:
+                raise AssertionError('Alive geometry extraction drifted: ' + name)
+            geometry += match.group(0) + '\n'
         shader = cls.engine.split('case "alive": {', 1)[1].split('case "gradient":', 1)[0]
-        expressions = {name: re.search(r'double ' + name + r' = ([^;]+);', shader).group(1)
-                       for name in ('local', 'wave', 'glow')}
-        glow = ('static double RenderGlow(double aliveEnergy, double wave, double local) { return ' +
-                expressions['glow'] + '; }\nstatic double RenderAlive(double u, double t) {\n' +
-                ''.join('double ' + name + ' = ' + expressions[name] + ';\n' for name in ('local', 'wave')) +
-                'return RenderGlow(aliveEnergy, wave, local);\n}\n')
-        for old, new in [('AliveMath.', ''), ('Math.Sin', 'sin'), ('Math.PI', '3.14159265358979323846')]:
+        shader = shader[:shader.rfind('break;')].rstrip()
+        response = re.search(r'double response = ([^;]+);', shader).group(1)
+        glow = (geometry + 'static double RenderGlow(double aliveEnergy, double wave, double local) { return ' +
+                response + '; }\nstatic void RenderOrganic(Zone gr, double t) {\n' + shader + '\n}\n')
+        for old, new in [('AliveMath.', ''), ('Math.Sin', 'sin'), ('Math.Floor', 'floor'),
+                         ('Math.Exp', 'exp'), ('Math.Abs', 'fabs'), ('Math.PI', '3.14159265358979323846')]:
             glow = glow.replace(old, new)
+        glow = re.sub(r'out (\w+)', r'&\1', glow)
         (folder / 'lighting_alive_glow_subject.h').write_text(glow, encoding='ascii')
         cls.exe = folder / 'lighting-alive'
         result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
@@ -7641,6 +7647,18 @@ class LightingAliveTests(unittest.TestCase):
     def test_input_response_has_a_bounded_fast_attack_soft_release_and_quieter_autonomous_wave(self):
         self._run('response-envelope')
 
+    def test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs(self):
+        self._run('organic-motion')
+
+    def test_organic_motion_is_smooth_signed_mirrored_and_closes_the_loop_seam(self):
+        self._run('organic-geometry')
+
+    def test_organic_body_keeps_reshaping_instead_of_translating_a_rigid_pair(self):
+        self._run('organic-shape')
+
+    def test_organic_motion_preserves_input_contrast_through_its_entire_cycle(self):
+        self._run('organic-response')
+
     def test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values(self):
         for scenario in ('meters', 'freshness'):
             result = subprocess.run([str(self.status), scenario], capture_output=True, text=True, timeout=10)
@@ -7665,6 +7683,7 @@ class LightingAliveTests(unittest.TestCase):
         self.assertIn('$timer.Interval=250', tray)
         replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
         self.assertIn('ResponseContrast();', replay)
+        self.assertIn('OrganicMotion();', replay)
         self.assertIn('quiet.MotionTestMonoPalette()', replay)
         self.assertIn('wireRatio', replay)
 

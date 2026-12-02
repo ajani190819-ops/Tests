@@ -2276,19 +2276,48 @@ public class LampEngine {
     return f;
   }
 
+  // Two broad, deforming pools, not per-key tendrils. Signed group time
+  // makes Reverse a real time reversal; no random/frame-count state or heap
+  // work. The second pool catches up, gathers and separates as widths change.
+  static double AliveBody(Zone gr, double u, double t) {
+    double drift = t * 0.105 + 0.035 * Math.Sin(t * 0.73) + 0.018 * Math.Sin(t * 1.31);
+    double stretch = 0.5 + 0.5 * Math.Sin(t * 0.47 - 0.7);
+    double separation = 0.04 + 0.44 * stretch;
+    double a, b;
+    if (gr.Loop) {
+      a = drift - Math.Floor(drift);
+      b = drift - separation; b -= Math.Floor(b);
+    } else {
+      // Reflect smoothly BEFORE the ends: a body never vanishes off a line.
+      a = 0.5 + 0.46 * Math.Sin(drift * Math.PI * 2.0);
+      b = 0.5 + 0.46 * Math.Sin((drift - separation) * Math.PI * 2.0);
+    }
+    double wa = 0.16 + 0.055 * (0.5 + 0.5 * Math.Sin(t * 0.61 + 1.7));
+    double wb = 0.13 + 0.06 * (0.5 + 0.5 * Math.Sin(t * 0.83 - 0.4));
+    double da = Gap(gr, u, a) / wa, db = Gap(gr, u, b) / wb;
+    double first = Math.Exp(-0.5 * da * da);
+    double second = (0.5 + 0.5 * stretch) * Math.Exp(-0.5 * db * db);
+    // Smooth union: no hard max ridge or brightness spike when pools merge.
+    return AliveMath.Unit(first + second - first * second);
+  }
+
   void RenderGroup(Zone gr, double t, double dt) {
     switch (gr.Effect) {
           case "alive": {
-            // Calm autonomous bed remains visible without any enabled sensor.
-            // Activity changes energy/colour gently; coarse camera movement
-            // adds local highlights, never new fictitious physical zones.
+            // Organic motion still runs with every input off. Keep its
+            // redistribution MULTIPLICATIVE: the same-phase input contrast
+            // survives even a one-colour palette. Never raise the manual gain.
+            double travel = t * gr.Dir;
+            double span = gr.Loop ? 1.0 : 0.65;
             for (int i = 0; i < gr.N; i++) {
               double u = PosOf(gr, i);
+              double body = AliveBody(gr, u, travel);
               double local = AliveMath.Spatial(u, motionA, motionB, motionC, motionD, Inputs.CameraMirror);
               double r, g, b;
-              GroupPal(gr, u * 0.65 + t * 0.025 * gr.Dir + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
-              double wave = Math.Sin(t * 0.65 + u * Math.PI * 2.0);
-              double glow = AliveMath.Glow(aliveEnergy, wave, local);
+              GroupPal(gr, u * span - travel * 0.11 + body * 0.18 + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
+              double wave = Math.Sin(travel * 0.65 + u * Math.PI * 2.0);
+              double response = AliveMath.Glow(aliveEnergy, wave, local);
+              double glow = response * (0.5 + 0.5 * body);
               double rr, gg, bb;
               Fade(r, g, b, glow, out rr, out gg, out bb);
               SetZoneG(gr, i, rr, gg, bb);

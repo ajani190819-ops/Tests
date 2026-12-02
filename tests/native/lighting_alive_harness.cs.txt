@@ -169,6 +169,21 @@ public static class LightingAliveReplay {
         if(reference==null) reference=changed;
         else for(int i=0;i<changed.Length;i++) Check(System.Math.Abs(changed[i]-reference[i])<1e-6,"response contrast depends on update rate");
         System.Console.WriteLine("Alive "+source+" "+rate+"/s: RGB "+ratio.ToString("F3")+"x, wire "+wireRatio.ToString("F3")+"x at 400ms (synthetic)");
+        // Sweep the whole organic cycle with a frozen, equal phase in each
+        // pair. Preserve the original RGB/wire contrast thresholds, including
+        // on dim/bright portions of the moving pools; no hue-only substitute.
+        for(int phase=0;phase<=48;phase+=2) {
+          foreach(LampEngine e in new LampEngine[] {quiet,active}) {
+            e.Groups[0].Phase=phase;e.MotionTestFrame(20,0);
+          }
+          double[] q=quiet.MotionTestColours(),a=active.MotionTestColours();
+          int[] qw=WireRed(quiet),aw=WireRed(active);
+          for(int slot=0;slot<(source=="movement"?1:4);slot++) {
+            Check(a[slot*3]/q[slot*3]>(source=="computer"?1.18:1.12),source+" lost RGB contrast during morph");
+            Check(aw[slot]/(double)qw[slot]>(source=="computer"?1.16:1.10)&&aw[slot]-qw[slot]>=2,source+" lost wire contrast during morph");
+          }
+          if(source=="movement") Check((a[0]/q[0])/(a[9]/q[9])>1.12,"camera locality lost during morph");
+        }
         active.Inputs=new AliveOptions {Computer=false};
         AdvanceResponse(quiet,rate,4);AdvanceResponse(active,rate,4);
         baseline=quiet.MotionTestColours();changed=active.MotionTestColours();
@@ -177,6 +192,76 @@ public static class LightingAliveReplay {
         active.MotionTestFrame(20,0.2);
         foreach(double value in active.MotionTestColours()) Check(value==0,"response/automation overrode manual Off");
       }
+    }
+  }
+  static void OrganicMotion() {
+    // Real renderer + Fade/master/quantized Push, not a second implementation
+    // of the body. Only four physical keyboard slots and twelve fixture bar
+    // slots. No sensor, UI, threads, lamp handles or owner settings are opened.
+    double[][] reference=null;
+    foreach(int rate in new int[] {5,60,144,240}) {
+      LampEngine e=Fixture("alive");e.Inputs=new AliveOptions {Computer=false};e.Sys=null;
+      e.MotionTestMonoPalette();e.Fps=rate;
+      foreach(Zone gr in e.Groups) {gr.Phase=0;gr.Speed=1;gr.Reverse=false;gr.Mirror=false;gr.Loop=false;}
+      double[] low=new double[] {255,255,255,255},high=new double[4];
+      int[] wireLow=new int[] {255,255,255,255},wireHigh=new int[4];
+      int visited=0,gathered=0,split=0;double[][] snapshots=new double[49][];
+      for(int frame=0;frame<=rate*48;frame++) {
+        e.MotionTestFrame(frame/(double)rate,frame==0?0:1.0/rate);
+        Check(e.AliveActivity==0&&e.AliveSound==0&&e.AliveMovement==0&&e.RoomFactor==1,"autonomous motion required an input");
+        double[] rgb=e.MotionTestColours();int lead=0;
+        for(int i=0;i<4;i++) {
+          low[i]=System.Math.Min(low[i],rgb[i*3]);high[i]=System.Math.Max(high[i],rgb[i*3]);
+          if(rgb[i*3]>rgb[lead*3]) lead=i;
+        }
+        visited|=1<<lead;
+        if(frame%rate!=0) continue;
+        int second=frame/rate;snapshots[second]=rgb;
+        if(reference!=null) for(int i=0;i<rgb.Length;i++)
+          Check(System.Math.Abs(rgb[i]-reference[second][i])<1e-7,"organic trajectory depends on FPS");
+        int[] wire=WireRed(e);
+        for(int i=0;i<4;i++) {wireLow[i]=System.Math.Min(wireLow[i],wire[i]);wireHigh[i]=System.Math.Max(wireHigh[i],wire[i]);}
+        int[] peaks=new int[12];int count=0;double minimum=255;
+        for(int i=4;i<16;i++) minimum=System.Math.Min(minimum,rgb[i*3]);
+        for(int i=4;i<16;i++) {
+          double value=rgb[i*3],left=i==4?-1:rgb[(i-1)*3],right=i==15?-1:rgb[(i+1)*3];
+          if(value>minimum*1.08&&value>left&&value>=right) peaks[count++]=i;
+        }
+        if(count==1) gathered++;
+        for(int a=0;a<count;a++) for(int b=a+1;b<count;b++) {
+          double valley=255;for(int i=peaks[a];i<=peaks[b];i++) valley=System.Math.Min(valley,rgb[i*3]);
+          if(peaks[b]-peaks[a]>=3&&valley<0.95*System.Math.Min(rgb[peaks[a]*3],rgb[peaks[b]*3])) split++;
+        }
+      }
+      if(reference==null) reference=snapshots;
+      Check(visited==15&&gathered>2&&split>2,"body did not roam/gather/split at actual lamp slots");
+      for(int i=0;i<4;i++) Check(low[i]>0&&high[i]/low[i]>1.25&&wireHigh[i]-wireLow[i]>=4,"organic motion disappeared in a single-colour/quantized zone");
+      Check(e.Groups[0].Master==0.565&&e.Groups[1].Master==0.565&&e.Groups[0].Brightness==0.77&&e.Groups[1].Brightness==0.23&&e.DitherMode==0,"organic motion rewrote output choices");
+      System.Console.WriteLine("Alive organic "+rate+"/s: four-zone leads="+visited+", gather="+gathered+", split="+split+" (synthetic wire)");
+    }
+    // Production palette as well as body: Reverse changes the entire signed
+    // motion; Mirror folds positions; a loop closes its colour AND glow seam.
+    foreach(bool loop in new bool[] {false,true}) for(int phase=-24;phase<=48;phase+=2) {
+      LampEngine e=Fixture("alive");e.Inputs=new AliveOptions {Computer=false};e.Sys=null;
+      foreach(Zone gr in e.Groups) {gr.Phase=-phase;gr.Reverse=false;gr.Mirror=false;gr.Loop=loop;}
+      e.MotionTestFrame(0,0);double[] normal=e.MotionTestColours();
+      foreach(Zone gr in e.Groups) {gr.Phase=phase;gr.Reverse=true;}
+      e.MotionTestFrame(0,0);double[] reversed=e.MotionTestColours();
+      for(int i=0;i<normal.Length;i++) Check(System.Math.Abs(normal[i]-reversed[i])<1e-9,"organic direction ignored by body/palette");
+      if(loop) for(int channel=0;channel<3;channel++)
+        Check(System.Math.Abs(reversed[12+channel]-reversed[45+channel])<1e-8,"organic loop colour/glow seam");
+      foreach(Zone gr in e.Groups) gr.Mirror=true;
+      e.MotionTestFrame(0,0);double[] mirrored=e.MotionTestColours();
+      for(int i=0;i<4;i++) for(int channel=0;channel<3;channel++)
+        Check(System.Math.Abs(mirrored[i*3+channel]-mirrored[(3-i)*3+channel])<1e-9,"organic keyboard mirror");
+    }
+    LampEngine still=Fixture("alive"),changed=Fixture("alive");
+    foreach(LampEngine e in new LampEngine[] {still,changed}) {e.Inputs=new AliveOptions {Computer=false};e.Sys=null;}
+    changed.Groups[1].Effect="gradient";changed.Groups[1].Speed=3;changed.Groups[1].Master=0.1;changed.Groups[1].Enabled=false;
+    for(int frame=0;frame<120;frame++) {
+      still.MotionTestFrame(frame/5.0,0.2);changed.MotionTestFrame(frame/5.0,0.2);
+      double[] a=still.MotionTestColours(),b=changed.MotionTestColours();
+      for(int i=0;i<12;i++) Check(a[i]==b[i],"bar choices changed keyboard organic motion");
     }
   }
   static void MicrophoneWorker() {
@@ -262,7 +347,7 @@ public static class LightingAliveReplay {
     }
   }
   public static void Run() {
-    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();MicrophoneWorker();CameraBuffers();
+    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();MicrophoneWorker();CameraBuffers();
     System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
   }
 }

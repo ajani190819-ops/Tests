@@ -54,10 +54,10 @@ Line numbers drift — search for the symbol names.
      off and the existing brightness curve is retained. Physical camera/mic
      need consent+lit use+unlocked session, slow retry and non-overlapping stop.
      Camera is relative luminance, not lux/recognition. No recordings/uploads.
-     Alive-only response uses a3s recent-input window, fast eased attack/soft
-     release and lifted sound/region signals; do not change shared Music analysis.
-     Three bounded relative meters join the fresh numeric status (not CPU/volume/
-     lux). See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
+     Alive's elapsed/signed pools roam/gather/split; loop/mirror geometry retained.
+     Multiplicative motion preserves input lift;3s activity, fast attack/soft release.
+     Music unchanged. Three relative meters are not CPU/volume/lux.
+     See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
      permission/driver/LED acceptance. Existing playback Music sources stay separate.
    - Physical-input Off cancels opening and releases only Prism's ownership.
      Camera shutdown includes IMFActivate's cached object and callback-buffer

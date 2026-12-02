@@ -1,5 +1,63 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
+## Alive organic motion follow-up
+
+The owner asked for more autonomous, symbiote-like movement. Alive now uses two
+broad deforming light pools: their centres travel, their widths breathe and their
+separation changes so they gather/split. A smooth union avoids an overlap spike.
+The palette flows more visibly; even a one-colour palette retains spatial motion.
+A half-strength floor stays lit between pools. The envelope multiplies the
+existing response, preserving strong same-phase Computer/Sound/Movement contrast
+rather than substituting hue drift or changing the master. Other effects and
+shared Music analysis, sensor controls/ownership and the Tri-Spoke are unchanged.
+
+Motion uses each group's existing elapsed phase, saved speed and signed direction.
+Non-loop centres reflect before the ends; loop distances/palette close the seam;
+Mirror still folds sampling positions. No random/frame-count state, per-frame
+allocation, new setting or physical source is added. The G615JPR remains four
+broad zones, not per-key tendrils; existing bar mapping is not certified here.
+
+Portable tests execute the actual Alive case plus geometry/body and input tick.
+They cover four-zone travel, gather/split on lines/rings, non-rigid widths,
+continuity/direction/mirror/seam and contrast throughout the full moving cycle.
+The C#5 replay executes actual Frame -> palette/Fade/master -> quantized Push,
+with mono-palette movement/contrast, independent groups and 5/60/144/240 targets.
+Stock Windows Framework/PowerShell CI remains distinct from supplemental Linux
+CoreCLR replay; neither is physical LED, real-driver or Windows visual acceptance.
+
+Optional owner-use check after updating the selected branch: leave all physical
+inputs Off, select Alive for Keys and watch the broad pools gather/travel/split.
+Reverse/Mirror/Loop and speed remain the existing controls; no reset/log is needed.
+Physical Alive appearance, mapping/flicker/capability, Balance/Steady and Tray
+acceptance remain OPEN, then processed preview. Renumbering PAUSED; Orca research
+PARKED; optimization DEFERRED; missing-request reconciliation OPEN.
+
+### Organic-motion software verification
+
+All8 Zig0.17.1 targets and full uncached repository checks pass in both dependency
+states;284 Windows-app tests include27 Alive tests. All27 also pass with UBSan
+on the3 portable Alive/control/status harnesses. Whole-engine C#5 language
+compilation and7 focused actual Alive synthetic methods pass on Linux CoreCLR;
+Windows COM callback/buffer/PowerShell tests remain the stock Windows CI gate.
+The supplemental Linux full Alive run reached the COM Release boundary, which
+Linux does not implement; it is not reported as a passing Windows COM replay.
+
+At5/60/144/240 updates/s the actual mono-palette Frame/Push replay visits all4
+brightest keyboard zones; each48s trajectory has25 gathered/20 split bar samples
+at1s observation points and matches across rates. Original400ms response checks
+remain: Computer RGB1.247x/wire1.238x, sound1.164x/1.143x, local movement1.198x/
+1.190x in the synthetic fixture, plus unchanged lower-bound assertions swept
+through48 phase units. These are fixture contrasts, not LED latency/appearance.
+
+969/969 full registered mutations detected (19 new; all950 prior definitions
+unchanged), zero survivors/stale/errors/skips, clean427-test pre/post gates,
+exact restored source fingerprints;573.261s. Aura271142 bytes is embedded exactly
+as RCDATA3 in the matching525824-byte Lighting EXE. Hub2.8.74 accompanies it;
+other6 EXEs, Tray, UI helpers, audio/SysInfo, other effect cases and canonical
+Tri-Spoke source remain byte-identical to the task baseline. Only Alive's case
+and its new body helper change production engine/PowerShell code. Public-byte
+and exact-tip Windows CI verification remain distinct release checks.
+
 ## Camera/microphone Off releases Prism ownership
 
 The owner requires optional physical inputs not to override other apps,

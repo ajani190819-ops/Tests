@@ -2,8 +2,8 @@
 
 **Alive is an additional pattern, not a replacement for any existing effect.**
 Select it independently for Keys or Light Bar. It uses that group's palette,
-Effect Speed, direction, brightness and enabled state. A calm, slowly evolving
-bed remains visible even with every input disabled.
+Effect Speed, direction, Mirror/Loop, brightness and enabled state. Broad pools
+of light now roam, stretch, gather and split even with every input disabled.
 
 ## Controls
 
@@ -33,6 +33,31 @@ asks for confirmation with No selected. Windows privacy settings remain in
 charge: missing, busy, denied, disconnected or unsupported devices are allowed
 outcomes, not a reason to bypass permission settings.
 
+## Autonomous motion
+
+Alive now moves like a soft shifting body rather than a nearly stationary
+wave: one broad pool slides across the group while a second stretches away,
+catches up and merges. Their widths keep changing, so this is not a rigid
+repeating comet or an all-zone breathing pulse. The palette flows through the
+shape more visibly too. A one-colour palette still shows the moving body through
+its light/dark distribution; a lit floor prevents black gaps between pools.
+
+Reverse reverses the whole motion. Mirror folds it symmetrically; Loop carries
+it across the group's seam instead of jumping. Keys and Bar retain their own
+speed and elapsed phase: a rate change samples the same motion more or less
+finely, not faster or slower. Changing the other group's effect/settings does
+not restart it. No new control or saved preference is needed.
+
+This motion is generated locally without camera, microphone or playback input.
+Its spatial envelope multiplies the existing reactive glow instead of replacing
+it: Computer/Sound/Movement still lift the same part of the motion at the same
+phase, including with a one-colour palette. It does not raise the manual gain,
+change the brightness curve or override Off. No other pattern is retuned.
+
+On the G615JPR this is **four broad keyboard zones**, not literal per-key
+symbiote tendrils. Bar movement uses only its existing mapped positions; this
+change does not establish the physical lamp count/order or fix mapping/flicker.
+
 ## What visibly reacts
 
 - **Typing / mouse use:** Computer input now lifts the whole group's glow
@@ -51,8 +76,8 @@ outcomes, not a reason to bypass permission settings.
 
 Inputs have a quick, eased attack (0.12-second time constant) and a soft
 0.9-second release. These are elapsed-time constants, not completion deadlines
-or a promise of physical LED latency. The intentional autonomous wave remains,
-but is quieter relative to the inputs so it does not bury their response.
+or a promise of physical LED latency. The small background wave remains quiet;
+the new traveling shape redistributes it without diluting same-phase input lift.
 No target rate, saved speed, palette, manual master or other effect is changed.
 This is a separate Alive response correction, not a fix claim for the existing
 gradient flicker or hardware mapping audits.

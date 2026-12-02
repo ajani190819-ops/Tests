@@ -60,6 +60,13 @@ old/incomplete catalogue responses, including offline startup. The approved
 PNG master and generator preserve the selected art; no plugin algorithm,
 capability, saved state or broader public-name rollout changes here.
 
+## Alive motion delivery
+
+Hub 2.8.74 accompanies the matching Prism build with more mobile, gathering and
+splitting Alive pools. Other effects, input consent, brightness choices and the
+shared spinning-header artwork are unchanged. See [Alive](../keyboard-lighting/ALIVE.md)
+for controls and the four-zone hardware/automated-test boundary.
+
 ## Spinning header sharpness
 
 Hub 2.8.73 corrects the shared Tri-Spoke renderer's off-centre sampling and
