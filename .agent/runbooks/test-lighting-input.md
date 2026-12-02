@@ -56,11 +56,18 @@ bounds and full-phase sweeps remain, not weakened for the new controller.
 
 27/27 new deliberate breaks and the full996/996 campaign detected; all969 prior
 definitions are byte-for-object unchanged. Zero survivors/stale/errors/skips;
-clean435-test pre/post gates, exact93-source restoration,567.057s. Seeded offline
+clean435-test pre/post gates, exact93-source restoration,559.231s. Seeded offline
 retraining reproduces model/embedded engine byte-for-byte. Aura282099 bytes is
 embedded exactly as RCDATA3 in Lighting536576 bytes. Hub2.8.75 accompanies it;
 other6 EXEs, Tray/UI helpers, audio/SysInfo and Tri-Spoke source remain identical
 to the baseline. No physical appearance/FPS/mapping/driver/sharing claim follows.
+
+The first exact-tip Windows run46989165193 reached the PowerShell status replay
+and caught its obsolete8-field whitelist after the two behaviour IDs were added.
+The fixture now explicitly seeds/checks both IDs and exactly10 summary fields;
+a portable schema-parity guard prevents another bridge/fixture mismatch. No
+production engine, model, native source or binary changed for that correction.
+Final exact-tip Windows success must be checked after publishing the correction.
 
 ### Prior Hub2.8.74 organic-motion verification (historical)
 

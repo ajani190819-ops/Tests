@@ -1475,8 +1475,8 @@
 - L7421  f LightingCadenceTests
 - L7525  f LightingAliveTests
 - L7869  f LightingAlivePolicyTests
-- L7984  f LightingPlaybackTests
-- L8124  f LightingDeviceReleaseTests
+- L7993  f LightingPlaybackTests
+- L8133  f LightingDeviceReleaseTests
 
 ## tests/wave_cases.py
 

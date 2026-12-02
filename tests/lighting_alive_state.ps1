@@ -61,7 +61,7 @@ try {
     $script:TestSessionAllowed=$true;$script:TestSessionPaused=$false
     $z0=[pscustomobject]@{Effect='alive';Enabled=$true;Master=0.565;Brightness=0.77;LiveFlags=4;Speed=0.5}
     $z1=[pscustomobject]@{Effect='gradient';Enabled=$true;Master=0.565;Brightness=0.23;LiveFlags=16;Speed=1.75}
-    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
+    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveKeysMode=1;AliveBarMode=3;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
     $script:LiveLevel=565
     $panelPath=Join-Path $folder 'saved-panel.json'
     [IO.File]::WriteAllText($panelPath,'{"Brightness":1,"MasterLevel":10,"Smooth":true,"Inputs":{"Camera":true,"Microphone":true,"Floor":90,"Ceiling":20}}')
@@ -84,7 +84,8 @@ try {
     $statusPath=Join-Path $folder 'KeyboardLighting\sensor-status.json'
     $status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
     Check-Alive ($status.CameraState -eq 3 -and $status.MicState -eq 3 -and $status.Light -eq 400) 'active numeric status missing'
-    Check-Alive (@($status.PSObject.Properties).Count -eq 8 -and $status.Activity -eq 600 -and $status.Sound -eq 300 -and $status.Movement -eq 200) 'status lost relative input meters or contains non-summary fields'
+    Check-Alive (@($status.PSObject.Properties).Count -eq 10 -and $status.Activity -eq 600 -and $status.Sound -eq 300 -and $status.Movement -eq 200) 'status lost relative input meters or contains non-summary fields'
+    Check-Alive ($status.KeysMode -eq 1 -and $status.BarMode -eq 3) 'neural behaviour IDs lost or confused with old Context'
     $validStatus=[IO.File]::ReadAllText($statusPath)
     Check-Alive ($null -ne (Get-AliveStatus $statusPath)) 'legacy rejected current numeric response meters'
     foreach ($field in 'Activity','Sound','Movement') {

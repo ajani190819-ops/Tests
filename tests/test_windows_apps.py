@@ -7958,6 +7958,15 @@ class LightingAlivePolicyTests(unittest.TestCase):
         frame = engine.split('  void Frame(double t, double dt) {', 1)[1].split('  void BlankGroup(', 1)[0]
         self.assertLess(frame.index('AliveKeysMode = AliveBarMode = -1;'), frame.index('if (ov != 0)'))
         self.assertIn('KeysMode=[int]$eng.AliveKeysMode;BarMode=[int]$eng.AliveBarMode;', engine)
+        ps = (ROOT / 'tests/lighting_alive_state.ps1').read_text(encoding='ascii')
+        payload = engine.split('$status = [pscustomobject]@{', 1)[1].split('}\n    $path =', 1)[0]
+        fields = set(re.findall(r'(?:^|;)\s*(\w+)=', payload))
+        self.assertEqual(fields, {'CameraState', 'MicState', 'Light', 'Factor', 'Mood',
+                                  'KeysMode', 'BarMode', 'Activity', 'Sound', 'Movement'})
+        count = re.search(r'@\(\$status.PSObject.Properties\).Count -eq (\d+)', ps)
+        self.assertEqual(int(count.group(1)), len(fields), 'Windows PS fixture has a stale bridge schema')
+        self.assertIn('AliveKeysMode=1;AliveBarMode=3;', ps)
+        self.assertIn('$status.KeysMode -eq 1 -and $status.BarMode -eq 3', ps)
         replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
         run = replay.split('  public static void Run() {', 1)[1]
         self.assertIn('NeuralControl();', run)
