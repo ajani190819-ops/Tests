@@ -2479,12 +2479,17 @@ int main(void) {
             ("agent-notes/src/agent_notes.c", "agent-notes/src/parts/emblem.c", "DrawAgentNotesEmblem"),
             ("audio-switcher/src/audio_switcher.c", "audio-switcher/src/parts/control_theming.c", "DrawAudioSwitcherEmblem"),
             ("weather-radar/src/weather_radar.c", "weather-radar/src/parts/emblem.c", "DrawWeatherRadarEmblem"),
+            ("keyboard-lighting/src/keyboard_lighting.c", "keyboard-lighting/src/parts/emblem.c", "DrawSuiteEmblemIcon"),
+            ("bluetooth-guard/src/bluetooth_guard.c", "bluetooth-guard/src/parts/emblem.c", "DrawWayfinderEmblem"),
+            ("dns-pilot/src/dns_pilot.c", "dns-pilot/src/parts/ui.c", "DrawWayfinderEmblem"),
+            # App Review also uses this engine for its unanimated header mark.
+            ("app-review/src/app_review.c", "app-review/src/parts/ui.c", "ReviewHeader"),
         )
         for main_rel, adapter_rel, draw_name in consumers:
             main = (ROOT / main_rel).read_text(encoding="utf-8")
             adapter = (ROOT / adapter_rel).read_text(encoding="utf-8")
-            self.assertIn('#include "../../shared/win32/suite_emblem.c"', main,
-                          "%s stopped including the canonical engine" % main_rel)
+            self.assertEqual(main.count('#include "../../shared/win32/suite_emblem.c"'), 1,
+                             "%s must include the canonical engine exactly once" % main_rel)
             self.assertIn("SuiteEmblemDraw", adapter,
                           "%s reimplemented or bypassed the canonical draw path" % adapter_rel)
             self.assertIn(draw_name, adapter,
@@ -2506,10 +2511,35 @@ int main(void) {
         self.assertNotIn("bits[i] = COL_BG", (ROOT / "agent-notes/src/parts/ui.c").read_text(encoding="utf-8"))
         self.assertNotIn("spinBits[i] = COL_BG", (ROOT / "weather-radar/src/parts/ui.c").read_text(encoding="utf-8"))
 
+        for folder in ("keyboard-lighting", "bluetooth-guard"):
+            paint = (ROOT / folder / "src/parts/ui_renderer.c").read_text(encoding="utf-8")
+            self.assertIn("return SuiteEmblemDibPixel(c);", paint)
+        self.assertIn("SuiteEmblemDibPixel(COL_BG)",
+                      (ROOT / "dns-pilot/src/parts/ui.c").read_text(encoding="utf-8"))
+        for adapter_rel, context, entry_rel, release in (
+            ("keyboard-lighting/src/parts/emblem.c", "g_keyboardLightingEmblem",
+             "keyboard-lighting/src/parts/picker_window_entry.c", "ReleaseKeyboardLightingEmblem"),
+            ("bluetooth-guard/src/parts/emblem.c", "g_bluetoothGuardEmblem",
+             "bluetooth-guard/src/parts/window_entry.c", "ReleaseBluetoothGuardEmblem"),
+            ("dns-pilot/src/parts/ui.c", "g_dnsPilotEmblem",
+             "dns-pilot/src/parts/ui.c", "ReleaseDnsPilotEmblem"),
+        ):
+            adapter = (ROOT / adapter_rel).read_text(encoding="utf-8")
+            self.assertIn("SuiteEmblemDraw(&%s," % context, adapter)
+            self.assertIn("SuiteEmblemRelease(&%s);" % context, adapter)
+            text = "COL_TXT" if context == "g_dnsPilotEmblem" else "COL_TEXT"
+            self.assertIn("SuiteEmblemResolvePalette(COL_BG, COL_ACCENT, " + text, adapter)
+            self.assertIn("SuiteEmblemAngleNow(GetTickCount64(), 30000ULL)", adapter)
+            entry = (ROOT / entry_rel).read_text(encoding="utf-8")
+            destroy = entry[entry.index("case WM_DESTROY:"):]
+            self.assertIn(release + "();", destroy[:destroy.index("return 0;")])
+        review = (ROOT / "app-review/src/parts/ui.c").read_text(encoding="utf-8")
+        self.assertIn("SuiteEmblemDibPixel(RGB(24, 27, 36))", review)
+        self.assertIn("SuiteEmblemRelease(&g_emblem)", review)
         builder = (ROOT / "tools" / "build_windows.py").read_text(encoding="utf-8")
         self.assertIn("TARGET_SHARED_SOURCES", builder,
                       "shared emblem edits can reuse stale native EXEs")
-        for target in ("audioswitcher", "hub", "agentnotes", "weatherradar"):
+        for target in ("audioswitcher", "hub", "agentnotes", "weatherradar", "appreview", "kbl", "btguard", "dnspilot"):
             self.assertIn('"%s"' % target, builder,
                           "the %s cache key omits the shared engine" % target)
 
@@ -6367,6 +6397,117 @@ static void StatusSet(const wchar_t *text, int kind) { (void)kind; wcsncpy(statu
         self.assertIn("typedef struct { INT64 Duration; } LocTimeSpan;", header)
         self.assertIn("typedef struct { INT64 UniversalTime; } LocDateTime;", header)
         self.assertIn("typedef struct { double Latitude, Longitude, Altitude; } LocBasicPosition;", header)
+
+
+class SuiteEmblemRendererTests(unittest.TestCase):
+    """Execute the shared production renderer, not a Python shape recreation.
+    These are portable DIB/pixel tests, not installed Windows/DPI acceptance."""
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            raise AssertionError("portable C compiler is required for emblem rendering tests")
+        cls.compiler = compiler
+        cls.temp = tempfile.TemporaryDirectory(prefix="suite-emblem-")
+        cls.addClassCleanup(cls.temp.cleanup)
+        cls.exe = Path(cls.temp.name) / "suite-emblem"
+        built = subprocess.run(
+            [compiler, "-std=c11", "-Os", "-Wall", "-Wextra", "-Werror",
+             str(ROOT / "tests/native/suite_emblem_harness.c"), "-lm", "-o", str(cls.exe)],
+            capture_output=True, text=True, timeout=30)
+        if built.returncode:
+            raise AssertionError("shared emblem harness did not compile:\n" + built.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Suite emblem " + scenario + " passed", result.stdout)
+
+    def test_pixel_footprint_matches_dense_reference_at_native_and_scaled_sizes(self):
+        self._run("quality")
+
+    def test_rotating_mark_stays_on_its_geometric_center(self):
+        self._run("centering")
+
+    def test_thin_stroke_coverage_stays_stable_over_animation_frames(self):
+        self._run("stability")
+
+    def test_transparent_rgb_cannot_bleed_and_half_alpha_composites_once(self):
+        self._run("premultiplied")
+
+    def test_clipped_render_matches_the_same_crop_of_a_complete_frame(self):
+        self._run("clipping")
+
+    def test_quarter_turns_preserve_pixel_center_mapping(self):
+        self._run("quarter-turns")
+
+    def test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache(self):
+        self._run("pixel-footprint")
+
+    def test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release(self):
+        self._run("lifecycle")
+
+    def test_invalid_sizes_origins_and_nonfinite_angles_cannot_touch_the_canvas(self):
+        self._run("safety")
+
+    def test_approved_geometry_palette_pixel_order_and_thirty_second_timebase_remain(self):
+        self._run("geometry")
+
+    def test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release(self):
+        import tempfile
+        for folder, context, draw, release in (
+            ("keyboard-lighting", "g_keyboardLightingEmblem", "DrawSuiteEmblemIcon", "ReleaseKeyboardLightingEmblem"),
+            ("bluetooth-guard", "g_bluetoothGuardEmblem", "DrawWayfinderEmblem", "ReleaseBluetoothGuardEmblem"),
+            ("dns-pilot", "g_dnsPilotEmblem", "DrawWayfinderEmblem", "ReleaseDnsPilotEmblem"),
+        ):
+            with self.subTest(app=folder), tempfile.TemporaryDirectory(prefix="emblem-adapter-") as td:
+                path = ROOT / folder / "src/parts" / ("ui.c" if folder == "dns-pilot" else "emblem.c")
+                source = path.read_text(encoding="utf-8")
+                source = source[source.index("/* Placement/palette only:"):]
+                if folder == "keyboard-lighting":
+                    source = source[:source.index("static void AddHit(")]
+                elif folder == "dns-pilot":
+                    source = source[:source.index("/* GDI blit wrapper:")]
+                source += "\n#define ADAPTER_CONTEXT " + context
+                source += "\n#define ADAPTER_DRAW " + draw
+                source += "\n#define ADAPTER_RELEASE " + release + "\n"
+                header = Path(td) / "emblem_adapter_under_test.h"
+                header.write_text(source, encoding="ascii")
+                exe = Path(td) / "adapter"
+                built = subprocess.run(
+                    [self.compiler, "-std=c11", "-Os", "-Wall", "-Wextra", "-Werror", "-I", td,
+                     str(ROOT / "tests/native/suite_emblem_adapter_harness.c"), "-lm", "-o", str(exe)],
+                    capture_output=True, text=True, timeout=30)
+                self.assertEqual(built.returncode, 0, built.stderr)
+                result = subprocess.run([str(exe)], capture_output=True, text=True, timeout=15)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_shared_source_edits_invalidate_every_consumer_build_key_only(self):
+        from unittest.mock import patch
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("emblem_build_windows", ROOT / "tools/build_windows.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        targets = {"hub": "project-hub", "agentnotes": "agent-notes",
+                   "audioswitcher": "audio-switcher", "weatherradar": "weather-radar",
+                   "appreview": "app-review", "btguard": "bluetooth-guard",
+                   "kbl": "keyboard-lighting", "dnspilot": "dns-pilot"}
+        expected = set(targets)
+        engine = ROOT / "shared/win32/suite_emblem.c"
+        def keys():
+            return {name: builder.target_key(name, ROOT / folder / "src", [], "test")
+                    for name, folder in targets.items()}
+        before = keys()
+        read_bytes = Path.read_bytes
+        def edited(path):
+            return read_bytes(path) + (b"\n/* renderer edit */\n" if path == engine else b"")
+        # No real source writes or cached EXEs are modified by this property.
+        with patch.object(Path, "read_bytes", edited):
+            after = keys()
+        self.assertEqual({name for name in targets if before[name] != after[name]}, expected)
 
 
 class SafetyMutationPropertyTests(unittest.TestCase):

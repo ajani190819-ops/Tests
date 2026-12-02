@@ -359,10 +359,9 @@
 
 ## bluetooth-guard/src/parts/emblem.c
 
-- L8  f EmbRasterize
-- L85  f EmbCacheEnsure
-- L100  f EmbSpinDraw
-- globals: g_embCache (L83)
+- L4  f DrawWayfinderEmblem
+- L13  f ReleaseBluetoothGuardEmblem
+- globals: g_bluetoothGuardEmblem (L2)
 
 ## bluetooth-guard/src/parts/system_init.c
 
@@ -377,12 +376,11 @@
 
 ## bluetooth-guard/src/parts/ui_controls.c
 
-- L3  f DrawWayfinderEmblem  — Exposed symbol reference kept in sync with suite style tests
-- L8  f DrawStatusTag
-- L34  f DrawActionBtn  — style: 0=soft secondary, 1=primary cobalt, 2=coral disconnect, 3=primary connect
-- L57  f DrawPillToggle  — Smooth rounded pill switch control with label + sliding circular knob
-- L85  f AddHit
-- L96  f AddDeviceHit
+- L1  f DrawStatusTag
+- L27  f DrawActionBtn  — style: 0=soft secondary, 1=primary cobalt, 2=coral disconnect, 3=primary connect
+- L50  f DrawPillToggle  — Smooth rounded pill switch control with label + sliding circular knob
+- L78  f AddHit
+- L89  f AddDeviceHit
 
 ## bluetooth-guard/src/parts/ui_renderer.c
 
@@ -463,21 +461,19 @@
 
 ## keyboard-lighting/src/parts/emblem.c
 
-- L8  f EmbRasterize
-- L85  f EmbCacheEnsure
-- L100  f EmbSpinDraw
-- L155  f DrawSuiteEmblemIcon
-- L160  f AddHit
-- L169  f DrawSuiteBtn
-- L182  f DrawPillSwitch
-- L207  f DrawSmoothSlider
-- L240  f RenderKblWindow
-- L341  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
-- L436  S CARD 2: Zone Tabs + Effect Picker
-- L490  S CARD 3: Interactive Colour Swatches + Band Width Bars
-- L545  S CARD 4: Speed, Zone Brightness & Motion Switches
-- L606  S CARD 5: explicit input permissions and independent room dimming
-- globals: g_embCache (L83)
+- L4  f DrawSuiteEmblemIcon
+- L13  f ReleaseKeyboardLightingEmblem
+- L17  f AddHit
+- L26  f DrawSuiteBtn
+- L39  f DrawPillSwitch
+- L64  f DrawSmoothSlider
+- L97  f RenderKblWindow
+- L198  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
+- L293  S CARD 2: Zone Tabs + Effect Picker
+- L347  S CARD 3: Interactive Colour Swatches + Band Width Bars
+- L402  S CARD 4: Speed, Zone Brightness & Motion Switches
+- L463  S CARD 5: explicit input permissions and independent room dimming
+- globals: g_keyboardLightingEmblem (L2)
 
 ## keyboard-lighting/src/parts/engine_bootstrap.c
 
@@ -579,7 +575,7 @@
 - L250  f ApplyHubLightingToggle
 - L256  f ApplyHubExit
 - L263  f ShowTrayContextMenu
-- L577  f InitKblPaths
+- L578  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
@@ -677,27 +673,25 @@
 ## dns-pilot/src/parts/ui.c
 
 - L1  S UI
-- L12  f EmbRasterize
-- L83  f EmbCacheEnsure
-- L98  f EmbSpinDraw
-- L152  f DrawWayfinderEmblem
-- L159  f PaintEmblem
-- L184  f BtnRect
-- L191  f FillSolid
-- L197  f DrawBtn
-- L218  f DnsTraySync
-- L230  f ApplyHubAutoToggle
-- L239  f ApplyHubExit
-- L248  f ShowTrayContextMenu
-- L264  f RowRect
-- L274  f PaintAll
-- L466  f HitBtn
-- L477  f UpdateStatusAfterTest
-- L525  f DoApplyFastest
-- L761  f RequestHubOneShot
-- L782  f RequestHubAutoToggle
-- L783  f RequestHubExit
-- globals: g_rcEmblem (L10), g_embCache (L81), g_frameCache (L271), g_fcW (L272)
+- L9  f DrawWayfinderEmblem
+- L18  f ReleaseDnsPilotEmblem
+- L24  f PaintEmblem
+- L44  f BtnRect
+- L51  f FillSolid
+- L57  f DrawBtn
+- L78  f DnsTraySync
+- L90  f ApplyHubAutoToggle
+- L99  f ApplyHubExit
+- L108  f ShowTrayContextMenu
+- L124  f RowRect
+- L134  f PaintAll
+- L326  f HitBtn
+- L337  f UpdateStatusAfterTest
+- L385  f DoApplyFastest
+- L622  f RequestHubOneShot
+- L643  f RequestHubAutoToggle
+- L644  f RequestHubExit
+- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L131), g_fcW (L132)
 
 ## agent-notes/src/agent_notes.c
 
@@ -1141,7 +1135,7 @@
 - L61  f SuiteEmblemRasterize
 - L145  f SuiteEmblemRelease
 - L155  f SuiteEmblemEnsure
-- L176  f SuiteEmblemDraw  — Alpha-composite the rotated transparent mark into an AARRGGBB DIB canvas.
+- L182  f SuiteEmblemDraw
 
 ## tools/agent_map.py
 
@@ -1178,11 +1172,11 @@
 
 ## tools/build_windows.py
 
-- L59  f zig_version
-- L64  f target_key
-- L85  f ensure_zig_python
-- L101  f build_target
-- L137  f main
+- L62  f zig_version
+- L67  f target_key
+- L88  f ensure_zig_python
+- L104  f build_target
+- L140  f main
 
 ## tools/bump_version.py
 
@@ -1446,29 +1440,30 @@
 - L49  f strip_cs_comments_and_strings
 - L171  f lex_powershell
 - L306  f WindowsDesktopAppsTests
-- L3718  f SuiteFolderInstallTests
-- L5069  f ProjectHubUpdateVisibilityAndBranchFollowingTests
-- L5252  f AudioSwitcherReachabilityTests
-- L5436  f AudioSwitcherSessionSweepTests
-- L5577  f LightingInputTests
-- L5665  f AppOpenFocusTests
-- L5847  f HubLongevityTests
-- L5911  f HubGroupedEntriesTests
-- L6032  f BluetoothAudioEndpointTests
-- L6099  f BluetoothPanelTests
-- L6213  f RadarWindowsLocationTests
-- L6372  f SafetyMutationPropertyTests
-- L6475  f GuardSecurityReportTests
-- L6647  f PublicNameRolloutTests
-- L6790  f LightingStateTests
-- L6938  f LightingColourTests
-- L7057  f LightingReportTests
-- L7144  f LightingMotionTests
-- L7214  f LightingUpdateUiTests
-- L7274  f LightingCadenceTests
-- L7378  f LightingAliveTests
-- L7698  f LightingPlaybackTests
-- L7838  f LightingDeviceReleaseTests
+- L3748  f SuiteFolderInstallTests
+- L5099  f ProjectHubUpdateVisibilityAndBranchFollowingTests
+- L5282  f AudioSwitcherReachabilityTests
+- L5466  f AudioSwitcherSessionSweepTests
+- L5607  f LightingInputTests
+- L5695  f AppOpenFocusTests
+- L5877  f HubLongevityTests
+- L5941  f HubGroupedEntriesTests
+- L6062  f BluetoothAudioEndpointTests
+- L6129  f BluetoothPanelTests
+- L6243  f RadarWindowsLocationTests
+- L6402  f SuiteEmblemRendererTests
+- L6513  f SafetyMutationPropertyTests
+- L6616  f GuardSecurityReportTests
+- L6788  f PublicNameRolloutTests
+- L6931  f LightingStateTests
+- L7079  f LightingColourTests
+- L7198  f LightingReportTests
+- L7285  f LightingMotionTests
+- L7355  f LightingUpdateUiTests
+- L7415  f LightingCadenceTests
+- L7519  f LightingAliveTests
+- L7839  f LightingPlaybackTests
+- L7979  f LightingDeviceReleaseTests
 
 ## tests/wave_cases.py
 

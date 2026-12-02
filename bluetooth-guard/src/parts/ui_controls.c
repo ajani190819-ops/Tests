@@ -1,10 +1,3 @@
-/* Exposed symbol reference kept in sync with suite style tests */
-
-static void DrawWayfinderEmblem(uint32_t *px, int W, int H, int x, int y, int sz) {
-    EmbCacheEnsure(sz, COL_BG);
-    EmbSpinDraw(px, W, H, x, y, sz, COL_BG);
-}
-
 static void DrawStatusTag(HDC hdc, uint32_t *px, int W, int H, HFONT font,
                           int rightX, int y, const wchar_t *text,
                           COLORREF fg, COLORREF bg, int dpi, int clipTop, int clipBottom) {

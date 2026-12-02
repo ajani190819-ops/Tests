@@ -60,6 +60,18 @@ old/incomplete catalogue responses, including offline startup. The approved
 PNG master and generator preserve the selected art; no plugin algorithm,
 capability, saved state or broader public-name rollout changes here.
 
+## Spinning header sharpness
+
+Hub 2.8.73 corrects the shared Tri-Spoke renderer's off-centre sampling and
+point-downsampling. A pixel-footprint filter now preserves the thin rotating
+strokes at the actual DPI-scaled header size, with alpha-correct transparent
+edges. Notes, Audio, Weather Report, Prism, Guard and DNS receive matching builds;
+App Review's static header also uses the corrected engine. The three remaining
+legacy copies are removed; native adapters only delegate placement/palette. Geometry, palettes,
+layout, 30-second rotation and small-square repaint paths stay unchanged.
+Taskbar/app artwork is not regenerated. Portable pixel regressions and builds
+are separate from [installed Windows visual acceptance](../.agent/runbooks/test-suite-emblem.md).
+
 ## Notification-area ownership
 
 When Project Hub is running and its notification-area icon is available, it is

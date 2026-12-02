@@ -243,6 +243,7 @@ static void ArmFastBurstWindow(ULONGLONG durationMs) {
 #include "parts/audio_endpoints.c"
 #include "parts/bt_actions.c"
 #include "parts/autostart_rules.c"
+#include "../../shared/win32/suite_emblem.c"
 #include "parts/ui_renderer.c"
 #include "parts/emblem.c"
 #include "parts/ui_controls.c"

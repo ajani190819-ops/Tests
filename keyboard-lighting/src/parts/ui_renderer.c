@@ -3,7 +3,7 @@
  * ============================================================================ */
 
 static inline uint32_t PackRgb(COLORREF c) {
-    return ((uint32_t)GetRValue(c) << 16) | ((uint32_t)GetGValue(c) << 8) | (uint32_t)GetBValue(c);
+    return SuiteEmblemDibPixel(c);
 }
 
 static inline uint32_t BlendRgb(uint32_t dst, uint32_t src, int a256) {

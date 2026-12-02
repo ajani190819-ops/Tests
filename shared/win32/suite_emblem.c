@@ -172,76 +172,73 @@ static void SuiteEmblemEnsure(SuiteEmblemEngine *engine, int size,
     }
 }
 
-/* Alpha-composite the rotated transparent mark into an AARRGGBB DIB canvas. */
+/* Integrate the pixel footprint, not just its centre: four quarter-pixel
+   samples each bilinearly cover four texels of the 4x cache (16 taps). This
+   retains fine strokes without the stair-steps/shimmer of point downsampling.
+   Eight-bit fractional weights keep the hot loop bounded and allocation-free.
+   Accumulate premultiplied colour, then composite/round only once: invisible
+   source RGB must never tint a partially covered edge. The cache stays straight
+   alpha so it can be reused on any host background. */
 static void SuiteEmblemDraw(SuiteEmblemEngine *engine, uint32_t *pixels,
                             int width, int height, int x, int y, int size,
                             double angle, COLORREF nearColor, COLORREF farColor) {
-    if (!pixels || width <= 0 || height <= 0) return;
+    if (!engine || !pixels || width <= 0 || height <= 0 || size < 8 || size > 512 ||
+        !isfinite(angle) || x >= width || y >= height || x <= -size || y <= -size) return;
     SuiteEmblemEnsure(engine, size, nearColor, farColor);
-    if (!engine || !engine->source) return;
+    if (!engine->source) return;
 
-    {
-        const uint32_t *source = engine->source;
-        int sourceSize = engine->sourceSize;
-        int maxSource = sourceSize - 1;
-        double cosine = cos(angle), sine = sin(angle);
-        double center = (size - 1) * 0.5;
-        double scale = (double)(sourceSize - 1) / (double)(size > 1 ? size : 1);
-
-        for (int dy = 0; dy < size; dy++) {
-            int targetY = y + dy;
-            if (targetY < 0 || targetY >= height) continue;
-            {
-                double vertical = dy - center;
-                for (int dx = 0; dx < size; dx++) {
-                    int targetX = x + dx;
-                    if (targetX < 0 || targetX >= width) continue;
-                    {
-                        double horizontal = dx - center;
-                        double sourceX = (cosine * horizontal + sine * vertical + center) * scale;
-                        double sourceY = (-sine * horizontal + cosine * vertical + center) * scale;
-                        if (sourceX < 0) sourceX = 0; else if (sourceX > maxSource) sourceX = maxSource;
-                        if (sourceY < 0) sourceY = 0; else if (sourceY > maxSource) sourceY = maxSource;
-                        {
-                            int x0 = (int)sourceX, y0 = (int)sourceY;
-                            double xFraction = sourceX - x0, yFraction = sourceY - y0;
-                            double w00 = (1 - xFraction) * (1 - yFraction);
-                            double w10 = xFraction * (1 - yFraction);
-                            double w01 = (1 - xFraction) * yFraction;
-                            double w11 = xFraction * yFraction;
-                            const uint32_t *p00 = &source[y0 * sourceSize + x0];
-                            uint32_t c00 = p00[0];
-                            uint32_t c10 = (x0 < maxSource) ? p00[1] : c00;
-                            const uint32_t *p01 = (y0 < maxSource) ? p00 + sourceSize : p00;
-                            uint32_t c01 = p01[0];
-                            uint32_t c11 = (x0 < maxSource) ? p01[1] : c01;
-                            double red = ((c00 >> 16) & 255) * w00 + ((c10 >> 16) & 255) * w10 +
-                                         ((c01 >> 16) & 255) * w01 + ((c11 >> 16) & 255) * w11;
-                            double green = ((c00 >> 8) & 255) * w00 + ((c10 >> 8) & 255) * w10 +
-                                           ((c01 >> 8) & 255) * w01 + ((c11 >> 8) & 255) * w11;
-                            double blue = (c00 & 255) * w00 + (c10 & 255) * w10 +
-                                          (c01 & 255) * w01 + (c11 & 255) * w11;
-                            double alpha = ((c00 >> 24) & 255) * w00 + ((c10 >> 24) & 255) * w10 +
-                                           ((c01 >> 24) & 255) * w01 + ((c11 >> 24) & 255) * w11;
-                            int opacity = (int)(alpha + 0.5);
-                            if (opacity <= 0) continue;
-                            if (opacity >= 255) {
-                                pixels[targetY * width + targetX] = SuiteEmblemDibRgb(
-                                    (int)(red + 0.5), (int)(green + 0.5), (int)(blue + 0.5));
-                            } else {
-                                uint32_t destination = pixels[targetY * width + targetX];
-                                int dstRed = (destination >> 16) & 255;
-                                int dstGreen = (destination >> 8) & 255;
-                                int dstBlue = destination & 255;
-                                pixels[targetY * width + targetX] = SuiteEmblemDibRgb(
-                                    ((int)(red + 0.5) * opacity + dstRed * (255 - opacity) + 127) / 255,
-                                    ((int)(green + 0.5) * opacity + dstGreen * (255 - opacity) + 127) / 255,
-                                    ((int)(blue + 0.5) * opacity + dstBlue * (255 - opacity) + 127) / 255);
-                            }
-                        }
-                    }
+    const uint32_t *source = engine->source;
+    int sourceSize = engine->sourceSize;
+    double cosine = cos(angle), sine = sin(angle);
+    /* Rasterize samples texel centres. Map the two image centres directly;
+       scaling (rotated + destinationCentre) by (sourceSize-1)/size used to
+       displace the mark by roughly three quarters of a destination pixel. */
+    double center = (size - 1) * 0.5;
+    double sourceCenter = (sourceSize - 1) * 0.5;
+    double scale = (double)sourceSize / size;
+    double stepX = cosine * scale, stepY = sine * scale;
+    double offsetX[4], offsetY[4];
+    for (int row = 0; row < 2; row++) for (int col = 0; col < 2; col++) {
+        double u = (col + 0.5) / 2.0 - 0.5, v = (row + 0.5) / 2.0 - 0.5;
+        offsetX[row*2+col] = stepX * u + stepY * v;
+        offsetY[row*2+col] = -stepY * u + stepX * v;
+    }
+    int left = x < 0 ? -x : 0, top = y < 0 ? -y : 0;
+    int right = x > width - size ? width - x : size;
+    int bottom = y > height - size ? height - y : size;
+    /* Four samples, 256-squared bilinear weight, alpha in 0..255.
+       Alpha sums fit uint32_t; RGB times alpha need uint64_t across taps. */
+    const uint32_t denominator = 4u * 256u * 256u * 255u;
+    for (int dy = top; dy < bottom; dy++) {
+        for (int dx = left; dx < right; dx++) {
+            double baseX = sourceCenter + stepX * (dx-center) + stepY * (dy-center);
+            double baseY = sourceCenter - stepY * (dx-center) + stepX * (dy-center);
+            uint32_t alpha = 0;
+            uint64_t red = 0, green = 0, blue = 0;
+            for (int sample = 0; sample < 4; sample++) {
+                double sourceX = baseX + offsetX[sample], sourceY = baseY + offsetY[sample];
+                if (sourceX < 0 || sourceY < 0 || sourceX >= sourceSize - 1 || sourceY >= sourceSize - 1) continue;
+                int ix = (int)sourceX, iy = (int)sourceY;
+                unsigned fx = (unsigned)((sourceX - ix) * 256.0), fy = (unsigned)((sourceY - iy) * 256.0);
+                const uint32_t *p = &source[iy * sourceSize + ix];
+                const uint32_t colors[4] = {p[0],p[1],p[sourceSize],p[sourceSize+1]};
+                const unsigned weights[4] = {(256-fx)*(256-fy),fx*(256-fy),(256-fx)*fy,fx*fy};
+                for (int k = 0; k < 4; k++) {
+                    uint32_t pixel = colors[k];
+                    uint32_t a = (pixel >> 24) * weights[k];
+                    alpha += a;
+                    red += ((pixel >> 16) & 255) * a;
+                    green += ((pixel >> 8) & 255) * a;
+                    blue += (pixel & 255) * a;
                 }
             }
+            if (!alpha) continue;
+            uint32_t *destination = &pixels[(size_t)(y + dy) * width + (x + dx)];
+            uint32_t remaining = denominator - alpha;
+            *destination = SuiteEmblemDibRgb(
+                (int)((red + (uint64_t)((*destination >> 16) & 255) * remaining + denominator/2) / denominator),
+                (int)((green + (uint64_t)((*destination >> 8) & 255) * remaining + denominator/2) / denominator),
+                (int)((blue + (uint64_t)(*destination & 255) * remaining + denominator/2) / denominator));
         }
     }
 }

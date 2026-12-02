@@ -4382,8 +4382,8 @@
  {
   "id": "hub-open-45",
   "file": "tools/build_windows.py",
-  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
-  "new": "    \"kbl\": (ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\",),",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
   "label": "A shared reveal protocol change leaves a stale Lighting EXE cached",
   "tests": [
    "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
@@ -8927,6 +8927,576 @@
   "label": "Drop the last Microphone owner while full shutdown is still running",
   "tests": [
    "tests.test_windows_apps.LightingDeviceReleaseTests.test_unchecked_inputs_show_stopping_until_owned_workers_finish"
+  ]
+ },
+ {
+  "id": "emblem-quality-00",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double center = (size - 1) * 0.5;",
+  "new": "double center = size * 0.5;",
+  "label": "Use a pixel corner instead of the destination centre",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-01",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double sourceCenter = (sourceSize - 1) * 0.5;",
+  "new": "double sourceCenter = center * ((double)sourceSize / size);",
+  "label": "Restore the three-quarter-pixel source-centre displacement",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_rotating_mark_stays_on_its_geometric_center"
+  ]
+ },
+ {
+  "id": "emblem-quality-02",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double scale = (double)sourceSize / size;",
+  "new": "double scale = (double)(sourceSize - 1) / size;",
+  "label": "Restore the mismatched source-edge scale",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-03",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double u = (col + 0.5) / 2.0 - 0.5, v = (row + 0.5) / 2.0 - 0.5;",
+  "new": "double u = 0, v = 0;",
+  "label": "Point sample the pixel centre instead of its footprint",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-04",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "sample < 4;",
+  "new": "sample < 1;",
+  "label": "Discard three of the four quarter-pixel samples",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-05",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "sourceCenter - stepY * (dx-center) + stepX * (dy-center)",
+  "new": "sourceCenter + stepY * (dx-center) + stepX * (dy-center)",
+  "label": "Reflect rather than inverse-rotate the vertical coordinate",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_quarter_turns_preserve_pixel_center_mapping"
+  ]
+ },
+ {
+  "id": "emblem-quality-06",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "offsetY[row*2+col] = -stepY * u + stepX * v;",
+  "new": "offsetY[row*2+col] = stepY * u + stepX * v;",
+  "label": "Use inconsistent rotation for the sampling footprint",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_pixel_footprint_matches_dense_reference_at_native_and_scaled_sizes"
+  ]
+ },
+ {
+  "id": "emblem-quality-07",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "unsigned fx = (unsigned)((sourceX - ix) * 256.0), fy = (unsigned)((sourceY - iy) * 256.0);",
+  "new": "unsigned fx = 0, fy = 0;",
+  "label": "Snap interpolation to the top-left source texel",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-08",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "uint32_t a = (pixel >> 24) * weights[k];",
+  "new": "uint32_t a = 255u * weights[k];",
+  "label": "Treat transparent cache texels as opaque",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_transparent_rgb_cannot_bleed_and_half_alpha_composites_once"
+  ]
+ },
+ {
+  "id": "emblem-quality-09",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "red += ((pixel >> 16) & 255) * a;",
+  "new": "red += ((pixel >> 16) & 255) * 255u * weights[k];",
+  "label": "Let invisible red bleed across a blue antialiased edge",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_transparent_rgb_cannot_bleed_and_half_alpha_composites_once"
+  ]
+ },
+ {
+  "id": "emblem-quality-10",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "green += ((pixel >> 8) & 255) * a;",
+  "new": "green += ((pixel >> 8) & 255) * 255u * weights[k];",
+  "label": "Interpolate green without premultiplying its alpha",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_transparent_rgb_cannot_bleed_and_half_alpha_composites_once"
+  ]
+ },
+ {
+  "id": "emblem-quality-11",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "blue += (pixel & 255) * a;",
+  "new": "blue += (pixel & 255) * 255u * weights[k];",
+  "label": "Interpolate blue without premultiplying its alpha",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_transparent_rgb_cannot_bleed_and_half_alpha_composites_once"
+  ]
+ },
+ {
+  "id": "emblem-quality-12",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "uint32_t remaining = denominator - alpha;",
+  "new": "uint32_t remaining = 0;",
+  "label": "Throw away the host background beneath fractional coverage",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_transparent_rgb_cannot_bleed_and_half_alpha_composites_once"
+  ]
+ },
+ {
+  "id": "emblem-quality-13",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "uint64_t red = 0, green = 0, blue = 0;",
+  "new": "uint32_t red = 0, green = 0, blue = 0;",
+  "label": "Overflow accumulated premultiplied colour in 32 bits",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-14",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "const uint32_t denominator = 4u * 256u * 256u * 255u;",
+  "new": "const uint32_t denominator = 1u * 256u * 256u * 255u;",
+  "label": "Normalize four samples as though there were only one",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-15",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "* remaining + denominator/2) / denominator)",
+  "new": "* remaining) / denominator)",
+  "label": "Truncate the final red channel instead of rounding once",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-16",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "sourceCenter + stepX * (dx-center) + stepY * (dy-center)",
+  "new": "sourceCenter + stepX * (dx-left-center) + stepY * (dy-center)",
+  "label": "Move the mark when its left side is clipped",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_clipped_render_matches_the_same_crop_of_a_complete_frame"
+  ]
+ },
+ {
+  "id": "emblem-quality-17",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "sourceCenter - stepY * (dx-center) + stepX * (dy-center)",
+  "new": "sourceCenter - stepY * (dx-center) + stepX * (dy-top-center)",
+  "label": "Move the mark when its top side is clipped",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_clipped_render_matches_the_same_crop_of_a_complete_frame"
+  ]
+ },
+ {
+  "id": "emblem-quality-18",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "!isfinite(angle) || ",
+  "new": "",
+  "label": "Allow nonfinite angles into source addressing",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_invalid_sizes_origins_and_nonfinite_angles_cannot_touch_the_canvas"
+  ]
+ },
+ {
+  "id": "emblem-quality-19",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "if (engine->source && engine->size == size && engine->nearColor == nearColor &&\n        engine->farColor == farColor) return;",
+  "new": "if (engine->source && engine->size == size) return;",
+  "label": "Reuse stale colours after a host palette change",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-20",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "if (engine->source && engine->size == size && engine->nearColor == nearColor &&",
+  "new": "if (0 && engine->source && engine->size == size && engine->nearColor == nearColor &&",
+  "label": "Allocate and rasterize a new cache on every spin frame",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-21",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "int sourceSize = size * 4;",
+  "new": "int sourceSize = size;",
+  "label": "Remove the four-times source resolution",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-22",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "engine->sourceSize = 0;",
+  "new": "engine->sourceSize = 1;",
+  "label": "Leave a phantom source edge after cache release",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-23",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "if (!source) return;",
+  "new": "if (!source) { engine->size = size; return; }",
+  "label": "Publish a valid-looking cache size after allocation failure",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-24",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "if (size < 8 || size > 512) return;",
+  "new": "if (size < 7 || size > 512) return;",
+  "label": "Allocate an unsupported undersize source",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-25",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "if (size < 8 || size > 512) return;",
+  "new": "if (size < 8 || size > 513) return;",
+  "label": "Allocate beyond the supported maximum edge",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-26",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "if (!turnMs) turnMs = 30000ULL;",
+  "new": "if (!turnMs) turnMs = 15000ULL;",
+  "label": "Double the approved default spin speed",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_approved_geometry_palette_pixel_order_and_thirty_second_timebase_remain"
+  ]
+ },
+ {
+  "id": "emblem-quality-27",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double gapCut = (12.5 - nearestGap) * degree * 0.742;",
+  "new": "double gapCut = (0.0 - nearestGap) * degree * 0.742;",
+  "label": "Fill the three approved arc gaps",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_approved_geometry_palette_pixel_order_and_thirty_second_timebase_remain"
+  ]
+ },
+ {
+  "id": "emblem-quality-28",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double bars = fabs(across - parallelMid) - parallelHalfWidth;",
+  "new": "double bars = fabs(across + parallelMid) - parallelHalfWidth;",
+  "label": "Remove both parallel radial bars",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_approved_geometry_palette_pixel_order_and_thirty_second_timebase_remain"
+  ]
+ },
+ {
+  "id": "emblem-quality-29",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "double hub = (hubOutside > -triangle) ? hubOutside : -triangle;",
+  "new": "double hub = hubOutside + 0.0 * triangle;",
+  "label": "Fill the upward triangle cutout",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_approved_geometry_palette_pixel_order_and_thirty_second_timebase_remain"
+  ]
+ },
+ {
+  "id": "emblem-quality-30",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "*nearColor = RGB(246, 249, 254); /* Platinum Ice */",
+  "new": "*nearColor = RGB(196, 212, 234); /* Platinum Ice */",
+  "label": "Change the canonical dark-header near colour",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_cache_reuses_rotation_and_rebuilds_for_dpi_or_palette_with_safe_release"
+  ]
+ },
+ {
+  "id": "emblem-quality-31",
+  "file": "shared/win32/suite_emblem.c",
+  "old": "sourceX >= sourceSize - 1 || sourceY >= sourceSize - 1",
+  "new": "sourceX >= sourceSize / 2 || sourceY >= sourceSize / 2",
+  "label": "Cut off rotated source samples at its midpoint",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_unrotated_pixel_is_the_exact_box_average_of_its_four_times_cache"
+  ]
+ },
+ {
+  "id": "emblem-quality-32",
+  "file": "tools/build_windows.py",
+  "old": "\"audioswitcher\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
+  "new": "\"audioswitcher\": (),",
+  "label": "Let Audio Switcher reuse a stale EXE after a shared renderer edit",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
+  ]
+ },
+ {
+  "id": "emblem-integration-00",
+  "file": "keyboard-lighting/src/keyboard_lighting.c",
+  "old": "#include \"../../shared/win32/suite_emblem.c\"",
+  "new": "/* shared renderer omitted */",
+  "label": "keyboard-lighting: bypass the canonical engine",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-01",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "SuiteEmblemDraw(&g_keyboardLightingEmblem,",
+  "new": "SuiteEmblemDraw(NULL,",
+  "label": "keyboard-lighting: lose the actual per-app cache in the shared draw call",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-02",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "SuiteEmblemRelease(&g_keyboardLightingEmblem);",
+  "new": "SuiteEmblemRelease(NULL);",
+  "label": "keyboard-lighting: release a null cache instead of the owned cache",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-03",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "ReleaseKeyboardLightingEmblem();",
+  "new": "/* header cache release omitted */",
+  "label": "keyboard-lighting: retain the cache after the native window is destroyed",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-04",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "SuiteEmblemAngleNow(GetTickCount64(), 30000ULL)",
+  "new": "SuiteEmblemAngleNow(GetTickCount64(), 15000ULL)",
+  "label": "keyboard-lighting: double the calm spin speed in the adapter",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-05",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "SuiteEmblemResolvePalette(COL_BG, COL_ACCENT, COL_TEXT, &nearColor, &farColor);",
+  "new": "nearColor = RGB(255,0,0); farColor = nearColor;",
+  "label": "keyboard-lighting: bypass the canonical accessible palette",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-06",
+  "file": "keyboard-lighting/src/parts/ui_renderer.c",
+  "old": "return SuiteEmblemDibPixel(c);",
+  "new": "return c;",
+  "label": "keyboard-lighting: write COLORREF bytes into its full header canvas",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-07",
+  "file": "tools/build_windows.py",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "label": "keyboard-lighting: cache a stale EXE across shared renderer edits",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
+  ]
+ },
+ {
+  "id": "emblem-integration-08",
+  "file": "bluetooth-guard/src/bluetooth_guard.c",
+  "old": "#include \"../../shared/win32/suite_emblem.c\"",
+  "new": "/* shared renderer omitted */",
+  "label": "bluetooth-guard: bypass the canonical engine",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-09",
+  "file": "bluetooth-guard/src/parts/emblem.c",
+  "old": "SuiteEmblemDraw(&g_bluetoothGuardEmblem,",
+  "new": "SuiteEmblemDraw(NULL,",
+  "label": "bluetooth-guard: lose the actual per-app cache in the shared draw call",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-10",
+  "file": "bluetooth-guard/src/parts/emblem.c",
+  "old": "SuiteEmblemRelease(&g_bluetoothGuardEmblem);",
+  "new": "SuiteEmblemRelease(NULL);",
+  "label": "bluetooth-guard: release a null cache instead of the owned cache",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-11",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "ReleaseBluetoothGuardEmblem();",
+  "new": "/* header cache release omitted */",
+  "label": "bluetooth-guard: retain the cache after the native window is destroyed",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-12",
+  "file": "bluetooth-guard/src/parts/emblem.c",
+  "old": "SuiteEmblemAngleNow(GetTickCount64(), 30000ULL)",
+  "new": "SuiteEmblemAngleNow(GetTickCount64(), 15000ULL)",
+  "label": "bluetooth-guard: double the calm spin speed in the adapter",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-13",
+  "file": "bluetooth-guard/src/parts/emblem.c",
+  "old": "SuiteEmblemResolvePalette(COL_BG, COL_ACCENT, COL_TEXT, &nearColor, &farColor);",
+  "new": "nearColor = RGB(255,0,0); farColor = nearColor;",
+  "label": "bluetooth-guard: bypass the canonical accessible palette",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-14",
+  "file": "bluetooth-guard/src/parts/ui_renderer.c",
+  "old": "return SuiteEmblemDibPixel(c);",
+  "new": "return c;",
+  "label": "bluetooth-guard: write COLORREF bytes into its full header canvas",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-15",
+  "file": "tools/build_windows.py",
+  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",),",
+  "label": "bluetooth-guard: cache a stale EXE across shared renderer edits",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
+  ]
+ },
+ {
+  "id": "emblem-integration-16",
+  "file": "dns-pilot/src/dns_pilot.c",
+  "old": "#include \"../../shared/win32/suite_emblem.c\"",
+  "new": "/* shared renderer omitted */",
+  "label": "dns-pilot: bypass the canonical engine",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-17",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "SuiteEmblemDraw(&g_dnsPilotEmblem,",
+  "new": "SuiteEmblemDraw(NULL,",
+  "label": "dns-pilot: lose the actual per-app cache in the shared draw call",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-18",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "SuiteEmblemRelease(&g_dnsPilotEmblem);",
+  "new": "SuiteEmblemRelease(NULL);",
+  "label": "dns-pilot: release a null cache instead of the owned cache",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-19",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "ReleaseDnsPilotEmblem();",
+  "new": "/* header cache release omitted */",
+  "label": "dns-pilot: retain the cache after the native window is destroyed",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-20",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "SuiteEmblemAngleNow(GetTickCount64(), 30000ULL)",
+  "new": "SuiteEmblemAngleNow(GetTickCount64(), 15000ULL)",
+  "label": "dns-pilot: double the calm spin speed in the adapter",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-21",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "SuiteEmblemResolvePalette(COL_BG, COL_ACCENT, COL_TXT, &nearColor, &farColor);",
+  "new": "nearColor = RGB(255,0,0); farColor = nearColor;",
+  "label": "dns-pilot: bypass the canonical accessible palette",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_migrated_adapters_match_canonical_pixels_timebase_cache_and_release"
+  ]
+ },
+ {
+  "id": "emblem-integration-22",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "uint32_t bgP = SuiteEmblemDibPixel(COL_BG);",
+  "new": "uint32_t bgP = COL_BG;",
+  "label": "dns-pilot: write COLORREF bytes into its raw emblem DIB",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_suite_header_emblem_has_one_dib_safe_engine"
+  ]
+ },
+ {
+  "id": "emblem-integration-23",
+  "file": "tools/build_windows.py",
+  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
+  "new": "    \"dnspilot\": (),",
+  "label": "dns-pilot: cache a stale EXE across shared renderer edits",
+  "tests": [
+   "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
   ]
  }
 ]

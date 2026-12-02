@@ -560,6 +560,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
         KillTimer(hwnd, 3);
+        ReleaseKeyboardLightingEmblem();
         SyncMasterBrightness();
         FlushPendingBrightnessCfg();
         SavePanelCfg();

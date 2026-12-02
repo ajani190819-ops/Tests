@@ -629,6 +629,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        ReleaseBluetoothGuardEmblem();
         EnterCriticalSection(&g_lock);
         g_suspendAutoConnect = TRUE;
         LeaveCriticalSection(&g_lock);

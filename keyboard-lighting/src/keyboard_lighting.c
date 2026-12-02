@@ -440,6 +440,7 @@ static void InitDefaultCfg(void) {
 #include "parts/engine_bootstrap.c"
 #include "parts/m4_m5_hold.c"
 #include "parts/brightness_osd.c"
+#include "../../shared/win32/suite_emblem.c"
 #include "parts/ui_renderer.c"
 #include "parts/emblem.c"
 #include "parts/mouse_drag_menus.c"
