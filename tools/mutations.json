@@ -9688,5 +9688,275 @@
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_autonomous_four_zone_pools_roam_stretch_gather_and_split_without_inputs"
   ]
+ },
+ {
+  "id": "kbl-neural-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "hidden[i] = Math.Tanh(sum);",
+  "new": "hidden[i] = sum;",
+  "label": "Alive neural: hidden nonlinearity bypassed",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_fixed_neural_weights_have_authored_synthetic_provenance_and_match_runtime_forward_pass"
+  ]
+ },
+ {
+  "id": "kbl-neural-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "* AliveMath.Unit(input[j]);",
+  "new": "* 0.0;",
+  "label": "Alive neural: neural inputs disconnected",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_fixed_neural_weights_have_authored_synthetic_provenance_and_match_runtime_forward_pass"
+  ]
+ },
+ {
+  "id": "kbl-neural-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "output[i] = i < 4 ? sum : Sigmoid(sum);",
+  "new": "output[i] = i < 4 ? sum : 0.5;",
+  "label": "Alive neural: neural action heads frozen",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_fixed_neural_weights_have_authored_synthetic_provenance_and_match_runtime_forward_pass"
+  ]
+ },
+ {
+  "id": "kbl-neural-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (change) { Mode = next; age = 0.0; }",
+  "new": "if (change) { Mode = 0; age = 0.0; }",
+  "label": "Alive neural: behaviour winner discarded",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_neural_intent_changes_destinations_states_and_history_not_just_glow"
+  ]
+ },
+ {
+  "id": "kbl-neural-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (Mode == 2) Goal = AliveMath.Unit(output[4]);",
+  "new": "if (Mode == 2) Goal = 0.5;",
+  "label": "Alive neural: attention destination ignores neural aim",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_neural_intent_changes_destinations_states_and_history_not_just_glow"
+  ]
+ },
+ {
+  "id": "kbl-neural-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "input[8] = Mode == 1 ? (distance > 0.035 ? 0.85 : 0.0) : AliveMath.Unit(dwell / 7.0);",
+  "new": "input[8] = 0.0;",
+  "label": "Alive neural: internal curiosity never prompts exploration",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_neural_intent_changes_destinations_states_and_history_not_just_glow"
+  ]
+ },
+ {
+  "id": "kbl-neural-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "wantSplit = AliveMath.Unit(output[5]);",
+  "new": "wantSplit = 0.35;",
+  "label": "Alive neural: split intent disconnected",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_neural_intent_changes_destinations_states_and_history_not_just_glow"
+  ]
+ },
+ {
+  "id": "kbl-neural-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "wantPace = AliveMath.Unit(output[6]);",
+  "new": "wantPace = 0.3;",
+  "label": "Alive neural: pace intent disconnected",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_neural_intent_changes_destinations_states_and_history_not_just_glow"
+  ]
+ },
+ {
+  "id": "kbl-neural-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "remainder += dt * Math.Min(8.0, speed);",
+  "new": "remainder += (1.0 / 60.0) * Math.Min(8.0, speed);",
+  "label": "Alive neural: policy uses render count instead of elapsed time",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_policy_and_steering_use_elapsed_group_time_across_rates_speed_and_late_frames"
+  ]
+ },
+ {
+  "id": "kbl-neural-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "remainder += dt * Math.Min(8.0, speed);",
+  "new": "remainder += dt;",
+  "label": "Alive neural: policy ignores independent saved speed",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_policy_and_steering_use_elapsed_group_time_across_rates_speed_and_late_frames"
+  ]
+ },
+ {
+  "id": "kbl-neural-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Velocity = AliveMath.Follow(Velocity, desired, Step, 0.7);",
+  "new": "Velocity = desired;",
+  "label": "Alive neural: momentum damping removed",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_momentum_bounds_loop_seams_and_state_dwell_prevent_teleports_or_chatter"
+  ]
+ },
+ {
+  "id": "kbl-neural-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Position += Velocity * Step;",
+  "new": "Position = Goal;",
+  "label": "Alive neural: steering teleports to goal",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_momentum_bounds_loop_seams_and_state_dwell_prevent_teleports_or_chatter"
+  ]
+ },
+ {
+  "id": "kbl-neural-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (loop) { if (d > 0.5)",
+  "new": "if (false) { if (d > 0.5)",
+  "label": "Alive neural: wrapped steering takes the long way",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_momentum_bounds_loop_seams_and_state_dwell_prevent_teleports_or_chatter"
+  ]
+ },
+ {
+  "id": "kbl-neural-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;",
+  "new": "Ready = true; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;",
+  "label": "Alive neural: reset leaves neural control marked ready",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_disabled_unused_reset_and_invalid_or_extreme_time_speed_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-neural-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Creature.Advance(dt, gr.Speed, gr.Loop,",
+  "new": "gr.Creature.Advance(0.0, gr.Speed, gr.Loop,",
+  "label": "Alive neural: controller exists but is never advanced by Frame",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "} else gr.Creature.Reset();",
+  "new": "} else { }",
+  "label": "Alive neural: unused/non-Alive/zero groups retain neural state",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!gr.Enabled) { gr.Creature.Reset(); BlankGroup(gr); continue; }",
+  "new": "if (!gr.Enabled) { BlankGroup(gr); continue; }",
+  "label": "Alive neural: disabled group does not discard transient intent",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "body += gr.Creature.Blend * (intent - body);",
+  "new": "body += gr.Creature.Blend * (intent - intent);",
+  "label": "Alive neural: neural decisions never reach the rendered body",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "sign * gr.Creature.Split * (0.12 + 0.60 * stretch)",
+  "new": "sign * 0.35 * (0.12 + 0.60 * stretch)",
+  "label": "Alive neural: renderer ignores split output",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "brainLoad = alive && options.Computer ? AliveMath.Unit(cpu) : 0.0;",
+  "new": "brainLoad = alive ? AliveMath.Unit(cpu) : 0.0;",
+  "label": "Alive neural: disabled Computer still reaches neural input",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_neural_input_snapshot_uses_only_enabled_fresh_numerical_sources"
+  ]
+ },
+ {
+  "id": "kbl-neural-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "brainBattery = alive && options.Computer && low ? 1.0 : 0.0;",
+  "new": "brainBattery = alive && low ? 1.0 : 0.0;",
+  "label": "Alive neural: disabled Computer still supplies battery context",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_neural_input_snapshot_uses_only_enabled_fresh_numerical_sources"
+  ]
+ },
+ {
+  "id": "kbl-neural-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Speed, gr.Loop, AliveActivity, brainLoad, AliveSound,",
+  "new": "gr.Speed, gr.Loop, AliveActivity, brainLoad, 0.0,",
+  "label": "Alive neural: enabled sound cannot choose listening behaviour",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool swap = Inputs.CameraMirror != gr.Reverse;",
+  "new": "bool swap = Inputs.CameraMirror;",
+  "label": "Alive neural: Reverse no longer compensates camera coordinates",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (z == 0) AliveKeysMode = gr.Creature.Mode;",
+  "new": "if (z == 0) AliveKeysMode = AliveMood;",
+  "label": "Alive neural: reported behaviour is only the old threshold context",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
+  ]
+ },
+ {
+  "id": "kbl-neural-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (loop) Position -= Math.Floor(Position);",
+  "new": "if (loop) Position += 0.0;",
+  "label": "Alive neural: steered ring position fails to wrap",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_momentum_bounds_loop_seams_and_state_dwell_prevent_teleports_or_chatter"
+  ]
+ },
+ {
+  "id": "kbl-neural-25",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "JsonInt(root, end, \"KeysMode\", -1)",
+  "new": "JsonInt(root, end, \"Mood\", -1)",
+  "label": "Alive neural: native behaviour display reads old context",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
+ },
+ {
+  "id": "kbl-neural-26",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (keys < -1 || keys > 3) keys = -1;",
+  "new": "if (keys < -1 || keys > 3) keys = 0;",
+  "label": "Alive neural: invalid behaviour falsely shown as resting",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
  }
 ]

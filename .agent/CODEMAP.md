@@ -424,10 +424,10 @@
 
 - L3  f AliveMeterValue
 - L8  f PollSensorStatus
-- L56  f ConfirmAliveInput
-- L71  f OpenAliveMenu
-- L99  f HandleAliveMenu
-- L122  f HandleAliveControl
+- L60  f ConfirmAliveInput
+- L75  f OpenAliveMenu
+- L103  f HandleAliveMenu
+- L126  f HandleAliveControl
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
@@ -1300,6 +1300,18 @@
 - L138  f run_review
 - L187  f main
 
+## tools/train_alive_policy.py
+
+- L26  f numpy
+- L32  f samples
+- L45  f teacher
+- L62  f predict
+- L72  f metrics
+- L83  f block
+- L89  f train
+- L112  f validate
+- L132  f main
+
 ## tests/fake_orca.py
 
 - L24  f PluginResult
@@ -1459,11 +1471,12 @@
 - L7079  f LightingColourTests
 - L7198  f LightingReportTests
 - L7285  f LightingMotionTests
-- L7355  f LightingUpdateUiTests
-- L7415  f LightingCadenceTests
-- L7519  f LightingAliveTests
-- L7858  f LightingPlaybackTests
-- L7998  f LightingDeviceReleaseTests
+- L7361  f LightingUpdateUiTests
+- L7421  f LightingCadenceTests
+- L7525  f LightingAliveTests
+- L7869  f LightingAlivePolicyTests
+- L7984  f LightingPlaybackTests
+- L8124  f LightingDeviceReleaseTests
 
 ## tests/wave_cases.py
 

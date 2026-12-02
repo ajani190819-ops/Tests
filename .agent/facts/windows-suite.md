@@ -46,19 +46,17 @@ Line numbers drift — search for the symbol names.
    - M4/M5: owner confirms the released M4 fix is working; reported M4 failure is resolved, not independent M5, saved-state or flicker acceptance. `Custom` runs `KeyboardLighting.exe -BrightDown/-BrightUp` (0 down, 1 up) once, with no key-up. Raw input must separately supply release/repeats; a launch cannot invent a held state. Owner-approved receiver release preserves full-byte ASUS 0x5A action IDs (high bit is not release), pairs zero by device, trusts `M4HidRelease/M5HidRelease=2` for verified zero frames, and preserves but does not trust old ambiguous value1. Active keyboard/HID sources stay separate. Keep 5% tap, 1% down/1.5% up per30ms, 120ms freshness, 10s ceiling and distinct bindings. Native engines mirror master; real Fn/standalone actions can publish. Preserve `PinGate(3)`.
    - Saved Balance (`Equalise`) is per-zone; Steady (`Smooth`) is global and restored before first render. Preserve all eight combinations, legacy files/unknown fields and three-way external edits. `MasterLevel` retains exact half-percent steps with compatible legacy `Brightness` projection. Native EXE RCDATA3 bundles its matching Aura script; never fetch an arbitrary branch-tip engine. PowerShell 5.1 `File.Replace` needs explicit `NullString.Value` for its null backup path, not plain `$null`. Automated/mock tests are not physical acceptance; `.agent/runbooks/test-lighting-input.md`.
    - `Push` honors `UseDither` at all levels; held/off/black round and clear carry. Keep selected moving dither, neutral RGB, all-batch promotion/retry and pacing. One monitor covers whole frames, gate/repair writes and handle lifetimes. Only 120 consecutive costly late frames qualify backoff; clear skipped-write cost. `Now` uses wall time, not speed. Logs optional, never a gate. Portable and C#5/PS5.1 replay use synthetic I/O, not physical acceptance.
-   - Alive is appended after the original22 effect indices. `alive_settings.h`
-     owns global Inputs defaults; `alive_controls.c` native consent/status/limits.
-     Camera/mic/playback/room gain default off, Computer context on. Sensor-only
-     themes cannot rewrite exact master or zone choices; startup restores Inputs
-     only from panel.json. Room gain is inverse, output-only <=1; manual0 stays
-     off and the existing brightness curve is retained. Physical camera/mic
-     need consent+lit use+unlocked session, slow retry and non-overlapping stop.
-     Camera is relative luminance, not lux/recognition. No recordings/uploads.
-     Alive's elapsed/signed pools roam/gather/split; loop/mirror geometry retained.
-     Multiplicative motion preserves input lift;3s activity, fast attack/soft release.
-     Music unchanged. Three relative meters are not CPU/volume/lux.
-     See `keyboard-lighting/ALIVE.md`; synthetic math/C#5/PS5.1 checks are not
-     permission/driver/LED acceptance. Existing playback Music sources stay separate.
+   - Alive appended after22 indices; `alive_settings.h` owns Inputs defaults,
+     `alive_controls.c` consent/status/limits. Computer on; camera/mic/playback/
+     room gain off. Sensor-only themes preserve master/zone choices; startup
+     restores Inputs only. Inverse output-only room gain<=1; manual0 wins.
+     Physical inputs need consent+lit use+unlocked session, slow retry/non-overlap.
+     Camera is relative, not lux/recognition; no recordings/uploads/learning.
+     Frozen local10-12-7 policy (223 params) uses masked numbers; rest/explore/
+     attend/listen steer per-group RAM goals/velocity/split/pace, cleared unused.
+     Status separates neural Keys/Bar modes from old input Context. Elapsed speed,
+     Reverse/Mirror/Loop and strong multiplicative input lift remain; Music unchanged.
+     `ALIVE.md`: synthetic C/C++/C#5/PS5.1 checks are not driver/LED acceptance.
    - Physical-input Off cancels opening and releases only Prism's ownership.
      Camera shutdown includes IMFActivate's cached object and callback-buffer
      drain before final MF/COM teardown; mic remains WASAPI shared. Unchecked

@@ -39,8 +39,12 @@ static void PollSensorStatus(void) {
         if (mood < 0 || mood > 3) mood = 0;
         const wchar_t *states[] = {L"idle", L"opening", L"warming", L"ACTIVE", L"unavailable", L"paused", L"stopping"};
         const wchar_t *moods[] = {L"resting", L"active", L"busy", L"sound"};
-        _snwprintf(g_sensorText, 223, L"Camera: %s | Mic: %s | Context: %s | Room output: %d%% of master. Local only.",
-                   states[g_sensorCamera], states[g_sensorMic], moods[mood], (factor + 5) / 10);
+        const wchar_t *behaviours[] = {L"off", L"rest", L"explore", L"attend", L"listen"};
+        int keys = JsonInt(root, end, "KeysMode", -1), bar = JsonInt(root, end, "BarMode", -1);
+        if (keys < -1 || keys > 3) keys = -1;
+        if (bar < -1 || bar > 3) bar = -1;
+        _snwprintf(g_sensorText, 223, L"Camera: %s | Mic: %s | Context: %s | Alive Keys: %s / Bar: %s | Room output: %d%% of master. Local only.",
+                   states[g_sensorCamera], states[g_sensorMic], moods[mood], behaviours[keys + 1], behaviours[bar + 1], (factor + 5) / 10);
     }
     free(json);
 update_tip:

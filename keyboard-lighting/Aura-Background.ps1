@@ -301,6 +301,7 @@ public class Zone {
 
   public double[] Heat = new double[0];
   public double Phase = 0.0;
+  public readonly AliveAgent Creature = new AliveAgent();
 
   // live-update inbox, same pattern as the engine's
   public volatile int    LiveBrightness = -1;
@@ -337,6 +338,145 @@ public class Zone {
 // FeatureReportByteLength can include padding for OTHER reports. A value probe
 // can identify a first or a last repeated field; never assume either one.
 // Alive uses numerical signals only. No speech, faces, process names or files.
+// Small fixed neural animation policy. Training/provenance: train_alive_policy.py.
+// Inputs are bounded numeric summaries plus transient curiosity/goal distance.
+// Outputs: four behaviour scores, then aim/split/pace. No runtime learning/I/O.
+public static class AlivePolicy {
+  // BEGIN GENERATED ALIVE POLICY
+  static readonly double[] Weights = new double[] {
+    0.119847616, 0.1341142414, 0.2548862172, -0.2139514099, -0.129050774, 0.07690759812, 0.2463863248, -0.01630336728,
+    0.7336694288, 0.5098202787, -0.7635513697, -0.08427032405, -0.07194680959, 1.038845289, 0.1186082167, 0.06676514087,
+    -0.0338413565, -0.1425973971, -0.001243957262, 0.05538053646, -0.2841704365, -0.2650681895, 0.453830539, 0.01012562456,
+    0.9212713037, -0.04710727193, -0.1828022032, 0.04351561397, 0.2155442261, -0.009952568779, -0.1233935479, -0.0933484762,
+    -0.4253407057, -0.2946104007, -0.1366707897, -0.1587049985, -0.1611748685, 0.002422640494, 0.0233539258, 0.03399397575,
+    0.2510335106, -0.2984591581, -0.0495877008, -0.5523801008, 0.703848904, 0.3891120205, 0.2763859665, 0.5137524606,
+    0.1249178348, -0.1630149989, -0.2564288224, -0.009720849242, 0.3546101327, 0.1604380917, -0.9844333138, -0.0255698157,
+    0.02873423064, 0.01829062465, 1.097556287, 1.197433696, 1.364802472, 1.48933468, -0.00533050623, 0.02573149635,
+    -0.02623082361, -0.1904272648, 0.2317183657, -0.7370151341, 0.1881360182, -0.3600679153, 0.1593542408, 0.05570161237,
+    -0.07588312469, -0.138857234, 0.217130093, 0.3769447157, -0.08005693416, -0.07772553638, 0.6233046819, 0.3200520978,
+    0.4216570103, -0.04199380299, -0.07172471809, -0.09254775285, 0.02299788645, -0.407199445, 0.05938172411, -0.1303262987,
+    -0.03390525689, 0.02569903227, 0.01825810131, 1.526720872, 1.337814763, 1.315118792, 1.191216754, -0.01051968819,
+    0.03028046572, -0.02351111168, -0.2372268517, 0.3597082751, 0.3932390958, -0.5408543963, 0.3455558039, -0.09885797152,
+    -0.03016498938, -0.02393402313, -0.1854208991, 0.332250281, 0.09130631236, -0.1832958621, 0.06035250506, 0.09795066472,
+    0.0583027777, 3.61820742, -1.522494875, -1.504304716, -1.567362435, 0.002404797077, 0.082797507, -0.02868150613,
+    0.4583419001, 0.2877128264, 0.173341067, 0.1602096245, 0.3937846747, -0.06855119397, -0.06407278745, -0.1142133399,
+    0.2382276009, 0.2769134887, 0.08161324775, 0.1683151032, -0.9245249944, -0.6925924787, -1.887560922, 2.367395579,
+    -2.098425145, -0.7852098343, -0.8009530339, -1.429202025, -0.7525068769, -0.94143898, 1.062150158, -2.164683102,
+    -0.8406558523, 1.610544807, -1.309723319, -0.9193090144, -0.6615663753, 0.7083886477, -0.07118152899, 1.990734156,
+    -1.496736711, -0.890274573, 0.9416967046, 0.4968984945, 0.3989473963, 0.2738734221, -0.1012686222, -0.9487269563,
+    -0.9073997683, -1.112785605, 0.8032996181, 0.4737739904, -2.0625789, 2.063557731, 1.771220682, 1.856889276,
+    -1.462107323, 1.162619309, 0.2539915009, 1.107353479, 2.750125258, 1.3877309, -1.564686843, -0.05069289153,
+    0.2758005943, 0.7640706413, 1.764022898, -0.2889890218, -1.708476127, -0.02471663644, 0.2353033762, 0.7388843194,
+    0.6304452196, -1.044406503, 1.102418443, -0.7282916316, -0.3872323568, 4.181669396, -0.8605900051, -0.6203266736,
+    -3.975768133, -0.6858930235, -0.03509636802, -0.5802264954, -0.3315559079, 0.7855872053, 1.278137761, 0.0393043144,
+    -0.3585417214, 0.7115068194, 0.05966939135, -0.3054571499, -1.920808437, -0.02529960455, 0.2570267536, 0.03440374707,
+    0.6999740634, -0.4648982478, -0.1123283025, 0.8833529865, 1.141754396, -1.559407458, 0.7714477513, 0.08901570242,
+    0.5419861945, -0.616255686, 0.1066119397, 1.523791422, -0.1574242304, -0.8935571883, -0.4142341724
+  };
+  // END GENERATED ALIVE POLICY
+  public static double Sigmoid(double x) {
+    return 1.0 / (1.0 + Math.Exp(-Math.Max(-40.0, Math.Min(40.0, x))));
+  }
+  public static bool Predict(double[] input, double[] hidden, double[] output) {
+    for (int i = 0; i < 12; i++) {
+      double sum = Weights[i * 11 + 10];
+      for (int j = 0; j < 10; j++) sum += Weights[i * 11 + j] * AliveMath.Unit(input[j]);
+      hidden[i] = Math.Tanh(sum);
+    }
+    for (int i = 0; i < 7; i++) {
+      double sum = Weights[132 + i * 13 + 12];
+      for (int j = 0; j < 12; j++) sum += Weights[132 + i * 13 + j] * hidden[j];
+      if (Double.IsNaN(sum) || Double.IsInfinity(sum)) return false;
+      output[i] = i < 4 ? sum : Sigmoid(sum);
+    }
+    return true;
+  }
+}
+
+// Per-group transient motion memory, never saved or shared with another group.
+// Neural intent is bounded by this steering layer, never direct HID/settings.
+public sealed class AliveAgent {
+  readonly double[] input = new double[10];
+  readonly double[] hidden = new double[12];
+  readonly double[] output = new double[7];
+  public bool Ready = false;
+  public int Mode = 0; // rest / explore / attend / listen; animation states only
+  public double Position = 0.5, Goal = 0.5, Velocity = 0.0;
+  public double Split = 0.35, Pace = 0.3, Blend = 0.0;
+  double remainder = 0.0, age = 0.0, dwell = 0.0;
+  double wantSplit = 0.35, wantPace = 0.3;
+  int ticks = 0;
+  uint seed = 190819;
+  const double Step = 1.0 / 120.0;
+  public void Reset() {
+    Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;
+    Split = wantSplit = 0.35; Pace = wantPace = 0.3;
+    remainder = age = dwell = 0.0; ticks = 0; seed = 190819;
+    for (int i = 0; i < 10; i++) input[i] = 0.0;
+    for (int i = 0; i < 12; i++) hidden[i] = 0.0;
+    for (int i = 0; i < 7; i++) output[i] = 0.0;
+  }
+  double RandomUnit() {
+    seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+    return (seed & 0x00ffffff) / 16777215.0;
+  }
+  static double Delta(double a, double b, bool loop) {
+    double d = a - b;
+    if (loop) { if (d > 0.5) d -= 1.0; else if (d < -0.5) d += 1.0; }
+    return d;
+  }
+  public void Advance(double dt, double speed, bool loop, double activity, double load, double sound,
+                      double a, double b, double c, double d, double lowBattery) {
+    // No unbounded catch-up after sleep or hostile speed; saved speed is intact.
+    if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5 ||
+        Double.IsNaN(speed) || Double.IsInfinity(speed) || speed <= 0.0) return;
+    input[0] = AliveMath.Unit(activity); input[1] = AliveMath.Unit(load);
+    input[2] = AliveMath.Unit(sound); input[3] = AliveMath.Unit(a); input[4] = AliveMath.Unit(b);
+    input[5] = AliveMath.Unit(c); input[6] = AliveMath.Unit(d); input[7] = AliveMath.Unit(lowBattery);
+    remainder += dt * Math.Min(8.0, speed);
+    while (remainder + 0.0000000001 >= Step) {
+      remainder -= Step;
+      age += Step; dwell += Step;
+      double distance = Math.Abs(Delta(Goal, Position, loop));
+      if (ticks++ % 24 == 0) {
+        // Curiosity is internal elapsed-time state, not a new sensor. Keep a
+        // chosen roam interesting until arrival instead of changing every frame.
+        input[8] = Mode == 1 ? (distance > 0.035 ? 0.85 : 0.0) : AliveMath.Unit(dwell / 7.0);
+        input[9] = AliveMath.Unit(distance);
+        if (!AlivePolicy.Predict(input, hidden, output)) { Reset(); return; }
+        Ready = true;
+        int next = Mode;
+        for (int i = 0; i < 4; i++) if (output[i] > output[next]) next = i;
+        bool change = next != Mode && age >= 1.2 && output[next] > output[Mode] + 0.18;
+        if (change) { Mode = next; age = 0.0; }
+        wantSplit = AliveMath.Unit(output[5]); wantPace = AliveMath.Unit(output[6]);
+        if (Mode == 2) Goal = AliveMath.Unit(output[4]);
+        else if (change || ((Mode == 1 || Mode == 3) && distance < 0.035 && dwell > 2.5)) {
+          if (Mode == 0) Goal = Position;
+          else {
+            double sign = Position < 0.5 ? 1.0 : -1.0;
+            double reach = Mode == 1 ? 0.30 + 0.14 * RandomUnit() : 0.18 + 0.18 * RandomUnit();
+            Goal = Math.Max(0.06, Math.Min(0.94, output[4] + sign * reach));
+          }
+          dwell = 0.0;
+        }
+      }
+      Split = AliveMath.Follow(Split, wantSplit, Step, 1.0);
+      Pace = AliveMath.Follow(Pace, wantPace, Step, 1.0);
+      Blend = AliveMath.Follow(Blend, 0.85, Step, 2.0);
+      double limit = 0.06 + 0.14 * Pace;
+      double desired = Math.Max(-limit, Math.Min(limit, Delta(Goal, Position, loop) * 1.8));
+      Velocity = AliveMath.Follow(Velocity, desired, Step, 0.7);
+      Position += Velocity * Step;
+      if (loop) Position -= Math.Floor(Position);
+      else if (Position < 0.02 || Position > 0.98) {
+        Position = Math.Max(0.02, Math.Min(0.98, Position)); Velocity = 0.0;
+      }
+    }
+    if (remainder < 0.0) remainder = 0.0;
+  }
+}
+
 public class AliveOptions {
   public bool Computer = true, Playback = false, Microphone = false;
   public bool Camera = false, AutoBrightness = false, CameraMirror = true;
@@ -832,10 +972,12 @@ public class LampEngine {
   public volatile AliveOptions Inputs = new AliveOptions();
   public volatile RoomCamera Camera = null;
   public volatile AudioCap Microphone = null;
-  public volatile int AliveMood = 0;
+  public volatile int AliveMood = 0; // compatible coarse input context, not neural intent
+  public volatile int AliveKeysMode = -1, AliveBarMode = -1;
   public double AliveActivity = 0.0, AliveSound = 0.0, AliveMovement = 0.0;
   public double RoomFactor = 1.0;
   double aliveEnergy = 0.15, roomLight = 0.0, roomTarget = 1.0;
+  double brainLoad = 0.0, brainBattery = 0.0, brainA = 0.0, brainB = 0.0, brainC = 0.0, brainD = 0.0;
   double motionA, motionB, motionC, motionD;
   public AudioCap Audio  = null;
   public SysInfo  Sys    = null;
@@ -2165,6 +2307,7 @@ public class LampEngine {
       RoomFactor = 1.0; AliveMood = 0;
       AliveActivity = AliveSound = AliveMovement = 0.0;
       aliveEnergy = 0.15; motionA = motionB = motionC = motionD = 0.0;
+      brainLoad = brainBattery = brainA = brainB = brainC = brainD = 0.0;
       return; // unchanged effects do not run physical sensor analysis
     }
     // Snapshot nullable references once: the supervisor may detach them
@@ -2191,6 +2334,10 @@ public class LampEngine {
     aliveEnergy = AliveMath.React(aliveEnergy, energy, dt);
     AliveActivity = alive && options.Computer ? AliveMath.Activity(cpu, idle) : 0.0;
     AliveSound = alive ? sound : 0.0; AliveMovement = alive ? movement : 0.0;
+    brainLoad = alive && options.Computer ? AliveMath.Unit(cpu) : 0.0;
+    brainBattery = alive && options.Computer && low ? 1.0 : 0.0;
+    brainA = alive ? a : 0.0; brainB = alive ? b : 0.0;
+    brainC = alive ? c : 0.0; brainD = alive ? d : 0.0;
     AliveMood = !alive ? 0 : sound > 0.25 ? 3 : !options.Computer ? 0 : cpu > 0.65 ? 2 : idle < 3.0 ? 1 : 0;
     roomLight = AliveMath.Follow(roomLight, fresh ? sample.Light : 0.0, dt, 3.0);
     double target = fresh && options.AutoBrightness ?
@@ -2210,6 +2357,7 @@ public class LampEngine {
     ApplyLive();
     Now = t;
     TickInputs(dt);
+    AliveKeysMode = AliveBarMode = -1;
 
     // An overlay temporarily takes over every group, then hands control
     // straight back to whatever each group was doing.
@@ -2227,7 +2375,7 @@ public class LampEngine {
 
     for (int z = 0; z < Groups.Length; z++) {
       Zone gr = Groups[z];
-      if (!gr.Enabled) { BlankGroup(gr); continue; }
+      if (!gr.Enabled) { gr.Creature.Reset(); BlankGroup(gr); continue; }
 
       // Run down a palette changeover in real time, so it takes the same
       // length whatever the frame rate. Released once finished: the old
@@ -2244,6 +2392,18 @@ public class LampEngine {
       // Each group keeps its own phase so changing one group's speed can
       // never jump the other one. Elapsed time preserves motion speed across
       // delivery-rate changes and missed deadlines, as well as physical decays.
+      if (gr.Effect == "alive" && gr.Master > 0.0 && gr.Brightness > 0.0) {
+        // Masked/fresh numeric inputs only. Align coarse camera goals with the
+        // existing camera mirror and the group's signed rendering geometry.
+        bool swap = Inputs.CameraMirror != gr.Reverse;
+        gr.Creature.Advance(dt, gr.Speed, gr.Loop, AliveActivity, brainLoad, AliveSound,
+                            swap ? brainD : brainA, swap ? brainC : brainB,
+                            swap ? brainB : brainC, swap ? brainA : brainD, brainBattery);
+        if (gr.Creature.Ready) {
+          if (z == 0) AliveKeysMode = gr.Creature.Mode;
+          else if (z == 1) AliveBarMode = gr.Creature.Mode;
+        }
+      } else gr.Creature.Reset();
       gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;
       RenderGroup(gr, gr.Phase, dt);
     }
@@ -2276,9 +2436,9 @@ public class LampEngine {
     return f;
   }
 
-  // Two broad, deforming pools, not per-key tendrils. Signed group time
-  // makes Reverse a real time reversal; no random/frame-count state or heap
-  // work. The second pool catches up, gathers and separates as widths change.
+  // Two broad pools, not per-key tendrils. Signed group time keeps the
+  // procedural muscle/direction; transient neural intent steers the envelope.
+  // No per-lamp allocations. The second pool gathers and separates.
   static double AliveBody(Zone gr, double u, double t) {
     double drift = t * 0.105 + 0.035 * Math.Sin(t * 0.73) + 0.018 * Math.Sin(t * 1.31);
     double stretch = 0.5 + 0.5 * Math.Sin(t * 0.47 - 0.7);
@@ -2298,7 +2458,22 @@ public class LampEngine {
     double first = Math.Exp(-0.5 * da * da);
     double second = (0.5 + 0.5 * stretch) * Math.Exp(-0.5 * db * db);
     // Smooth union: no hard max ridge or brightness spike when pools merge.
-    return AliveMath.Unit(first + second - first * second);
+    double body = AliveMath.Unit(first + second - first * second);
+    if (gr.Creature.Ready) {
+      // Crossfade ENVELOPES, never ring coordinates: circular interpolation
+      // jumps at the antipode when a roaming goal crosses the old oscillator.
+      double sign = gr.Dir < 0.0 ? -1.0 : 1.0;
+      double center = sign < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
+      double na = center + sign * 0.025 * Math.Sin(t * 0.73);
+      double nb = center - sign * gr.Creature.Split * (0.12 + 0.60 * stretch);
+      if (!gr.Loop) nb = Math.Max(0.02, Math.Min(0.98, nb));
+      double nda = Gap(gr, u, na) / wa, ndb = Gap(gr, u, nb) / wb;
+      double nf = Math.Exp(-0.5 * nda * nda);
+      double ns = (0.5 + 0.5 * stretch) * Math.Exp(-0.5 * ndb * ndb);
+      double intent = AliveMath.Unit(nf + ns - nf * ns);
+      body += gr.Creature.Blend * (intent - body);
+    }
+    return AliveMath.Unit(body);
   }
 
   void RenderGroup(Zone gr, double t, double dt) {
@@ -5198,6 +5373,7 @@ function Sync-AliveSources {
     # Numeric status only, never images/audio. The panel rejects stale status.
     $status = [pscustomobject]@{CameraState=$cameraState;MicState=$micState;Light=$light;
         Factor=[int][Math]::Round($eng.RoomFactor * 1000);Mood=[int]$eng.AliveMood;
+        KeysMode=[int]$eng.AliveKeysMode;BarMode=[int]$eng.AliveBarMode;
         Activity=[int][Math]::Round($eng.AliveActivity * 1000);Sound=[int][Math]::Round($eng.AliveSound * 1000);
         Movement=[int][Math]::Round($eng.AliveMovement * 1000)}
     $path = Join-Path $env:LOCALAPPDATA 'KeyboardLighting\sensor-status.json'

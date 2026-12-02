@@ -5,7 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+typedef struct {bool Ready;int Mode;} AliveAgent;
 typedef struct {
+    AliveAgent Creature;const char *Effect;double Master,Brightness;bool Reverse,Loop;
     bool Enabled, Mirror;
     double Phase, Speed, Dir, XfadeLeft, XfadeTotal;
     int N, oldCount;
@@ -14,9 +16,13 @@ typedef struct {
 } Zone;
 static const char *scenario;
 #define CHECK(c) do { if(!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
-static int Fps=60,OverlayMode,GroupCount=2;
+static int Fps=60,OverlayMode,GroupCount=2,AliveKeysMode=-1,AliveBarMode=-1;
+static struct {bool CameraMirror;} Inputs;
+static double AliveActivity,AliveSound,brainLoad,brainA,brainB,brainC,brainD,brainBattery;
 static double Now,OverlayUntil;
 static Zone zones[2],*Groups[2]={&zones[0],&zones[1]};
+static void CreatureReset(AliveAgent *agent) {agent->Ready=false;agent->Mode=0;}
+static void CreatureAdvance(AliveAgent *agent,...) {(void)agent;CHECK(false);}
 static void ApplyLive(void) { }
 static void TickInputs(double dt) { (void)dt; }
 static void DrawBattery(Zone *gr) { (void)gr;CHECK(false); }
@@ -28,6 +34,7 @@ static void Fixture(void) {
     memset(zones,0,sizeof(zones));
     for(int z=0;z<2;z++) {
         Zone *gr=&zones[z];gr->Enabled=true;gr->N=4;
+        gr->Effect="rainbow";gr->Master=0.565;gr->Brightness=0.77;
         gr->Speed=z?1.75:0.5;gr->Phase=z?0.713:0.137;gr->Dir=z?-1:1;gr->Mirror=z!=0;
         for(int i=0;i<4;i++) gr->Pos[i]=i/3.0;
     }

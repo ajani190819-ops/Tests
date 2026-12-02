@@ -9,8 +9,9 @@ static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 #include "lighting_alive_subject.h"
 typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright;} AliveOptions;
+typedef struct {bool Ready;double Position,Split,Blend;} AliveAgent;
 typedef struct {bool Enabled;double Master,Brightness;const char *Effect;
-    int N;double Pos[12];bool Loop,Mirror;double Dir;
+    int N;double Pos[12];bool Loop,Mirror;double Dir;AliveAgent Creature;
 } Zone;
 typedef struct {double Light,A,B,C,D,Stamp;} RoomSample;
 typedef struct {RoomSample *Latest;} RoomCamera;
@@ -24,6 +25,7 @@ static AudioCap *Audio,*Microphone;
 static SysInfo *Sys;
 static double RoomFactor=1,roomTarget=1,roomLight,aliveEnergy=0.15,motionA,motionB,motionC,motionD,TestClock;
 static double AliveActivity,AliveSound,AliveMovement;
+static double brainLoad,brainBattery,brainA,brainB,brainC,brainD;
 #include "lighting_alive_tick_subject.h"
 /* Observe real shader palette coordinates and linear fade weights, not an
    imitation shader. Actual nonlinear colour/output is replayed in C# too. */
@@ -66,7 +68,26 @@ static void TickFixture(void) {
 
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
-    if(!strcmp(scenario,"room")) {
+    if(!strcmp(scenario,"brain-inputs")) {
+        TickFixture();Inputs.Computer=true;
+        SysInfo sys={false,10,0.9f,0};Sys=&sys;
+        RoomSample sample={0.5,0.015,0.025,0.035,0.045,100};RoomCamera camera={&sample};Camera=&camera;
+        AudioCap signal={true,true,0.08f};Audio=&signal;
+        TickInputs(0.1);
+        CHECK(brainLoad>0.89&&brainBattery==1&&brainA>0&&brainD>brainA&&AliveSound>0.5);
+        Inputs.Computer=Inputs.Camera=Inputs.Playback=Inputs.Microphone=false;TickInputs(0.1);
+        CHECK(brainLoad==0&&brainBattery==0&&brainA==0&&brainB==0&&brainC==0&&brainD==0);
+        CHECK(AliveActivity==0&&AliveSound==0&&AliveMovement==0);
+        Inputs.Computer=Inputs.Camera=Inputs.Playback=true;sample.Stamp=TestClock-3;signal.SignalFresh=false;TickInputs(0.1);
+        CHECK(brainA==0&&brainD==0&&AliveSound==0&&brainLoad>0.89);
+        sample.Stamp=TestClock+1;TickInputs(0.1);CHECK(brainA==0&&brainD==0);
+        Inputs.AutoBrightness=true;Groups[0].Effect="static";TickInputs(0.1);
+        CHECK(brainLoad==0&&brainBattery==0&&brainA==0&&brainD==0&&AliveSound==0);
+        Groups[0].Effect="alive";Inputs.Computer=true;Inputs.Camera=true;sample.Stamp=TestClock;
+        TickInputs(0.1);CHECK(brainLoad>0.89&&brainA>0);
+        Groups[0].Master=0;Groups[1].Master=0;TickInputs(0.1);
+        CHECK(brainLoad==0&&brainBattery==0&&brainA==0&&brainB==0&&brainC==0&&brainD==0);
+    } else if(!strcmp(scenario,"room")) {
         CHECK(fabs(Room(0.1,100,800,30,100)-1.0)<1e-12);
         CHECK(fabs(Room(0.8,100,800,30,100)-0.3)<1e-12);
         CHECK(fabs(Room(0.45,100,800,30,100)-0.65)<1e-12);

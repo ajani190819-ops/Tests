@@ -13,8 +13,8 @@ Inputs are global; each group still selects its own effect and colour settings.
 
 - **Computer**: use CPU load, battery state and time since last input as coarse
   activity signals. No typed text, foreground app names, game classification,
-  location, face/emotion recognition or speech understanding. Context labels
-  such as resting, active, busy and sound are heuristics, not scene detection.
+  location, face/emotion recognition or speech understanding. Legacy Context
+  labels are input heuristics; separate Alive labels report animation states.
 - **Playback**: let Alive use sound energy from all active Windows output
   devices (games, music and videos together). This is NOT the microphone. The
   Music patterns retain their separate playback demand; this switch does not
@@ -33,30 +33,88 @@ asks for confirmation with No selected. Windows privacy settings remain in
 charge: missing, busy, denied, disconnected or unsupported devices are allowed
 outcomes, not a reason to bypass permission settings.
 
-## Autonomous motion
+## Tiny local controller and autonomous motion
 
-Alive now moves like a soft shifting body rather than a nearly stationary
-wave: one broad pool slides across the group while a second stretches away,
-catches up and merges. Their widths keep changing, so this is not a rigid
-repeating comet or an all-zone breathing pulse. The palette flows through the
-shape more visibly too. A one-colour palette still shows the moving body through
-its light/dark distribution; a lit floor prevents black gaps between pools.
+Alive has a small real neural controller between its existing numerical inputs
+and the moving body: **10 inputs -> 12 tanh units -> 7 outputs**, with **223 fixed
+parameters including biases**, evaluated locally in C#5. No Python, model
+download, service, recording or background training is needed. It does not
+recognize scenes, games, people or emotions, or learn about the owner.
 
-Reverse reverses the whole motion. Mirror folds it symmetrically; Loop carries
-it across the group's seam instead of jumping. Keys and Bar retain their own
-speed and elapsed phase: a rate change samples the same motion more or less
-finely, not faster or slower. Changing the other group's effect/settings does
-not restart it. No new control or saved preference is needed.
+The ten bounded inputs are Computer activity, CPU load, sound energy, four
+coarse camera movement regions, low-battery context, and two internal values:
+curiosity/time since a destination choice and distance to that goal. Computer
+Off masks activity/load/battery; optional features reach inference only if
+enabled and fresh. Missing/stale sources become zero, not a request to open
+another source. Sound retains playback/mic separation; curiosity adds no sensor.
 
-This motion is generated locally without camera, microphone or playback input.
-Its spatial envelope multiplies the existing reactive glow instead of replacing
-it: Computer/Sound/Movement still lift the same part of the motion at the same
-phase, including with a one-colour palette. It does not raise the manual gain,
-change the brightness curve or override Off. No other pattern is retuned.
+Four learned scores select an **animation behaviour**, not a detected emotion:
 
-On the G615JPR this is **four broad keyboard zones**, not literal per-key
-symbiote tendrils. Bar movement uses only its existing mapped positions; this
-change does not establish the physical lamp count/order or fix mapping/flicker.
+- **rest**: settle locally with gentle organic motion;
+- **explore**: choose roaming destinations as curiosity grows;
+- **attend**: gather toward permitted coarse movement, or the centre under load;
+- **listen**: sound-led roaming with different separation and pace.
+
+Three sigmoid outputs supply aim, separation and pace. A bounded steering layer
+turns them into a destination, damped velocity and gathering/splitting pools.
+A minimum 1.2 group-second state dwell and score margin avoid chatter. It never
+writes brightness, speed, preferences or device commands. Fixed elapsed-time
+substeps provide 5 decisions and 120 steering steps per group-second, not per
+render frame. Saved speed scales this clock; 5/60/144/240 targets sample the same
+trajectory more or less finely. Ordinary late frames catch up; sleep/invalid
+time is excluded and catch-up work is bounded.
+
+The old deforming pools remain as procedural muscle and a fallback. A smooth
+crossfade of their **envelopes**, not circular coordinates, lets neural intent
+steer most of the shape without an antipode snap on a loop. Widths keep moving,
+the pools merge/split and a lit floor remains, even with a one-colour palette.
+The envelope still multiplies the reactive glow, retaining meaningful
+Computer/Sound/Movement contrast without raising the manual master.
+
+Pose, goal, velocity, curiosity and a small seeded random sequence are per-group
+transient RAM state. Unused, disabled, non-Alive or zero-brightness/master groups
+clear it. No input/action history is saved. Input Off removes new influence at
+the next input step; momentum settles rather than teleporting. All optional
+inputs Off still permits autonomous rest/explore.
+
+Keys/Bar keep independent palettes, saved speed/phase, direction, Mirror/Loop,
+brightness and enablement. Reverse reflects neural coordinates and signs the
+procedural muscle; camera coordinates compensate for Reverse and global camera
+Mirror. Group Mirror still folds sampling positions; Loop closes the distance,
+colour and glow seams. The G615JPR remains four broad keyboard zones, not
+per-key tendrils. This does not establish the physical bar count/order/map.
+
+Native status reports **Alive Keys / Bar: rest, explore, attend, listen or off**
+separately from the compatible old **Context** indicator. The numeric bridge
+adds only two current state IDs, not samples or history. Its existing
+stale/future/engine-Off fallback still applies.
+
+### Offline training and verification boundary
+
+`python3 tools/train_alive_policy.py --train` distils an explicit authored
+animation policy from 6,144 seeded synthetic examples over 2,400 Adam epochs.
+There are no owner/device recordings or external datasets. The teacher and
+training procedure are in that tool; `keyboard-lighting/alive-policy.json`
+records architecture, parameters, provenance, checksum and validation. Only its
+generated scalar constants are embedded in `Aura-Background.ps1`. Runtime never
+reads the JSON or invokes the trainer.
+
+`python3 tools/train_alive_policy.py --check` verifies the artifact, embedded
+constants and held-out metrics without training or writes. On 4,096 separately
+seeded examples the shipped network agrees with the **authored teacher** on
+97.29% of state winners; action mean absolute error is 0.00776 on the 0..1 scale.
+These measure distillation fidelity, not real-world intelligence, owner
+preference or physical appearance.
+
+Portable tests execute the actual forward pass, agent, input snapshot,
+per-group integration and shader after mechanical syntax adaptation. They
+check JSON/runtime parity, gating, history-dependent goals, state dwell,
+bounded momentum, resets, independent speed, loop continuity and shape changes.
+Actual C#5 Frame -> palette/Fade/master -> quantized Push replays cover neural
+steering/output/state/reset at 5/60/144/240 as well as the original strong
+response thresholds and organic gathering/splitting. Stock Windows
+Framework/PowerShell CI is distinct from supplemental Linux CoreCLR replay;
+neither proves real LED appearance, driver sharing or physical mapping.
 
 ## What visibly reacts
 
@@ -137,8 +195,8 @@ to activate a device; all automated checks use synthetic sources.
 The panel and tray tooltip show opening, warming, active and stopping capture
 states. The camera/OS indicator may remain on during opted-in use, including
 while Prism is in the tray. The numeric sensor-status.json bridge contains only
-camera/mic states, relative luminance, gain, a coarse mood and three relative
-input strengths. It contains no key identities, image/audio samples or history.
+camera/mic states, relative luminance, gain, coarse input context, current
+per-group behaviour IDs and three relative input strengths. It contains no key identities, image/audio samples or history.
 Panels reject a status older than four seconds or timestamped in the future;
 meters cannot retain a stale nonzero reading after that fallback.
 

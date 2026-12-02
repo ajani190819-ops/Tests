@@ -60,11 +60,13 @@ old/incomplete catalogue responses, including offline startup. The approved
 PNG master and generator preserve the selected art; no plugin algorithm,
 capability, saved state or broader public-name rollout changes here.
 
-## Alive motion delivery
+## Alive neural controller delivery
 
-Hub 2.8.74 accompanies the matching Prism build with more mobile, gathering and
-splitting Alive pools. Other effects, input consent, brightness choices and the
-shared spinning-header artwork are unchanged. See [Alive](../keyboard-lighting/ALIVE.md)
+Hub 2.8.75 accompanies the matching Prism build with a tiny frozen local neural
+controller: rest/explore/attend/listen states steer broad roaming, gathering and
+splitting pools using existing enabled inputs. No owner-data recording or
+background learning. Other effects, consent, brightness choices and the shared
+spinning-header artwork are unchanged. See [Alive](../keyboard-lighting/ALIVE.md)
 for controls and the four-zone hardware/automated-test boundary.
 
 ## Spinning header sharpness

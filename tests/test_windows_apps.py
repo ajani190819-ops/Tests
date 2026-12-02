@@ -7324,6 +7324,12 @@ class LightingMotionTests(unittest.TestCase):
         subject = "static bool FixedStep = " + fixed + ";\n" + nominal + "\n" + hsv + pos + render + blank + frame
         subject = subject.replace("Zone gr,", "Zone *gr,").replace("Zone gr)", "Zone *gr)")
         subject = subject.replace("gr.", "gr->").replace("null", "NULL")
+        # This fixture renders rainbow only. Preserve the full Frame control
+        # block; bridge the unused agent calls as we already do TickInputs.
+        # AlivePolicyTests/stock C# execute real neural inference/steering.
+        subject = subject.replace('gr->Effect == "alive"', '!strcmp(gr->Effect, "alive")')
+        subject = subject.replace('gr->Creature.Reset()', 'CreatureReset(&gr->Creature)')
+        subject = subject.replace('gr->Creature.Advance(', 'CreatureAdvance(&gr->Creature, ')
         subject = subject.replace("Math.Abs", "fabs").replace("Math.Floor", "floor")
         subject = re.sub(r"\bout ", "&", subject)
         (folder / "lighting_motion_subject.h").write_text(subject, encoding="ascii")
@@ -7568,7 +7574,8 @@ class LightingAliveTests(unittest.TestCase):
         glow = (geometry + 'static double RenderGlow(double aliveEnergy, double wave, double local) { return ' +
                 response + '; }\nstatic void RenderOrganic(Zone gr, double t) {\n' + shader + '\n}\n')
         for old, new in [('AliveMath.', ''), ('Math.Sin', 'sin'), ('Math.Floor', 'floor'),
-                         ('Math.Exp', 'exp'), ('Math.Abs', 'fabs'), ('Math.PI', '3.14159265358979323846')]:
+                         ('Math.Exp', 'exp'), ('Math.Abs', 'fabs'), ('Math.Min', 'fmin'), ('Math.Max', 'fmax'),
+                         ('Math.PI', '3.14159265358979323846')]:
             glow = glow.replace(old, new)
         glow = re.sub(r'out (\w+)', r'&\1', glow)
         (folder / 'lighting_alive_glow_subject.h').write_text(glow, encoding='ascii')
@@ -7597,6 +7604,7 @@ class LightingAliveTests(unittest.TestCase):
         # wchar format convention is the only Windows/Linux adaptation.
         status = status.replace('_snwprintf', 'swprintf').replace('Camera: %s | Mic: %s | Context: %s',
                                                                   'Camera: %ls | Mic: %ls | Context: %ls')
+        status = status.replace('Alive Keys: %s / Bar: %s', 'Alive Keys: %ls / Bar: %ls')
         status = status.replace('Keyboard Lighting%s%s', 'Keyboard Lighting%ls%ls')
         (folder / 'lighting_alive_status_subject.h').write_text(status, encoding='ascii')
         cls.status = folder / 'lighting-alive-status'
@@ -7610,6 +7618,9 @@ class LightingAliveTests(unittest.TestCase):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive ' + scenario + ' passed', result.stdout)
+
+    def test_neural_input_snapshot_uses_only_enabled_fresh_numerical_sources(self):
+        self._run('brain-inputs')
 
     def test_room_brightness_is_inverse_bounded_calibrated_and_unknown_is_manual(self):
         self._run('room')
@@ -7853,6 +7864,121 @@ class LightingAliveTests(unittest.TestCase):
                        'RoomCamera.Clock()', 'PreserveSig', 'buffer', 'Fps=rate'):
             self.assertIn(needle, replay)
 
+
+
+class LightingAlivePolicyTests(unittest.TestCase):
+    """Actual neural forward pass and stateful steering; no devices or training."""
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which('g++') or shutil.which('clang++')
+        if not compiler:
+            raise unittest.SkipTest('portable C++17 compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='alive-policy-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        source = 'public static class AliveMath {' + engine.split('public static class AliveMath {', 1)[1].split('\npublic sealed class RoomSample', 1)[0]
+        source += engine[engine.index('public static class AlivePolicy {'):engine.index('public class AliveOptions {')]
+        for name, prefix in [('AliveMath', 'public static'), ('AlivePolicy', 'public static'), ('AliveAgent', 'public sealed')]:
+            source = source.replace(prefix + ' class ' + name + ' {', 'class ' + name + ' { public:')
+        source = source.replace('static readonly double[] Weights = new double[] {', 'inline static const double Weights[] = {')
+        source = re.sub(r'readonly double\[\] (\w+) = new double\[(\d+)\];', r'double \1[\2] = {};', source)
+        source = re.sub(r'double\[\] (\w+)', r'double *\1', source)
+        for old, new in [('public static ', 'static '), ('public ', ''), ('uint ', 'uint32_t '),
+                         ('AliveMath.', 'AliveMath::'), ('AlivePolicy.', 'AlivePolicy::'),
+                         ('Double.IsNaN', 'std::isnan'), ('Double.IsInfinity', 'std::isinf'),
+                         ('Math.Min', 'std::min'), ('Math.Max', 'std::max'), ('Math.Abs', 'std::abs'),
+                         ('Math.Exp', 'std::exp'), ('Math.Sqrt', 'std::sqrt'), ('Math.Tanh', 'std::tanh'),
+                         ('Math.Floor', 'std::floor')]:
+            source = source.replace(old, new)
+        source = re.sub(r'(?m)^}$', '};', source)
+        (folder / 'lighting_alive_policy_subject.h').write_text(source, encoding='ascii')
+        frame = engine.split('  void Frame(double t, double dt) {', 1)[1].split('  void BlankGroup(', 1)[0]
+        disabled = re.search(r'      if \(!gr.Enabled\) \{[^\n]+\}', frame).group(0).replace('continue;', 'return;')
+        start = frame.index('      if (gr.Effect == "alive"')
+        end = frame.index('      RenderGroup(gr, gr.Phase, dt);', start) + len('      RenderGroup(gr, gr.Phase, dt);')
+        group = 'static void StepGroup(Zone &gr, int z, double dt) {\n' + disabled + '\n' + frame[start:end] + '\n}\n'
+        group = group.replace('gr.Effect == "alive"', '!std::strcmp(gr.Effect, "alive")')
+        geometry = ''
+        for name in ('Gap', 'PosOf', 'AliveBody'):
+            geometry += re.search(r'  static double ' + name + r'\(.*?\n  \}', engine, re.S).group(0) + '\n'
+        shader = engine.split('case "alive": {', 1)[1].split('case "gradient":', 1)[0]
+        shader = shader[:shader.rfind('break;')].rstrip()
+        render = geometry + 'static void RenderGroup(Zone &gr, double t, double dt) {\n(void)dt;\n' + shader + '\n}\n'
+        render = re.sub(r'out (\w+)', r'&\1', render)
+        for old, new in [('AliveMath.', 'AliveMath::'), ('Math.Sin', 'std::sin'), ('Math.Floor', 'std::floor'),
+                         ('Math.Exp', 'std::exp'), ('Math.Abs', 'std::abs'), ('Math.Max', 'std::max'),
+                         ('Math.Min', 'std::min'), ('Math.PI', '3.14159265358979323846')]:
+            render = render.replace(old, new)
+        render = render.replace('gr.Dir', 'gr.Direction()')
+        (folder / 'lighting_alive_policy_render_subject.h').write_text(render + group, encoding='ascii')
+
+        cls.exe = folder / 'lighting-alive-policy'
+        result = subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 str(ROOT / 'tests/native/lighting_alive_policy_harness.cpp'), '-o', str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Actual Alive neural policy/agent did not compile:\n' + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting Alive policy ' + scenario + ' passed', result.stdout)
+        return result.stdout
+
+    def test_fixed_neural_weights_have_authored_synthetic_provenance_and_match_runtime_forward_pass(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('train_alive_policy', ROOT / 'tools/train_alive_policy.py')
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        model = json.loads((ROOT / 'keyboard-lighting/alive-policy.json').read_text(encoding='ascii'))
+        metrics = policy.validate(model)
+        self.assertGreater(metrics['state_agreement'], 0.96)
+        self.assertLess(metrics['action_mae'], 0.025)
+        output = self._run('policy')
+        cases = policy.numpy().array([
+            [0,0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,1,0.4],
+            [0.6,0.1,0,0,0,0,0,0,0,0], [0.24,0.95,0,0,0,0,0,0,0,0],
+            [0,0,0.6,0,0,0,0,0,0,0], [0,0,0,0.65,0,0,0,0,0,0],
+            [0,0,0,0,0,0,0.65,0,0,0], [0,0,0,0,0,0,0,1,0,0]])
+        expected = policy.predict(model['weights'], cases)
+        records = [line.split() for line in output.splitlines() if line.startswith('predict ')]
+        self.assertEqual(len(records), len(cases))
+        for n, row in enumerate(records):
+            for k, value in enumerate(row[2:]):
+                self.assertAlmostEqual(float(value), expected[n, k], places=10)
+
+    def test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents(self):
+        self._run('integration')
+
+    def test_frame_and_status_keep_group_state_distinct_from_legacy_input_context(self):
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        frame = engine.split('  void Frame(double t, double dt) {', 1)[1].split('  void BlankGroup(', 1)[0]
+        self.assertLess(frame.index('AliveKeysMode = AliveBarMode = -1;'), frame.index('if (ov != 0)'))
+        self.assertIn('KeysMode=[int]$eng.AliveKeysMode;BarMode=[int]$eng.AliveBarMode;', engine)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        run = replay.split('  public static void Run() {', 1)[1]
+        self.assertIn('NeuralControl();', run)
+        for needle in ('Creature.Position', 'Creature.Mode', 'AliveKeysMode', 'AliveBarMode', 'KeysMode'):
+            self.assertIn(needle, replay)
+        policy = engine[engine.index('public static class AlivePolicy {'):engine.index('public class AliveOptions {')]
+        for forbidden in ('File.', 'Directory.', 'HttpClient', 'WebClient', 'Camera.', 'Start(', 'AudioCap',
+                          'Thread.', 'Task.', 'DateTime', 'Process.', 'Train(', 'Master =', 'Speed ='):
+            self.assertNotIn(forbidden, policy)
+
+    def test_neural_intent_changes_destinations_states_and_history_not_just_glow(self):
+        self._run('intent')
+
+    def test_policy_and_steering_use_elapsed_group_time_across_rates_speed_and_late_frames(self):
+        self._run('rates')
+
+    def test_momentum_bounds_loop_seams_and_state_dwell_prevent_teleports_or_chatter(self):
+        self._run('bounds')
+
+    def test_disabled_unused_reset_and_invalid_or_extreme_time_speed_are_safe(self):
+        self._run('reset')
 
 
 class LightingPlaybackTests(unittest.TestCase):

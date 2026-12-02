@@ -54,6 +54,16 @@ int main(int argc,char **argv) {
         CHECK(g_sensorCamera==3&&g_sensorMic==1&&g_sensorLight==450);
         CHECK(wcsstr(g_sensorText,L"Camera: ACTIVE")&&wcsstr(g_nid.szTip,L"Mic opening"));
         CHECK(notifications==1&&g_nid.uFlags==17);
+        CHECK(wcsstr(g_sensorText,L"Alive Keys: off / Bar: off")); /* compatible old bridge */
+        disk="{\"KeysMode\":1,\"BarMode\":3}";PollSensorStatus();
+        CHECK(wcsstr(g_sensorText,L"Alive Keys: explore / Bar: listen"));
+        disk="{\"KeysMode\":2,\"BarMode\":0}";PollSensorStatus();
+        CHECK(wcsstr(g_sensorText,L"Alive Keys: attend / Bar: rest"));
+        const char *invalidModes[]={"-2","4","2147483648","\"3\"","true","1.2","null"};
+        for(unsigned i=0;i<sizeof(invalidModes)/sizeof(invalidModes[0]);i++) {
+            char value[160];snprintf(value,sizeof(value),"{\"KeysMode\":%s,\"BarMode\":%s}",invalidModes[i],invalidModes[i]);
+            disk=value;PollSensorStatus();CHECK(wcsstr(g_sensorText,L"Alive Keys: off / Bar: off"));
+        }
         disk="{\"Activity\":0,\"Sound\":1000,\"Movement\":1,\"nested\":{\"Activity\":900}}";
         PollSensorStatus();CHECK(g_sensorActivity==0&&g_sensorSound==1000&&g_sensorMovement==1);
         const char *bad[]={"\"400\"","-1","1001","true","4.5","null","2147483648"};

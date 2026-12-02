@@ -264,6 +264,68 @@ public static class LightingAliveReplay {
       for(int i=0;i<12;i++) Check(a[i]==b[i],"bar choices changed keyboard organic motion");
     }
   }
+  static LampEngine NeuralFixture() {
+    LampEngine e=Fixture("alive");e.Inputs=new AliveOptions {Computer=false,Camera=true,CameraMirror=false};
+    e.Camera=new RoomCamera();e.Camera.Latest=new RoomSample(0.5,0,0,0,0,RoomCamera.Clock());
+    e.MotionTestMonoPalette();
+    foreach(Zone gr in e.Groups) {gr.Speed=1;gr.Phase=0;gr.Reverse=gr.Mirror=gr.Loop=false;}
+    return e;
+  }
+  static void NeuralControl() {
+    double[] reference=null;
+    foreach(int rate in new int[] {5,60,144,240}) {
+      LampEngine left=NeuralFixture(),right=NeuralFixture();left.Fps=right.Fps=rate;
+      left.Camera.Latest=new RoomSample(0.5,0.04,0,0,0,RoomCamera.Clock());
+      right.Camera.Latest=new RoomSample(0.5,0,0,0,0.04,RoomCamera.Clock());
+      AdvanceResponse(left,rate,10);AdvanceResponse(right,rate,10);
+      Check(left.Groups[0].Creature.Mode==2&&right.Groups[0].Creature.Mode==2,"neural attention state unused");
+      Check(left.Groups[0].Creature.Position<0.35&&right.Groups[0].Creature.Position>0.65,"input did not steer real group destinations");
+      Check(left.AliveKeysMode==2&&left.AliveBarMode==2,"KeysMode/BarMode bridge is not neural behaviour");
+      // Remove only direct local highlights; retain the learned animation
+      // history. Same phase/energy/mono palette: steering must reach output.
+      foreach(LampEngine e in new LampEngine[] {left,right}) {
+        e.Inputs=new AliveOptions {Computer=false};
+        foreach(string name in new string[] {"motionA","motionB","motionC","motionD"}) Set(e,name,0.0);
+        e.MotionTestFrame(10,0);
+      }
+      double[] a=left.MotionTestColours(),b=right.MotionTestColours();
+      int[] wireLeft=WireRed(left),wireRight=WireRed(right);
+      Check(a[0]>b[0]*1.08&&b[9]>a[9]*1.08&&wireLeft[0]-wireRight[0]>=2&&wireRight[3]-wireLeft[3]>=2,"neural decisions did not reach quantized lamps");
+      if(reference==null) reference=a;
+      else for(int n=0;n<a.Length;n++) Check(System.Math.Abs(a[n]-reference[n])<1e-7,"neural Frame depends on FPS");
+      double position=left.Groups[0].Creature.Position;
+      AdvanceResponse(left,rate,0.4);Check(System.Math.Abs(left.Groups[0].Creature.Position-position)<0.08,"Off input teleported retained motion");
+      left.Groups[0].Master=0;left.Groups[1].Enabled=false;left.MotionTestFrame(11,0.2);WireRed(left);
+      Check(!left.Groups[0].Creature.Ready&&!left.Groups[1].Creature.Ready&&left.AliveKeysMode==-1&&left.AliveBarMode==-1,"disabled agents retained active state");
+      foreach(double value in left.MotionTestColours()) Check(value==0,"neural output overrode manual zero/disabled");
+      System.Console.WriteLine("Alive neural "+rate+"/s: attention changes steering and RGB/wire; per-group status/reset pass (synthetic)");
+    }
+    // No implicit consent: even large valid attached sources cannot affect
+    // the controller when switches are Off, and enabled stale sources vanish.
+    foreach(bool stale in new bool[] {false,true}) {
+      LampEngine ignored=NeuralFixture(),quiet=NeuralFixture();
+      ignored.Inputs=new AliveOptions {Computer=false,Camera=stale,Playback=stale,Microphone=stale};
+      quiet.Inputs=new AliveOptions {Computer=false};quiet.Camera=null;quiet.Sys=null;
+      ignored.Sys.Cpu=0.99f;ignored.Sys.IdleSeconds=0;ignored.Sys.OnAc=false;ignored.Sys.Battery=1;
+      ignored.Audio=new AudioCap();ignored.Microphone=new AudioCap(true);
+      ignored.Audio.Ok=ignored.Microphone.Ok=true;ignored.Audio.Level=ignored.Microphone.Level=1;
+      long old=System.Diagnostics.Stopwatch.GetTimestamp()-3*System.Diagnostics.Stopwatch.Frequency;
+      Set(ignored.Audio,"signalAt",old);Set(ignored.Microphone,"signalAt",old);
+      ignored.Camera.Latest=new RoomSample(1,1,1,1,1,RoomCamera.Clock()-(stale?3:0));
+      for(int frame=0;frame<600;frame++) {
+        ignored.MotionTestFrame(frame/60.0,1.0/60);quiet.MotionTestFrame(frame/60.0,1.0/60);
+        for(int z=0;z<2;z++) Check(ignored.Groups[z].Creature.Position==quiet.Groups[z].Creature.Position&&
+          ignored.Groups[z].Creature.Mode==quiet.Groups[z].Creature.Mode,"unchecked/stale source entered neural input");
+      }
+    }
+    LampEngine reverse=NeuralFixture();reverse.Groups[0].Reverse=true;
+    reverse.Camera.Latest=new RoomSample(0.5,0.04,0,0,0,RoomCamera.Clock());AdvanceResponse(reverse,60,10);
+    Check(reverse.Groups[0].Creature.Position>0.65,"Reverse camera-to-body transform inconsistent");
+    reverse.Groups[0].Effect="static";reverse.Groups[1].Brightness=0;reverse.MotionTestFrame(11,0.2);
+    Check(!reverse.Groups[0].Creature.Ready&&!reverse.Groups[1].Creature.Ready&&reverse.AliveKeysMode==-1&&reverse.AliveBarMode==-1,"non-Alive/zero-brightness agent did not reset");
+    // Long same-input trajectories at independent speeds are checked by the
+    // existing OrganicMotion/LightingMotionReplay suites as well.
+  }
   static void MicrophoneWorker() {
     AudioCap.AudioTestEntered.Reset();AudioCap.AudioTestResume.Reset();AudioCap.AudioTestOpens=0;AudioCap.AudioTestSuccess=true;
     AudioCap mic=new AudioCap(true);
@@ -347,7 +409,7 @@ public static class LightingAliveReplay {
     }
   }
   public static void Run() {
-    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();MicrophoneWorker();CameraBuffers();
+    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();MicrophoneWorker();CameraBuffers();
     System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
   }
 }

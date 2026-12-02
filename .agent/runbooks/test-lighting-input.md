@@ -1,38 +1,68 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Alive organic motion follow-up
+## Alive neural controller follow-up
 
-The owner asked for more autonomous, symbiote-like movement. Alive now uses two
-broad deforming light pools: their centres travel, their widths breathe and their
-separation changes so they gather/split. A smooth union avoids an overlap spike.
-The palette flows more visibly; even a one-colour palette retains spatial motion.
-A half-strength floor stays lit between pools. The envelope multiplies the
-existing response, preserving strong same-phase Computer/Sound/Movement contrast
-rather than substituting hue drift or changing the master. Other effects and
-shared Music analysis, sensor controls/ownership and the Tri-Spoke are unchanged.
+Alive's frozen local10-12-7 policy (223 parameters) connects existing enabled
+numeric inputs to broad moving pools. Rest/explore/attend/listen and aim/split/
+pace heads drive bounded, damped, per-group RAM steering. Native Keys/Bar modes
+report that behaviour separately from the retained old input Context. These are
+animation states, not emotions, scene/game classification or owner recognition.
 
-Motion uses each group's existing elapsed phase, saved speed and signed direction.
-Non-loop centres reflect before the ends; loop distances/palette close the seam;
-Mirror still folds sampling positions. No random/frame-count state, per-frame
-allocation, new setting or physical source is added. The G615JPR remains four
-broad zones, not per-key tendrils; existing bar mapping is not certified here.
+`tools/train_alive_policy.py --check` validates JSON/checksum/embedded constants
+and held-out authored-teacher fidelity (97.29% states, action MAE0.00776). The
+seeded offline trainer uses only synthetic examples. There is no runtime
+learning, recording, new source, permission, model download or Python requirement.
+Flags/freshness mask features before inference; battery belongs to Computer.
+Curiosity, goal and a seeded sequence are transient internal state, cleared when
+unused/non-Alive/disabled/master0/zone0. Input Off removes new influence; inertia
+can settle without teleporting. No sensor is opened by these tests.
 
-Portable tests execute the actual Alive case plus geometry/body and input tick.
-They cover four-zone travel, gather/split on lines/rings, non-rigid widths,
-continuity/direction/mirror/seam and contrast throughout the full moving cycle.
-The C#5 replay executes actual Frame -> palette/Fade/master -> quantized Push,
-with mono-palette movement/contrast, independent groups and 5/60/144/240 targets.
-Stock Windows Framework/PowerShell CI remains distinct from supplemental Linux
-CoreCLR replay; neither is physical LED, real-driver or Windows visual acceptance.
+5 decisions/120 damped steps per group-second follow saved speed and elapsed
+time; 1.2 group-second dwell/margin prevents chatter. Envelope crossfading steers
+the procedural muscle without ring antipode snaps. Existing palette/speed/phase/
+Reverse/Mirror/Loop, strong multiplicative input lift, manual gain/zero, room gain,
+Balance/Steady/dither and HID safeguards remain. Other effects, Music, acquisition/
+release and Tri-Spoke art are untouched. G615JPR remains four broad zones, with
+no newly certified physical bar geometry.
 
-Optional owner-use check after updating the selected branch: leave all physical
-inputs Off, select Alive for Keys and watch the broad pools gather/travel/split.
-Reverse/Mirror/Loop and speed remain the existing controls; no reset/log is needed.
+Portable C/C++ tests execute policy/agent/input tick/per-group control/shader;
+actual C#5 Frame -> palette/Fade/master -> Push adds neural destinations/status/
+quantized output at5/60/144/240 without weakening original contrast/organic
+thresholds. Windows Framework/PowerShell CI remains distinct from supplemental
+Linux CoreCLR; neither is real-driver/LED/visual acceptance.
+
+Optional owner-use check: select Alive with physical inputs Off; status should
+rest/explore while broad pools move. Independently opted-in sound may select
+listen and movement/load attend. No reset, new log or sensor activation is needed.
 Physical Alive appearance, mapping/flicker/capability, Balance/Steady and Tray
 acceptance remain OPEN, then processed preview. Renumbering PAUSED; Orca research
-PARKED; optimization DEFERRED; missing-request reconciliation OPEN.
+PARKED; optimization DEFERRED; missing-request reconciliation OPEN;20 IDs retained.
 
-### Organic-motion software verification
+### Neural-controller software verification (Hub2.8.75)
+
+All8 Zig0.17.1 Windows targets and full uncached checks in both dependency states
+pass:292 Windows-app tests, including35 Alive tests. All39 Alive+motion tests
+also pass with UBSan across5 portable C/C++ harnesses. The164126-byte unmodified
+whole engine compiles as C#5;8 focused Alive methods plus the actual13-mode
+Frame/motion replay pass on Linux CoreCLR. Stock Windows Framework/PowerShell
+and public-byte readback are separate exact-tip post-push gates.
+
+Neural steering affects actual mono-palette RGB/quantized wire output at all4
+rates; state/reset/source masking pass without real devices. The retained48s
+organic replay reaches all4 keyboard leaders, with34 gathered/6 split bar
+samples; trajectories match across rates. Retained400ms RGB/wire contrasts:
+Computer1.241x/1.222x, sound1.164x/1.154x, movement1.193x/1.192x; original lower
+bounds and full-phase sweeps remain, not weakened for the new controller.
+
+27/27 new deliberate breaks and the full996/996 campaign detected; all969 prior
+definitions are byte-for-object unchanged. Zero survivors/stale/errors/skips;
+clean435-test pre/post gates, exact93-source restoration,567.057s. Seeded offline
+retraining reproduces model/embedded engine byte-for-byte. Aura282099 bytes is
+embedded exactly as RCDATA3 in Lighting536576 bytes. Hub2.8.75 accompanies it;
+other6 EXEs, Tray/UI helpers, audio/SysInfo and Tri-Spoke source remain identical
+to the baseline. No physical appearance/FPS/mapping/driver/sharing claim follows.
+
+### Prior Hub2.8.74 organic-motion verification (historical)
 
 All8 Zig0.17.1 targets and full uncached repository checks pass in both dependency
 states;284 Windows-app tests include27 Alive tests. All27 also pass with UBSan
