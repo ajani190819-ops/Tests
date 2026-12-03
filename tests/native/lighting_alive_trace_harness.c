@@ -45,7 +45,7 @@ typedef struct {int on,effectIdx,speed,reverse,mirror,loop,brightness,swatchCoun
 static struct {
     GroupCfg kbd,bar;
     int masterBrightness;
-    struct {int computer,playback,microphone,camera,clock,nightStart,nightEnd,barFront;} inputs;
+    struct {int computer,playback,microphone,camera,clock,nightStart,nightEnd,barFront,headTracking,cameraMirror;} inputs;
 } g_cfg;
 static const struct {const char *token;int usesPalette;} kEffects[]={{"alive",1},{"rainbow",0},{"gradient",1}};
 static BOOL g_wantOff,engineAlive=TRUE,g_hasLiveFrame,g_aliveTraceLive;
@@ -100,7 +100,7 @@ static void DrawSuiteBtn(HDC dc,uint32_t *px,int W,int H,HFONT f,RECT r,const wc
 #include "lighting_alive_trace_subject.h"
 static char frame[1024],trace[ALIVE_TRACE_LENGTH+1];static int words[ALIVE_TRACE_WORDS];
 static void Encode(void) {
-    memcpy(trace,"\nA2:",4);unsigned check=0;
+    memcpy(trace,"\nA3:",4);unsigned check=0;
     for(int i=0;i<ALIVE_TRACE_WORDS;i++) {
         snprintf(trace+4+i*4,5,"%04x",words[i]);check=(check*31u+(unsigned)words[i])&65535u;
     }
@@ -130,7 +130,7 @@ static void Fixture(void) {
 static int HasText(const wchar_t *s) {for(int i=0;i<texts;i++) if(wcsstr(labels[i],s)) return 1;return 0;}
 static void Draw(int width,int dpi) {
     texts=bars=circles=g_hitCount=0;memset(labels,0,sizeof(labels));
-    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+488,dpi)};
+    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+512,dpi)};
     DrawAliveInspector(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,0,0,dpi,0,S(700,dpi));
     CHECK(g_hitCount==2&&hits[0]==HIT_TAB_KBD&&hits[1]==HIT_TAB_BAR);
 }
@@ -158,13 +158,48 @@ int main(int argc,char **argv) {
         }
         CHECK(!ParseAliveTrace(NULL,ALIVE_TRACE_LENGTH,&parsed));
         int index[]={0,1,4,5,6,7,8,9,10,11,12,13,14,15,25,37,41,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60};
-        int bad[]={16,1001,2,24,24,1000,16,5,5,1001,1001,2001,1001,1001,2001,2001,1001,1001,1001,1001,1001,1001,1001,5,14,14,6001,6001,6001,6001,7,5,1001};
+        int bad[]={16,1001,2,24,24,1000,16,5,5,1001,1001,2001,1001,1001,2001,2001,1001,1001,1001,1001,1001,1001,1001,5,14,14,6001,6001,6001,6001,8,5,1001};
         for(unsigned n=0;n<sizeof(index)/sizeof(index[0]);n++) {
             int before=words[index[n]];words[index[n]]=bad[n];Encode();
             CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[index[n]]=before;Encode();
         }
         words[9]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
         words[8]=0;words[10]=words[59]=0;Encode();CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+    } else if(!strcmp(scenario,"head-parser")) {
+        words[0]=9;words[120]=1;words[122]=3;words[123]=200;words[124]=400;words[125]=200;words[126]=300;words[127]=1;words[128]=250;
+        Encode();AliveTrace parsed;CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+        CHECK(parsed.headTracking==1&&parsed.headState==3&&parsed.headX==200&&parsed.headAge==250);
+        int indices[]={120,121,122,123,124,125,126,127,128};int bad[]={2,2,9,1001,1001,1001,1001,17,1001};
+        AliveTrace sentinel;memset(&sentinel,0x5a,sizeof(sentinel));
+        for(int i=0;i<9;i++) {int old=words[indices[i]];words[indices[i]]=bad[i];Encode();parsed=sentinel;CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed)&&!memcmp(&parsed,&sentinel,sizeof(parsed)));words[indices[i]]=old;}
+        for(int index=125;index<=127;index++) {int old=words[index];words[index]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[index]=old;}
+        words[128]=751;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[128]=250;
+        words[123]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[123]=200;
+        words[124]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[124]=400;
+        words[123]=1000;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[123]=200;
+        words[124]=1000;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[124]=400;
+        words[120]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[120]=1;
+        words[0]=1;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[0]=9;
+        words[122]=2;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
+        words[123]=words[124]=words[125]=words[126]=0;words[58]=7;Encode();CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+        /* Range rejection must stand alone, not be hidden by the rectangle
+           checks that also reject state 9 when tracked geometry is present. */
+        words[122]=8;Encode();CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+        words[122]=9;Encode();parsed=sentinel;CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed)&&!memcmp(&parsed,&sentinel,sizeof(parsed)));
+        words[122]=2;
+        words[120]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[120]=1;
+        words[0]=1;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
+    } else if(!strcmp(scenario,"head-freshness")) {
+        words[0]=9;g_cfg.inputs.camera=g_cfg.inputs.headTracking=1;
+        words[120]=1;words[122]=3;words[123]=200;words[124]=400;words[125]=200;words[126]=300;words[127]=1;words[128]=250;Encode();
+        PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_aliveTrace.headState==3);
+        g_cfg.inputs.headTracking=0;PollLivePreviewFrame();CHECK(!g_aliveTraceLive);g_cfg.inputs.headTracking=1;
+        g_cfg.inputs.cameraMirror=1;PollLivePreviewFrame();CHECK(!g_aliveTraceLive);g_cfg.inputs.cameraMirror=0;
+        fileAt=clockAt-5000000ULL;PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_aliveTrace.headState==3);
+        words[128]=251;Encode();PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_aliveTrace.headState==8&&g_aliveTrace.headX==0&&g_aliveTrace.headW==0);
+        fileAt=clockAt;words[128]=250;Encode();PollLivePreviewFrame();Draw(764,96);
+        CHECK(HasText(L"Face frame: x 20% / y 40%")&&HasText(L"Position, not gaze."));
+        words[58]=7;Encode();PollLivePreviewFrame();Draw(764,96);CHECK(HasText(L"Focus: Face position (not identity)"));
     } else if(!strcmp(scenario,"freshness")) {
         PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_hasLiveFrame&&reads==1&&g_aliveTrace.live[0]==621);
         CHECK(g_liveCols[0]==RGB(0x12,0x34,0x56)&&g_liveKbdN==4&&g_liveBarN==0);
@@ -184,7 +219,7 @@ int main(int argc,char **argv) {
     } else if(!strcmp(scenario,"drawing")) {
         words[51]=words[107]=0;Encode();PollLivePreviewFrame();
         for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
-            Draw(width,dpi);CHECK(texts==42&&circles==2&&bars>55);
+            Draw(width,dpi);CHECK(texts==43&&circles==2&&bars>55);
             CHECK(HasText(L"Selected: attend")&&HasText(L"Network winner: explore (supervised")&&HasText(L"Activity 0.00"));
             CHECK(HasText(L"H01 -1.00")&&HasText(L"H12 +0.76")&&HasText(L"> attend 0.50")&&HasText(L"Heading right"));
             CHECK(circleColour[0]==COL_WARN&&circleColour[1]==COL_ACCENT&&circleX[0]>circleX[1]);
@@ -199,7 +234,7 @@ int main(int argc,char **argv) {
         PollLivePreviewFrame();
         for(int stage=0;stage<5;stage++) for(int reason=0;reason<=13;reason++) {
             g_aliveTrace.group[0].stage=stage;g_aliveTrace.group[0].reason=reason;g_aliveTrace.group[0].event=reason;
-            Draw(644,96);CHECK(texts==42&&circles==2&&HasText(L"Animation energy 78% | Focus interest 63%"));
+            Draw(644,96);CHECK(texts==43&&circles==2&&HasText(L"Animation energy 78% | Focus interest 63%"));
             CHECK(HasText(L"Habituation 40% | Novelty 12%")&&HasText(L"Depth 60% | Night preference 100%"));
             CHECK(HasText(L"Minimum hold 4.1s")&&HasText(L"Last change:")&&HasText(L"12.1s ago")&&HasText(L"Lost 1.2s / 3s grace"));
             CHECK(HasText(L"Sleep left 240.0s")&&HasText(L"Bar front 50.0%"));

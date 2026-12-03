@@ -17,9 +17,10 @@ typedef struct {
 static const char *scenario;
 #define CHECK(c) do { if(!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 static int Fps=60,OverlayMode,GroupCount=2,AliveKeysMode=-1,AliveBarMode=-1;
-static struct {bool CameraMirror,Computer,Playback,Microphone,Camera,Clock;int NightStart,NightEnd;} Inputs;
+static struct {bool CameraMirror,Computer,Playback,Microphone,Camera,Clock,HeadTracking;int NightStart,NightEnd;} Inputs;
 static struct {double LocalHour;} *Sys;
 static double TestNightBias(double h,int start,int end) {(void)h;(void)start;(void)end;CHECK(false);return 0;}
+static double AliveHeadX=-1;
 static double AliveActivity,AliveSound,brainLoad,brainA,brainB,brainC,brainD,brainBattery;
 static double Now,OverlayUntil;
 static Zone zones[2],*Groups[2]={&zones[0],&zones[1]};
@@ -27,6 +28,7 @@ static void CreatureReset(AliveAgent *agent) {agent->Ready=false;agent->Mode=0;}
 static void CreatureAdvance(AliveAgent *agent,...) {(void)agent;CHECK(false);}
 static void ApplyLive(void) { }
 static void TickInputs(double dt) { (void)dt; }
+static void TickHeadInputs(void) {}
 static void DrawBattery(Zone *gr) { (void)gr;CHECK(false); }
 static void DrawCpu(Zone *gr) { (void)gr;CHECK(false); }
 static void SetZoneG(Zone *gr,int i,double r,double g,double b) { gr->rgb[i][0]=r;gr->rgb[i][1]=g;gr->rgb[i][2]=b; }

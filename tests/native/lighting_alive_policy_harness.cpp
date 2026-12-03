@@ -19,12 +19,14 @@ struct Zone {
     AliveAgent Creature;
     double Direction() const {return Reverse?-1.0:1.0;}
 };
-static struct {bool CameraMirror=false,Computer=true,Playback=true,Microphone=false,Camera=true,Clock=true;int NightStart=23,NightEnd=7,BarFront=500;} Inputs;
+static struct {bool CameraMirror=false,Computer=true,Playback=true,Microphone=false,Camera=true,Clock=true,HeadTracking=false;int NightStart=23,NightEnd=7,BarFront=500;} Inputs;
 static struct {double LocalHour=-1;} TestSys;
 static auto Sys=&TestSys;
 static Zone *Groups[2]={};
 static int OverlayMode=0;
 static double AliveActivity=0,AliveSound=0,AliveMovement=0,brainLoad=0,brainBattery=0,brainA=0,brainB=0,brainC=0,brainD=0;
+static double AliveHeadX=-1,AliveHeadY=0,AliveHeadW=0,AliveHeadH=0;
+static int AliveHeadState=0,AliveHeadCount=0,AliveHeadAge=1000;
 static double aliveEnergy=0.15,roomLight=0,motionA=0,motionB=0,motionC=0,motionD=0;
 static int AliveKeysMode=-1,AliveBarMode=-1,AliveMood=0;
 static bool FixedStep=false;
@@ -57,11 +59,11 @@ static void GroupSeconds(Zone &gr,double seconds,int rate=60,int z=0) {
     for(int i=0;i<frames;i++) StepGroup(gr,z,std::min(1.0/rate,seconds-i/(double)rate));
 }
 static void Advance(AliveAgent &agent,int rate,double seconds,double activity=0,double load=0,double sound=0,
-                    double a=0,double b=0,double c=0,double d=0,double low=0,double speed=1,bool loop=false,double night=0,int permits=15,bool perimeter=false) {
+                    double a=0,double b=0,double c=0,double d=0,double low=0,double speed=1,bool loop=false,double night=0,int permits=15,bool perimeter=false,bool headPermit=false,double headX=-1) {
     int frames=(int)std::ceil(rate*seconds);
     for(int i=0;i<frames;i++) {
         double dt=std::min(1.0/rate,seconds-i/(double)rate);
-        agent.Advance(dt,speed,loop,activity,load,sound,a,b,c,d,low,night,permits,perimeter);
+        agent.Advance(dt,speed,loop,activity,load,sound,a,b,c,d,low,night,permits,perimeter,headPermit,headX);
     }
 }
 int main(int argc,char **argv) {
@@ -448,6 +450,56 @@ int main(int argc,char **argv) {
         TestSys.LocalHour=1;Inputs.NightStart=9;Inputs.NightEnd=17;
         StepGroup(gr,0,0.1);CHECK(gr.Creature.Night==0);
         TestSys.LocalHour=12;StepGroup(gr,0,0.1);CHECK(gr.Creature.Night==1);
+    } else if(!std::strcmp(scenario,"head-steering")) {
+        Inputs.Computer=Inputs.Playback=false;Inputs.Camera=Inputs.HeadTracking=true;
+        for(int rate:{5,60,144,240}) for(bool mirror:{false,true}) for(bool reverse:{false,true}) {
+            Inputs.CameraMirror=mirror;Zone gr=ShapeZone();gr.Reverse=reverse;AliveHeadX=0.1;
+            GroupSeconds(gr,2,rate);CHECK(gr.Creature.Mode==2&&gr.Creature.Target==7);
+            bool swap=mirror!=reverse;
+            CHECK(swap?gr.Creature.Goal>0.8:gr.Creature.Goal<0.2);
+            AliveHeadX=0.9;GroupSeconds(gr,2,rate);
+            CHECK(swap?gr.Creature.Goal<0.4:gr.Creature.Goal>0.6);
+            CHECK(gr.Master==0.565&&gr.Brightness==0.77&&gr.Speed==1&&gr.Phase>3.99);
+        }
+        Inputs.CameraMirror=false;AliveHeadX=0.1;
+        Zone bar=ShapeZone(12);bar.Name="bar";bar.Loop=true;GroupSeconds(bar,3);
+        CHECK(bar.Creature.Target==7&&bar.Creature.Goal>0.25&&bar.Creature.Goal<0.4);
+        AliveHeadX=0.9;GroupSeconds(bar,3);CHECK(bar.Creature.Goal>0.6&&bar.Creature.Goal<0.75);
+        AliveHeadX=-1;
+    } else if(!std::strcmp(scenario,"head-memory")) {
+        AliveAgent a;Advance(a,60,2,0,0,0,0,0,0,0,0,1,false,0,8,false,true,0.1);
+        CHECK(a.Target==7&&a.Interest>0.8);double goal=a.Goal;
+        Advance(a,60,1,0,0,0,0,0,0,0,0,1,false,0,8,false,true,-1);
+        CHECK(a.Target==7&&a.TargetAge>0.99&&a.Goal==goal&&a.Reason==4);
+        Advance(a,60,2.1,0,0,0,0,0,0,0,0,1,false,0,8,false,true,-1);CHECK(a.Target!=7);
+        for(bool camera:{false,true}) for(bool head:{false,true}) {
+            AliveAgent fresh;Advance(fresh,5,2,0,0,0,0,0,0,0,0,1,false,0,camera?8:0,false,head,0.1);
+            CHECK((fresh.Target==7)==(camera&&head));
+        }
+        AliveAgent revoked;Advance(revoked,60,2,0,0,0,0,0,0,0,0,1,false,0,8,false,true,0.1);
+        revoked.Advance(0.001,1,false,0,0,0,0,0,0,0,0,0,8,false,false,0.1);
+        CHECK(revoked.Target==0&&revoked.Interest==0&&revoked.LastEvent==11);
+        for(double invalid:{-1.0,1.01,(double)NAN,(double)INFINITY}) {
+            AliveAgent bad;Advance(bad,60,2,0,0,0,0,0,0,0,0,1,false,0,8,false,true,invalid);CHECK(bad.Target!=7);
+        }
+        AliveAgent sound;Advance(sound,60,2,0,0,0,0,0,0,0,0,1,false,0,10,false,true,0.1);
+        Advance(sound,60,0.5,0,0,1,0,0,0,0,0,1,false,0,10,false,true,0.1);CHECK(sound.Target==2&&sound.Mode==3&&sound.LastEvent==13);
+        AliveAgent sleeper;sleeper.Energy=0.2;
+        for(int i=0;i<1000&&sleeper.SleepStage==0;i++) Advance(sleeper,5,0.2,0,0,0,0,0,0,0,0,1,false,1,8,false,true,0.1);
+        CHECK(sleeper.SleepStage==1);Advance(sleeper,5,18,0,0,0,0,0,0,0,0,1,false,1,8,false,true,0.1);
+        CHECK(sleeper.SleepStage==2&&sleeper.sleepBackground[7]==0.7);
+        AliveAgent tired;Advance(tired,5,100,0,0,0,0,0,0,0,0,1,false,0,8,false,true,0.1);
+        CHECK(tired.habit[7]>0.9&&tired.Target!=7);tired.Reset();CHECK(tired.habit[7]==0&&!tired.SampleHead);
+    } else if(!std::strcmp(scenario,"head-trace")) {
+        Inputs.HeadTracking=Inputs.Camera=true;Inputs.CameraMirror=false;
+        Zone gr=ShapeZone();Groups[0]=&gr;Groups[1]=nullptr;StepGroup(gr,0,0.1);
+        AliveHeadState=3;AliveHeadX=0.2;AliveHeadY=0.4;AliveHeadW=0.2;AliveHeadH=0.3;AliveHeadCount=1;AliveHeadAge=250;
+        unsigned char bytes[ALIVE_TRACE_LENGTH];int length=0;WriteAliveTrace(bytes,length);AliveTrace decoded;
+        CHECK(ParseAliveTrace((const char*)bytes,length,&decoded));
+        CHECK(decoded.headTracking==1&&decoded.cameraMirror==0&&decoded.headState==3&&decoded.headX==200&&decoded.headY==400&&decoded.headW==200&&decoded.headH==300&&decoded.headCount==1&&decoded.headAge==250);
+        Inputs.HeadTracking=false;length=0;WriteAliveTrace(bytes,length);CHECK(ParseAliveTrace((const char*)bytes,length,&decoded));
+        CHECK(decoded.headState==0&&decoded.headX==0&&decoded.headY==0&&decoded.headW==0&&decoded.headH==0&&decoded.headCount==0&&decoded.headAge==1000);
+        CHECK((decoded.group[0].flags&1)==0);
     } else if(!std::strcmp(scenario,"reset")) {
         AliveAgent agent;Advance(agent,60,10,0,0,0,0.8);double before=agent.Position;
         for(double dt:{0.0,-1.0,2.0,(double)NAN,(double)INFINITY}) agent.Advance(dt,1,false,0,0,0,0,0,0,0,0);

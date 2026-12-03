@@ -18,7 +18,8 @@ acceptance remain open. See [playback scope, limitations and verification](PLAYB
 ## Alive and room brightness
 
 **Alive** adds a calm palette-based glow with optional computer activity,
-playback, microphone and coarse camera movement. It is independently selectable
+playback, microphone, coarse camera movement and separately opted-in local
+face/head position. It is independently selectable
 for keyboard or bar. Camera/microphone default off and require explicit opt-in.
 The separate **Room brightness** switch works with any pattern: **darker room
 means brighter lights; brighter room means dimmer lights**, within configurable
@@ -28,8 +29,10 @@ Scroll to **Alive inputs & room brightness** in the native panel, or use
 **Alive / room inputs...** in the legacy panel. Alive now has a faster, stronger
 input response and live Computer / Sound / Movement strength readouts, rather
 than tiny changes hidden under its background wave. See [controls, defaults,
-privacy, calibration limitations and test boundary](ALIVE.md). The camera estimate is not
-lux, face/emotion recognition or game identification. Real sensors and physical
+privacy, calibration limitations and test boundary](ALIVE.md). The brightness/movement estimate is not lux or face tracking.
+Optional **Face/head position** under **Options / Front** uses the local Windows
+detector and separate default-No consent; existing Camera consent is not enough.
+It follows position, not identity, gaze, head rotation, emotions or games. Real sensors and physical
 LED behavior are not established by synthetic tests; no new log is required.
 
 Switching a camera/microphone input Off now cancels opening and releases Prism's

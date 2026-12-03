@@ -56,7 +56,7 @@ Line numbers drift — search for the symbol names.
      attend/listen steer per-group RAM goals/velocity/split/pace, cleared unused.
      Status separates neural Keys/Bar modes from old input Context. Native inspector
      shows last-inference features/hidden/outputs, held winner and transformed goal/
-     heading from checked120-word/489-byte A2 snapshots on async20Hz preview;45ms
+     heading from checked129-word/525-byte A3 snapshots on async20Hz preview;45ms
      visible polling,500ms freshness, consent/Clock/front gates, no fake gradient.
      Authored commitment/habituation/interest and animation energy supervise the
      frozen scores; day naps, clock-biased night/deep sleep and sustained wake
@@ -64,7 +64,11 @@ Line numbers drift — search for the symbol names.
      reasons, not human attention/fatigue. Clock defaults on/23..07 but Computer
      gates it; hours configurable/equal disables bias. Bar is laptop perimeter,
      front nearest user: Alive-only0..999 anchor(default500 identity), never lamp
-     reordering. First colour follows head; face tracking deferred. Perception
+     reordering. First colour follows head. Separate default-off HeadTracking
+     consent uses Windows local FaceDetector in the existing camera session,
+     bounded latest-only Gray8 worker; two hits/750ms freshness, no identity/gaze.
+     Camera Off clears head consent, pause/Stopping/non-overlap remain; 11-field
+     source status adds HeadState and A3 masks stale/revoked rectangles. Perception
      remains20Hz/120 wall steps; only travel/shape/dwell follow saved speed.
      Cheap idle summary polls50ms only during Alive/Computer; CPU/power and lifecycle remain slow. Reverse/Mirror/Loop and strong
      multiplicative input lift remain; Music unchanged.

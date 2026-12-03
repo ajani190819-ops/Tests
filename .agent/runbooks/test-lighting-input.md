@@ -1,6 +1,93 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Alive engagement, energy, sleep and laptop-front alignment (current)
+## Local face/head position (current; installed acceptance OPEN)
+
+The owner explicitly requested face/head tracking, superseding the earlier
+face-position deferral below. Separately consented/default-off `HeadTracking`
+uses Windows' local FaceDetector on the existing opted-in camera frames, only
+with lit Alive and an allowed session. Native Options / Front and legacy Apply
+ask default-No face consent plus camera consent if needed. Existing saved
+Camera permission is not migrated. Camera Off clears head permission; Face Off
+leaves an independently demanded room/movement camera alone. Other apps/settings
+and all original22 effects/shared Music are unchanged. No physical input opened.
+
+Transient aspect-preserving Gray8<=320x240 feeds a below-normal/latest-only
+worker; pixels are wiped, no image/template/history/upload/model download.
+Largest/centre initial choice, then nearby/similar-size continuity and two hits
+are geometry, not identity. Age<=750ms includes acquisition time, not completion;
+Off/pause/failed capture clears publication. Separate states0..8 mean off,
+opening, searching, tracked, unavailable, paused, stopping, acquiring, stale.
+Unsupported/failure parks until Off, no retry loop. Stop is nonjoining; native
+async cancellation drains before bitmap/COM release, retaining Stopping rather
+than overlapping a closing worker. Numeric latest A3 preview is not recording.
+
+The frozen10-12-7/223-parameter network/trainer is byte-identical. An authored
+eighth supervisory presence/position channel steers target7 through Camera
+Mirror/Reverse and existing Alive Bar-front mapping, not a new neural input.
+Head following remains governed by habituation/interest/loss grace, stronger
+sound interruption, energy/naps and protected sleep. Sound stays nondirectional.
+Front means user/palm-rest perimeter edge, not an asserted lamp seam; first
+palette colour stays head. No change to saved lamp order/Loop/Mirror/phase/speed,
+exact master/curve/manual0, Balance/Steady/dither,5..240 target, M4/bindings or
+HID exclusive lock/pacing/retry/backoff/PinGate(3)/single-engine safety.
+
+A3=129words/525bytes: previous120 words unchanged in order, then separate head
+consent/Camera Mirror/state/x/y/width/height/count/age-ms. Tracked geometry needs
+both permissions, candidates, valid bounds/fresh age; nontracked coordinates
+zero. Writer masks revocation; parser rejects atomically. Preview checks config
+and sample+async-file age. Inspector distinguishes live position from remembered
+focus and network/drive/selected state. Lifecycle status adds HeadState (11fields).
+
+### Verified software / platform boundary
+
+All8 Windows cross-builds and full uncached repository checks/both dependency
+paths pass;329 Windows-app tests include71 Alive/policy/trace/head tests.
+105 tests pass GCC UBSan/fail-immediate across9 portable harnesses (including
+state/motion/cadence). The unmodified203572-byte whole C#5-language engine
+compiles against165 references. Actual C# colour/writer/cadence/13-mode Frame,
+12 focused Alive methods and head pixels/selection/WinRT ABI/worker/Frame pass
+on supplemental Linux CoreCLR. Full-phase mono-palette RGB/wire response limits
+are unchanged: at400ms each5/60/144/240, Computer1.250x/1.269x, sound1.165x/1.200x,
+movement1.194x/1.200x. The Windows test driver also wires actual PowerShell head
+consent/shared-camera/paused/stale/Stopping/lock/no-overlap scenarios and an
+unmodified Windows API probe using a137x111 blank synthetic image, not capture.
+Those platform replays are distinct from Linux compilation; consult the exact
+pushed tip's Repository Checks, not a previous release's successful run.
+CoreCLR cannot implement camera Marshal.Release; that raw-buffer replay is
+reserved for stock Windows rather than weakening its ownership assertion.
+
+Mutation registry retains all1127 released IDs/owners/labels and selectors:
+1117 definitions unchanged,10 equivalent changed-syntax ports;100 appended head
+cases. Full1227/1227 are detected, zero survivors/stale/mutation/gate errors or
+skips;472-test clean pre/post gates, exact96-source restoration and independent
+419-file fingerprint audit,834.533s. No source edits during the campaign; no
+cached verdicts. Unrelated7 EXEs/Hub2.8.75/model/trainer/shared art unchanged.
+
+Lighting595968 bytes SHA256
+`f9ccf84e0d5e1b134d0c1c1e7e58aaa70f962461b304251591c7003d699b5156`
+embeds exact323743-byte Aura SHA256
+`ccdf8a8681963a6006405acc248398529297ec0b698f0cb32954c35f1ba07bc3`.
+The separately gated `.agent/RELEASED` marker identifies the verified
+implementation. Delivery stays on the active Arena branch with normal
+close/prove-stopped replacement gates, never a main merge or forced update.
+The preliminary99-case sweep found one survivor: state9 also failed rectangle
+validation, hiding its missing independent range check. A zero-geometry atomic
+range regression now exercises that boundary; no threshold/assertion was relaxed.
+
+Windows API availability/recognition accuracy/latency/occlusion, actual camera
+sharing/driver/game/LED alignment/flicker/fonts and installed/spin acceptance
+remain OPEN. No real HID/camera/mic/playback opened. No additional log request.
+NEXT remaining Prism physical/flicker/capability/lamp-order/Bar mapping,
+Balance/Steady and independent Tray audits -> processed preview; renumbering
+PAUSED, Orca research PARKED, optimization DEFERRED, reconciliation OPEN.
+All20 task IDs/history and prior owner approvals/cause caveats retained.
+
+SDK ABI reference, not a runtime dependency: Microsoft windows-rs commit
+`1c6c2760f470d88c4f7810ce7f09d951ec8d6706`, Windows Media FaceAnalysis,
+Graphics Imaging, Storage Streams and Foundation modules:
+https://github.com/microsoft/windows-rs/tree/1c6c2760f470d88c4f7810ce7f09d951ec8d6706/crates/libs/windows/src/Windows
+
+## Prior Alive engagement, energy, sleep and laptop-front alignment (historical)
 
 Owner scope: Bar runs around the laptop; front is nearest user/palm rest.
 Behaviour/clock/sleep comes first, using existing coarse movement. Actual face

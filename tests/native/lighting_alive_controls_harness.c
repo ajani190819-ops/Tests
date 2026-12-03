@@ -22,9 +22,9 @@ static const char *scenario;
 #define CHECK(c) do {if(!(c)){fprintf(stderr,"Alive controls %s line %d: %s\n",scenario,__LINE__,#c);exit(1);}}while(0)
 #include "alive_settings.h"
 static struct {SensorCfg inputs;} g_cfg;
-static int g_sensorLight=-1,answer=IDNO,prompts,flags,saves,menus;
+static int g_sensorLight=-1,answer=IDNO,prompts,flags,saves,menus,answerSequence[2],answerCount,answerIndex;
 static int MessageBoxW(HWND hwnd,const wchar_t *text,const wchar_t *title,int style) {
-    (void)hwnd;(void)title;CHECK(text&&wcslen(text)>20);prompts++;flags=style;return answer;
+    (void)hwnd;(void)title;CHECK(text&&wcslen(text)>20);prompts++;flags=style;return answerIndex<answerCount?answerSequence[answerIndex++]:answer;
 }
 static void PollSensorStatus(void) {}
 static void FlushLiveApply(void) {saves++;}
@@ -53,6 +53,16 @@ int main(int argc,char **argv) {
         HandleAliveControl(NULL,HIT_INPUT_PLAYBACK,rc);
         CHECK(!g_cfg.inputs.computer&&g_cfg.inputs.playback&&!g_cfg.inputs.microphone&&!g_cfg.inputs.camera&&prompts==before);
         int saved=saves;HandleAliveControl(NULL,HIT_INPUT_OPTIONS,rc);CHECK(menus==1&&saves==saved);
+    } else if(!strcmp(scenario,"head-consent")) {
+        CHECK(!g_cfg.inputs.headTracking);HandleAliveMenu(NULL,121);
+        CHECK(!g_cfg.inputs.headTracking&&!g_cfg.inputs.camera&&prompts==1&&saves==0&&(flags&MB_DEFBUTTON2));
+        answerSequence[0]=IDYES;answerSequence[1]=IDNO;answerCount=2;HandleAliveMenu(NULL,121);
+        CHECK(!g_cfg.inputs.headTracking&&!g_cfg.inputs.camera&&prompts==3&&saves==0);
+        answer=IDYES;HandleAliveMenu(NULL,121);
+        CHECK(g_cfg.inputs.headTracking&&g_cfg.inputs.camera&&prompts==5&&saves==1&&!g_cfg.inputs.automatic&&!g_cfg.inputs.microphone);
+        HandleAliveMenu(NULL,121);CHECK(!g_cfg.inputs.headTracking&&g_cfg.inputs.camera&&prompts==5&&saves==2);
+        HandleAliveMenu(NULL,121);CHECK(g_cfg.inputs.headTracking&&prompts==6&&saves==3);
+        HandleAliveControl(NULL,HIT_INPUT_CAMERA,rc);CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.headTracking&&prompts==6);
     } else if(!strcmp(scenario,"calibration")) {
         g_cfg.inputs.microphone=TRUE;g_cfg.inputs.camera=TRUE;
         HandleAliveMenu(NULL,0);CHECK(!g_cfg.inputs.cameraMirror);

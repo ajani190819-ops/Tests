@@ -21,6 +21,7 @@ static const char *scenario;
 static wchar_t g_sensorText[224],g_sensorPath[2];
 static int g_sensorActivity=-1,g_sensorSound=-1,g_sensorMovement=-1;
 static int g_sensorLight=-1,g_sensorCamera,g_sensorMic;
+static struct {struct {int camera,headTracking;} inputs;} g_cfg;
 static BOOL g_wantOff,g_trayVisible=TRUE,engineAlive=TRUE;
 static struct {wchar_t szTip[128];UINT uFlags;} g_nid={{0},17};
 static uint64_t clockAt=1000000000ULL,fileAt=1000000000ULL;
@@ -74,6 +75,13 @@ int main(int argc,char **argv) {
         disk="{\"CameraState\":3,\"Light\":500}";PollSensorStatus();
         CHECK(g_sensorActivity==-1&&g_sensorSound==-1&&g_sensorMovement==-1&&g_sensorLight==500); /* old bridge */
         disk="{\"Activity\":700,";PollSensorStatus();CHECK(g_sensorActivity==-1&&g_sensorCamera==0);
+    } else if(!strcmp(scenario,"head")) {
+        g_cfg.inputs.camera=g_cfg.inputs.headTracking=1;
+        disk="{\"HeadState\":3}";PollSensorStatus();CHECK(wcsstr(g_sensorText,L"Face: TRACKED"));
+        disk="{\"HeadState\":8}";PollSensorStatus();CHECK(wcsstr(g_sensorText,L"Face: stale"));
+        disk="{\"HeadState\":9}";PollSensorStatus();CHECK(wcsstr(g_sensorText,L"Face: unavailable"));
+        g_cfg.inputs.headTracking=0;disk="{\"HeadState\":6}";PollSensorStatus();CHECK(wcsstr(g_sensorText,L"Face: stopping"));
+        disk="{\"HeadState\":3}";PollSensorStatus();CHECK(!wcsstr(g_sensorText,L"Face:"));
     } else if(!strcmp(scenario,"freshness")) {
         PollSensorStatus();CHECK(g_sensorActivity==620);int before=reads;
         fileAt=clockAt-40000001;PollSensorStatus();

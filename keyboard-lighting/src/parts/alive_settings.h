@@ -5,10 +5,11 @@ typedef struct {
     int computer, playback, microphone, camera, automatic, cameraMirror;
     int floor, ceiling, dark, bright;
     int clock, nightStart, nightEnd, barFront;
+    int headTracking; /* separate default-off face-position consent */
 } SensorCfg;
 
 static SensorCfg DefaultSensorCfg(void) {
-    SensorCfg s = {1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500};
+    SensorCfg s = {1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500, 0};
     return s;
 }
 

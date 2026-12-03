@@ -93,6 +93,25 @@ try {
     }
     $cameraSource = $cameraSource.Replace('Marshal.GetIUnknownForObject(this)', 'LightingSensorReleaseReplay.Callback(this)').Replace('Marshal.Release(callback)', 'LightingSensorReleaseReplay.ReleaseCallback(callback)')
     $mock = $mock.Substring(0, $cameraAt) + $cameraSource + $mock.Substring($cameraEnd)
+    # Only OS entry points are mocked; real ABI slots, async cancellation,
+    # bitmap lifetime, selection and worker decisions execute unchanged.
+    $headAt = $mock.IndexOf('static class HeadWinRt {')
+    $headEnd = $mock.IndexOf('sealed class WindowsHeadDetector', $headAt)
+    if ($headAt -lt 0 -or $headEnd -le $headAt) { throw 'Head ABI mock boundary drifted' }
+    $headSource = $mock.Substring($headAt, $headEnd - $headAt)
+    $headImports = @{
+        'int RoInitialize(uint kind)' = 'return LightingHeadReplay.RoInitialize(kind);'
+        'void RoUninitialize()' = 'LightingHeadReplay.RoUninitialize();'
+        'int WindowsCreateString(string value,int length,out IntPtr text)' = 'return LightingHeadReplay.CreateString(value,length,out text);'
+        'int WindowsDeleteString(IntPtr text)' = 'return LightingHeadReplay.DeleteString(text);'
+        'int RoGetActivationFactory(IntPtr name,ref Guid iid,out IntPtr value)' = 'return LightingHeadReplay.Factory(name,ref iid,out value);'
+    }
+    foreach ($signature in $headImports.Keys) {
+        $declaration = [regex]('  \[DllImport\([^\r\n]+\)\]\s+(?:public )?static extern ' + [regex]::Escape($signature) + ';')
+        if ($declaration.Matches($headSource).Count -ne 1) { throw ('Head native test seam drifted: ' + $signature) }
+        $headSource = $declaration.Replace($headSource, ('  public static ' + $signature + ' { ' + $headImports[$signature] + ' }'))
+    }
+    $mock = $mock.Substring(0, $headAt) + $headSource + $mock.Substring($headEnd)
     # Record the production decision; do not substitute its threshold/formula.
     $decision = [regex]'bool lampDith = [^;]+;'
     if ($decision.Matches($mock).Count -ne 1) { throw 'Dither observation seam drifted' }
@@ -117,7 +136,8 @@ try {
     $alive = Join-Path $Root 'tests/native/lighting_alive_harness.cs.txt'
     $playback = Join-Path $Root 'tests/native/lighting_playback_harness.cs.txt'
     $sensorRelease = Join-Path $Root 'tests/native/lighting_sensor_release_harness.cs.txt'
-    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive $playback $sensorRelease
+    $head = Join-Path $Root 'tests/native/lighting_head_harness.cs.txt'
+    & $csc /nologo /target:library /langversion:5 /optimize+ /r:System.dll /r:System.Core.dll "/out:$folder\replay.dll" $mockPath $harness $cadence $motion $alive $playback $sensorRelease $head
     if ($LASTEXITCODE -ne 0) { throw 'Lighting C# colour replay compile failed' }
     [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'replay.dll'))
     [LightingColourReplay]::Run()
@@ -126,9 +146,11 @@ try {
     [LightingAliveReplay]::Run()
     [LightingPlaybackReplay]::Run()
     [LightingSensorReleaseReplay]::Run()
+    [LightingHeadReplay]::Run()
     & (Join-Path $Root 'tests/lighting_playback_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_alive_state.ps1') -Root $Root
     & (Join-Path $Root 'tests/lighting_report_state.ps1') -Root $Root
+    [LightingHeadReplay]::ProbeOS([Reflection.Assembly]::LoadFile((Join-Path $folder 'original.dll')))
 } finally {
     # Framework keeps a loaded DLL locked until this short-lived CI process ends.
     Get-ChildItem -LiteralPath $folder -Filter '*.cs' | Remove-Item -Force

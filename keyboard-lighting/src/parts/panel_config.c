@@ -230,6 +230,7 @@ static BOOL ParsePanelJson(const char *json, size_t len, PanelCfg *cfg, int *lev
         s->camera = JsonBool(inputs, end, "Camera", FALSE);
         s->automatic = JsonBool(inputs, end, "AutoBrightness", FALSE);
         s->cameraMirror = JsonBool(inputs, end, "CameraMirror", TRUE);
+        s->headTracking = JsonBool(inputs, end, "HeadTracking", FALSE);
         s->clock = JsonBool(inputs, end, "Clock", TRUE);
         s->nightStart = JsonInt(inputs, end, "NightStart", 23);
         s->nightEnd = JsonInt(inputs, end, "NightEnd", 7);
@@ -367,6 +368,7 @@ static BOOL PatchPanelJson(char **json) {
     BOOLEAN("Inputs", "Camera", g_cfg.inputs.camera);
     BOOLEAN("Inputs", "AutoBrightness", g_cfg.inputs.automatic);
     BOOLEAN("Inputs", "CameraMirror", g_cfg.inputs.cameraMirror);
+    BOOLEAN("Inputs", "HeadTracking", g_cfg.inputs.headTracking);
     BOOLEAN("Inputs", "Clock", g_cfg.inputs.clock);
     NUMBER("Inputs", "NightStart", g_cfg.inputs.nightStart); NUMBER("Inputs", "NightEnd", g_cfg.inputs.nightEnd);
     NUMBER("Inputs", "BarFront", g_cfg.inputs.barFront);

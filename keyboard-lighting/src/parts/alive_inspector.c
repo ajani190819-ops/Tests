@@ -148,9 +148,17 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
     _snwprintf(line,191,L"Last change: %s (%.1fs ago)",reasons[g->event],g->eventAge/10.0);
     RECT event={left,y+S(438,dpi),right,y+S(459,dpi)};
     AliveTraceText(dc,event,line,COL_TELEMETRY);
-    const wchar_t *targets[]={L"none",L"Computer",L"Sound (not directional)",L"Move A",L"Move B",L"Move C",L"Move D"};
+    const wchar_t *targets[]={L"none",L"Computer",L"Sound (not directional)",L"Move A",L"Move B",L"Move C",L"Move D",L"Face position (not identity)"};
     _snwprintf(line,191,L"Focus: %s | Lost %.1fs / 3s grace | Sleep left %.1fs | Bar front %.1f%% of saved path",
                targets[g->target],g->targetAge/10.0,g->sleepLeft/10.0,g_aliveTrace.barFront/10.0);
     RECT focus={left,y+S(461,dpi),right,y+S(482,dpi)};
     AliveTraceText(dc,focus,line,COL_MUTED);
+    const wchar_t *headStates[]={L"off",L"opening",L"searching",L"TRACKED",L"unavailable",L"paused",L"stopping",L"acquiring",L"stale"};
+    if(g_aliveTrace.headState==3)
+        _snwprintf(line,191,L"Face frame: x %d%% / y %d%% | box %dx%d%% | %d candidate(s), age %dms. Position, not gaze.",
+            (g_aliveTrace.headX+5)/10,(g_aliveTrace.headY+5)/10,(g_aliveTrace.headW+5)/10,(g_aliveTrace.headH+5)/10,
+            g_aliveTrace.headCount,g_aliveTrace.headAge);
+    else _snwprintf(line,191,L"Face position: %s. Separate opt-in under Options / Front; no identity recognition.",headStates[g_aliveTrace.headState]);
+    RECT head={left,y+S(485,dpi),right,y+S(506,dpi)};
+    AliveTraceText(dc,head,line,COL_TELEMETRY);
 }

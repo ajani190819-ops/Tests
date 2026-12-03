@@ -11,7 +11,7 @@ foreach ($name in 'Set-AliveOptions','Load-AlivePreferences','Apply-LiveTheme','
     Check-Alive ($match.Count -eq 1) ('missing function ' + $name)
     $text=$match[0].Extent.Text.Replace('function '+$name,'function script:'+$name)
     if ($name -eq 'Sync-AliveSources') {
-        $text=$text.Replace('New-Object RoomCamera','New-TestRoomCamera').Replace('New-Object AudioCap -ArgumentList $true','New-TestMicrophone')
+        $text=$text.Replace('New-Object RoomCamera','New-TestRoomCamera').Replace('New-Object AudioCap -ArgumentList $true','New-TestMicrophone').Replace('New-Object HeadWorker','New-TestHeadWorker')
         $text=$text.Replace('[SensorSession]::Allowed()','$script:TestSessionAllowed').Replace('[AuraPowerWatch]::SensorsPaused','$script:TestSessionPaused')
     }
     . ([scriptblock]::Create($text))
@@ -22,7 +22,7 @@ $reader=@($trayAst.FindAll({param($n) $n -is [Management.Automation.Language.Fun
 Check-Alive ($reader.Count -eq 1) 'missing legacy numeric status reader'
 . ([scriptblock]::Create($reader[0].Extent.Text))
 function New-TestRoomCamera {
-    $o=[pscustomobject]@{Stopped=$false;Status='opening';Latest=$null}
+    $o=[pscustomobject]@{Stopped=$false;Status='opening';Latest=$null;Tracker=$null}
     $o | Add-Member ScriptMethod Start {
         $script:CameraStarts++
         if ($script:FailCamera) { $this.Stopped=$true;$this.Status='unavailable';return }
@@ -30,6 +30,15 @@ function New-TestRoomCamera {
     }
     $o | Add-Member ScriptMethod Stop {
         $script:CameraStops++;$this.Latest=$null;$this.Stopped=-not $script:SlowCameraClose;$this.Status='stopping'
+    }
+    return $o
+}
+function New-TestHeadWorker {
+    $o=[pscustomobject]@{Stopped=$false;Closing=$false;State=1;Latest=$null}
+    $o | Add-Member ScriptMethod Start {$script:HeadStarts++;$this.State=2}
+    $o | Add-Member ScriptMethod Stop {
+        $script:HeadStops++;$this.Latest=$null;$this.Closing=$true;$this.Stopped=-not $script:SlowHeadClose
+        $this.State=if($this.Stopped){0}else{6}
     }
     return $o
 }
@@ -53,26 +62,29 @@ $beforeLocal=$env:LOCALAPPDATA
 [void][IO.Directory]::CreateDirectory((Join-Path $folder 'KeyboardLighting'))
 try {
     $env:LOCALAPPDATA=$folder
-    $script:RoomCamera=$null;$script:Microphone=$null;$script:Audio=$null;$script:Screen=$null
+    $script:HeadTracker=$null;$script:RoomCamera=$null;$script:Microphone=$null;$script:Audio=$null;$script:Screen=$null
     $script:NextCameraTry=$script:NextMicrophoneTry=$script:NextPlaybackTry=[DateTime]::MinValue
     $script:AliveAudioDemand=$script:AliveScreenDemand=$script:CameraWanted=$script:MicrophoneWanted=$false
+    $script:HeadStarts=$script:HeadStops=0;$script:SlowHeadClose=$false
     $script:CameraStarts=$script:CameraStops=$script:MicStarts=$script:MicStops=0
     $script:FailCamera=$script:FailMicrophone=$script:SlowCameraClose=$script:SlowMicClose=$false
     $script:TestSessionAllowed=$true;$script:TestSessionPaused=$false
     $z0=[pscustomobject]@{Effect='alive';Enabled=$true;Master=0.565;Brightness=0.77;LiveFlags=4;Speed=0.5}
     $z1=[pscustomobject]@{Effect='gradient';Enabled=$true;Master=0.565;Brightness=0.23;LiveFlags=16;Speed=1.75}
-    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveKeysMode=1;AliveBarMode=3;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
+    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Head=$null;HeadPaused=$false;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveKeysMode=1;AliveBarMode=3;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
     $script:LiveLevel=565
     $panelPath=Join-Path $folder 'saved-panel.json'
     [IO.File]::WriteAllText($panelPath,'{"Brightness":1,"MasterLevel":10,"Smooth":true,"Inputs":{"Camera":true,"Microphone":true,"Floor":90,"Ceiling":20}}')
     Load-AlivePreferences $panelPath
     Check-Alive ($eng.Inputs.Camera -and $eng.Inputs.Microphone -and $eng.Inputs.Floor -eq 20) 'restart lost opt-in options or failed to normalize limits'
     Check-Alive ($script:LiveLevel -eq 565 -and $z0.Master -eq 0.565 -and $eng.DitherMode -eq 0) 'restart preferences changed master or policy'
+    Check-Alive (-not $eng.Inputs.HeadTracking) 'old camera consent silently enabled face detection'
     [IO.File]::WriteAllText($panelPath,'{"Inputs":')
     Load-AlivePreferences $panelPath
     Check-Alive (-not $eng.Inputs.Camera -and -not $eng.Inputs.Microphone) 'malformed startup preferences granted consent'
-    Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Camera='true';Microphone='false';Playback=1;AutoBrightness='true'}})
+    Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Camera='true';Microphone='false';Playback=1;AutoBrightness='true';HeadTracking='true'}})
     Check-Alive (-not $eng.Inputs.Camera -and -not $eng.Inputs.Microphone -and -not $eng.Inputs.Playback -and -not $eng.Inputs.AutoBrightness) 'string/numeric consent accepted'
+    Check-Alive (-not $eng.Inputs.HeadTracking) 'string face-position consent accepted'
     Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Clock=$false;NightStart=1;NightEnd=9;BarFront=125}})
     Check-Alive (-not $eng.Inputs.Clock -and $eng.Inputs.NightStart -eq 1 -and $eng.Inputs.NightEnd -eq 9 -and $eng.Inputs.BarFront -eq 125) 'behaviour options not applied'
     Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Clock='true';NightStart=24;NightEnd=-1;BarFront=1000}})
@@ -90,7 +102,7 @@ try {
     $statusPath=Join-Path $folder 'KeyboardLighting\sensor-status.json'
     $status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
     Check-Alive ($status.CameraState -eq 3 -and $status.MicState -eq 3 -and $status.Light -eq 400) 'active numeric status missing'
-    Check-Alive (@($status.PSObject.Properties).Count -eq 10 -and $status.Activity -eq 600 -and $status.Sound -eq 300 -and $status.Movement -eq 200) 'status lost relative input meters or contains non-summary fields'
+    Check-Alive (@($status.PSObject.Properties).Count -eq 11 -and $status.Activity -eq 600 -and $status.Sound -eq 300 -and $status.Movement -eq 200) 'status lost relative input meters or contains non-summary fields'
     Check-Alive ($status.KeysMode -eq 1 -and $status.BarMode -eq 3) 'neural behaviour IDs lost or confused with old Context'
     $validStatus=[IO.File]::ReadAllText($statusPath)
     Check-Alive ($null -ne (Get-AliveStatus $statusPath)) 'legacy rejected current numeric response meters'
@@ -149,6 +161,31 @@ try {
     Check-Alive ($script:MicStarts -eq $beforeMicCount -and $null -eq $eng.Microphone) 'closing microphone was overlapped'
     $script:SlowMicClose=$false;$script:Microphone.Stopped=$true;Poll-TestInputs
     Check-Alive ($script:MicStarts -eq ($beforeMicCount+1)) 'closed microphone never restarted'
+    # Separate head opt-in, shared camera lease, stopping/non-overlap and lock.
+    $eng.Inputs.HeadTracking=$true;Poll-TestInputs
+    Check-Alive ($script:HeadStarts -eq 1 -and $null -ne $eng.Head -and $script:RoomCamera.Tracker -eq $script:HeadTracker) 'head detector not attached to existing permitted camera'
+    $beforeCameraCount=$script:CameraStarts
+    $script:HeadTracker.State=3;$script:HeadTracker.Latest=New-Object HeadSample -ArgumentList 0.2,0.4,0.2,0.3,([RoomCamera]::Clock()),1,$true
+    Poll-TestInputs;$status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($status.HeadState -eq 3 -and $script:CameraStarts -eq $beforeCameraCount) 'head state missing or second camera opened'
+    $script:HeadTracker.Latest=New-Object HeadSample -ArgumentList 0.2,0.4,0.2,0.3,([RoomCamera]::Clock()-0.8),1,$true
+    Poll-TestInputs;$status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($status.HeadState -eq 8) 'stale face reported tracked'
+    $wasAutomatic=$eng.Inputs.AutoBrightness;$z0.Effect='gradient';$eng.Inputs.AutoBrightness=$true;Poll-TestInputs
+    $status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($status.HeadState -eq 5 -and $eng.HeadPaused -and $null -eq $script:HeadTracker -and $script:CameraStarts -eq $beforeCameraCount) 'room-only camera reported active/unavailable face instead of paused'
+    $z0.Effect='alive';$eng.Inputs.AutoBrightness=$wasAutomatic;Poll-TestInputs
+    $headStartCount=$script:HeadStarts
+    $script:SlowHeadClose=$true;$eng.Inputs.HeadTracking=$false;Poll-TestInputs
+    $status=Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+    Check-Alive ($status.HeadState -eq 6 -and $null -eq $script:RoomCamera.Tracker -and $null -ne $script:HeadTracker -and $script:CameraStarts -eq $beforeCameraCount) 'head Off hid cleanup, retained sink or stopped room camera'
+    $eng.Inputs.HeadTracking=$true;Poll-TestInputs
+    Check-Alive ($script:HeadStarts -eq $headStartCount) 'closing head worker overlapped on quick re-enable'
+    $script:SlowHeadClose=$false;$script:HeadTracker.Stopped=$true;Poll-TestInputs
+    Check-Alive ($script:HeadStarts -eq ($headStartCount+1)) 'finished head worker never restarted'
+    $script:TestSessionAllowed=$false;Poll-TestInputs
+    Check-Alive ($eng.HeadPaused -and $null -eq $script:HeadTracker -and $null -eq $eng.Camera) 'lock did not stop face analysis and capture'
+    $script:TestSessionAllowed=$true;$eng.Inputs.HeadTracking=$false;Poll-TestInputs
     # Unavailable/denied devices retry slowly, with no substitute source.
     Stop-AliveSources;$script:FailCamera=$script:FailMicrophone=$true
     $script:CameraWanted=$script:MicrophoneWanted=$false

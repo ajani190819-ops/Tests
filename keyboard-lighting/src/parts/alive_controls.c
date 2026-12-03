@@ -46,6 +46,13 @@ static void PollSensorStatus(void) {
         _snwprintf(g_sensorText, 223, L"Camera: %s | Mic: %s | Context: %s | Alive Keys: %s / Bar: %s | Room output: %d%% of master. Local only.",
                    states[g_sensorCamera], states[g_sensorMic], moods[mood], behaviours[keys + 1], behaviours[bar + 1], (factor + 5) / 10);
     }
+    int head=root?JsonInt(root,end,"HeadState",0):0;
+    if(head<0 || head>8) head=4;
+    if (root && (head==6 || (g_cfg.inputs.camera && g_cfg.inputs.headTracking))) {
+        const wchar_t *headStates[]={L"off",L"opening",L"searching",L"TRACKED",L"unavailable",L"paused",L"stopping",L"acquiring",L"stale"};
+        size_t used=wcslen(g_sensorText);
+        if(used<190) _snwprintf(g_sensorText+used,223-used,L" Face: %s.",headStates[head]);
+    }
     free(json);
 update_tip:
     /* Preserve other tray identity/behavior, but keep active capture visible. */
@@ -70,11 +77,24 @@ static BOOL ConfirmAliveInput(HWND hwnd, BOOL camera) {
         L"Prism - optional sensor input", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES;
 }
 
+static BOOL ConfirmHeadTracking(HWND hwnd) {
+    return MessageBoxW(hwnd,
+        L"Enable local face/head POSITION for Alive?\n\n"
+        L"Windows detects face rectangles in the same opted-in camera frames. Alive may follow horizontal position. "
+        L"This is not identity recognition, gaze or head rotation. No images, face templates or history are saved or uploaded. "
+        L"It needs two consistent detections; missing or unsupported detection falls back to the existing inputs. "
+        L"It runs only while Camera and a lit Alive group are enabled, including in the tray. "
+        L"Camera Off, lock or unused input stops analysis. Windows privacy settings still apply.",
+        L"Prism - optional face position", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES;
+}
+
 static const int kRoomFloors[] = {0, 10, 20, 30, 50, 75};
 static const int kRoomCeilings[] = {40, 60, 80, 90, 100};
 static void OpenAliveMenu(HWND hwnd, RECT anchor) {
     PollSensorStatus();
     HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING | (g_cfg.inputs.headTracking ? MF_CHECKED : 0), IDM_SENSOR_BASE + 121,
+                L"Face/head position for Alive (separate opt-in; not recognition)");
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.cameraMirror ? MF_CHECKED : 0), IDM_SENSOR_BASE, L"Mirror camera left/right (selfie view)");
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.clock ? MF_CHECKED : 0), IDM_SENSOR_BASE + 40, L"Use local clock for sleep preference (Computer must be on)");
     HMENU start = CreatePopupMenu(), end = CreatePopupMenu(), front = CreatePopupMenu();
@@ -136,6 +156,14 @@ static void HandleAliveMenu(HWND hwnd, int command) {
         }
         s->dark = dark; s->bright = bright;
     } else if (command == 32) { s->dark = 100; s->bright = 800; }
+    else if (command == 121) {
+        if (!s->headTracking) {
+            if (!ConfirmHeadTracking(hwnd)) return;
+            if (!s->camera && !ConfirmAliveInput(hwnd, TRUE)) return;
+            s->camera = TRUE;
+        }
+        s->headTracking = !s->headTracking;
+    }
     else if (command == 40) s->clock = !s->clock;
     else if (command >= 50 && command < 74) s->nightStart = command - 50;
     else if (command >= 80 && command < 104) s->nightEnd = command - 80;
@@ -156,7 +184,7 @@ static void HandleAliveControl(HWND hwnd, int kind, RECT anchor) {
     } else if (kind == HIT_INPUT_CAMERA) {
         if (!s->camera && !ConfirmAliveInput(hwnd, TRUE)) return;
         s->camera = !s->camera;
-        if (!s->camera) s->automatic = FALSE;
+        if (!s->camera) { s->automatic = FALSE; s->headTracking = FALSE; }
     } else if (kind == HIT_INPUT_AUTO) {
         if (!s->automatic && !s->camera) {
             if (!ConfirmAliveInput(hwnd, TRUE)) return;

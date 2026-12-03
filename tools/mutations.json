@@ -7732,8 +7732,8 @@
  {
   "id": "kbl-alive-34",
   "file": "keyboard-lighting/src/parts/alive_controls.c",
-  "old": "if (!s->camera) s->automatic = FALSE;",
-  "new": "/* camera off leaves room automation armed */",
+  "old": "if (!s->camera) { s->automatic = FALSE; s->headTracking = FALSE; }",
+  "new": "if (!s->camera) { s->headTracking = FALSE; }",
   "label": "Leave automatic room mode on after camera opt-out",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_native_sensor_actions_require_default_no_confirmation_and_remain_independent"
@@ -7762,8 +7762,8 @@
  {
   "id": "kbl-alive-37",
   "file": "keyboard-lighting/src/parts/alive_settings.h",
-  "old": "{1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500}",
-  "new": "{1, 0, 1, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500}",
+  "old": "{1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500, 0}",
+  "new": "{1, 0, 1, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500, 0}",
   "label": "Default an old installation into microphone capture",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_consent_defaults_off_and_native_and_legacy_controls_are_explicit"
@@ -9732,8 +9732,8 @@
  {
   "id": "kbl-neural-04",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "double aim = perimeter ? 0.5 + (output[4] - 0.5) * 0.5 : output[4];",
-  "new": "double aim = 0.5;",
+  "old": "double aim = perimeter ? 0.5 + (sourceAim - 0.5) * 0.5 : sourceAim;",
+  "new": "double aim = 0.5 + sourceAim * 0.0;",
   "label": "Alive neural: attention destination ignores neural aim",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_neural_intent_changes_destinations_states_and_history_not_just_glow"
@@ -10072,8 +10072,8 @@
  {
   "id": "kbl-trace-11",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "bool active = agent != null && agent.Ready && agent.SampleMask == mask && gr.Enabled && gr.Effect == \"alive\" &&",
-  "new": "bool active = agent != null && agent.Ready && agent.SampleMask == mask && gr.Effect == \"alive\" &&",
+  "old": "bool active = agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled && gr.Effect == \"alive\" &&",
+  "new": "bool active = agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Effect == \"alive\" &&",
   "label": "Alive inspector: Expose a disabled group as active",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
@@ -10452,7 +10452,7 @@
  {
   "id": "kbl-behaviour-06",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "double difference = Math.Max(0.0, input[i] - baseline[i]) * weight;",
+  "old": "double difference = Math.Max(0.0, Stimulus(i) - baseline[i]) * weight;",
   "new": "double difference = 0.0 * weight;",
   "label": "Alive supervisor: lose event novelty",
   "tests": [
@@ -10642,7 +10642,7 @@
  {
   "id": "kbl-behaviour-25",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "sleepBackground[i] = baseline[i] = input[i]; eventLevel[i] = 0.0;",
+  "old": "sleepBackground[i] = baseline[i] = Stimulus(i); eventLevel[i] = 0.0;",
   "new": "sleepBackground[i] = baseline[i] = 0.0; eventLevel[i] = 0.0;",
   "label": "Alive supervisor: unchanged pre-sleep background wakes the creature",
   "tests": [
@@ -10682,8 +10682,8 @@
  {
   "id": "kbl-behaviour-29",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "baseline[i] = habit[i] = eventLevel[i] = sleepBackground[i] = output[i] = 0.0;",
-  "new": "baseline[i] = eventLevel[i] = sleepBackground[i] = output[i] = 0.0;",
+  "old": "baseline[i] = habit[i] = eventLevel[i] = sleepBackground[i] = 0.0;",
+  "new": "baseline[i] = eventLevel[i] = sleepBackground[i] = 0.0;",
   "label": "Alive supervisor: reset retains habituation memory",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_permission_revocation_forgets_focus_immediately_and_off_reset_clears_all_behaviour_memory"
@@ -10752,8 +10752,8 @@
  {
   "id": "kbl-behaviour-36",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "double aim = perimeter ? 0.5 + (output[4] - 0.5) * 0.5 : output[4];",
-  "new": "double aim = output[4] + (perimeter ? 0.0 : 0.0);",
+  "old": "double aim = perimeter ? 0.5 + (sourceAim - 0.5) * 0.5 : sourceAim;",
+  "new": "double aim = sourceAim + (perimeter ? 0.0 : 0.0);",
   "label": "Alive supervisor: map camera left/right all round the back of a laptop perimeter",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_first_palette_colour_is_head_anchored_and_alive_only_front_mapping_respects_perimeter_and_flags"
@@ -10852,8 +10852,8 @@
  {
   "id": "kbl-behaviour-46",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "agent.Ready && agent.SampleMask == mask && gr.Enabled",
-  "new": "agent.Ready && gr.Enabled",
+  "old": "agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled",
+  "new": "agent.Ready && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled",
   "label": "Alive supervisor: show an old inference after consent changes",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
@@ -10962,7 +10962,7 @@
  {
   "id": "kbl-behaviour-57",
   "file": "keyboard-lighting/src/parts/alive_trace.h",
-  "old": "g->target>6",
+  "old": "g->target>7",
   "new": "g->target>65535",
   "label": "Alive supervisor: accept out-of-range target trace",
   "tests": [
@@ -11267,6 +11267,1006 @@
   "label": "Alive supervisor: invent a physical bar seam by changing the identity default",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_clock_front_and_timing_options_are_typed_persisted_and_not_new_sensor_or_preset_permissions"
+  ]
+ },
+ {
+  "id": "kbl-head-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "public bool HeadTracking = false;",
+  "new": "public bool HeadTracking = true;",
+  "label": "Alive face position: silently enable new detector for old camera consent",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-01",
+  "file": "keyboard-lighting/src/parts/alive_settings.h",
+  "old": "500, 0};",
+  "new": "500, 1};",
+  "label": "Alive face position: default native face consent on",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_head_tracking_needs_its_own_default_no_confirmation_and_camera_permission"
+  ]
+ },
+ {
+  "id": "kbl-head-02",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "JsonBool(inputs, end, \"HeadTracking\", FALSE)",
+  "new": "JsonBool(inputs, end, \"HeadTracking\", TRUE)",
+  "label": "Alive face position: migrate missing head preference to consent",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-03",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "BOOLEAN(\"Inputs\", \"HeadTracking\", g_cfg.inputs.headTracking);",
+  "new": "/* omit head preference from scoped save */",
+  "label": "Alive face position: drop scoped face permission persistence",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-04",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "g_cfg.inputs.headTracking ? \"true\" : \"false\"",
+  "new": "g_cfg.inputs.headTracking ? \"false\" : \"false\"",
+  "label": "Alive face position: publish wrong face preference",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-05",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (!ConfirmHeadTracking(hwnd)) return;",
+  "new": "/* no separate head confirmation */",
+  "label": "Alive face position: bypass default-No face confirmation",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_head_tracking_needs_its_own_default_no_confirmation_and_camera_permission"
+  ]
+ },
+ {
+  "id": "kbl-head-06",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (!s->camera && !ConfirmAliveInput(hwnd, TRUE)) return;",
+  "new": "/* face toggle grants camera itself */",
+  "label": "Alive face position: bypass independently denied camera consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_head_tracking_needs_its_own_default_no_confirmation_and_camera_permission"
+  ]
+ },
+ {
+  "id": "kbl-head-07",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "s->headTracking = !s->headTracking;",
+  "new": "s->headTracking = FALSE;",
+  "label": "Alive face position: face toggle never enables after consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_head_tracking_needs_its_own_default_no_confirmation_and_camera_permission"
+  ]
+ },
+ {
+  "id": "kbl-head-08",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "s->automatic = FALSE; s->headTracking = FALSE;",
+  "new": "s->automatic = FALSE;",
+  "label": "Alive face position: Camera Off leaves face permission armed",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_head_tracking_needs_its_own_default_no_confirmation_and_camera_permission"
+  ]
+ },
+ {
+  "id": "kbl-head-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "'Clock','HeadTracking'",
+  "new": "'Clock'",
+  "label": "Alive face position: discard head option from strict engine loader",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-10",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "HeadTracking=$false",
+  "new": "HeadTracking=$true",
+  "label": "Alive face position: legacy defaults grant new face analysis",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-11",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$st.Boxes.HeadTracking.Checked = $false",
+  "new": "$st.Boxes.HeadTracking.Checked = $true",
+  "label": "Alive face position: legacy Camera Off rearms face analysis",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits"
+  ]
+ },
+ {
+  "id": "kbl-head-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "length<pitch*height",
+  "new": "false /* accept a truncated pixel buffer */",
+  "label": "Alive face position: accept truncated input image",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "pitch<width*4L",
+  "new": "false /* accept short RGB32 pitch */",
+  "label": "Alive face position: accept short row stride",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "width>4096 || height>4096",
+  "new": "width>8192 || height>8192",
+  "label": "Alive face position: accept oversized source dimensions",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "width<1 || height<1 || width>4096",
+  "new": "width<0 || height<1 || width>4096",
+  "label": "Alive face position: accept zero width",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Math.Min(320.0/width, 240.0/height)",
+  "new": "Math.Max(320.0/width, 240.0/height)",
+  "label": "Alive face position: distort source aspect or exceed gray cap",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(stride<0) sy=height-1-sy;",
+  "new": "if(stride>0) sy=height-1-sy;",
+  "label": "Alive face position: invert top-down and bottom-up images",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "54*row[sx+2]+183*row[sx+1]+19*row[sx]",
+  "new": "54*row[sx]+183*row[sx+1]+19*row[sx+2]",
+  "label": "Alive face position: swap red and blue grayscale weights",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(y+0.5)*height/h",
+  "new": "(y+0.0)*height/h",
+  "label": "Alive face position: sample wrong source pixel centers vertically",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(x+0.5)*width/w",
+  "new": "(x+0.0)*width/w",
+  "label": "Alive face position: sample wrong source pixel centers horizontally",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames"
+  ]
+ },
+ {
+  "id": "kbl-head-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "stamp<lastStamp || stamp-lastStamp>0.75",
+  "new": "stamp<lastStamp || stamp-lastStamp>7.5",
+  "label": "Alive face position: retain geometry after a stale gap",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "hits>0 && stamp-lastSeen<=0.65",
+  "new": "false && stamp-lastSeen<=0.65",
+  "label": "Alive face position: jump to every newly larger face",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double value=retain ? distance : -area",
+  "new": "double value=retain ? distance : area",
+  "label": "Alive face position: select smallest initial face",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "hits=Math.Min(2,hits+1)",
+  "new": "hits=Math.Min(2,hits+2)",
+  "label": "Alive face position: claim tracking on one sighting",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return hits>=2 ? new HeadSample",
+  "new": "return hits>=3 ? new HeadSample",
+  "label": "Alive face position: never finish two-sighting acquisition",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "x=(box.X+box.Width*0.5)/width;",
+  "new": "x=(box.X+box.Width*0.0)/width;",
+  "label": "Alive face position: report left edge as head centre",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "y=(box.Y+box.Height*0.5)/height;",
+  "new": "y=(box.Y+box.Height*0.0)/height;",
+  "label": "Alive face position: report top edge as head centre",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "w=box.Width/(double)width;h=box.Height/(double)height;",
+  "new": "w=box.Width/(double)height;h=box.Height/(double)width;",
+  "label": "Alive face position: swap rectangle normalization dimensions",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "faces.Length>16",
+  "new": "faces.Length>32",
+  "label": "Alive face position: accept excess detection candidates",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(ulong)r.X+r.Width>(ulong)width",
+  "new": "(ulong)r.X+r.Width>(ulong)width+100",
+  "label": "Alive face position: accept horizontal out-of-frame rectangles",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(ulong)r.Y+r.Height>(ulong)height",
+  "new": "(ulong)r.Y+r.Height>(ulong)height+100",
+  "label": "Alive face position: accept vertical out-of-frame rectangles",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "lastSeen=lastStamp=-1; hits=0;",
+  "new": "lastSeen=lastStamp=-1; hits=1;",
+  "label": "Alive face position: reset preserves acquisition credit",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss"
+  ]
+ },
+ {
+  "id": "kbl-head-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!opt.Camera || !opt.HeadTracking) return;",
+  "new": "if (!opt.Camera && !opt.HeadTracking) return;",
+  "label": "Alive face position: use a single permission instead of both",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!alive || HeadPaused) { AliveHeadState = 5; return; }",
+  "new": "if (!alive) { AliveHeadState = 5; return; }",
+  "label": "Alive face position: bypass session pause in head frame path",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!head.Found) return;",
+  "new": "/* invent a tracked position for empty detection */",
+  "label": "Alive face position: treat searching as tracked",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (!AliveMath.HeadFresh(age))",
+  "new": "if (false && !AliveMath.HeadFresh(age))",
+  "label": "Alive face position: use stale and future head positions",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveHeadX = head.X; AliveHeadY = head.Y;",
+  "new": "AliveHeadX = 1.0-head.X; AliveHeadY = head.Y;",
+  "label": "Alive face position: flip numeric head position before configured mapping",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveHeadCount = head.Count;",
+  "new": "AliveHeadCount = 0;",
+  "label": "Alive face position: erase real candidate count",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveHeadAge = (int)(age * 1000.0 + 0.5);",
+  "new": "AliveHeadAge = (int)(age * 100.0 + 0.5);",
+  "label": "Alive face position: underreport source age tenfold",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"alive\"",
+  "new": "gr.Enabled && gr.Master >= 0.0 && gr.Brightness > 0.0 && gr.Effect == \"alive\"",
+  "label": "Alive face position: allow face steering at manual master zero",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "worker.Closing && !worker.Stopped",
+  "new": "worker.Closing && worker.Stopped",
+  "label": "Alive face position: hide in-flight stopping head worker",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
+  ]
+ },
+ {
+  "id": "kbl-head-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "headPermit = headPermit && (permits & 8) != 0;",
+  "new": "headPermit = headPermit || (permits & 8) != 0;",
+  "label": "Alive face position: bypass separate face/camera consent in steering",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_target_has_loss_grace_habituation_and_immediate_double_permission_revocation"
+  ]
+ },
+ {
+  "id": "kbl-head-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (Target == 7 && !headPermit)",
+  "new": "if (Target == 8 && !headPermit)",
+  "label": "Alive face position: retain head focus after permission revocation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_target_has_loss_grace_habituation_and_immediate_double_permission_revocation"
+  ]
+ },
+ {
+  "id": "kbl-head-44",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return i == 7 ? headStrength : input[i];",
+  "new": "return i == 7 ? headStrength * 0.0 : input[i];",
+  "label": "Alive face position: lose independent face event channel",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_target_has_loss_grace_habituation_and_immediate_double_permission_revocation"
+  ]
+ },
+ {
+  "id": "kbl-head-45",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (headStrength > 0.06) return 7;",
+  "new": "if (headStrength > 1.06) return 7;",
+  "label": "Alive face position: never choose detected face as focus",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
+  ]
+ },
+ {
+  "id": "kbl-head-46",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (headStrength > 0.0) headPosition = headX;",
+  "new": "if (headStrength > 0.0) headPosition = 1.0-headX;",
+  "label": "Alive face position: reverse measured head position",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
+  ]
+ },
+ {
+  "id": "kbl-head-47",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "adjusted[2] += headStrength * 5.0;",
+  "new": "adjusted[2] += headStrength * 0.0;",
+  "label": "Alive face position: omit explicit supervised face drive",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
+  ]
+ },
+ {
+  "id": "kbl-head-48",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Target == 7 ? 0.08 + headPosition * 0.84 : output[4]",
+  "new": "Target == 7 ? 0.5 + headPosition * 0.0 : output[4]",
+  "label": "Alive face position: ignore measured rectangle in goal",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
+  ]
+ },
+ {
+  "id": "kbl-head-49",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Target == 7 ? 0.35 : 2.0",
+  "new": "Target == 7 ? 35.0 : 2.0",
+  "label": "Alive face position: make face goal unresponsively slow",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
+  ]
+ },
+ {
+  "id": "kbl-head-50",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Inputs.Camera && Inputs.HeadTracking,\n                            AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX",
+  "new": "Inputs.Camera && Inputs.HeadTracking,\n                            AliveHeadX < 0.0 ? -1.0 : AliveHeadX",
+  "label": "Alive face position: ignore camera mirror and Reverse for measured face",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
+  ]
+ },
+ {
+  "id": "kbl-head-51",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "for (int i = 0; i < 8; i++) { sleepBackground[i] = baseline[i] = Stimulus(i);",
+  "new": "for (int i = 0; i < 7; i++) { sleepBackground[i] = baseline[i] = Stimulus(i);",
+  "label": "Alive face position: wake on unchanged pre-sleep face presence",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_target_has_loss_grace_habituation_and_immediate_double_permission_revocation"
+  ]
+ },
+ {
+  "id": "kbl-head-52",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled",
+  "new": "agent.SampleMask == mask && gr.Enabled",
+  "label": "Alive face position: publish pre-revocation head inference as active",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_trace_reports_actual_geometry_and_masks_revoked_permission_before_publication"
+  ]
+ },
+ {
+  "id": "kbl-head-53",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool headAllowed = opt.Camera && opt.HeadTracking;",
+  "new": "bool headAllowed = opt.Camera || opt.HeadTracking;",
+  "label": "Alive face position: leak old rectangle after head opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_trace_reports_actual_geometry_and_masks_revoked_permission_before_publication"
+  ]
+ },
+ {
+  "id": "kbl-head-54",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "opt.CameraMirror ? 1 : 0);",
+  "new": "opt.CameraMirror ? 0 : 1);",
+  "label": "Alive face position: misreport selfie mapping setting",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_trace_reports_actual_geometry_and_masks_revoked_permission_before_publication"
+  ]
+ },
+ {
+  "id": "kbl-head-55",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "headAllowed ? AliveHeadAge : 1000",
+  "new": "headAllowed ? 0 : 1000",
+  "label": "Alive face position: misreport head source age",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_head_trace_reports_actual_geometry_and_masks_revoked_permission_before_publication"
+  ]
+ },
+ {
+  "id": "kbl-head-56",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double captured = Clock();",
+  "new": "double captured = Clock()+1.0;",
+  "label": "Alive face position: invent future capture timestamps",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-57",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadFrame.Copy(bytes, length, width, height, stride, captured)",
+  "new": "HeadFrame.Copy(bytes, length, width, height, stride, Clock())",
+  "label": "Alive face position: stamp capture after conversion rather than at entry",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-58",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(thread!=null || Closing) return;",
+  "new": "if(thread!=null && Closing) return;",
+  "label": "Alive face position: restart already-owned detector worker",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-59",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(Closing || State==4) { frame.Clear();return; }",
+  "new": "if(Closing && State==4) { frame.Clear();return; }",
+  "label": "Alive face position: queue pixels after Off or permanent detector failure",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-60",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(pending!=null) pending.Clear();pending=frame;ready.Set();",
+  "new": "pending=frame;ready.Set();",
+  "label": "Alive face position: abandon unwiped superseded image",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-61",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "quit.Set();Latest=null;",
+  "new": "quit.Set(); /* retain latest head after Off */",
+  "label": "Alive face position: retain tracked sample on Off",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-62",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "State=Stopped?0:6;",
+  "new": "State=0;",
+  "label": "Alive face position: claim Off while detector cleanup is pending",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-63",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(Closing) break;",
+  "new": "if(false) break;",
+  "label": "Alive face position: publish a late native face after Off",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-64",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "finally { frame.Clear(); }",
+  "new": "finally { /* retain processed pixels */ }",
+  "label": "Alive face position: retain processed in-memory image",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-65",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(!Closing) quit.WaitOne();",
+  "new": "/* retry / abandon failed owner without explicit off */",
+  "label": "Alive face position: lose stable unavailable state",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors"
+  ]
+ },
+ {
+  "id": "kbl-head-66",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(supported==0) throw new NotSupportedException",
+  "new": "if(supported==2) throw new NotSupportedException",
+  "label": "Alive face position: run unsupported Windows detector",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-67",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "frame.Width>320 || frame.Height>240",
+  "new": "frame.Width>640 || frame.Height>480",
+  "label": "Alive face position: accept unbounded detector bitmap sizes",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-68",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(count<0 || count>16)",
+  "new": "if(count<0 || count>32)",
+  "label": "Alive face position: accept excessive OS face results",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-69",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "watch.ElapsedMilliseconds>2000",
+  "new": "watch.ElapsedMilliseconds>20000",
+  "label": "Alive face position: miss bounded async cancel request",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-70",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "cancelled=true;((NoArg)At(info,9,typeof(NoArg)))(info);",
+  "new": "cancelled=true; /* omit native Cancel */",
+  "label": "Alive face position: never cancel pending Windows operation",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-71",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(cancelled || stop.WaitOne(0)) throw new OperationCanceledException();",
+  "new": "if(cancelled && stop.WaitOne(0)) throw new OperationCanceledException();",
+  "label": "Alive face position: accept timed-out completion as current result",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-72",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Release(ref info);Release(ref operation);",
+  "new": "Release(ref info); /* omit operation release */",
+  "label": "Alive face position: leak async operation ownership",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-73",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.Close(bitmap);",
+  "new": "/* omit SoftwareBitmap.Close */",
+  "label": "Alive face position: leave native bitmap open",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-74",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.Release(ref face);",
+  "new": "/* leak DetectedFace interface */",
+  "label": "Alive face position: leak per-face COM result",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-75",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.RoUninitialize();",
+  "new": "/* leak WinRT apartment ownership */",
+  "label": "Alive face position: skip paired apartment cleanup",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model"
+  ]
+ },
+ {
+  "id": "kbl-head-76",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(factory,9,typeof(HeadWinRt.GetBool))",
+  "new": "HeadWinRt.At(factory,10,typeof(HeadWinRt.GetBool))",
+  "label": "Alive face position: use wrong SDK factory/GetBool slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-77",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(access,3,typeof(HeadWinRt.GetObject))",
+  "new": "HeadWinRt.At(access,4,typeof(HeadWinRt.GetObject))",
+  "label": "Alive face position: use wrong SDK access/GetObject slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-78",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(buffer,8,typeof(HeadWinRt.SetLength))",
+  "new": "HeadWinRt.At(buffer,9,typeof(HeadWinRt.SetLength))",
+  "label": "Alive face position: use wrong SDK buffer/SetLength slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-79",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(bitmap,17,typeof(HeadWinRt.ObjectArg))",
+  "new": "HeadWinRt.At(bitmap,18,typeof(HeadWinRt.ObjectArg))",
+  "label": "Alive face position: use wrong SDK bitmap/ObjectArg slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-80",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(detector,6,typeof(HeadWinRt.Detect))",
+  "new": "HeadWinRt.At(detector,7,typeof(HeadWinRt.Detect))",
+  "label": "Alive face position: use wrong SDK detector/Detect slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-81",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(faces,7,typeof(HeadWinRt.GetInt))",
+  "new": "HeadWinRt.At(faces,8,typeof(HeadWinRt.GetInt))",
+  "label": "Alive face position: use wrong SDK faces/GetInt slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-82",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "HeadWinRt.At(face,6,typeof(HeadWinRt.Bounds))",
+  "new": "HeadWinRt.At(face,7,typeof(HeadWinRt.Bounds))",
+  "label": "Alive face position: use wrong SDK face/Bounds slot",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-83",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": ")(factory,62,out supported)",
+  "new": ")(factory,87,out supported)",
+  "label": "Alive face position: check unsupported face pixel format instead of Gray8",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker"
+  ]
+ },
+ {
+  "id": "kbl-head-84",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$wantHead = $wantCamera -and $alive -and $options.HeadTracking",
+  "new": "$wantHead = $wantCamera -and $options.HeadTracking",
+  "label": "Alive face position: run face analysis for room-only camera use",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap"
+  ]
+ },
+ {
+  "id": "kbl-head-85",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$script:HeadTracker.Stopped) { $script:HeadTracker = $null; $eng.Head = $null }",
+  "new": "$script:HeadTracker.Closing) { $script:HeadTracker = $null; $eng.Head = $null }",
+  "label": "Alive face position: drop stopping owner and allow overlap",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap"
+  ]
+ },
+ {
+  "id": "kbl-head-86",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Status -ne 'stopping' -and -not $script:HeadTracker)",
+  "new": "Status -ne 'stopping')",
+  "label": "Alive face position: overlap head workers on repeated polling",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap"
+  ]
+ },
+ {
+  "id": "kbl-head-87",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.headState>8",
+  "new": "trace.headState>9",
+  "label": "Alive face position: accept invalid detector state",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-88",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.headCount>16",
+  "new": "trace.headCount>32",
+  "label": "Alive face position: accept excessive trace candidates",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-89",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.headAge>750",
+  "new": "trace.headAge>1750",
+  "label": "Alive face position: accept stale tracked rectangle",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-90",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.headState!=3 && (trace.headX || trace.headY || trace.headW || trace.headH)",
+  "new": "trace.headState!=3 && (0)",
+  "label": "Alive face position: accept positions attached to untracked states",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-91",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "!trace.headTracking || !(trace.mask&8) || !trace.headCount",
+  "new": "!trace.headTracking || !(trace.mask&8) || 0",
+  "label": "Alive face position: accept tracked state with no detected face",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-92",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "2*trace.headX<trace.headW-2",
+  "new": "2*trace.headX<trace.headW-2002",
+  "label": "Alive face position: accept face box past left edge",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-93",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "2*trace.headY+trace.headH>2002",
+  "new": "2*trace.headY+trace.headH>4002",
+  "label": "Alive face position: accept face box past bottom edge",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure"
+  ]
+ },
+ {
+  "id": "kbl-head-94",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "g_aliveTrace.headTracking != !!g_cfg.inputs.headTracking",
+  "new": "0",
+  "label": "Alive face position: reuse trace from different face consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_preview_matches_both_settings_and_includes_async_file_age_in_face_freshness"
+  ]
+ },
+ {
+  "id": "kbl-head-95",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "g_aliveTrace.cameraMirror != !!g_cfg.inputs.cameraMirror",
+  "new": "0",
+  "label": "Alive face position: reuse trace from different selfie setting",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_preview_matches_both_settings_and_includes_async_file_age_in_face_freshness"
+  ]
+ },
+ {
+  "id": "kbl-head-96",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "(uint64_t)g_aliveTrace.headAge * 10000ULL + (a.QuadPart - b.QuadPart)",
+  "new": "(uint64_t)g_aliveTrace.headAge * 10000ULL",
+  "label": "Alive face position: ignore async/file delay in face freshness",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_head_preview_matches_both_settings_and_includes_async_file_age_in_face_freshness"
+  ]
+ },
+ {
+  "id": "kbl-head-97",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "head<0 || head>8",
+  "new": "head<0 || head>9",
+  "label": "Alive face position: accept invalid native face status",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_face_status_distinguishes_tracked_stale_invalid_and_stopping_after_revocation"
+  ]
+ },
+ {
+  "id": "kbl-head-98",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "head==6 || (g_cfg.inputs.camera && g_cfg.inputs.headTracking)",
+  "new": "g_cfg.inputs.camera && g_cfg.inputs.headTracking",
+  "label": "Alive face position: hide Stopping after unchecking face analysis",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_native_face_status_distinguishes_tracked_stale_invalid_and_stopping_after_revocation"
+  ]
+ },
+ {
+  "id": "kbl-head-99",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$headState = if ($wantHead) { 4 } else { 5 }",
+  "new": "$headState = if ($allowed) { 4 } else { 5 }",
+  "label": "Alive face position: call room-only paused face analysis unavailable",
+  "tests": [
+   "tests.test_windows_apps.LightingHeadTrackingTests.test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap"
   ]
  }
 ]

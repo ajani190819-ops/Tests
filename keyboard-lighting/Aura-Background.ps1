@@ -401,10 +401,10 @@ public sealed class AliveAgent {
   readonly double[] sampled = new double[10];
   readonly double[] hidden = new double[12];
   readonly double[] output = new double[7];
-  readonly double[] baseline = new double[7];
-  readonly double[] habit = new double[7];
-  readonly double[] eventLevel = new double[7];
-  readonly double[] sleepBackground = new double[7];
+  readonly double[] baseline = new double[8];
+  readonly double[] habit = new double[8];
+  readonly double[] eventLevel = new double[8];
+  readonly double[] sleepBackground = new double[8];
   readonly double[] adjusted = new double[4];
   public bool Ready = false;
   public int Mode = 0; // rest / explore / attend / listen, not cognition
@@ -414,11 +414,13 @@ public sealed class AliveAgent {
   public double SleepDepth = 0.0, Night = 0.0, CommitLeft = 0.0, SleepLeft = 0.0;
   public double TargetAge = 0.0, EventAge = 0.0, SleepOffset = 0.0;
   public int Candidate = 0, BehaviourCandidate = 0, SleepStage = 0, Reason = 0, LastEvent = 0;
-  public int Target = 0, SampleMask = -1; // none / computer / sound / Move A..D
+  public int Target = 0, SampleMask = -1; // none / computer / sound / Move A..D / detected face position
   double remainder = 0.0, age = 0.0, dwell = 0.0, arrival = 0.0, awakeAge = 0.0;
   double stageAge = 0.0, wakeEvidence = 0.0, attentionCooldown = 0.0, focusStrength = 0.0;
   double wantSplit = 0.35, wantPace = 0.3;
-  bool deepPlanned = false;
+  bool deepPlanned = false, previousHeadPermit = false;
+  double headStrength = 0.0, headPosition = 0.5;
+  public bool SampleHead = false;
   int ticks = 0, previousMask = 15;
   uint seed = 190819;
   const double Step = 1.0 / 120.0;
@@ -436,7 +438,9 @@ public sealed class AliveAgent {
     ticks = 0; seed = 190819; Candidate = BehaviourCandidate = SleepStage = Reason = LastEvent = Target = 0;
     SampleMask = -1; previousMask = 15; deepPlanned = false;
     for (int i = 0; i < 10; i++) { input[i] = 0.0; sampled[i] = 0.0; }
-    for (int i = 0; i < 7; i++) { baseline[i] = habit[i] = eventLevel[i] = sleepBackground[i] = output[i] = 0.0; }
+    for (int i = 0; i < 8; i++) baseline[i] = habit[i] = eventLevel[i] = sleepBackground[i] = 0.0;
+    for (int i = 0; i < 7; i++) output[i] = 0.0;
+    previousHeadPermit = SampleHead = false; headStrength = 0.0; headPosition = 0.5;
     for (int i = 0; i < 12; i++) hidden[i] = 0.0;
     for (int i = 0; i < 4; i++) adjusted[i] = 0.0;
   }
@@ -452,11 +456,13 @@ public sealed class AliveAgent {
   static bool Permitted(int target, int mask) {
     return target == 1 ? (mask & 1) != 0 : target == 2 ? (mask & 6) != 0 : target >= 3 && (mask & 8) != 0;
   }
+  double Stimulus(int i) { return i == 7 ? headStrength : input[i]; }
   double Strength(int target) {
-    return target == 1 ? 0.35 * input[0] + 0.2 * input[1] : target >= 2 ? input[target] : 0.0;
+    return target == 1 ? 0.35 * input[0] + 0.2 * input[1] : target >= 2 ? Stimulus(target) : 0.0;
   }
   double Fatigue(int target) { return target == 1 ? Math.Max(habit[0], habit[1]) : target >= 2 ? habit[target] : 0.0; }
   int AttendTarget() {
+    if (headStrength > 0.06) return 7;
     int region = 3;
     for (int i = 4; i < 7; i++) if (input[i] > input[region]) region = i;
     return input[region] > 0.08 ? region : Strength(1) > 0.06 ? 1 : 0;
@@ -478,7 +484,7 @@ public sealed class AliveAgent {
     deepPlanned = Night > 0.5 || Energy < 0.22;
     SleepLeft = 120.0 + 300.0 * Night + 60.0 * (1.0 - Energy) + 60.0 * RandomUnit();
     CommitLeft = 2.0;
-    for (int i = 0; i < 7; i++) { sleepBackground[i] = baseline[i] = input[i]; eventLevel[i] = 0.0; }
+    for (int i = 0; i < 8; i++) { sleepBackground[i] = baseline[i] = Stimulus(i); eventLevel[i] = 0.0; }
     Novelty = 0.0;
   }
   void Wake(int why) {
@@ -487,8 +493,21 @@ public sealed class AliveAgent {
   }
   public void Advance(double dt, double speed, bool loop, double activity, double load, double sound,
                       double a, double b, double c, double d, double lowBattery,
-                      double night = 0.0, int permits = 15, bool perimeter = false) {
+                      double night = 0.0, int permits = 15, bool perimeter = false,
+                      bool headPermit = false, double headX = -1.0) {
     permits &= 15;
+    headPermit = headPermit && (permits & 8) != 0;
+    if (previousHeadPermit != headPermit) {
+      if (Target == 7 && !headPermit) {
+        ForgetTarget(); Event(11); Reason = 11;
+        if (SleepStage == 0) { Mode = 0; age = dwell = arrival = CommitLeft = 0.0; }
+      }
+      baseline[7] = habit[7] = eventLevel[7] = sleepBackground[7] = 0.0;
+      previousHeadPermit = headPermit; SampleMask = -1; ticks = 0;
+    }
+    // A presence level is an authored animation stimulus, NOT confidence.
+    headStrength = headPermit && !Double.IsNaN(headX) && !Double.IsInfinity(headX) && headX >= 0.0 && headX <= 1.0 ? 0.7 : 0.0;
+    if (headStrength > 0.0) headPosition = headX;
     if (permits != previousMask) {
       // Revocation is not an interesting event and never waits for a lease.
       if (Target != 0 && !Permitted(Target, permits)) {
@@ -522,14 +541,14 @@ public sealed class AliveAgent {
       CommitLeft = Math.Max(0.0, CommitLeft - Step);
       attentionCooldown = Math.Max(0.0, attentionCooldown - Step);
       double novelty = 0.0;
-      for (int i = 0; i < 7; i++) {
+      for (int i = 0; i < 8; i++) {
         double weight = i == 1 ? 0.25 : i == 0 ? 0.5 : 1.0;
         // Disappearance is target loss, NOT an exciting new stimulus.
-        double difference = Math.Max(0.0, input[i] - baseline[i]) * weight;
+        double difference = Math.Max(0.0, Stimulus(i) - baseline[i]) * weight;
         eventLevel[i] = AliveMath.React(eventLevel[i], difference, Step);
         novelty = Math.Max(novelty, eventLevel[i]);
-        baseline[i] = AliveMath.Follow(baseline[i], input[i], Step, 3.0);
-        double adaptation = input[i] > 0.06 ? (1.0 - eventLevel[i]) / 18.0 - eventLevel[i] * 0.65 : -0.08;
+        baseline[i] = AliveMath.Follow(baseline[i], Stimulus(i), Step, 3.0);
+        double adaptation = Stimulus(i) > 0.06 ? (1.0 - eventLevel[i]) / 18.0 - eventLevel[i] * 0.65 : -0.08;
         if (!(Target == 1 ? i < 2 : Target >= 2 && Target == i)) adaptation -= 0.025;
         habit[i] = AliveMath.Unit(habit[i] + Step * adaptation);
       }
@@ -556,9 +575,9 @@ public sealed class AliveAgent {
           SleepLeft = Math.Max(0.0, SleepLeft - Step);
           double threshold = SleepStage == 3 ? 0.8 : SleepStage == 2 ? 0.6 : 0.45;
           double wakeSignal = Novelty;
-          for (int i = 0; i < 7; i++) {
+          for (int i = 0; i < 8; i++) {
             double weight = i == 1 ? 0.25 : i == 0 ? 1.5 : 1.0;
-            wakeSignal = Math.Max(wakeSignal, Math.Max(0.0, input[i] - sleepBackground[i]) * weight);
+            wakeSignal = Math.Max(wakeSignal, Math.Max(0.0, Stimulus(i) - sleepBackground[i]) * weight);
           }
           wakeEvidence = Math.Max(0.0, Math.Min(2.0, wakeEvidence + Step * (wakeSignal > threshold ? 1.0 : -2.0)));
           if (SleepLeft <= 0.0) Wake(10);
@@ -569,7 +588,7 @@ public sealed class AliveAgent {
         } else if (stageAge >= 5.0) {
           SleepStage = 0; stageAge = awakeAge = age = 0.0; CommitLeft = 4.0;
           Energy = Math.Max(0.45, Energy); attentionCooldown = 6.0; Reason = 12;
-          for (int i = 0; i < 7; i++) habit[i] *= 0.5;
+          for (int i = 0; i < 8; i++) habit[i] *= 0.5;
         }
       }
       double depth = SleepStage == 1 ? 0.25 : SleepStage == 2 ? 0.6 : SleepStage == 3 ? 0.92 : 0.0;
@@ -582,7 +601,7 @@ public sealed class AliveAgent {
         input[9] = AliveMath.Unit(distance);
         if (!AlivePolicy.Predict(input, hidden, output)) { Reset(); return; }
         for (int i = 0; i < 10; i++) sampled[i] = input[i];
-        Ready = true; SampleMask = permits;
+        Ready = true; SampleMask = permits; SampleHead = headPermit;
         Candidate = Mode;
         for (int i = 0; i < 4; i++) {
           if (output[i] > output[Candidate]) Candidate = i;
@@ -590,6 +609,9 @@ public sealed class AliveAgent {
         }
         adjusted[0] += (1.0 - Energy) * 1.5 + Night * 0.6;
         adjusted[1] += Habituation * 3.0;
+        // Optional detector is a transparent supervised drive, not a new NN
+        // feature. Habituation, stronger sound, fatigue and sleep still govern.
+        adjusted[2] += headStrength * 5.0;
         adjusted[2] -= Fatigue(attend) * 4.0 + (attentionCooldown > 0.0 ? 3.0 : 0.0);
         adjusted[3] -= habit[2] * 4.0 + (attentionCooldown > 0.0 ? 3.0 : 0.0);
         int next = Mode;
@@ -612,11 +634,13 @@ public sealed class AliveAgent {
           else Reason = TargetAge > 0.0 && Target != 0 ? 4 : !allow && next != Mode ? 2 : why;
           wantSplit = AliveMath.Unit(output[5]); wantPace = AliveMath.Unit(output[6]);
           if (Mode == 2 && Target != 0 && !lost && attend == Target && TargetAge <= 0.0) {
-            // Coarse camera aim is not face/gaze tracking. A perimeter attends
+            // Face rectangles supply only horizontal position; otherwise use
+            // the original coarse-motion aim, not gaze. A perimeter attends
             // across its FRONT half instead of mapping left/right round the back.
-            double aim = perimeter ? 0.5 + (output[4] - 0.5) * 0.5 : output[4];
+            double sourceAim = Target == 7 ? 0.08 + headPosition * 0.84 : output[4];
+            double aim = perimeter ? 0.5 + (sourceAim - 0.5) * 0.5 : sourceAim;
             if (change) Goal = aim;
-            else if (Math.Abs(Delta(aim, Goal, loop)) > 0.025) Goal = AliveMath.Follow(Goal, aim, Step * 6.0, 2.0);
+            else if (Math.Abs(Delta(aim, Goal, loop)) > (Target == 7 ? 0.01 : 0.025)) Goal = AliveMath.Follow(Goal, aim, Step * 6.0, Target == 7 ? 0.35 : 2.0);
           } else if (Mode == 1 && (change || (arrival > 3.5 && CommitLeft <= 0.0))) {
             double sign = Position < 0.5 ? 1.0 : -1.0;
             Goal = Math.Max(0.06, Math.Min(0.94, output[4] + sign * (0.30 + 0.14 * RandomUnit())));
@@ -645,6 +669,7 @@ public sealed class AliveAgent {
 public class AliveOptions {
   public bool Computer = true, Playback = false, Microphone = false;
   public bool Camera = false, AutoBrightness = false, CameraMirror = true, Clock = true;
+  public bool HeadTracking = false; // separate explicit consent; never migrated from Camera
   public int NightStart = 23, NightEnd = 7, BarFront = 500;
   public int Floor = 30, Ceiling = 100, Dark = 100, Bright = 800;
 }
@@ -658,6 +683,7 @@ public static class AliveMath {
     if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5) return value;
     return value + (target - value) * (1.0 - Math.Exp(-dt / seconds));
   }
+  public static bool HeadFresh(double age) { return age >= 0.0 && age <= 0.75; }
   public static bool Fresh(double age) {
     return age >= 0.0 && age <= 2.0;
   }
@@ -745,6 +771,290 @@ public sealed class RoomSample {
   public readonly double Light, A, B, C, D, Stamp;
   public RoomSample(double light, double a, double b, double c, double d, double stamp) {
     Light = light; A = a; B = b; C = c; D = d; Stamp = stamp;
+  }
+}
+
+// Optional face POSITION only. Windows' local detector supplies rectangles;
+// there is no identity, embedding, gaze, head rotation or emotion inference.
+[StructLayout(LayoutKind.Sequential)]
+public struct HeadRect { public uint X, Y, Width, Height; }
+public sealed class HeadSample {
+  public readonly double X, Y, Width, Height, Stamp;
+  public readonly int Count;
+  public readonly bool Found;
+  public HeadSample(double x, double y, double width, double height, double stamp, int count, bool found) {
+    X=x; Y=y; Width=width; Height=height; Stamp=stamp; Count=count; Found=found;
+  }
+}
+sealed class HeadFrame {
+  public readonly byte[] Gray;
+  public readonly int Width, Height;
+  public readonly double Stamp;
+  public HeadFrame(byte[] gray, int width, int height, double stamp) { Gray=gray; Width=width; Height=height; Stamp=stamp; }
+  public void Clear() { Array.Clear(Gray, 0, Gray.Length); }
+  // IMFMediaBuffer.Lock points to the beginning of storage. A negative stride
+  // is bottom-up; preserve aspect ratio and cap transient pixels at 320x240.
+  public static HeadFrame Copy(IntPtr bytes, uint length, int width, int height, int stride, double stamp) {
+    long pitch=Math.Abs((long)stride);
+    if (bytes==IntPtr.Zero || width<1 || height<1 || width>4096 || height>4096 ||
+        pitch<width*4L || pitch*height>67108864L || length<pitch*height ||
+        Double.IsNaN(stamp) || Double.IsInfinity(stamp)) return null;
+    double scale=Math.Min(1.0, Math.Min(320.0/width, 240.0/height));
+    int w=Math.Max(1,(int)(width*scale)), h=Math.Max(1,(int)(height*scale));
+    byte[] gray=new byte[w*h], row=new byte[width*4];
+    try {
+      for(int y=0;y<h;y++) {
+        int sy=Math.Min(height-1,(int)((y+0.5)*height/h));
+        if(stride<0) sy=height-1-sy;
+        Marshal.Copy(new IntPtr(bytes.ToInt64()+sy*pitch),row,0,row.Length);
+        for(int x=0;x<w;x++) {
+          int sx=Math.Min(width-1,(int)((x+0.5)*width/w))*4;
+          gray[y*w+x]=(byte)((54*row[sx+2]+183*row[sx+1]+19*row[sx]+128)>>8);
+        }
+      }
+      return new HeadFrame(gray,w,h,stamp);
+    } finally { Array.Clear(row,0,row.Length); }
+  }
+}
+// Largest face initially; retain a nearby, similar-size rectangle rather than
+// jumping to a newly larger face. Geometry is not recognition or an identity.
+sealed class HeadSelection {
+  double x,y,w,h,lastSeen=-1,lastStamp=-1;
+  int hits;
+  public void Reset() { x=y=w=h=0; lastSeen=lastStamp=-1; hits=0; }
+  public HeadSample Update(HeadRect[] faces,int width,int height,double stamp) {
+    if(faces==null || faces.Length>16 || width<1 || height<1 || Double.IsNaN(stamp) || Double.IsInfinity(stamp))
+      throw new InvalidOperationException("Invalid face result");
+    if(lastStamp>=0 && (stamp<lastStamp || stamp-lastStamp>0.75)) Reset();
+    lastStamp=stamp;
+    int best=-1; double cost=Double.MaxValue;
+    bool retain=hits>0 && stamp-lastSeen<=0.65;
+    for(int i=0;i<faces.Length;i++) {
+      HeadRect r=faces[i];
+      if(r.Width==0 || r.Height==0 || (ulong)r.X+r.Width>(ulong)width || (ulong)r.Y+r.Height>(ulong)height)
+        throw new InvalidOperationException("Face rectangle outside frame");
+      double nw=r.Width/(double)width,nh=r.Height/(double)height;
+      double nx=(r.X+r.Width*0.5)/width,ny=(r.Y+r.Height*0.5)/height;
+      double distance=(nx-x)*(nx-x)+(ny-y)*(ny-y),area=nw*nh;
+      double value=retain ? distance : -area+0.00001*((nx-0.5)*(nx-0.5)+(ny-0.5)*(ny-0.5));
+      if(retain && (distance>0.09 || area<w*h*0.3 || area>w*h*3.0)) continue;
+      if(value<cost) { cost=value;best=i; }
+    }
+    if(best<0) {
+      if(!retain) { hits=0;lastSeen=-1; }
+      return new HeadSample(0,0,0,0,stamp,faces.Length,false);
+    }
+    HeadRect box=faces[best];
+    if(!retain) hits=0;
+    x=(box.X+box.Width*0.5)/width;y=(box.Y+box.Height*0.5)/height;
+    w=box.Width/(double)width;h=box.Height/(double)height;lastSeen=stamp;hits=Math.Min(2,hits+1);
+    return hits>=2 ? new HeadSample(x,y,w,h,stamp,faces.Length,true) : new HeadSample(0,0,0,0,stamp,faces.Length,false);
+  }
+}
+interface IHeadDetector : IDisposable { HeadRect[] Detect(HeadFrame frame, ManualResetEvent stop); }
+// WinRT ABI uses only OS components, loaded lazily on the opted-in worker.
+// No SDK/.winmd, extra DLL, runtime model download or service is required.
+// Interfaces/slots: Microsoft Windows SDK, Windows.Media.FaceAnalysis,
+// Windows.Graphics.Imaging, Windows.Storage.Streams and IAsyncInfo.
+static class HeadWinRt {
+  [DllImport("combase.dll", ExactSpelling=true)] public static extern int RoInitialize(uint kind);
+  [DllImport("combase.dll", ExactSpelling=true)] public static extern void RoUninitialize();
+  [DllImport("combase.dll", ExactSpelling=true, CharSet=CharSet.Unicode)]
+  static extern int WindowsCreateString(string value,int length,out IntPtr text);
+  [DllImport("combase.dll", ExactSpelling=true)] static extern int WindowsDeleteString(IntPtr text);
+  [DllImport("combase.dll", ExactSpelling=true)]
+  static extern int RoGetActivationFactory(IntPtr name,ref Guid iid,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int GetObject(IntPtr p,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Query(IntPtr p,ref Guid iid,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int NoArg(IntPtr p);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int GetInt(IntPtr p,out int value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int GetBool(IntPtr p,out byte value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int FormatSupported(IntPtr p,int format,out byte value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int CreateBitmap(IntPtr p,int format,int width,int height,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int CreateBuffer(IntPtr p,uint capacity,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int SetLength(IntPtr p,uint length);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int ObjectArg(IntPtr p,IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Detect(IntPtr p,IntPtr bitmap,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int AtIndex(IntPtr p,uint index,out IntPtr value);
+  [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Bounds(IntPtr p,out HeadRect value);
+  public static Delegate At(IntPtr p,int slot,Type kind) {
+    if(p==IntPtr.Zero) throw new InvalidOperationException("Missing face API interface");
+    return Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(p),slot*IntPtr.Size),kind);
+  }
+  public static void Check(int hr) { if(hr<0) Marshal.ThrowExceptionForHR(hr); }
+  public static IntPtr Factory(string name,string iid) {
+    IntPtr text=IntPtr.Zero,value=IntPtr.Zero;
+    try {
+      Check(WindowsCreateString(name,name.Length,out text));Guid id=new Guid(iid);
+      Check(RoGetActivationFactory(text,ref id,out value));return value;
+    } catch { Release(ref value);throw; }
+    finally { if(text!=IntPtr.Zero) WindowsDeleteString(text); }
+  }
+  public static IntPtr QI(IntPtr p,string iid) {
+    IntPtr value=IntPtr.Zero;Guid id=new Guid(iid);
+    try { Check(((Query)At(p,0,typeof(Query)))(p,ref id,out value));return value; }
+    catch { Release(ref value);throw; }
+  }
+  public static void Release(ref IntPtr p) {
+    IntPtr owned=p;p=IntPtr.Zero;
+    if(owned!=IntPtr.Zero) { try { ((NoArg)At(owned,2,typeof(NoArg)))(owned); } catch { } }
+  }
+  public static void Close(IntPtr p) {
+    if(p==IntPtr.Zero) return;
+    IntPtr closer=IntPtr.Zero;
+    try { closer=QI(p,"30d5a829-7fa4-4026-83bb-d75bae4ea99e");((NoArg)At(closer,6,typeof(NoArg)))(closer); }
+    catch { } finally { Release(ref closer); }
+  }
+  // Cancellation never releases a bitmap/operation that is still in use.
+  // A stalled native operation keeps only this worker Stopping, not capture.
+  public static IntPtr Result(IntPtr operation,ManualResetEvent stop) {
+    IntPtr info=IntPtr.Zero,result=IntPtr.Zero;bool cancelled=false;
+    Stopwatch watch=Stopwatch.StartNew();
+    try {
+      info=QI(operation,"00000036-0000-0000-c000-000000000046");
+      for(;;) {
+        int status;Check(((GetInt)At(info,7,typeof(GetInt)))(info,out status));
+        if(status==1) {
+          Check(((GetObject)At(operation,8,typeof(GetObject)))(operation,out result));
+          if(cancelled || stop.WaitOne(0)) throw new OperationCanceledException();
+          IntPtr ready=result;result=IntPtr.Zero;return ready;
+        }
+        if(status==2) throw new OperationCanceledException();
+        if(status==3) { int error;Check(((GetInt)At(info,8,typeof(GetInt)))(info,out error));Check(error);throw new InvalidOperationException("Face operation failed"); }
+        if(status!=0) throw new InvalidOperationException("Invalid face operation state");
+        if(!cancelled && (stop.WaitOne(0) || watch.ElapsedMilliseconds>2000)) {
+          cancelled=true;((NoArg)At(info,9,typeof(NoArg)))(info);
+        }
+        Thread.Sleep(10); // no UI/render thread or capture callback waits here
+      }
+    } finally {
+      Release(ref result);
+      if(info!=IntPtr.Zero) { try { ((NoArg)At(info,10,typeof(NoArg)))(info); } catch { } }
+      Release(ref info);Release(ref operation);
+    }
+  }
+}
+sealed class WindowsHeadDetector : IHeadDetector {
+  IntPtr detector,bitmapFactory,bufferFactory;bool initialized;
+  public WindowsHeadDetector(ManualResetEvent stop) {
+    IntPtr factory=IntPtr.Zero,operation=IntPtr.Zero;
+    try {
+      HeadWinRt.Check(HeadWinRt.RoInitialize(1));initialized=true;
+      if(stop.WaitOne(0)) throw new OperationCanceledException();
+      factory=HeadWinRt.Factory("Windows.Media.FaceAnalysis.FaceDetector","bc042d67-9047-33f6-881b-6746c1b218b8");
+      byte supported;HeadWinRt.Check(((HeadWinRt.GetBool)HeadWinRt.At(factory,9,typeof(HeadWinRt.GetBool)))(factory,out supported));
+      if(supported==0) throw new NotSupportedException("Windows face detection unavailable");
+      HeadWinRt.Check(((HeadWinRt.FormatSupported)HeadWinRt.At(factory,8,typeof(HeadWinRt.FormatSupported)))(factory,62,out supported));
+      if(supported==0) throw new NotSupportedException("Gray8 face detection unavailable");
+      if(stop.WaitOne(0)) throw new OperationCanceledException();
+      HeadWinRt.Check(((HeadWinRt.GetObject)HeadWinRt.At(factory,6,typeof(HeadWinRt.GetObject)))(factory,out operation));
+      IntPtr pending=operation;operation=IntPtr.Zero;detector=HeadWinRt.Result(pending,stop);
+      if(stop.WaitOne(0)) throw new OperationCanceledException();
+      bitmapFactory=HeadWinRt.Factory("Windows.Graphics.Imaging.SoftwareBitmap","c99feb69-2d62-4d47-a6b3-4fdb6a07fdf8");
+      bufferFactory=HeadWinRt.Factory("Windows.Storage.Streams.Buffer","71af914d-c10f-484b-bc50-14bc623b3a27");
+    } catch { Dispose();throw; }
+    finally { HeadWinRt.Release(ref operation);HeadWinRt.Release(ref factory); }
+  }
+  public HeadRect[] Detect(HeadFrame frame,ManualResetEvent stop) {
+    if(frame==null || frame.Width<1 || frame.Height<1 || frame.Width>320 || frame.Height>240 || frame.Gray.Length!=frame.Width*frame.Height)
+      throw new InvalidOperationException("Invalid face frame");
+    IntPtr buffer=IntPtr.Zero,access=IntPtr.Zero,bitmap=IntPtr.Zero,operation=IntPtr.Zero,faces=IntPtr.Zero;
+    try {
+      if(stop.WaitOne(0)) throw new OperationCanceledException();
+      HeadWinRt.Check(((HeadWinRt.CreateBuffer)HeadWinRt.At(bufferFactory,6,typeof(HeadWinRt.CreateBuffer)))(bufferFactory,(uint)frame.Gray.Length,out buffer));
+      access=HeadWinRt.QI(buffer,"905a0fef-bc53-11df-8c49-001e4fc686da");IntPtr data;
+      HeadWinRt.Check(((HeadWinRt.GetObject)HeadWinRt.At(access,3,typeof(HeadWinRt.GetObject)))(access,out data));
+      if(data==IntPtr.Zero) throw new InvalidOperationException("Missing face pixel buffer");
+      Marshal.Copy(frame.Gray,0,data,frame.Gray.Length);
+      HeadWinRt.Check(((HeadWinRt.SetLength)HeadWinRt.At(buffer,8,typeof(HeadWinRt.SetLength)))(buffer,(uint)frame.Gray.Length));
+      HeadWinRt.Check(((HeadWinRt.CreateBitmap)HeadWinRt.At(bitmapFactory,6,typeof(HeadWinRt.CreateBitmap)))(bitmapFactory,62,frame.Width,frame.Height,out bitmap));
+      HeadWinRt.Check(((HeadWinRt.ObjectArg)HeadWinRt.At(bitmap,17,typeof(HeadWinRt.ObjectArg)))(bitmap,buffer));
+      if(stop.WaitOne(0)) throw new OperationCanceledException();
+      HeadWinRt.Check(((HeadWinRt.Detect)HeadWinRt.At(detector,6,typeof(HeadWinRt.Detect)))(detector,bitmap,out operation));
+      IntPtr pending=operation;operation=IntPtr.Zero;faces=HeadWinRt.Result(pending,stop);
+      int count;HeadWinRt.Check(((HeadWinRt.GetInt)HeadWinRt.At(faces,7,typeof(HeadWinRt.GetInt)))(faces,out count));
+      if(count<0 || count>16) throw new InvalidOperationException("Too many face candidates");
+      HeadRect[] result=new HeadRect[count];
+      for(int i=0;i<count;i++) {
+        IntPtr face=IntPtr.Zero;
+        try {
+          HeadWinRt.Check(((HeadWinRt.AtIndex)HeadWinRt.At(faces,6,typeof(HeadWinRt.AtIndex)))(faces,(uint)i,out face));
+          HeadWinRt.Check(((HeadWinRt.Bounds)HeadWinRt.At(face,6,typeof(HeadWinRt.Bounds)))(face,out result[i]));
+        } finally { HeadWinRt.Release(ref face); }
+      }
+      return result;
+    } finally {
+      HeadWinRt.Release(ref faces);HeadWinRt.Release(ref operation);HeadWinRt.Close(bitmap);
+      HeadWinRt.Release(ref bitmap);HeadWinRt.Release(ref access);HeadWinRt.Release(ref buffer);
+    }
+  }
+  public void Dispose() {
+    HeadWinRt.Release(ref detector);HeadWinRt.Release(ref bitmapFactory);HeadWinRt.Release(ref bufferFactory);
+    if(initialized) { initialized=false;HeadWinRt.RoUninitialize(); }
+  }
+}
+public sealed class HeadWorker {
+  readonly object gate=new object();
+  readonly ManualResetEvent quit=new ManualResetEvent(false),ready=new ManualResetEvent(false);
+  readonly Func<ManualResetEvent,IHeadDetector> factory;
+  readonly HeadSelection selection=new HeadSelection();
+  HeadFrame pending;Thread thread;
+  public volatile HeadSample Latest;
+  public volatile int State=1; // off/opening/searching/tracked/unavailable/paused/stopping/acquiring/stale
+  public bool Stopped { get { return thread==null || !thread.IsAlive; } }
+  public bool Closing { get { return quit.WaitOne(0); } }
+  public HeadWorker() : this(delegate(ManualResetEvent stop) { return new WindowsHeadDetector(stop); }) { }
+  internal HeadWorker(Func<ManualResetEvent,IHeadDetector> create) { factory=create; }
+  public void Start() {
+    if(thread!=null || Closing) return;
+    thread=new Thread(new ThreadStart(Pump));thread.IsBackground=true;thread.Priority=ThreadPriority.BelowNormal;thread.Start();
+  }
+  internal void Submit(HeadFrame frame) {
+    if(frame==null) return;
+    lock(gate) {
+      if(Closing || State==4) { frame.Clear();return; }
+      if(pending!=null) pending.Clear();pending=frame;ready.Set();
+    }
+  }
+  public void Stop() {
+    lock(gate) {
+      quit.Set();Latest=null;
+      if(pending!=null) { pending.Clear();pending=null; }
+      State=Stopped?0:6; // never wait/call WinRT from the supervisor or callback
+    }
+  }
+  void Pump() {
+    try {
+      using(IHeadDetector detector=factory(quit)) {
+        if(Closing) return;State=2;
+        while(!Closing) {
+          if(WaitHandle.WaitAny(new WaitHandle[] {quit,ready})!=1) break;
+          HeadFrame frame;
+          lock(gate) { frame=pending;pending=null;ready.Reset(); }
+          if(frame==null) continue;
+          try {
+            double age=RoomCamera.Clock()-frame.Stamp;
+            if(age<0 || age>0.75) {
+              lock(gate) { Latest=null;State=8;selection.Reset(); }
+              continue;
+            }
+            HeadRect[] faces=detector.Detect(frame,quit);
+            age=RoomCamera.Clock()-frame.Stamp;
+            lock(gate) {
+              if(Closing) break;
+              if(age<0 || age>0.75) { Latest=null;State=8;continue; }
+              Latest=selection.Update(faces,frame.Width,frame.Height,frame.Stamp);
+              State=Latest.Found?3:Latest.Count>0?7:2;
+            }
+          } finally { frame.Clear(); }
+        }
+      }
+    } catch {
+      lock(gate) { Latest=null;State=Closing?6:4;if(pending!=null) { pending.Clear();pending=null; } }
+      if(!Closing) quit.WaitOne(); // no repeated unsupported/failed detector retry
+    } finally {
+      lock(gate) { Latest=null;selection.Reset();if(pending!=null) { pending.Clear();pending=null; }State=0; }
+    }
   }
 }
 
@@ -841,6 +1151,7 @@ public sealed class RoomCamera : IRoomReaderCallback {
   readonly object stateLock = new object();
   public volatile string Status = "off";
   public volatile RoomSample Latest;
+  public volatile HeadWorker Tracker; // attached only by opted-in source supervisor
   int width, height, stride, frames;
   double[] previous;
   public static double Clock() { return Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency; }
@@ -853,7 +1164,7 @@ public sealed class RoomCamera : IRoomReaderCallback {
   public void Stop() {
     bool firstStop;
     lock (stateLock) {
-      firstStop = !stopRequested; stopRequested = true; closing = true; Latest = null;
+      firstStop = !stopRequested; stopRequested = true; closing = true; Latest = null; Tracker = null;
       Status = Stopped ? "off" : "stopping";
     }
     // Only the worker owns its COM objects. Repeat Off must not repeatedly
@@ -964,6 +1275,7 @@ public sealed class RoomCamera : IRoomReaderCallback {
   public int OnFlush(uint stream) { received.Set(); return 0; }
   public int OnEvent(uint stream, IntPtr ev) { return 0; }
   void Analyse(IntPtr sample) {
+    double captured = Clock();
     IntPtr buffer = IntPtr.Zero, bytes = IntPtr.Zero; bool locked = false;
     try {
       RoomMf.Check(((RoomMf.GetObject)RoomMf.At(sample, 41, typeof(RoomMf.GetObject)))(sample, out buffer));
@@ -982,6 +1294,13 @@ public sealed class RoomCamera : IRoomReaderCallback {
         grid[y * 32 + x] = lum; sum += lum;
       }
       double light = sum / grid.Length;
+      // Copy a bounded Gray8 view only for the separate opted-in worker. Never
+      // pass the native capture buffer across threads or await face detection.
+      HeadWorker tracker = Tracker;
+      if (tracker != null && !tracker.Closing && tracker.State != 4 && frames >= 7 && !closing) {
+        HeadFrame frame = HeadFrame.Copy(bytes, length, width, height, stride, captured);
+        tracker.Submit(frame); // latest-only ownership; pixels cleared after use
+      }
       double[] movement = new double[4];
       if (previous != null) {
         double[] delta = new double[4];
@@ -1167,6 +1486,35 @@ public class LampEngine {
   public double RoomFactor = 1.0;
   double aliveEnergy = 0.15, roomLight = 0.0, roomTarget = 1.0;
   double brainLoad = 0.0, brainBattery = 0.0, brainA = 0.0, brainB = 0.0, brainC = 0.0, brainD = 0.0;
+  public HeadWorker Head;
+  public volatile bool HeadPaused;
+  public int AliveHeadState = 0, AliveHeadCount = 0, AliveHeadAge = 1000;
+  public double AliveHeadX = -1.0, AliveHeadY = 0.0, AliveHeadW = 0.0, AliveHeadH = 0.0;
+  void TickHeadInputs() {
+    AliveOptions opt = Inputs;
+    HeadWorker worker = Head;
+    AliveHeadX = -1.0; AliveHeadY = AliveHeadW = AliveHeadH = 0.0;
+    AliveHeadCount = 0; AliveHeadAge = 1000; AliveHeadState = 0;
+    if (worker != null && worker.Closing && !worker.Stopped) { AliveHeadState = 6; return; }
+    if (!opt.Camera || !opt.HeadTracking) return;
+    bool alive = false;
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone gr = Groups[z];
+      if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == "alive") alive = true;
+    }
+    if (!alive || HeadPaused) { AliveHeadState = 5; return; }
+    if (worker == null || worker.Closing) { AliveHeadState = 4; return; }
+    AliveHeadState = worker.State;
+    HeadSample head = worker.Latest;
+    if (head == null) return;
+    double age = RoomCamera.Clock() - head.Stamp;
+    if (!AliveMath.HeadFresh(age)) { AliveHeadState = 8; return; }
+    AliveHeadAge = (int)(age * 1000.0 + 0.5); AliveHeadCount = head.Count;
+    if (!head.Found) return;
+    AliveHeadState = 3;
+    AliveHeadX = head.X; AliveHeadY = head.Y; AliveHeadW = head.Width; AliveHeadH = head.Height;
+  }
+
   double motionA, motionB, motionC, motionD;
   public AudioCap Audio  = null;
   public SysInfo  Sys    = null;
@@ -1984,7 +2332,7 @@ public class LampEngine {
     TraceHex(buffer, ref w, value);
   }
   void WriteAliveTrace(byte[] buffer, ref int w) {
-    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'2'; buffer[w++] = (byte)':';
+    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'3'; buffer[w++] = (byte)':';
     int check = 0;
     AliveOptions opt = Inputs;
     int mask = (opt.Computer ? 1 : 0) | (opt.Playback ? 2 : 0) | (opt.Microphone ? 4 : 0) | (opt.Camera ? 8 : 0);
@@ -1999,7 +2347,7 @@ public class LampEngine {
     for (int z = 0; z < 2; z++) {
       Zone gr = z < Groups.Length ? Groups[z] : null;
       AliveAgent agent = gr != null ? gr.Creature : null;
-      bool active = agent != null && agent.Ready && agent.SampleMask == mask && gr.Enabled && gr.Effect == "alive" &&
+      bool active = agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled && gr.Effect == "alive" &&
                     gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;
       int flags = active ? 1 | (gr.Reverse ? 2 : 0) | (gr.Mirror ? 4 : 0) | (gr.Loop ? 8 : 0) : 0;
       TraceWord(buffer, ref w, ref check, flags);
@@ -2031,6 +2379,18 @@ public class LampEngine {
       TraceWord(buffer, ref w, ref check, active ? agent.BehaviourCandidate + 1 : 0);
       for (int i = 0; i < 4; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Drive(i)) : 0);
     }
+    bool headAllowed = opt.Camera && opt.HeadTracking;
+    int headState = headAllowed || AliveHeadState == 6 ? AliveHeadState : 0;
+    bool tracked = headAllowed && headState == 3;
+    TraceWord(buffer, ref w, ref check, opt.HeadTracking ? 1 : 0);
+    TraceWord(buffer, ref w, ref check, opt.CameraMirror ? 1 : 0);
+    TraceWord(buffer, ref w, ref check, headState);
+    TraceWord(buffer, ref w, ref check, tracked ? TraceUnit(AliveHeadX) : 0);
+    TraceWord(buffer, ref w, ref check, tracked ? TraceUnit(AliveHeadY) : 0);
+    TraceWord(buffer, ref w, ref check, tracked ? TraceUnit(AliveHeadW) : 0);
+    TraceWord(buffer, ref w, ref check, tracked ? TraceUnit(AliveHeadH) : 0);
+    TraceWord(buffer, ref w, ref check, headAllowed ? AliveHeadCount : 0);
+    TraceWord(buffer, ref w, ref check, headAllowed ? AliveHeadAge : 1000);
     TraceHex(buffer, ref w, check);buffer[w++] = 10;
   }
 
@@ -2053,7 +2413,7 @@ public class LampEngine {
 
     int n = LampCount;
     // "<count>;" then 6 hex chars per lamp, in device lamp order.
-    int need = 12 + n * 6 + 489;
+    int need = 12 + n * 6 + 525;
     if (frameBuf == null || frameBuf.Length < need) frameBuf = new byte[need];
     int w = 0;
     string head = n.ToString() + ";";
@@ -2610,6 +2970,7 @@ public class LampEngine {
     ApplyLive();
     Now = t;
     TickInputs(dt);
+    TickHeadInputs();
     AliveKeysMode = AliveBarMode = -1;
 
     // An overlay temporarily takes over every group, then hands control
@@ -2654,7 +3015,8 @@ public class LampEngine {
         gr.Creature.Advance(dt, gr.Speed, gr.Loop, AliveActivity, brainLoad, AliveSound,
                             swap ? brainD : brainA, swap ? brainC : brainB,
                             swap ? brainB : brainC, swap ? brainA : brainD, brainBattery,
-                            night, permits, gr.Name == "bar");
+                            night, permits, gr.Name == "bar", Inputs.Camera && Inputs.HeadTracking,
+                            AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX);
         if (gr.Creature.Ready) {
           if (z == 0) AliveKeysMode = gr.Creature.Mode;
           else if (z == 1) AliveBarMode = gr.Creature.Mode;
@@ -5521,6 +5883,7 @@ function Step-BrightRamp([int]$direction) {
 # Optional physical sensors are owned by this engine only. Preferences grant
 # demand, not permission to bypass Windows privacy, lock state or device errors.
 $script:RoomCamera = $null
+$script:HeadTracker = $null
 $script:Microphone = $null
 $script:NextCameraTry = [DateTime]::MinValue
 $script:NextMicrophoneTry = [DateTime]::MinValue
@@ -5537,7 +5900,7 @@ function Set-AliveOptions {
     if ($null -eq $theme.PSObject.Properties['Inputs']) { return }
     $o = New-Object AliveOptions
     $src = $theme.Inputs
-    foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock') {
+    foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock','HeadTracking') {
         if ($null -ne $src -and $null -ne $src.PSObject.Properties[$name]) {
             # A string such as "false" must NEVER become microphone/camera consent.
             $o.$name = ($src.$name -is [bool] -and [bool]$src.$name)
@@ -5592,6 +5955,14 @@ function Sync-AliveSources {
     if ($wantCamera -and -not $script:CameraWanted) { $script:NextCameraTry = [DateTime]::MinValue }
     if ($wantMicrophone -and -not $script:MicrophoneWanted) { $script:NextMicrophoneTry = [DateTime]::MinValue }
     $script:CameraWanted = $wantCamera; $script:MicrophoneWanted = $wantMicrophone
+    $wantHead = $wantCamera -and $alive -and $options.HeadTracking
+    $eng.HeadPaused = -not $wantHead
+    $headSourceStopped = -not $script:RoomCamera -or $script:RoomCamera.Stopped -or $script:RoomCamera.Status -eq 'stopping'
+    if ($script:HeadTracker -and (-not $wantHead -or $headSourceStopped -or $script:HeadTracker.Stopped)) {
+        if ($script:RoomCamera) { $script:RoomCamera.Tracker = $null }
+        $script:HeadTracker.Stop()
+        if ($script:HeadTracker.Stopped) { $script:HeadTracker = $null; $eng.Head = $null }
+    }
     if ($script:RoomCamera -and (-not $wantCamera -or $script:RoomCamera.Stopped)) {
         $eng.Camera = $null
         if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }
@@ -5603,6 +5974,15 @@ function Sync-AliveSources {
         $script:RoomCamera = New-Object RoomCamera
         $script:RoomCamera.Start()
         $eng.Camera = $script:RoomCamera
+    }
+    if ($wantHead -and $script:RoomCamera -and -not $script:RoomCamera.Stopped -and
+        $script:RoomCamera.Status -ne 'stopping' -and -not $script:HeadTracker) {
+        $script:HeadTracker = New-Object HeadWorker
+        $script:HeadTracker.Start()
+        $eng.Head = $script:HeadTracker
+    }
+    if ($script:RoomCamera) {
+        $script:RoomCamera.Tracker = if ($wantHead -and $script:HeadTracker -and -not $script:HeadTracker.Closing) { $script:HeadTracker } else { $null }
     }
     if ($script:Microphone -and (-not $wantMicrophone -or $script:Microphone.Stopped)) {
         $eng.Microphone = $null
@@ -5657,7 +6037,17 @@ function Sync-AliveSources {
         $micState = 6
     }
     # Numeric status only, never images/audio. The panel rejects stale status.
-    $status = [pscustomobject]@{CameraState=$cameraState;MicState=$micState;Light=$light;
+    $headState = 0
+    if ($options.HeadTracking -and $options.Camera) {
+        $headState = if ($wantHead) { 4 } else { 5 }
+        if ($wantHead -and $script:HeadTracker) {
+            $headState = $script:HeadTracker.State
+            $headSample = $script:HeadTracker.Latest
+            if ($headSample -and -not [AliveMath]::HeadFresh([RoomCamera]::Clock() - $headSample.Stamp)) { $headState = 8 }
+        }
+    }
+    if ($script:HeadTracker -and $script:HeadTracker.Closing -and -not $script:HeadTracker.Stopped) { $headState = 6 }
+    $status = [pscustomobject]@{CameraState=$cameraState;MicState=$micState;Light=$light;HeadState=$headState;
         Factor=[int][Math]::Round($eng.RoomFactor * 1000);Mood=[int]$eng.AliveMood;
         KeysMode=[int]$eng.AliveKeysMode;BarMode=[int]$eng.AliveBarMode;
         Activity=[int][Math]::Round($eng.AliveActivity * 1000);Sound=[int][Math]::Round($eng.AliveSound * 1000);
@@ -5672,6 +6062,11 @@ function Sync-AliveSources {
 }
 
 function Stop-AliveSources {
+    if ($script:RoomCamera) { $script:RoomCamera.Tracker = $null }
+    if ($script:HeadTracker) {
+        $script:HeadTracker.Stop()
+        if ($script:HeadTracker.Stopped) { $script:HeadTracker = $null; $eng.Head = $null }
+    }
     $eng.Camera = $null; $eng.Microphone = $null
     if ($script:RoomCamera) {
         $script:RoomCamera.Stop()

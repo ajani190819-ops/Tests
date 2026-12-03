@@ -424,10 +424,11 @@
 
 - L3  f AliveMeterValue
 - L8  f PollSensorStatus
-- L60  f ConfirmAliveInput
-- L75  f OpenAliveMenu
-- L121  f HandleAliveMenu
-- L149  f HandleAliveControl
+- L67  f ConfirmAliveInput
+- L80  f ConfirmHeadTracking
+- L93  f OpenAliveMenu
+- L141  f HandleAliveMenu
+- L177  f HandleAliveControl
 
 ## keyboard-lighting/src/parts/alive_inspector.c
 
@@ -443,8 +444,8 @@
 - L27  f HelpForHit  — One-line plain-English explanation for every control, shown in the footer
 - L72  f FormatThemeBlock
 - L106  f WriteThemeJson
-- L133  f SyncLinkedZone
-- L140  f WriteHeartbeat
+- L134  f SyncLinkedZone
+- L141  f WriteHeartbeat
 
 ## keyboard-lighting/src/parts/brightness_master.c
 
@@ -563,13 +564,13 @@
 - L136  f JsonStr
 - L161  f ParseGroupJson
 - L207  f ParsePanelJson
-- L273  f LoadPanelCfg
-- L285  f MergeGroupCfg
-- L294  f MergePanelCfg
-- L319  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
-- L354  f PatchPanelJson
-- L404  f SyncExternalPanelCfg
-- L413  f SavePanelCfg
+- L274  f LoadPanelCfg
+- L286  f MergeGroupCfg
+- L295  f MergePanelCfg
+- L320  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
+- L355  f PatchPanelJson
+- L406  f SyncExternalPanelCfg
+- L415  f SavePanelCfg
 - globals: g_savedCfg (L4), g_savedMasterLevel (L5)
 
 ## keyboard-lighting/src/parts/picker_window_entry.c
@@ -1481,10 +1482,11 @@
 - L7363  f LightingUpdateUiTests
 - L7423  f LightingCadenceTests
 - L7531  f LightingAliveTests
-- L7885  f LightingAliveTraceTests
-- L7975  f LightingAlivePolicyTests
-- L8188  f LightingPlaybackTests
-- L8328  f LightingDeviceReleaseTests
+- L7894  f LightingAliveTraceTests
+- L7990  f LightingAlivePolicyTests
+- L8212  f LightingPlaybackTests
+- L8352  f LightingDeviceReleaseTests
+- L8457  f LightingHeadTrackingTests
 
 ## tests/wave_cases.py
 

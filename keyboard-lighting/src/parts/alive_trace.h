@@ -1,9 +1,9 @@
 /* Fixed-size numeric-only trace appended to the existing async lamp preview.
    No raw sensor data, strings, history, permissions or executable content.
-   A2: 120 big-endian 16-bit words encoded as hex + rolling checksum + LF. */
+   A3: 129 big-endian 16-bit words encoded as hex + rolling checksum + LF. */
 #ifndef KBL_ALIVE_TRACE_H
 #define KBL_ALIVE_TRACE_H
-#define ALIVE_TRACE_WORDS 120
+#define ALIVE_TRACE_WORDS 129
 #define ALIVE_TRACE_LENGTH (4 + ALIVE_TRACE_WORDS * 4 + 4 + 1)
 typedef struct {
     int flags, mode, candidate, position, goal, velocity, split, pace;
@@ -13,6 +13,7 @@ typedef struct {
 } AliveGroupTrace;
 typedef struct {
     int mask, live[3], clock, nightStart, nightEnd, barFront;
+    int headTracking, cameraMirror, headState, headX, headY, headW, headH, headCount, headAge;
     AliveGroupTrace group[2];
 } AliveTrace;
 static int AliveHex(char c) {
@@ -30,7 +31,7 @@ static int AliveReadWord(const char *p) {
     return value;
 }
 static int ParseAliveTrace(const char *text, size_t length, AliveTrace *out) {
-    if (!text || length != ALIVE_TRACE_LENGTH || memcmp(text, "\nA2:", 4) || text[length - 1] != '\n') return 0;
+    if (!text || length != ALIVE_TRACE_LENGTH || memcmp(text, "\nA3:", 4) || text[length - 1] != '\n') return 0;
     int word[ALIVE_TRACE_WORDS];unsigned check = 0;
     for (int i = 0; i < ALIVE_TRACE_WORDS; i++) {
         word[i] = AliveReadWord(text + 4 + i * 4);
@@ -63,9 +64,19 @@ static int ParseAliveTrace(const char *text, size_t length, AliveTrace *out) {
         g->commit=word[k++];g->targetAge=word[k++];g->sleepLeft=word[k++];g->eventAge=word[k++];
         if (g->commit>6000 || g->targetAge>6000 || g->sleepLeft>6000 || g->eventAge>6000) return 0;
         g->target=word[k++];g->behaviour=word[k++];
-        if (g->target>6 || g->behaviour>4 || ((g->flags & 1) != 0) != (g->behaviour != 0)) return 0;
+        if (g->target>7 || g->behaviour>4 || ((g->flags & 1) != 0) != (g->behaviour != 0)) return 0;
         for (int i=0;i<4;i++) {if (word[k]>1000) return 0;g->drive[i]=word[k++];}
     }
+    trace.headTracking=word[k++];trace.cameraMirror=word[k++];trace.headState=word[k++];
+    trace.headX=word[k++];trace.headY=word[k++];trace.headW=word[k++];trace.headH=word[k++];
+    trace.headCount=word[k++];trace.headAge=word[k++];
+    if (trace.headTracking>1 || trace.cameraMirror>1 || trace.headState>8 || trace.headCount>16 || trace.headAge>1000 ||
+        trace.headX>1000 || trace.headY>1000 || trace.headW>1000 || trace.headH>1000) return 0;
+    if (trace.headState==3 && (!trace.headTracking || !(trace.mask&8) || !trace.headCount || trace.headAge>750 ||
+        !trace.headW || !trace.headH || 2*trace.headX<trace.headW-2 || 2*trace.headY<trace.headH-2 ||
+        2*trace.headX+trace.headW>2002 || 2*trace.headY+trace.headH>2002)) return 0;
+    if (trace.headState!=3 && (trace.headX || trace.headY || trace.headW || trace.headH)) return 0;
+    for(int z=0;z<2;z++) if(trace.group[z].target==7 && (!trace.headTracking || !(trace.mask&8))) return 0;
     *out = trace; /* all-or-nothing: partial/corrupt snapshots never become live */
     return 1;
 }

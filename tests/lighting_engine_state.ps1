@@ -76,16 +76,16 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) ('lighting-state-' + [guid]::NewG
 [void][IO.Directory]::CreateDirectory($folder)
 try {
     $sensorPath = Join-Path $folder 'sensor-status.json'
-    [IO.File]::WriteAllText($sensorPath,'{"CameraState":3,"MicState":3,"Light":400,"Factor":600,"Mood":2,"Activity":600,"Sound":300,"Movement":200}')
+    [IO.File]::WriteAllText($sensorPath,'{"CameraState":3,"MicState":3,"Light":400,"Factor":600,"Mood":2,"Activity":600,"Sound":300,"Movement":200,"HeadState":0}')
     $freshStatus = Get-AliveStatus $sensorPath
     Assert ($freshStatus.CameraState -eq 3 -and $freshStatus.Activity -eq 600 -and $freshStatus.Sound -eq 300 -and $freshStatus.Movement -eq 200) 'fresh capture status or response meters absent'
     [IO.File]::SetLastWriteTimeUtc($sensorPath,[DateTime]::UtcNow.AddSeconds(-5))
     Assert ($null -eq (Get-AliveStatus $sensorPath)) 'stale capture status accepted'
     [IO.File]::SetLastWriteTimeUtc($sensorPath,[DateTime]::UtcNow.AddSeconds(5))
     Assert ($null -eq (Get-AliveStatus $sensorPath)) 'future capture status accepted'
-    foreach ($bad in @('{"CameraState":3,"MicState":3,"Light":400,"Factor":1001,"Mood":2,"Activity":600,"Sound":300,"Movement":200}',
-                       '{"CameraState":"3","MicState":3,"Light":400,"Factor":600,"Mood":2,"Activity":600,"Sound":300,"Movement":200}',
-                       '{"CameraState":3,"MicState":3,"Light":400,"Factor":600,"Activity":600,"Sound":300,"Movement":200}',
+    foreach ($bad in @('{"CameraState":3,"MicState":3,"Light":400,"Factor":1001,"Mood":2,"Activity":600,"Sound":300,"Movement":200,"HeadState":0}',
+                       '{"CameraState":"3","MicState":3,"Light":400,"Factor":600,"Mood":2,"Activity":600,"Sound":300,"Movement":200,"HeadState":0}',
+                       '{"CameraState":3,"MicState":3,"Light":400,"Factor":600,"Activity":600,"Sound":300,"Movement":200,"HeadState":0}',
                        '{"CameraState":3,"MicState":3,"Light":400,"Factor":600,"Mood":2}', '{')) {
         [IO.File]::WriteAllText($sensorPath,$bad)
         Assert ($null -eq (Get-AliveStatus $sensorPath)) 'invalid/non-numeric sensor status accepted'

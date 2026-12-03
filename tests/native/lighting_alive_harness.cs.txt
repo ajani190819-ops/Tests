@@ -344,7 +344,7 @@ public static class LightingAliveReplay {
     // Long same-input trajectories at independent speeds are checked by the
     // existing OrganicMotion/LightingMotionReplay suites as well.
   }
-  const int ALIVE_TRACE_WORDS=120, ALIVE_TRACE_LENGTH=489;
+  const int ALIVE_TRACE_WORDS=129, ALIVE_TRACE_LENGTH=525;
   static int Q(double value) {return (int)(AliveMath.Unit(value)*1000+0.5);}
   static int[] TraceWords(LampEngine e) {
     // Execute actual frame publication into its latest-only memory buffer. No
@@ -358,7 +358,7 @@ public static class LightingAliveReplay {
     int offset=prefix.Length+e.LampCount*6;
     Check(len==offset+ALIVE_TRACE_LENGTH,"trace length/schema changed");
     string text=System.Text.Encoding.ASCII.GetString(bytes,0,len);
-    Check(text.StartsWith(prefix)&&text.Substring(offset,4)=="\nA2:"&&text[len-1]=='\n',"trace framing");
+    Check(text.StartsWith(prefix)&&text.Substring(offset,4)=="\nA3:"&&text[len-1]=='\n',"trace framing");
     int[] r=(int[])typeof(LampEngine).GetField("pr",Hidden).GetValue(e);
     int[] g=(int[])typeof(LampEngine).GetField("pg",Hidden).GetValue(e);
     int[] b=(int[])typeof(LampEngine).GetField("pb",Hidden).GetValue(e);
@@ -438,7 +438,7 @@ public static class LightingAliveReplay {
     }
     e.Groups[0].Master=0.565;e.Groups[1].Enabled=true;e.OverlayMode=1;
     words=TraceWords(e);Check(words[8]==0&&words[64]==0,"overlay trace mislabels lighting as neural");
-    System.Console.WriteLine("Alive actual C# trace: 120 words/489 bytes, last-inference activations, group transforms and inactive gating passed (synthetic)");
+    System.Console.WriteLine("Alive actual C# trace: 129 words/525 bytes, last-inference activations, group transforms and inactive gating passed (synthetic)");
   }
   static void BehaviourSupervisor() {
     // Actual Frame uses only the synthetic numeric clock; never reads native

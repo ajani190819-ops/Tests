@@ -114,7 +114,7 @@ static void WriteThemeJson(void) {
         "  \"UpdateHz\": %d,\r\n"
         "  \"Inputs\": {\"Computer\":%s,\"Playback\":%s,\"Microphone\":%s,\"Camera\":%s,"
         "\"AutoBrightness\":%s,\"CameraMirror\":%s,\"Floor\":%d,\"Ceiling\":%d,\"Dark\":%d,\"Bright\":%d,"
-        "\"Clock\":%s,\"NightStart\":%d,\"NightEnd\":%d,\"BarFront\":%d},\r\n"
+        "\"Clock\":%s,\"NightStart\":%d,\"NightEnd\":%d,\"BarFront\":%d,\"HeadTracking\":%s},\r\n"
         "%s,\r\n"
         "%s\r\n"
         "}\r\n",
@@ -126,6 +126,7 @@ static void WriteThemeJson(void) {
         g_cfg.inputs.automatic ? "true" : "false", g_cfg.inputs.cameraMirror ? "true" : "false",
         g_cfg.inputs.floor, g_cfg.inputs.ceiling, g_cfg.inputs.dark, g_cfg.inputs.bright,
         g_cfg.inputs.clock ? "true" : "false", g_cfg.inputs.nightStart, g_cfg.inputs.nightEnd, g_cfg.inputs.barFront,
+        g_cfg.inputs.headTracking ? "true" : "false",
         kb, bb);
     WriteAtomicUtf8(g_themePath, full);
 }

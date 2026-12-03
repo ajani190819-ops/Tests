@@ -359,7 +359,7 @@ $script:Cfg = [pscustomobject]@{
     Smooth     = $true        # off = allow temporal dither (see the engine)
     UpdateHz   = 60           # global delivery target, not effect speed
     Inputs = [pscustomobject]@{Computer=$true;Playback=$false;Microphone=$false;Camera=$false;
-        AutoBrightness=$false;CameraMirror=$true;Floor=30;Ceiling=100;Dark=100;Bright=800;Clock=$true;NightStart=23;NightEnd=7;BarFront=500}
+        AutoBrightness=$false;CameraMirror=$true;Floor=30;Ceiling=100;Dark=100;Bright=800;Clock=$true;NightStart=23;NightEnd=7;BarFront=500;HeadTracking=$false}
     # The Windows colour picker's 16 custom slots. It cannot remember these
     # itself - the dialog is created fresh each time it opens, and
     # CustomColors is an in-memory property, so "Add to Custom Colors" only
@@ -431,7 +431,7 @@ function Load-Cfg {
             $script:Cfg.UpdateHz=$hz
         }
         if ($null -ne $o.Inputs) {
-            foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock') {
+            foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock','HeadTracking') {
                 if ($null -ne $o.Inputs.PSObject.Properties[$name]) { $script:Cfg.Inputs.$name = ($o.Inputs.$name -is [bool] -and [bool]$o.Inputs.$name) }
             }
             foreach ($name in 'Floor','Ceiling','Dark','Bright') {
@@ -519,13 +519,14 @@ function Get-AliveStatus {
         $age = ([DateTime]::UtcNow - (Get-Item -LiteralPath $path -ErrorAction Stop).LastWriteTimeUtc).TotalSeconds
         if ($age -lt 0 -or $age -gt 4) { return $null }
         $value = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json
-        foreach ($name in 'CameraState','MicState','Light','Factor','Mood','Activity','Sound','Movement') {
+        foreach ($name in 'CameraState','MicState','Light','Factor','Mood','Activity','Sound','Movement','HeadState') {
             $number = $value.$name
             if ($number -isnot [int] -and $number -isnot [long]) { return $null }
             $min = 0; $max = 6
             if ($name -eq 'Light') { $min = -1; $max = 1000 }
             if ($name -in @('Factor','Activity','Sound','Movement')) { $max = 1000 }
             if ($name -eq 'Mood') { $max = 3 }
+            if ($name -eq 'HeadState') { $max = 8 }
             if ($number -lt $min -or $number -gt $max) { return $null }
         }
         return $value
@@ -545,11 +546,11 @@ function Open-AliveSettings {
     $state.Path = Join-Path $CfgDir 'sensor-status.json'
     $dialog.Tag = $state
     $intro = New-Object System.Windows.Forms.Label
-    $intro.Text = 'Alive combines a calm glow, activity and coarse left/right motion. Inputs are optional; no recordings, uploads or speech/face recognition.'
+    $intro.Text = 'Alive combines a calm glow, activity, motion and optional detected face position. Inputs are optional; no recordings, uploads, identity recognition or gaze estimation.'
     $intro.SetBounds(16,12,428,48); $dialog.Controls.Add($intro)
     $labels = [ordered]@{Computer='Computer: CPU / battery / last-input time';Playback='Computer playback sound';
         Microphone='Microphone sound energy (opt-in)';Camera='Camera brightness / movement (opt-in)';
-        AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)';Clock='Use local clock for sleep preference (Computer on)'}
+        AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)';Clock='Use local clock for sleep preference (Computer on)';HeadTracking='Face/head POSITION (separate opt-in; not identity)'}
     $y = 66
     foreach ($name in $labels.Keys) {
         $check = New-Object System.Windows.Forms.CheckBox
@@ -566,9 +567,22 @@ function Open-AliveSettings {
                 $answer = [System.Windows.Forms.MessageBox]::Show($sender.FindForm(),$text,'Optional sensor input','YesNo','Question','Button2')
                 if ($answer -ne 'Yes') { $sender.Checked = $false }
             }
-            if ($sender.Tag -eq 'Camera' -and -not $sender.Checked) { $st.Boxes.AutoBrightness.Checked = $false }
+            if ($sender.Tag -eq 'Camera' -and -not $sender.Checked) { $st.Boxes.AutoBrightness.Checked = $false; $st.Boxes.HeadTracking.Checked = $false }
         })
     }
+    $state.Boxes.HeadTracking.Add_CheckedChanged({
+        param($sender,$event)
+        $st = $sender.FindForm().Tag
+        if (-not $sender.Checked) { return }
+        $answer = [System.Windows.Forms.MessageBox]::Show($sender.FindForm(),
+            'Use the local Windows face detector in the same opted-in camera frames? Alive follows horizontal face/head position, not identity, gaze or head rotation. No images, face templates or history are saved/uploaded. Unsupported or missing detections fall back to the existing inputs. It runs only with a lit Alive group; Camera Off or lock stops analysis.',
+            'Optional face position','YesNo','Question','Button2')
+        if ($answer -ne 'Yes') { $sender.Checked = $false; return }
+        if (-not $st.Boxes.Camera.Checked) {
+            $st.Boxes.Camera.Checked = $true
+            if (-not $st.Boxes.Camera.Checked) { $sender.Checked = $false }
+        }
+    })
     $state.Boxes.AutoBrightness.Add_CheckedChanged({
         param($sender,$event)
         $st = $sender.FindForm().Tag
@@ -620,15 +634,16 @@ function Open-AliveSettings {
             $value = Get-AliveStatus $dialog.Tag.Path
             if ($null -eq $value) { throw 'stale' }
             $states=@('idle','opening','warming','ACTIVE','unavailable','paused','stopping')
+            $headStates=@('off','opening','searching','TRACKED','unavailable','paused','stopping','acquiring','stale')
             $cam=[Math]::Max(0,[Math]::Min(6,[int]$value.CameraState)); $mic=[Math]::Max(0,[Math]::Min(6,[int]$value.MicState))
-            $dialog.Tag.Status.Text=(('Camera: {0} | Mic: {1} | Room output: {2:0}% of master' + "`r`n" +
+            $dialog.Tag.Status.Text=(('Camera: {0} | Mic: {1} | Room output: {2:0}% of master | Face: {6}' + "`r`n" +
                 'Live response: Computer {3:0}% | Sound {4:0}% | Movement {5:0}%' + "`r`n" +
                 'Relative signals, not CPU %, volume or lux. Select Alive to use these inputs.') -f
                 $states[$cam],$states[$mic],([int]$value.Factor/10.0),([int]$value.Activity/10.0),
-                ([int]$value.Sound/10.0),([int]$value.Movement/10.0))
+                ([int]$value.Sound/10.0),([int]$value.Movement/10.0),$headStates[[int]$value.HeadState])
         } catch { $dialog.Tag.Status.Text='Inputs idle / status unavailable. No recordings or uploads.' }
     }.GetNewClosure())
-    $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,670,100,30); $dialog.Controls.Add($apply)
+    $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,($y+116),100,30); $dialog.Controls.Add($apply)
     $apply.Add_Click({
         param($sender,$event)
         $st=$sender.FindForm().Tag
@@ -646,7 +661,7 @@ function Open-AliveSettings {
         }
         $sender.FindForm().Close()
     })
-    $cancel=New-Object System.Windows.Forms.Button; $cancel.Text='Cancel'; $cancel.SetBounds(340,670,100,30); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
+    $cancel=New-Object System.Windows.Forms.Button; $cancel.Text='Cancel'; $cancel.SetBounds(340,($y+116),100,30); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
     $timer.Start()
     try { [void]$dialog.ShowDialog($form) } finally { $timer.Stop(); $timer.Dispose(); $dialog.Dispose() }
 }

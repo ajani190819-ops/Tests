@@ -205,11 +205,10 @@ static void PollLivePreviewFrame(void) {
     PollLayoutTxt();
     DWORD len = 0;
     g_aliveTraceLive = FALSE;
-    WIN32_FILE_ATTRIBUTE_DATA attrs;FILETIME current;
+    WIN32_FILE_ATTRIBUTE_DATA attrs;FILETIME current;ULARGE_INTEGER a={0},b={0};
     BOOL fresh = FALSE;
     if (!g_wantOff && IsEngineAlive() && GetFileAttributesExW(g_framePath, GetFileExInfoStandard, &attrs)) {
         GetSystemTimeAsFileTime(&current);
-        ULARGE_INTEGER a,b;
         a.LowPart=current.dwLowDateTime;a.HighPart=current.dwHighDateTime;
         b.LowPart=attrs.ftLastWriteTime.dwLowDateTime;b.HighPart=attrs.ftLastWriteTime.dwHighDateTime;
         fresh = a.QuadPart >= b.QuadPart && a.QuadPart-b.QuadPart <= 5000000ULL;
@@ -232,7 +231,15 @@ static void PollLivePreviewFrame(void) {
                 if (g_aliveTraceLive && g_aliveTrace.mask != requestedMask) g_aliveTraceLive = FALSE;
                 if (g_aliveTraceLive && (g_aliveTrace.clock != !!g_cfg.inputs.clock ||
                     g_aliveTrace.nightStart != g_cfg.inputs.nightStart || g_aliveTrace.nightEnd != g_cfg.inputs.nightEnd ||
-                    g_aliveTrace.barFront != g_cfg.inputs.barFront)) g_aliveTraceLive = FALSE;
+                    g_aliveTrace.barFront != g_cfg.inputs.barFront ||
+                    g_aliveTrace.headTracking != !!g_cfg.inputs.headTracking || g_aliveTrace.cameraMirror != !!g_cfg.inputs.cameraMirror)) g_aliveTraceLive = FALSE;
+                // Account for time spent in the async preview/file, too. A
+                // current engine trace does not make an old face position live.
+                if (g_aliveTraceLive && g_aliveTrace.headState == 3 &&
+                    (uint64_t)g_aliveTrace.headAge * 10000ULL + (a.QuadPart - b.QuadPart) > 7500000ULL) {
+                    g_aliveTrace.headState = 8;
+                    g_aliveTrace.headX = g_aliveTrace.headY = g_aliveTrace.headW = g_aliveTrace.headH = 0;
+                }
                 g_liveKbdN = (n >= 4) ? 4 : n;
                 g_liveBarN = (n > 4) ? (n - 4) : 0;
                 g_hasLiveFrame = TRUE;

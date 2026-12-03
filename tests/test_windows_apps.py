@@ -7612,6 +7612,7 @@ class LightingAliveTests(unittest.TestCase):
         status = status.replace('_snwprintf', 'swprintf').replace('Camera: %s | Mic: %s | Context: %s',
                                                                   'Camera: %ls | Mic: %ls | Context: %ls')
         status = status.replace('Alive Keys: %s / Bar: %s', 'Alive Keys: %ls / Bar: %ls')
+        status = status.replace('Face: %s.', 'Face: %ls.')
         status = status.replace('Keyboard Lighting%s%s', 'Keyboard Lighting%ls%ls')
         (folder / 'lighting_alive_status_subject.h').write_text(status, encoding='ascii')
         cls.status = folder / 'lighting-alive-status'
@@ -7718,6 +7719,14 @@ class LightingAliveTests(unittest.TestCase):
         result = subprocess.run([str(self.controls), 'behaviour-options'], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_native_face_status_distinguishes_tracked_stale_invalid_and_stopping_after_revocation(self):
+        result = subprocess.run([str(self.status), 'head'], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_native_head_tracking_needs_its_own_default_no_confirmation_and_camera_permission(self):
+        result = subprocess.run([str(self.controls), 'head-consent'], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_native_calibration_needs_a_fresh_usable_range_and_cannot_grant_consent(self):
         result = subprocess.run([str(self.controls), 'calibration'], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -7746,7 +7755,7 @@ class LightingAliveTests(unittest.TestCase):
 
     def test_consent_defaults_off_and_native_and_legacy_controls_are_explicit(self):
         defaults = (ROOT / 'keyboard-lighting/src/parts/alive_settings.h').read_text(encoding='ascii')
-        self.assertIn('{1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500}', defaults)
+        self.assertIn('{1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500, 0}', defaults)
         controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
         for needle in ('MB_DEFBUTTON2', 'ConfirmAliveInput(hwnd, FALSE)', 'ConfirmAliveInput(hwnd, TRUE)',
                        'g_sensorCamera', 'GetSystemTimeAsFileTime', '40000000ULL', 'NIF_TIP',
@@ -7916,6 +7925,12 @@ class LightingAliveTraceTests(unittest.TestCase):
     def test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing(self):
         self._run('parser')
 
+    def test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure(self):
+        self._run('head-parser')
+
+    def test_head_preview_matches_both_settings_and_includes_async_file_age_in_face_freshness(self):
+        self._run('head-freshness')
+
     def test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch(self):
         self._run('freshness')
 
@@ -7937,7 +7952,7 @@ class LightingAliveTraceTests(unittest.TestCase):
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
         for field, index in [('Activity', 0), ('Sound', 1), ('Movement', 2)]:
             self.assertRegex(renderer, 'g_sensor' + field + r' = .*g_aliveTrace.live\[' + str(index) + r'\]')
-        self.assertIn('hCard5 = S(770, dpi)', renderer)
+        self.assertIn('hCard5 = S(794, dpi)', renderer)
         self.assertIn('DrawAliveInspector(', renderer)
         engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
         publish = engine.split('  void PublishFrame() {', 1)[1].split('  void Push()', 1)[0]
@@ -7957,8 +7972,8 @@ class LightingAliveTraceTests(unittest.TestCase):
         replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
         self.assertIn('TraceTelemetry();', replay)
         self.assertIn('GetMethod("PublishFrame",Hidden)', replay)
-        self.assertIn('ALIVE_TRACE_WORDS=120', replay)
-        self.assertIn('ALIVE_TRACE_LENGTH=489', replay)
+        self.assertIn('ALIVE_TRACE_WORDS=129', replay)
+        self.assertIn('ALIVE_TRACE_LENGTH=525', replay)
         # The Windows driver marks SysInfo partial for its synthetic input
         # methods BEFORE slicing the neighbouring audio class. Validate the
         # actual transformed boundary, not the obsolete production spelling.
@@ -8091,7 +8106,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
         payload = engine.split('$status = [pscustomobject]@{', 1)[1].split('}\n    $path =', 1)[0]
         fields = set(re.findall(r'(?:^|;)\s*(\w+)=', payload))
         self.assertEqual(fields, {'CameraState', 'MicState', 'Light', 'Factor', 'Mood',
-                                  'KeysMode', 'BarMode', 'Activity', 'Sound', 'Movement'})
+                                  'KeysMode', 'BarMode', 'Activity', 'Sound', 'Movement', 'HeadState'})
         count = re.search(r'@\(\$status.PSObject.Properties\).Count -eq (\d+)', ps)
         self.assertEqual(int(count.group(1)), len(fields), 'Windows PS fixture has a stale bridge schema')
         self.assertIn('AliveKeysMode=1;AliveBarMode=3;', ps)
@@ -8107,6 +8122,15 @@ class LightingAlivePolicyTests(unittest.TestCase):
         for forbidden in ('File.', 'Directory.', 'HttpClient', 'WebClient', 'Camera.', 'Start(', 'AudioCap',
                           'Thread.', 'Task.', 'DateTime', 'Process.', 'Train(', 'Master =', 'Speed ='):
             self.assertNotIn(forbidden, policy)
+
+    def test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance(self):
+        self._run('head-steering')
+
+    def test_head_target_has_loss_grace_habituation_and_immediate_double_permission_revocation(self):
+        self._run('head-memory')
+
+    def test_head_trace_reports_actual_geometry_and_masks_revoked_permission_before_publication(self):
+        self._run('head-trace')
 
     def test_neural_intent_changes_destinations_states_and_history_not_just_glow(self):
         self._run('intent')
@@ -8429,6 +8453,184 @@ class LightingDeviceReleaseTests(unittest.TestCase):
         for needle in ('AudioTestUseRealOpen = true', 'spec.InterfaceReleases == 2', 'blocked.InterfaceReleases == expectedReleases'):
             self.assertIn(needle, audio)
 
+
+class LightingHeadTrackingTests(unittest.TestCase):
+    """Real bounded pixel/rectangle/freshness code; no camera or identity data."""
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which('g++') or shutil.which('clang++')
+        if not compiler:
+            raise unittest.SkipTest('portable C++17 compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='alive-head-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        cls.engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        e = cls.engine
+        selection = e.split('sealed class HeadSelection {', 1)[1].split('\ninterface IHeadDetector', 1)[0]
+        selection = 'struct HeadSelection {' + selection
+        selection = selection.replace('HeadRect[] faces', 'const std::vector<HeadRect> *faces')
+        selection = selection.replace('faces.Length', '(int)faces->size()').replace('faces[i]', '(*faces)[i]').replace('faces[best]', '(*faces)[best]')
+        selection = selection.replace('new HeadSample', 'HeadSample').replace('ulong', 'uint64_t')
+        # C# zero-initializes fields; C++ aggregate members need this spelling.
+        selection = selection.replace('double x,y,w,h,lastSeen=-1,lastStamp=-1;', 'double x=0,y=0,w=0,h=0,lastSeen=-1,lastStamp=-1;')
+        selection = selection.replace('int hits;', 'int hits=0;').rstrip() + ';\n'
+        pixels = e.split('  public static HeadFrame Copy(', 1)[1].split('\n}\n// Largest face', 1)[0]
+        pixels = 'static HeadFrame *Copy(' + pixels
+        pixels = pixels.replace('IntPtr bytes', 'const uint8_t *bytes').replace('uint length', 'uint32_t length')
+        pixels = pixels.replace('long pitch', 'int64_t pitch').replace('(long)stride', '(int64_t)stride')
+        pixels = pixels.replace('IntPtr.Zero', 'nullptr').replace('bytes.ToInt64()', '(intptr_t)bytes')
+        pixels = pixels.replace('new IntPtr(', '(const uint8_t *)(').replace('Marshal.Copy(', 'MarshalCopy(')
+        pixels = pixels.replace('byte[] gray=new byte[w*h], row=new byte[width*4];', 'std::vector<uint8_t> gray(w*h),row(width*4);')
+        pixels = pixels.replace('row.Length', '(int)row.size()').replace('(byte)', '(uint8_t)')
+        # Finally remains unconditional RAII cleanup, including an exception.
+        pixels = pixels.replace('    try {', '    WipeRow wipe{row}; {')
+        pixels = pixels.replace('} finally { Array.Clear(row,0,(int)row.size()); }', '}')
+        inputs = e.split('  void TickHeadInputs() {', 1)[1].split('\n  }', 1)[0]
+        inputs = 'static void TickHeadInputs() {' + inputs + '\n}\n'
+        inputs = inputs.replace('AliveOptions opt = Inputs;', 'auto opt = Inputs;').replace('Groups.Length', '2')
+        for name in ('HeadWorker worker', 'HeadSample head', 'Zone gr'):
+            inputs = inputs.replace(name, name.replace(' ', ' *'))
+        for name in ('worker', 'head', 'gr'):
+            inputs = inputs.replace(name + '.', name + '->')
+        inputs = inputs.replace('gr->Effect == "alive"', '!std::strcmp(gr->Effect, "alive")')
+        inputs = inputs.replace('RoomCamera.Clock()', 'TestClock').replace('AliveMath.', 'AliveMath::')
+        for name, text in [('pixels', pixels), ('selection', selection), ('inputs', inputs)]:
+            for a, b in [('public ', ''), ('Double.IsNaN', 'std::isnan'), ('Double.IsInfinity', 'std::isinf'),
+                         ('Double.MaxValue', 'std::numeric_limits<double>::max()'), ('new InvalidOperationException', 'std::runtime_error'),
+                         ('Math.Abs', 'std::abs'), ('Math.Min', 'std::min'), ('Math.Max', 'std::max'), ('null', 'nullptr')]:
+                text = re.sub(r'\bnull\b', b, text) if a == 'null' else text.replace(a, b)
+            (folder / ('lighting_head_' + name + '_subject.h')).write_text(text, encoding='ascii')
+        cls.exe = folder / 'head'
+        result = subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 str(ROOT / 'tests/native/lighting_head_harness.cpp'), '-o', str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Actual head-position code did not compile:\n' + result.stderr)
+
+    def _run(self, mode):
+        result = subprocess.run([str(self.exe), mode], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting Head ' + mode + ' passed', result.stdout)
+
+    def test_actual_pixel_copy_caps_preserves_aspect_orientation_channels_and_rejects_short_invalid_frames(self):
+        self._run('pixels')
+
+    def test_actual_face_selection_requires_two_sightings_retains_geometry_not_identity_and_reacquires_after_loss(self):
+        self._run('selection')
+
+    def test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position(self):
+        self._run('inputs')
+
+    def test_worker_is_lazy_bounded_latest_only_cancelled_and_cannot_publish_late_or_retry_failed_detectors(self):
+        worker = self.engine.split('public sealed class HeadWorker {', 1)[1].split('public static class SensorSession', 1)[0]
+        for guard in ('if(thread!=null || Closing) return;', 'if(Closing || State==4) { frame.Clear();return; }',
+                      'if(pending!=null) pending.Clear();pending=frame;ready.Set();', 'quit.Set();Latest=null;',
+                      'State=Stopped?0:6;', 'if(Closing) break;', 'age<0 || age>0.75', 'Latest=null;State=8;',
+                      'finally { frame.Clear(); }', 'if(!Closing) quit.WaitOne();', 'selection.Reset();',
+                      'State=Closing?6:4;', 'thread.IsBackground=true;thread.Priority=ThreadPriority.BelowNormal;'):
+            self.assertTrue(guard in worker, guard)
+        stop = worker.split('  public void Stop() {', 1)[1].split('  void Pump()', 1)[0]
+        for forbidden in ('Join(', 'Detect(', 'RoInitialize', 'File.', 'new WindowsHeadDetector'):
+            self.assertNotIn(forbidden, stop)
+        camera = self.engine.split('public sealed class RoomCamera', 1)[1].split('public class LampReportLayout', 1)[0]
+        for guard in ('tracker != null && !tracker.Closing && tracker.State != 4 && frames >= 7 && !closing',
+                      'HeadFrame.Copy(bytes, length, width, height, stride, captured)', 'tracker.Submit(frame);', 'Tracker = null;'):
+            self.assertTrue(guard in camera, guard)
+        self.assertNotIn('Detect(', camera)
+        self.assertIn('double captured = Clock();', camera)
+
+    def test_winrt_is_os_local_gray8_checked_async_cancel_then_drain_close_release_not_a_camera_or_identity_model(self):
+        api = self.engine.split('static class HeadWinRt {', 1)[1].split('public sealed class HeadWorker', 1)[0]
+        for guard in ('HeadWinRt.RoInitialize(1)', 'Windows.Media.FaceAnalysis.FaceDetector',
+                      'bc042d67-9047-33f6-881b-6746c1b218b8', 'c99feb69-2d62-4d47-a6b3-4fdb6a07fdf8',
+                      '71af914d-c10f-484b-bc50-14bc623b3a27', '905a0fef-bc53-11df-8c49-001e4fc686da',
+                      '00000036-0000-0000-c000-000000000046', 'if(supported==0) throw new NotSupportedException',
+                      'frame.Width>320 || frame.Height>240', 'frame.Gray.Length!=frame.Width*frame.Height',
+                      'if(count<0 || count>16)', 'if(data==IntPtr.Zero)', 'if(status==1)', 'if(status==2)',
+                      'if(status==3)', 'if(status!=0)', 'watch.ElapsedMilliseconds>2000',
+                      'cancelled=true;((NoArg)At(info,9,typeof(NoArg)))(info);',
+                      'if(cancelled || stop.WaitOne(0)) throw new OperationCanceledException();',
+                      'Release(ref info);Release(ref operation);', 'HeadWinRt.Close(bitmap);',
+                      'HeadWinRt.Release(ref face);', 'HeadWinRt.Release(ref buffer);', 'HeadWinRt.RoUninitialize();'):
+            self.assertTrue(guard in api, guard)
+        for forbidden in ('HttpClient', 'WebClient', 'Download', 'File.', 'MediaCapture', 'MFEnumDeviceSources', 'Recognition', 'Embedding'):
+            self.assertNotIn(forbidden, api)
+        result = api.split('public static IntPtr Result(', 1)[1].split('sealed class WindowsHeadDetector', 1)[0]
+        self.assertLess(result.index('for(;;)'), result.index('Release(ref info);Release(ref operation);'))
+
+    def test_windows_sdk_abi_slots_and_buffer_dimensions_are_exact_and_owned_only_by_the_detector_worker(self):
+        api = self.engine.split('static class HeadWinRt {', 1)[1].split('public sealed class HeadWorker', 1)[0]
+        # ABI contracts from Windows SDK/windows-rs pinned in ALIVE.md. The
+        # Windows replay also calls these actual slots on synthetic COM objects.
+        for guard in ('HeadWinRt.At(factory,9,typeof(HeadWinRt.GetBool))',
+                      'HeadWinRt.At(factory,8,typeof(HeadWinRt.FormatSupported)))(factory,62,',
+                      'HeadWinRt.At(factory,6,typeof(HeadWinRt.GetObject))',
+                      'HeadWinRt.At(bufferFactory,6,typeof(HeadWinRt.CreateBuffer))',
+                      'HeadWinRt.At(access,3,typeof(HeadWinRt.GetObject))',
+                      'HeadWinRt.At(buffer,8,typeof(HeadWinRt.SetLength))',
+                      'HeadWinRt.At(bitmapFactory,6,typeof(HeadWinRt.CreateBitmap)))(bitmapFactory,62,frame.Width,frame.Height,',
+                      'HeadWinRt.At(bitmap,17,typeof(HeadWinRt.ObjectArg))',
+                      'HeadWinRt.At(detector,6,typeof(HeadWinRt.Detect))',
+                      'HeadWinRt.At(faces,7,typeof(HeadWinRt.GetInt))',
+                      'HeadWinRt.At(faces,6,typeof(HeadWinRt.AtIndex))',
+                      'HeadWinRt.At(face,6,typeof(HeadWinRt.Bounds))',
+                      'At(info,7,typeof(GetInt))', 'At(operation,8,typeof(GetObject))', 'At(info,8,typeof(GetInt))',
+                      'At(info,9,typeof(NoArg))', 'At(info,10,typeof(NoArg))',
+                      'Marshal.Copy(frame.Gray,0,data,frame.Gray.Length);',
+                      'WindowsDeleteString(text);', 'Release(ref closer);', 'Release(ref result);'):
+            self.assertTrue(guard in api, guard)
+
+    def test_explicit_permission_persists_without_migrating_camera_consent_or_touching_presets_and_has_visible_limits(self):
+        files = {name: (ROOT / ('keyboard-lighting/' + name)).read_text(encoding='ascii') for name in
+                 ('src/parts/alive_settings.h', 'src/parts/alive_controls.c', 'src/parts/panel_config.c',
+                  'src/parts/brightness_hotkeys.c', 'Tray.ps1')}
+        self.assertIn('public bool HeadTracking = false;', self.engine)
+        self.assertIn('500, 0};', files['src/parts/alive_settings.h'])
+        self.assertIn('g_cfg.inputs.headTracking ? "true" : "false"', files['src/parts/brightness_hotkeys.c'])
+        for path, guard in [('src/parts/panel_config.c', 'JsonBool(inputs, end, "HeadTracking", FALSE)'),
+                            ('src/parts/panel_config.c', 'BOOLEAN("Inputs", "HeadTracking", g_cfg.inputs.headTracking)'),
+                            ('src/parts/brightness_hotkeys.c', '\\"HeadTracking\\":%s'),
+                            ('src/parts/alive_controls.c', 'if (!ConfirmHeadTracking(hwnd)) return;'),
+                            ('src/parts/alive_controls.c', 'if (!s->camera && !ConfirmAliveInput(hwnd, TRUE)) return;'),
+                            ('src/parts/alive_controls.c', 's->headTracking = FALSE;'),
+                            ('Tray.ps1', 'HeadTracking=$false'), ('Tray.ps1', '$st.Boxes.HeadTracking.Checked = $false'),
+                            ('Tray.ps1', '$state.Boxes.HeadTracking.Add_CheckedChanged({'),
+                            ('Tray.ps1', 'Optional face position'), ('Tray.ps1', '($y+116)')]:
+            self.assertTrue(guard in files[path], (path, guard))
+        self.assertIn("'Clock','HeadTracking'", self.engine)
+        self.assertIn("'Clock','HeadTracking'", files['Tray.ps1'])
+        self.assertIn('not identity, gaze or head rotation', files['Tray.ps1'])
+        self.assertIn('No images, face templates or history', files['src/parts/alive_controls.c'])
+        self.assertIn('IDM_SENSOR_BASE + 121', files['src/parts/alive_controls.c'])
+
+    def test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap(self):
+        sync = self.engine.split('function Sync-AliveSources {', 1)[1].split('function Apply-LiveTheme {', 1)[0]
+        for guard in ('$wantHead = $wantCamera -and $alive -and $options.HeadTracking',
+                      'if ($script:HeadTracker -and (-not $wantHead -or $headSourceStopped -or $script:HeadTracker.Stopped))',
+                      '$script:RoomCamera.Tracker = $null', '$script:HeadTracker.Stop()',
+                      'if ($script:HeadTracker.Stopped) { $script:HeadTracker = $null; $eng.Head = $null }',
+                      "Status -ne 'stopping' -and -not $script:HeadTracker)",
+                      '$script:HeadTracker = New-Object HeadWorker', '$eng.Head = $script:HeadTracker',
+                      '$script:HeadTracker -and -not $script:HeadTracker.Closing',
+                      'if ($script:HeadTracker -and $script:HeadTracker.Closing -and -not $script:HeadTracker.Stopped) { $headState = 6 }',
+                      'HeadState=$headState'):
+            self.assertTrue(guard in sync, guard)
+        self.assertLess(sync.index('$script:HeadTracker.Stop()'), sync.index('$script:RoomCamera.Stop()'))
+        self.assertIn('$headState = if ($wantHead) { 4 } else { 5 }', sync)
+
+    def test_stock_windows_runs_actual_csharp_pixel_abi_worker_frame_and_ps_consent_replays_without_capture(self):
+        driver = (ROOT / 'tests/lighting_colour_state.ps1').read_text(encoding='ascii')
+        replay = (ROOT / 'tests/native/lighting_head_harness.cs.txt').read_text(encoding='ascii')
+        for guard in ('lighting_head_harness.cs.txt', '$sensorRelease $head', '[LightingHeadReplay]::Run()',
+                      "throw ('Head native test seam drifted: '", 'LightingHeadReplay.Factory'):
+            self.assertTrue(guard in driver, guard)
+        self.assertIn('[LightingHeadReplay]::ProbeOS(', driver)
+        for guard in ('PixelsAndSelection();NativeABI();WorkerLifetime();ActualFrame();', 'CancelCompletes=false',
+                      'Supported=false', 'GraySupported=false', 'HeadTracking=false', 'Camera=false',
+                      'No camera', 'blocked.Disposed==1', 'LastBitmap.Closed'):
+            self.assertTrue(guard in replay, guard)
 
 if __name__ == "__main__":
     unittest.main()

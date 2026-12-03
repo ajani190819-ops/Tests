@@ -15,7 +15,7 @@ Inputs are global; each group still selects its own effect and colour settings.
 
 - **Computer**: use CPU load, battery state and time since last input as coarse
   activity signals, plus the optional local-clock sleep preference. No typed
-  text, foreground app names, game classification, location, face/emotion recognition or speech understanding. Legacy Context
+  text, foreground app names, game classification, location, identity/emotion recognition or speech understanding. Legacy Context
   labels are input heuristics; separate Alive labels report animation states.
 - **Playback**: let Alive use sound energy from all active Windows output
   devices (games, music and videos together). This is NOT the microphone. The
@@ -25,7 +25,12 @@ Inputs are global; each group still selects its own effect and colour settings.
 - **Camera**: use the first enumerated Windows video camera for approximate
   image brightness and four coarse left/right movement regions. The camera's
   global **Mirror** option reverses these regions for a selfie view. This is
-  not face position, identity or gaze tracking; a face detector is deferred.
+  still four-region motion, not a face detector. Face position has its own
+  separate consent below; existing Camera permission never enables it.
+- **Face/head position**: in **Options / Front**, separately opt into Windows'
+  local face detector using the same permitted camera frames, only for a lit
+  Alive group. Follow horizontal position, not identity, gaze or head rotation.
+  The legacy Apply dialog has the equivalent separate checkbox.
 - **Room brightness**: separate optional gain for **any pattern**. It requires
   the camera and is not dependent on selecting Alive.
 - **Options / Front** (native) opens the local-clock switch, night start/end
@@ -47,19 +52,59 @@ remaps only Alive sampling, never lamp order or another effect. Loop closes
 the path; non-Loop retains open-path behavior, and Mirror keeps two copies.
 Aligning the head does not force a change to those saved choices.
 
-Computer context defaults on. Playback, microphone, camera and automatic room
-brightness default OFF. Choosing Alive, loading a colour preset or updating
+Computer context defaults on. Playback, microphone, camera, face position and
+automatic room brightness default OFF. Choosing Alive, loading a colour preset or updating
 Prism never grants camera/microphone consent. Enabling either physical input
-asks for confirmation with No selected. Windows privacy settings remain in
+asks for confirmation with No selected. Face position asks for its own
+confirmation (also No selected), and camera confirmation too if needed.
+Camera Off also unchecks face position; Face position Off need not stop an
+independently demanded room/movement camera. Windows privacy settings remain in
 charge: missing, busy, denied, disconnected or unsupported devices are allowed
 outcomes, not a reason to bypass permission settings.
+
+## Optional local face/head position
+
+This is real rectangle detection by the built-in Windows
+`Windows.Media.FaceAnalysis.FaceDetector`, not a renamed movement meter.
+It cannot identify a person, estimate gaze, head rotation or emotions. There
+is no new camera session, external model download, cloud/service, recording,
+face template, saved history or runtime learning. Only the latest numerical
+rectangle is exposed in the existing preview; no images leave transient RAM.
+
+Initial selection prefers the largest face (centre breaks close ties). Two
+geometrically consistent sightings are required; a nearby similarly sized box
+is retained briefly rather than immediately jumping to a larger newcomer.
+This continuity is geometry, not recognition, identity or a confidence score.
+The native inspector shows raw frame x/y, box size, candidate count and age;
+Camera Mirror and each group's Reverse/Mirror/front transform the movement,
+not those raw camera coordinates. Vertical position is displayed, not a second
+LED steering axis. A keyboard has four broad zones, not per-key tendrils.
+
+Detection runs on a separate below-normal worker. The capture callback makes
+an aspect-preserving Gray8 copy no larger than 320x240, drops superseded work,
+and never waits for detection. Used/pending pixel buffers are cleared. A face
+position is current only while both consents, lit Alive, session and capture
+remain valid, and its capture age is at most 750ms. No face/searching, first
+sighting/acquiring, tracked, stale, unavailable, paused and stopping are distinct
+states, alongside Off/opening. Unsupported/failed detection stays unavailable
+until Off/re-enable; it never substitutes guessed coordinates or opens another
+source. Other permitted Alive inputs and autonomous behaviour still work.
+
+Off, lock/suspend or losing capture detaches the sink and clears publication.
+Stop does not join the detector from capture/render/UI. A native async call is
+cancelled and drained before releasing its bitmap/COM ownership; a genuinely
+stalled call can retain a **Stopping** owner, never an overlapping replacement.
+Real Windows API availability, face accuracy/lighting/occlusion, camera driver
+sharing, performance and physical alignment still require platform/device
+acceptance. Synthetic rectangles and a blank-image OS probe cannot prove them.
 
 ## Tiny local controller and slower behavioural memory
 
 Alive retains its frozen **10 inputs -> 12 tanh units -> 7 outputs**, with
 **223 fixed parameters including biases**, evaluated locally in C#5. No Python,
-model download, service, recording or runtime learning is needed. It does not
-recognize scenes, games, people or emotions, or learn about the owner.
+model download, service, recording or runtime learning is needed. The policy does not
+recognize scenes, games, identity or emotions, or learn about the owner. The
+separate optional Windows detector supplies position only.
 
 The ten bounded inputs are Computer activity, CPU load, sound energy, four
 coarse camera movement regions, low-battery context, curiosity and goal
@@ -98,9 +143,14 @@ Loss, faded interest, stronger interruption and need for rest have distinct
 runtime reasons. Those thresholds are authored animation defaults, not a
 claim to measure human attention or natural tiredness.
 
-Attend uses the network aim as its destination; on Bar, coarse camera aim is
-restricted to the **front half of the perimeter**, rather than mapping a face
-across the back. This remains movement input, not face/gaze detection. Explore
+Attend normally uses the network aim as its destination. Separately permitted,
+fresh detected face position supplies an explicit authored eighth supervisory
+stimulus and measured horizontal aim, not an eleventh network feature or a
+retrained model. On Bar, both face and coarse movement aim are restricted to
+the **front half of the perimeter**, rather than mapping the user across the
+back. Mirror, Reverse and saved Bar front remain meaningful. Face following
+retains interest/loss grace/habituation, stronger-stimulus interruption, energy
+and naps; it does not force permanent attention or fake a live box during loss. Explore
 chooses a bounded destination near the network aim, offset toward the opposite
 half, and changes it only on entry or arrival/dwell after its lease. Rest and
 listen hold their entry position. Damped velocity moves toward the destination;
@@ -126,8 +176,8 @@ completion or a sufficient stimulus enters a five-second waking/recovery phase.
 Sleep depth slows travel/procedural motion and dims the envelope within the
 existing manual gain. It never raises the master or defeats zero/Off. These
 are designed animation timings, not a model of the owner's body or sleep.
-Only Clock, night hours and Bar front have new settings; the behavioural timing
-constants are documented defaults, not hidden newly inferred preferences.
+Clock, night hours, Bar front and separate face-position consent are explicit
+settings; behavioural timings are authored defaults, not inferred preferences.
 
 ### Fast perception, independent motion and honest colour
 
@@ -199,30 +249,35 @@ not a decorative network animation or a second simulation:
   the Alive front map; its heading says path direction, not a physical compass.
 
 The existing post-Push preview now appends one versioned numeric snapshot:
-`\nA2:` + 120 fixed four-hex-digit words + rolling 16-bit check + newline (489
-extra bytes): eight global words plus two 56-word group records. It contains
+`\nA3:` + 129 fixed four-hex-digit words + rolling 16-bit check + newline (525
+extra bytes): the previous eight globals/two 56-word group records, followed by
+head consent, Camera Mirror, detector state, x/y/width/height/count/age-ms. It contains
 enabled-input bits, three current relative meters, Clock/night hours/Bar front,
 and both groups' state/winners/pose/goal/momentum, last-inference features/net
 values and current supervisor energy/interest/sleep/reasons/timers/focus/drives.
 It carries no raw audio/video, typed text, image, app name or history. It replaces
 only the latest preview; there is no recording, telemetry upload or training.
 The original count/RGB prefix and legacy readers remain compatible. The separate
-10-field `sensor-status.json` lifecycle/Context bridge is unchanged.
+`sensor-status.json` lifecycle/Context bridge adds numeric `HeadState` (11
+fields total), never raw video or a history.
 
 Publication reuses the existing up-to-20/s snapshot and latest-only background
 writer; no disk I/O moves onto the renderer. The visible native panel consumes it
 on its existing 45ms preview timer instead of waiting for the 600ms lifecycle
 poll and 250ms supervisor publication. Meters do not add display easing. Unknown,
 partial, corrupt, future, older-than-500ms, stopped-engine, permission-mismatched
-or Clock/night/front-setting-mismatched snapshots are not shown as live. Unavailable Alive output stays neutral rather
+or Clock/night/front/head-consent/Camera-Mirror-mismatched snapshots are not live.
+Face freshness additionally includes time spent in the async preview/file;
+nontracked geometry is zero, and revocation masks previously detected boxes. Unavailable Alive output stays neutral rather
 than pretending to be a scrolling gradient. At a low render/device rate, updates
 are necessarily less frequent; none of these intervals guarantees LED latency.
 
 Computer's cheap existing last-input summary also gets a demand-gated 50ms
 render-loop poll while Alive/Computer are in use. CPU/power remain on the slower
 supervisor path (four passes, nominally 120ms plus work), not every render frame.
-Capture lifecycle/tray notifications still use their original slow path. No new
-sensor source, permission or input-content collection is introduced.
+Capture lifecycle/tray notifications still use their original slow path.
+Face detection uses the existing separately permitted camera, not another
+source or background input-content collection.
 
 ### Offline training and verification boundary
 
@@ -266,6 +321,9 @@ neither proves real LED appearance, driver sharing or physical mapping.
 - **Movement:** small changes in a camera region receive more emphasis, giving
   that side a brighter highlight instead of a barely measurable global change.
   Noise and uniform exposure rejection remain; regions are not hand tracking.
+- **Face/head position**: when separately enabled and actually tracked, Alive's
+  head follows the measured horizontal position while its behaviour supervisor
+  can stay interested, look away, listen or nap. This is not identity or gaze.
 
 Inputs have a quick, eased attack (0.12-second time constant) and a soft
 0.9-second release. These are elapsed-time constants, not completion deadlines
