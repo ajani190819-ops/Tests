@@ -39,6 +39,13 @@ checks minimum/default/wide widths and96..192DPI, not native font appearance.
 The unmodified168734-byte whole C# engine compiles in C#5 language mode;9 focused
 Alive methods and actual13-mode Frame/motion replay pass on Linux CoreCLR.
 Stock Windows Framework/PowerShell remains a distinct exact-tip CI gate.
+The first exact-tip run47003645026 compiled production C#5 and parsed PowerShell,
+but its replay driver still searched for non-partial SysInfo after adding the
+synthetic activity shim. The boundary now matches the actual transformed class,
+fails explicitly if missing, and has a portable transformation-parity guard.
+Production/model/binaries and all1039 mutation definitions are unchanged by this
+fixture-only correction; the full passing campaign below covers those exact
+production bytes. Final stock Windows replay still requires exact-tip CI.
 
 Original400ms RGB/wire lower bounds and full-phase sweeps are unchanged and
 pass at5/60/144/240: Computer1.241x/1.222x, sound1.148x/1.154x, local movement

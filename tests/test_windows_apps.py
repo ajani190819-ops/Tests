@@ -7946,6 +7946,17 @@ class LightingAliveTraceTests(unittest.TestCase):
         self.assertIn('GetMethod("PublishFrame",Hidden)', replay)
         self.assertIn('ALIVE_TRACE_WORDS=78', replay)
         self.assertIn('ALIVE_TRACE_LENGTH=321', replay)
+        # The Windows driver marks SysInfo partial for its synthetic input
+        # methods BEFORE slicing the neighbouring audio class. Validate the
+        # actual transformed boundary, not the obsolete production spelling.
+        driver = (ROOT / 'tests/lighting_colour_state.ps1').read_text(encoding='ascii')
+        mocked = engine.replace('public class AudioCap {', 'public partial class AudioCap {')
+        mocked = mocked.replace('public class SysInfo {', 'public partial class SysInfo {')
+        marker = re.search(r"\$audioEnd = \$mock.IndexOf\('([^']+)', \$audioAt\)", driver).group(1)
+        audio_at = mocked.index('public partial class AudioCap {')
+        self.assertGreater(mocked.find(marker, audio_at), audio_at)
+        self.assertIn("throw 'Playback/SysInfo mock boundary drifted'", driver)
+
 
 
 class LightingAlivePolicyTests(unittest.TestCase):

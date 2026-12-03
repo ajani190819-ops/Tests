@@ -67,7 +67,8 @@ try {
     if ($factory.Matches($mock).Count -ne 1) { throw 'Playback COM factory seam drifted' }
     $mock = $factory.Replace($mock, '  static IMMDeviceEnumerator NewAudioEnumerator() { return LightingPlaybackReplay.NewEnumerator(); }')
     $audioAt = $mock.IndexOf('public partial class AudioCap {')
-    $audioEnd = $mock.IndexOf('public class SysInfo {', $audioAt)
+    $audioEnd = $mock.IndexOf('public partial class SysInfo {', $audioAt)
+    if ($audioAt -lt 0 -or $audioEnd -le $audioAt) { throw 'Playback/SysInfo mock boundary drifted' }
     $audioSource = $mock.Substring($audioAt, $audioEnd - $audioAt)
     $mock = $mock.Substring(0, $audioAt) + $audioSource.Replace('Marshal.ReleaseComObject', 'LightingPlaybackReplay.Release') + $mock.Substring($audioEnd)
     # The actual camera worker uses synthetic native imports/CCW only. Its
