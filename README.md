@@ -67,4 +67,11 @@ See [lighting cadence and device limits](keyboard-lighting/README.md#scrolling-g
 
 The current test-build version applies to `Unlayered Infill`; its current test-build version is `0.4.13`. A successful build reads **0.4.13** for Unlayered Infill and **0.0.58** for Undahang. Use the Version column to confirm 0.0.58 / 0.4.13.
 
+## Profile artwork
+
+[Download the high-resolution Tri-Spoke image pack](exports/tri-spoke-profile/tri-spoke-profile-pack.zip?raw=true)
+for profile photos and other layouts. It includes 4096 x 4096 transparent and
+dark-slate PNGs plus 1024 x 1024 upload copies. [Preview and individual downloads](exports/tri-spoke-profile/).
+These are exports from the existing icon engine; app artwork and releases are unchanged.
+
 For detailed configuration, print evidence, older releases, and app overview, see the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk) and the [Tests Project Guide](https://docs.google.com/document/d/1Fp4zZcQrljlHDMMu6h2u5WMRgBju1_M5D3yafTJgslQ/edit?usp=drivesdk).

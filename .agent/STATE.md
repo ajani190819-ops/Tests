@@ -18,6 +18,7 @@ Save/M4 confirmed. No additional log request.
   `test-hub-open-to-front.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows appearance OPEN.
   All7 native spins16-tap; `test-suite-emblem.md`. NEXT Prism audits.
+  4K PNG/ZIP: `exports/tri-spoke-profile/`; apps unchanged.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
