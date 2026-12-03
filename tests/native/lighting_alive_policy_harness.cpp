@@ -19,18 +19,36 @@ struct Zone {
     AliveAgent Creature;
     double Direction() const {return Reverse?-1.0:1.0;}
 };
-static struct {bool CameraMirror=false;} Inputs;
-static double AliveActivity=0,AliveSound=0,brainLoad=0,brainBattery=0,brainA=0,brainB=0,brainC=0,brainD=0;
+static struct {bool CameraMirror=false,Computer=false,Playback=false,Microphone=false,Camera=false;} Inputs;
+static Zone *Groups[2]={};
+static int OverlayMode=0;
+static double AliveActivity=0,AliveSound=0,AliveMovement=0,brainLoad=0,brainBattery=0,brainA=0,brainB=0,brainC=0,brainD=0;
 static double aliveEnergy=0.15,roomLight=0,motionA=0,motionB=0,motionC=0,motionD=0;
 static int AliveKeysMode=-1,AliveBarMode=-1,AliveMood=0;
 static bool FixedStep=false;
 static double NominalDt=1.0/60;
-static double TestGlow[12];
-static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;(void)f;*r=*g=*b=1;}
+static double TestGlow[12],TestPalette[12],LastPalette;
+static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;LastPalette=f;*r=*g=*b=1;}
 static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {(void)r;(void)g;(void)b;*rr=*gg=*bb=w;}
-static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);TestGlow[slot]=r;}
+static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);TestGlow[slot]=r;TestPalette[slot]=LastPalette;}
 static void BlankGroup(const Zone &gr) {for(int i=0;i<gr.N;i++) TestGlow[i]=0;}
 #include "lighting_alive_policy_render_subject.h"
+#include "alive_trace.h"
+#include "lighting_alive_policy_trace_subject.h"
+struct LASTINPUT {uint32_t size,tick;};
+static uint32_t ActivityTick=0xfffffff0,ActivityNow=34;
+static bool ActivityOk=true,ActivityThrow=false;
+static int ActivityCalls;
+static bool GetLastInputInfo(LASTINPUT &input) {
+    ActivityCalls++;CHECK(input.size==sizeof(LASTINPUT));
+    if(ActivityThrow) throw 1;
+    input.tick=ActivityTick;return ActivityOk;
+}
+static uint32_t GetTickCount() {return ActivityNow;}
+struct ActivityReplay {
+    float IdleSeconds=60;
+#include "lighting_alive_activity_subject.h"
+};
 static Zone ShapeZone(int n=4) {Zone gr;gr.N=n;for(int i=0;i<n;i++) gr.Pos[i]=i/(double)(n-1);return gr;}
 static void GroupSeconds(Zone &gr,double seconds,int rate=60,int z=0) {
     int frames=(int)std::ceil(rate*seconds);
@@ -117,8 +135,13 @@ int main(int argc,char **argv) {
             Advance(regular,60,0.5,0,0,0.6,0,0,0,0,0,1,true);
         }
         CHECK(std::abs(late.Position-regular.Position)<1e-11&&late.Mode==regular.Mode);
-        AliveAgent slow,normal;Advance(slow,60,20,0,0,0,0,0,0,0,0,0.5);Advance(normal,60,10);
-        CHECK(std::abs(slow.Position-normal.Position)<1e-11&&slow.Mode==normal.Mode);
+        // Perception is wall-time based, so equal GROUP time no longer means
+        // identical autonomous state history. Saved speed still scales motion.
+        AliveAgent slow,normal;
+        Advance(slow,60,2,0,0,0,0.8,0,0,0,0,0.1);
+        Advance(normal,60,2,0,0,0,0.8);
+        std::printf("speed motion %.6f/%.6f modes %d/%d\n",slow.Position,normal.Position,slow.Mode,normal.Mode);
+        CHECK(slow.Mode==2&&normal.Mode==2&&slow.Position>0.47&&normal.Position<0.40);
     } else if(!std::strcmp(scenario,"bounds")) {
         for(bool loop:{false,true}) {
             AliveAgent agent;double previous=agent.Position,velocity=0;int changes=0,previousMode=0;double lastChange=-10;
@@ -129,10 +152,10 @@ int main(int argc,char **argv) {
                 CHECK(agent.Split>=0&&agent.Split<=1&&agent.Pace>=0&&agent.Pace<=1&&agent.Blend>=0&&agent.Blend<=0.85);
                 double gap=agent.Position-previous;if(loop&&gap>0.5) gap-=1;else if(loop&&gap< -0.5) gap+=1;
                 CHECK(std::abs(gap)<0.0017&&std::abs(agent.Velocity)<=0.2&&std::abs(agent.Velocity-velocity)<0.0048);
-                if(agent.Mode!=previousMode) {CHECK(i/120.0-lastChange>=1.19);lastChange=i/120.0;changes++;}
+                if(agent.Mode!=previousMode) {CHECK(i/120.0-lastChange>=0.299);lastChange=i/120.0;changes++;}
                 previous=agent.Position;velocity=agent.Velocity;previousMode=agent.Mode;
             }
-            CHECK(changes>0&&changes<51);
+            CHECK(changes>0&&changes<201);
         }
         AliveAgent seam;seam.Position=0.98;seam.Goal=0.02;
         seam.Advance(0.1,1,true,0,0,0,0,0,0,0,0);
@@ -183,6 +206,82 @@ int main(int argc,char **argv) {
         // Neural intent cannot raise the shader above its established
         // envelope or return a non-finite colour.
         for(double value:TestGlow) CHECK(std::isfinite(value)&&value>0&&value<=1);
+    } else if(!std::strcmp(scenario,"responsiveness")) {
+        for(int rate:{5,60,144,240}) for(double speed:{0.1,0.25,1.0,5.0}) {
+            AliveAgent agent;Advance(agent,rate,2,0,0,0,0,0,0,0,0,speed);
+            Advance(agent,rate,0.4,0,0,0,0.8,0,0,0,0,speed);
+            CHECK(agent.Candidate==2&&agent.Mode==2&&agent.Goal<0.3&&agent.Feature(3)==0.8);
+            Advance(agent,rate,0.4,0,0,0.6,0,0,0,0,0,speed);
+            CHECK(agent.Candidate==3&&agent.Mode==3&&agent.Feature(2)==0.6);
+        }
+        AliveAgent sampled;sampled.Advance(0.01,0.1,false,0.7,0.2,0.1,0.8,0,0,0,0);
+        double hidden=sampled.Hidden(0),score=sampled.Score(0);
+        sampled.Advance(0.02,0.1,false,0,0,0,0,0,0,0.8,0);
+        CHECK(sampled.Feature(0)==0.7&&sampled.Feature(3)==0.8&&sampled.Feature(6)==0&&sampled.Hidden(0)==hidden&&sampled.Score(0)==score);
+        sampled.Advance(0.04,0.1,false,0,0,0,0,0,0,0.8,0);
+        CHECK(sampled.Feature(0)==0&&sampled.Feature(6)==0.8&&sampled.Candidate==2);
+        sampled.Reset();CHECK(sampled.Candidate==0&&sampled.Feature(0)==0&&sampled.Hidden(0)==0&&sampled.Score(0)==0&&sampled.Action(0)==0);
+    } else if(!std::strcmp(scenario,"activity")) {
+        ActivityReplay s;s.PollActivity();CHECK(std::abs(s.IdleSeconds-0.05f)<1e-7&&ActivityCalls==1);
+        ActivityOk=false;s.PollActivity();CHECK(s.IdleSeconds==60);
+        ActivityOk=true;ActivityThrow=true;s.IdleSeconds=0;s.PollActivity();CHECK(s.IdleSeconds==60&&ActivityCalls==3);
+    } else if(!std::strcmp(scenario,"palette")) {
+        for(bool loop:{false,true}) {
+            Zone gr=ShapeZone(12);gr.Loop=loop;gr.Creature.Ready=true;gr.Creature.Blend=0.85;
+            gr.Creature.Position=0.4;gr.Creature.Split=0.35;
+            RenderGroup(gr,0,0);double before[12];std::memcpy(before,TestPalette,sizeof(before));
+            // A held neural pose has moving muscle, not an endless hue
+            // conveyor. Four old palette turns over 48s must NOT pass.
+            RenderGroup(gr,48,0);
+            for(int i=0;i<12;i++) CHECK(std::abs(TestPalette[i]-before[i])<0.181);
+            if(loop) {
+                gr.Creature.Position=0.99999;RenderGroup(gr,10,0);std::memcpy(before,TestPalette,sizeof(before));
+                gr.Creature.Position=0.00001;RenderGroup(gr,10,0);
+                for(int i=0;i<12;i++) {
+                    double delta=TestPalette[i]-before[i];delta-=std::round(delta);
+                    CHECK(std::abs(delta)<0.0001); // wrap is exactly one palette turn
+                }
+            }
+        }
+    } else if(!std::strcmp(scenario,"telemetry")) {
+        Zone keys=ShapeZone(),bar=ShapeZone(12);bar.Reverse=true;bar.Mirror=true;bar.Loop=true;
+        Groups[0]=&keys;Groups[1]=&bar;Inputs.Computer=Inputs.Playback=Inputs.Microphone=Inputs.Camera=true;
+        Advance(keys.Creature,60,2,0.6,0.1,0,0.8);Advance(bar.Creature,60,2,0,0,0.6);
+        AliveActivity=0.625;AliveSound=0.875;AliveMovement=0.425;
+        unsigned char bytes[ALIVE_TRACE_LENGTH+2];std::memset(bytes,0xcd,sizeof(bytes));int length=0;
+        WriteAliveTrace(bytes+1,length);CHECK(length==ALIVE_TRACE_LENGTH&&bytes[0]==0xcd&&bytes[sizeof(bytes)-1]==0xcd);
+        AliveTrace parsed;CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed));
+        CHECK(parsed.mask==15&&parsed.live[0]==625&&parsed.live[1]==875&&parsed.live[2]==425);
+        for(int z=0;z<2;z++) {
+            AliveAgent &a=Groups[z]->Creature;AliveGroupTrace &g=parsed.group[z];
+            CHECK(g.flags==(z==0?1:15)&&g.mode==a.Mode+1&&g.candidate==a.Candidate+1);
+            CHECK(g.position==TraceUnit(z==0?a.Position:1-a.Position)&&g.goal==TraceUnit(z==0?a.Goal:1-a.Goal));
+            CHECK(g.velocity==TraceUnit(0.5+(z==0?a.Velocity:-a.Velocity)*0.5)*2-1000);
+            CHECK(g.split==TraceUnit(a.Split)&&g.pace==TraceUnit(a.Pace));
+            double input[10],hidden[12],output[7];
+            for(int i=0;i<10;i++) {input[i]=a.Feature(i);CHECK(g.input[i]==TraceUnit(input[i]));}
+            CHECK(AlivePolicy::Predict(input,hidden,output));
+            for(int i=0;i<12;i++) CHECK(g.hidden[i]==TraceUnit(0.5+hidden[i]*0.5)*2-1000);
+            for(int i=0;i<4;i++) CHECK(g.score[i]==TraceUnit(AlivePolicy::Sigmoid(output[i])));
+            for(int i=0;i<3;i++) CHECK(g.action[i]==TraceUnit(output[i+4]));
+        }
+        for(int reason=0;reason<5;reason++) {
+            Zone off=keys;
+            if(reason==0) off.Enabled=false;else if(reason==1) off.Master=0;else if(reason==2) off.Brightness=0;
+            else if(reason==3) off.Effect="static";else OverlayMode=1;
+            Groups[0]=&off;length=0;WriteAliveTrace(bytes+1,length);
+            CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed)&&parsed.group[0].flags==0&&parsed.group[0].mode==0);
+            for(int i=0;i<10;i++) CHECK(parsed.group[0].input[i]==0);
+            OverlayMode=0;
+        }
+        Zone held=ShapeZone();held.Creature.Advance(0.01,0.1,false,0,0,0,0.8,0,0,0,0);
+        Groups[0]=&held;length=0;WriteAliveTrace(bytes+1,length);
+        CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed)&&parsed.group[0].mode==1&&parsed.group[0].candidate==3);
+        Groups[0]=&keys;
+        for(int mask=0;mask<16;mask++) {
+            Inputs.Computer=mask&1;Inputs.Playback=mask&2;Inputs.Microphone=mask&4;Inputs.Camera=mask&8;
+            length=0;WriteAliveTrace(bytes+1,length);CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed)&&parsed.mask==mask);
+        }
     } else if(!std::strcmp(scenario,"reset")) {
         AliveAgent agent;Advance(agent,60,10,0,0,0,0.8);double before=agent.Position;
         for(double dt:{0.0,-1.0,2.0,(double)NAN,(double)INFINITY}) agent.Advance(dt,1,false,0,0,0,0,0,0,0,0);

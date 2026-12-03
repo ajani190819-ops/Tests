@@ -141,6 +141,7 @@ typedef struct {
 } GroupCfg;
 
 #include "parts/alive_settings.h"
+#include "parts/alive_trace.h"
 
 typedef struct {
     SensorCfg inputs;
@@ -248,6 +249,8 @@ static wchar_t          g_sensorText[224] = L"Camera and microphone are off unti
 static int              g_sensorLight = -1;
 static int              g_sensorCamera = 0, g_sensorMic = 0;
 static int              g_sensorActivity = -1, g_sensorSound = -1, g_sensorMovement = -1;
+static AliveTrace        g_aliveTrace;
+static BOOL              g_aliveTraceLive = FALSE;
 
 static wchar_t          g_lockPath[MAX_PATH];
 static wchar_t          g_showPath[MAX_PATH];

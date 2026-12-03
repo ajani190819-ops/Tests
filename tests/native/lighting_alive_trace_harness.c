@@ -1,0 +1,190 @@
+/* Actual native trace parser, preview reader and inspector, with synthetic
+   files/time/config and recording drawing calls. Never starts an app/device. */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+#include <math.h>
+typedef int BOOL;
+typedef unsigned int DWORD;
+typedef unsigned int COLORREF;
+typedef int HDC;
+typedef int HFONT;
+typedef struct {int left,top,right,bottom;} RECT;
+typedef struct {uint32_t dwLowDateTime,dwHighDateTime;} FILETIME;
+typedef struct {FILETIME ftLastWriteTime;} WIN32_FILE_ATTRIBUTE_DATA;
+typedef union {struct {uint32_t LowPart,HighPart;};uint64_t QuadPart;} ULARGE_INTEGER;
+#define FALSE 0
+#define TRUE 1
+#define GetFileExInfoStandard 0
+#define DT_LEFT 0
+#define DT_VCENTER 1
+#define DT_SINGLELINE 2
+#define DT_END_ELLIPSIS 4
+#define DT_NOPREFIX 8
+#define COL_TEXT 1
+#define COL_PILL_MUTED 2
+#define COL_MUTED 3
+#define COL_WARN 4
+#define COL_ACCENT 5
+#define COL_TELEMETRY 6
+#define COL_GOOD 7
+#define COL_IDLE_SLATE 8
+#define COL_CARD 9
+#define HIT_TAB_KBD 10
+#define HIT_TAB_BAR 11
+#define RGB(r,g,b) ((COLORREF)((r)|((g)<<8)|((b)<<16)))
+#define GetRValue(c) ((c)&255)
+#define GetGValue(c) (((c)>>8)&255)
+#define GetBValue(c) (((c)>>16)&255)
+static const char *scenario;
+#define CHECK(c) do {if(!(c)){fprintf(stderr,"Alive trace %s line %d: %s\n",scenario,__LINE__,#c);exit(1);}} while(0)
+#include "alive_trace.h"
+typedef struct {int on,effectIdx,speed,reverse,mirror,loop,brightness,swatchCount;COLORREF swatches[2];} GroupCfg;
+static struct {
+    GroupCfg kbd,bar;
+    int masterBrightness;
+    struct {int computer,playback,microphone,camera;} inputs;
+} g_cfg;
+static const struct {const char *token;int usesPalette;} kEffects[]={{"alive",1},{"rainbow",0},{"gradient",1}};
+static BOOL g_wantOff,engineAlive=TRUE,g_hasLiveFrame,g_aliveTraceLive;
+static AliveTrace g_aliveTrace;
+static int g_liveKbdN,g_liveBarN,g_barLayoutN,g_barOrder[12],g_hitCount,g_tab,g_hoverIdx=-1;
+static double g_barQ[12];
+static COLORREF g_liveCols[64];
+static uint64_t g_lastFrameTick,clockAt=1000000000ULL,fileAt=1000000000ULL;
+static const wchar_t g_framePath[]=L"synthetic";
+static const char *disk;
+static int reads;
+static int S(int n,int dpi) {return n*dpi/96;}
+static GroupCfg *CurGroup(void) {return g_tab==0?&g_cfg.kbd:&g_cfg.bar;}
+static BOOL IsEngineAlive(void) {return engineAlive;}
+static uint64_t GetTickCount64(void) {return clockAt/10000;}
+static void PollLayoutTxt(void) {}
+static BOOL GetFileAttributesExW(const wchar_t *path,int kind,WIN32_FILE_ATTRIBUTE_DATA *attrs) {
+    (void)path;(void)kind;attrs->ftLastWriteTime=(FILETIME){(uint32_t)fileAt,(uint32_t)(fileAt>>32)};
+    return disk!=NULL;
+}
+static void GetSystemTimeAsFileTime(FILETIME *v) {*v=(FILETIME){(uint32_t)clockAt,(uint32_t)(clockAt>>32)};}
+static char *ReadFileUtf8(const wchar_t *path,DWORD *size) {
+    (void)path;reads++;*size=(DWORD)strlen(disk);
+    char *s=malloc(*size+1);CHECK(s);memcpy(s,disk,*size+1);return s;
+}
+static COLORREF ParseHexColor(const char *text,COLORREF fallback) {
+    unsigned n=0;if(sscanf(text,"#%6x",&n)!=1) return fallback;
+    return RGB((n>>16)&255,(n>>8)&255,n&255);
+}
+static wchar_t labels[64][224];static int texts,bars,circles,hits[2];
+static float circleX[4];static int circleColour[4];
+static RECT drawingArea;
+static void SelectObject(HDC dc,HFONT font) {(void)dc;(void)font;}
+static void SetTextColor(HDC dc,COLORREF col) {(void)dc;(void)col;}
+static void DrawTextW(HDC dc,const wchar_t *text,int n,RECT *r,int flags) {
+    (void)dc;(void)n;(void)flags;
+    CHECK(texts<64&&r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);
+    wcsncpy(labels[texts++],text,223);
+}
+static void SmoothRoundRect(uint32_t *px,int W,int H,const RECT *r,float radius,COLORREF fill,COLORREF border,int top,int bottom) {
+    (void)px;(void)W;(void)H;(void)radius;(void)fill;(void)border;(void)top;(void)bottom;
+    CHECK(r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->left<=r->right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);bars++;
+}
+static void SmoothCircle(uint32_t *px,int W,int H,float x,float y,float radius,COLORREF fill,COLORREF border,int top,int bottom) {
+    (void)px;(void)W;(void)H;(void)y;(void)radius;(void)fill;(void)top;(void)bottom;
+    CHECK(circles<4);circleX[circles]=x;circleColour[circles++]=(int)border;
+}
+static void AddHit(RECT r,int kind,int index) {(void)r;(void)index;CHECK(g_hitCount<2);hits[g_hitCount++]=kind;}
+static void DrawSuiteBtn(HDC dc,uint32_t *px,int W,int H,HFONT f,RECT r,const wchar_t *s,int style,BOOL hot,int dpi,int top,int bottom) {
+    (void)dc;(void)px;(void)W;(void)H;(void)f;(void)r;(void)s;(void)style;(void)hot;(void)dpi;(void)top;(void)bottom;
+}
+#include "lighting_alive_trace_subject.h"
+static char frame[512],trace[ALIVE_TRACE_LENGTH+1];static int words[ALIVE_TRACE_WORDS];
+static void Encode(void) {
+    memcpy(trace,"\nA1:",4);unsigned check=0;
+    for(int i=0;i<ALIVE_TRACE_WORDS;i++) {
+        snprintf(trace+4+i*4,5,"%04x",words[i]);check=(check*31u+(unsigned)words[i])&65535u;
+    }
+    snprintf(trace+4+ALIVE_TRACE_WORDS*4,5,"%04x",check);
+    trace[ALIVE_TRACE_LENGTH-1]='\n';trace[ALIVE_TRACE_LENGTH]=0;
+    snprintf(frame,sizeof(frame),"4;123456abcdef555555000000%s",trace);disk=frame;
+}
+static void Fixture(void) {
+    memset(&g_cfg,0,sizeof(g_cfg));memset(words,0,sizeof(words));
+    engineAlive=TRUE;g_wantOff=FALSE;g_hasLiveFrame=FALSE;g_aliveTraceLive=FALSE;g_tab=0;
+    g_cfg.kbd.on=g_cfg.bar.on=1;g_cfg.kbd.brightness=g_cfg.bar.brightness=g_cfg.masterBrightness=100;
+    g_cfg.kbd.speed=g_cfg.bar.speed=10;g_cfg.inputs.computer=1;
+    clockAt=fileAt=1000000000ULL;reads=0;words[0]=1;words[1]=621;words[2]=541;words[3]=426;
+    for(int z=0;z<2;z++) {
+        int k=4+37*z;words[k++]=1;words[k++]=z==0?3:4;words[k++]=2;
+        words[k++]=z==0?250:750;words[k++]=900;words[k++]=1100;words[k++]=400;words[k++]=500;
+        for(int i=0;i<10;i++) words[k++]=i*100;
+        for(int i=0;i<12;i++) words[k++]=i*160;
+        for(int i=0;i<4;i++) words[k++]=300+i*100;
+        for(int i=0;i<3;i++) words[k++]=800+i*100;
+    }
+    Encode();
+}
+static int HasText(const wchar_t *s) {for(int i=0;i<texts;i++) if(wcsstr(labels[i],s)) return 1;return 0;}
+static void Draw(int width,int dpi) {
+    texts=bars=circles=g_hitCount=0;memset(labels,0,sizeof(labels));
+    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+368,dpi)};
+    DrawAliveInspector(0,NULL,S(width,dpi),S(500,dpi),drawingArea,0,0,0,dpi,0,S(500,dpi));
+    CHECK(g_hitCount==2&&hits[0]==HIT_TAB_KBD&&hits[1]==HIT_TAB_BAR);
+}
+int main(int argc,char **argv) {
+    CHECK(argc==2);scenario=argv[1];Fixture();
+    if(!strcmp(scenario,"parser")) {
+        AliveTrace parsed;CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+        CHECK(parsed.mask==1&&parsed.live[0]==621&&parsed.live[1]==541&&parsed.live[2]==426);
+        CHECK(parsed.group[0].mode==3&&parsed.group[1].mode==4&&parsed.group[0].candidate==2);
+        CHECK(parsed.group[0].position==250&&parsed.group[1].position==750&&parsed.group[0].goal==900&&parsed.group[0].velocity==100);
+        CHECK(parsed.group[0].input[9]==900&&parsed.group[0].hidden[0]==-1000&&parsed.group[0].hidden[11]==760);
+        CHECK(parsed.group[0].score[3]==600&&parsed.group[1].action[2]==1000);
+        char extra[ALIVE_TRACE_LENGTH+1];memcpy(extra,trace,ALIVE_TRACE_LENGTH);extra[ALIVE_TRACE_LENGTH]='\n';
+        CHECK(!ParseAliveTrace(extra,sizeof(extra),&parsed));
+        AliveTrace sentinel;memset(&sentinel,0x5a,sizeof(sentinel));
+        for(size_t i=0;i<strlen(trace);i++) {parsed=sentinel;CHECK(!ParseAliveTrace(trace,i,&parsed)&&!memcmp(&parsed,&sentinel,sizeof(parsed)));}
+        for(int i=0;i<ALIVE_TRACE_LENGTH-1;i++) {
+            char saved=trace[i];trace[i]=saved=='f'?'e':'f';parsed=sentinel;
+            CHECK(!ParseAliveTrace(trace,ALIVE_TRACE_LENGTH,&parsed)&&!memcmp(&parsed,&sentinel,sizeof(parsed)));trace[i]=saved;
+        }
+        CHECK(!ParseAliveTrace(NULL,ALIVE_TRACE_LENGTH,&parsed));
+        int index[]={0,1,4,5,6,7,8,9,10,11,21,33,37};
+        int bad[]={16,1001,16,5,5,1001,1001,2001,1001,1001,2001,2001,1001};
+        for(unsigned n=0;n<sizeof(index)/sizeof(index[0]);n++) {
+            int before=words[index[n]];words[index[n]]=bad[n];Encode();
+            CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[index[n]]=before;Encode();
+        }
+        words[5]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
+        words[4]=0;words[6]=0;Encode();CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+    } else if(!strcmp(scenario,"freshness")) {
+        PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_hasLiveFrame&&reads==1&&g_aliveTrace.live[0]==621);
+        CHECK(g_liveCols[0]==RGB(0x12,0x34,0x56)&&g_liveKbdN==4&&g_liveBarN==0);
+        words[1]=999;Encode();PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_aliveTrace.live[0]==999);
+        g_cfg.inputs.camera=1;PollLivePreviewFrame();CHECK(!g_aliveTraceLive);g_cfg.inputs.camera=0;
+        fileAt=clockAt+1;PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_hasLiveFrame);
+        fileAt=clockAt-5000001ULL;PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_hasLiveFrame);
+        CHECK(g_liveCols[0]==RGB(24,28,38)); /* never fake Alive as a gradient */
+        fileAt=clockAt-5000000ULL;PollLivePreviewFrame();CHECK(g_aliveTraceLive);
+        g_wantOff=TRUE;int before=reads;PollLivePreviewFrame();CHECK(reads==before&&!g_aliveTraceLive&&!g_hasLiveFrame);
+        g_wantOff=FALSE;engineAlive=FALSE;PollLivePreviewFrame();CHECK(reads==before&&!g_aliveTraceLive&&!g_hasLiveFrame);
+        engineAlive=TRUE;disk=NULL;PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_hasLiveFrame);
+        fileAt=clockAt;disk="4;123456abcdef555555000000";PollLivePreviewFrame();CHECK(g_hasLiveFrame&&!g_aliveTraceLive);
+        Encode();frame[strlen(frame)-2]='x';PollLivePreviewFrame();CHECK(!g_aliveTraceLive);
+    } else if(!strcmp(scenario,"drawing")) {
+        PollLivePreviewFrame();
+        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
+            Draw(width,dpi);CHECK(texts==37&&circles==2&&bars>55);
+            CHECK(HasText(L"Selected: attend")&&HasText(L"Network winner: explore (held")&&HasText(L"Activity 0.00"));
+            CHECK(HasText(L"H01 -1.00")&&HasText(L"H12 +0.76")&&HasText(L"> attend 0.50")&&HasText(L"Heading right"));
+            CHECK(circleColour[0]==COL_WARN&&circleColour[1]==COL_ACCENT&&circleX[0]>circleX[1]);
+        }
+        g_tab=1;Draw(764,96);CHECK(HasText(L"Selected: listen")&&HasText(L"Neural centre (blue) 75%"));
+        g_cfg.bar.mirror=1;g_aliveTrace.group[1].flags|=4;Draw(764,96);CHECK(circles==4&&fabsf(circleX[0]+circleX[2]-(drawingArea.left+drawingArea.right))<=1);
+        g_cfg.bar.on=0;Draw(764,96);CHECK(circles==0&&bars==0&&HasText(L"No current Alive trace"));g_cfg.bar.on=1;
+        g_aliveTraceLive=FALSE;Draw(764,96);CHECK(circles==0&&HasText(L"never simulated"));g_aliveTraceLive=TRUE;
+        g_cfg.bar.reverse=1;Draw(764,96);CHECK(circles==0);g_cfg.bar.reverse=0;
+        g_cfg.masterBrightness=0;Draw(764,96);CHECK(circles==0);
+    } else CHECK(0);
+    printf("Lighting Alive trace %s passed\n",scenario);return 0;
+}

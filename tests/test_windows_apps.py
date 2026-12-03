@@ -7441,6 +7441,7 @@ class LightingCadenceTests(unittest.TestCase):
         loop = loop.replace("Stopwatch.Frequency", "FREQ").replace("sw.ElapsedTicks", "ClockTicks()")
         loop = loop.replace("Thread.Sleep", "SleepMs").replace("Thread.SpinWait", "Spin")
         loop = loop.replace("Math.Min", "Min").replace("Math.Max", "Max")
+        loop = loop.replace("Sys != null", "Sys != 0").replace("Sys.PollActivity()", "PollActivity()")
         # No exceptions in the fake OS/HID. Keep the production finally call.
         loop = loop.replace("try {", "{")
         loop = re.sub(r"\} catch \(Exception ex\) \{\s*LastError = ex.Message;\s*\} finally \{", "} {", loop)
@@ -7495,6 +7496,9 @@ class LightingCadenceTests(unittest.TestCase):
 
     def test_a_new_live_request_resets_only_the_old_overload_qualification(self):
         self._run("new-budget")
+
+    def test_alive_activity_sampling_is_demand_gated_and_throttled_without_slowing_hid(self):
+        self._run("activity")
 
     def test_all_handle_lifetimes_and_full_frame_cache_transactions_share_one_monitor(self):
         aura = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
@@ -7682,9 +7686,11 @@ class LightingAliveTests(unittest.TestCase):
         self.assertIn('$script:NextSensorStatus = $now.AddMilliseconds(250)', sync)
         controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
-        for field in ('Activity', 'Sound', 'Movement'):
+        for n, field in enumerate(('Activity', 'Sound', 'Movement')):
             self.assertIn('g_sensor' + field + ' = AliveMeterValue(root, end, "' + field + '")', controls)
+            self.assertIn('g_aliveTrace.live[' + str(n) + ']', renderer)
             self.assertIn('g_sensor' + field + '}', renderer)
+        self.assertIn('g_aliveTraceLive', renderer)
         self.assertIn('Live response (relative, not CPU %, volume or lux)', renderer)
         self.assertIn('sensorW * meters[n].value', renderer)
         tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
@@ -7866,6 +7872,82 @@ class LightingAliveTests(unittest.TestCase):
 
 
 
+class LightingAliveTraceTests(unittest.TestCase):
+    """Real native trace/preview/drawing, synthetic files, clock and GDI calls."""
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+        if not compiler:
+            raise unittest.SkipTest('portable C compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='alive-trace-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        preview = (ROOT / 'keyboard-lighting/src/parts/brightness_osd.c').read_text(encoding='ascii')
+        start = preview.index('static void PollLivePreviewFrame(void) {')
+        preview = preview[start:preview.index('\n}\n', start) + 3]
+        drawing = (ROOT / 'keyboard-lighting/src/parts/alive_inspector.c').read_text(encoding='ascii')
+        drawing = drawing.replace('_snwprintf', 'swprintf').replace('%s', '%ls')
+        (folder / 'lighting_alive_trace_subject.h').write_text(preview + drawing, encoding='ascii')
+        cls.exe = folder / 'alive-trace'
+        result = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 '-I', str(ROOT / 'keyboard-lighting/src/parts'),
+                                 str(ROOT / 'tests/native/lighting_alive_trace_harness.c'), '-lm', '-o', str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Actual Alive trace/preview/inspector did not compile:\n' + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting Alive trace ' + scenario + ' passed', result.stdout)
+
+    def test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing(self):
+        self._run('parser')
+
+    def test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch(self):
+        self._run('freshness')
+
+    def test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity(self):
+        self._run('drawing')
+
+    def test_fast_meter_path_reuses_visible_45ms_preview_not_slow_supervisor_or_tray_polling(self):
+        picker = (ROOT / 'keyboard-lighting/src/parts/picker_window_entry.c').read_text(encoding='ascii')
+        timer = picker.split('    case WM_TIMER:', 1)[1].split('    case ', 1)[0]
+        fast, slow = timer.split('} else if (wp == 2)', 1)
+        self.assertIn('IsWindowVisible(hwnd)', fast)
+        self.assertIn('PollLivePreviewFrame();', fast)
+        self.assertNotIn('PollSensorStatus();', fast)
+        self.assertIn('PollSensorStatus();', slow)
+        self.assertRegex(picker, r'SetTimer\(hwnd, 1, 45, NULL\)')
+        renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        for field, index in [('Activity', 0), ('Sound', 1), ('Movement', 2)]:
+            self.assertRegex(renderer, 'g_sensor' + field + r' = .*g_aliveTrace.live\[' + str(index) + r'\]')
+        self.assertIn('hCard5 = S(650, dpi)', renderer)
+        self.assertIn('DrawAliveInspector(', renderer)
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        publish = engine.split('  void PublishFrame() {', 1)[1].split('  void Push()', 1)[0]
+        self.assertIn('WriteAliveTrace(frameBuf, ref w);', publish)
+        self.assertIn('Buffer.BlockCopy(frameBuf, 0, pubBuf, 0, w);', publish)
+        self.assertNotIn('File.', publish)
+        self.assertNotIn('FileStream', publish)
+        loop = engine.split('  void Loop() {', 1)[1].split('\n  public ', 1)[0]
+        self.assertIn('nextActivity = now + 0.05', loop)
+        self.assertIn('Inputs.Computer && Sys != null', loop)
+        self.assertIn('Sys.PollActivity();', loop)
+        sysinfo = engine.split('public class SysInfo {', 1)[1].split('// ===', 1)[0]
+        activity = sysinfo.split('  public void PollActivity() {', 1)[1].split('  public void Poll()', 1)[0]
+        self.assertIn('GetLastInputInfo', activity)
+        for forbidden in ('GetSystemTimes(', 'GetSystemPowerStatus(', 'File.', 'Camera', 'Audio'):
+            self.assertNotIn(forbidden, activity)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('TraceTelemetry();', replay)
+        self.assertIn('GetMethod("PublishFrame",Hidden)', replay)
+        self.assertIn('ALIVE_TRACE_WORDS=78', replay)
+        self.assertIn('ALIVE_TRACE_LENGTH=321', replay)
+
+
 class LightingAlivePolicyTests(unittest.TestCase):
     """Actual neural forward pass and stateful steering; no devices or training."""
     @classmethod
@@ -7915,8 +7997,29 @@ class LightingAlivePolicyTests(unittest.TestCase):
         render = render.replace('gr.Dir', 'gr.Direction()')
         (folder / 'lighting_alive_policy_render_subject.h').write_text(render + group, encoding='ascii')
 
+        trace = engine.split('  static int TraceUnit(', 1)[1].split('  void PublishFrame() {', 1)[0]
+        trace = '  static int TraceUnit(' + trace
+        trace = trace.replace('Zone gr = z < Groups.Length ? Groups[z] : null;',
+                              'Zone *gr = z < 2 ? Groups[z] : nullptr;')
+        trace = trace.replace('AliveAgent agent = gr != null ? gr.Creature : null;',
+                              'AliveAgent *agent = gr != nullptr ? &gr->Creature : nullptr;')
+        for old, new in [('byte[] buffer', 'unsigned char *buffer'), ('ref int ', 'int &'),
+                         ('ref w', 'w'), ('ref check', 'check'), ('(byte)', '(unsigned char)'),
+                         ('const string hex', 'const char *hex'), ('AliveOptions opt', 'auto opt'),
+                         ('AliveMath.', 'AliveMath::'), ('gr.', 'gr->'), ('agent.', 'agent->')]:
+            trace = trace.replace(old, new)
+        trace = trace.replace('gr->Effect == "alive"', '!std::strcmp(gr->Effect, "alive")')
+        trace = re.sub(r'\bnull\b', 'nullptr', trace).replace('  void WriteAliveTrace(', '  static void WriteAliveTrace(')
+        (folder / 'lighting_alive_policy_trace_subject.h').write_text(trace, encoding='ascii')
+        activity = re.search(r'  public void PollActivity\(\) \{.*?\n  \}', engine, re.S).group(0)
+        activity = activity.replace('public void', 'void').replace('LASTINPUT input = new LASTINPUT();', 'LASTINPUT input = {};')
+        activity = activity.replace('(uint)Marshal.SizeOf(typeof(LASTINPUT))', '(uint32_t)sizeof(LASTINPUT)')
+        activity = activity.replace('ref input', 'input').replace('unchecked(', '(').replace('catch {', 'catch (...) {')
+        activity = re.sub(r'\b(\d+)f\b', r'\1.0f', activity)
+        (folder / 'lighting_alive_activity_subject.h').write_text(activity, encoding='ascii')
         cls.exe = folder / 'lighting-alive-policy'
         result = subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 '-I', str(ROOT / 'keyboard-lighting/src/parts'),
                                  str(ROOT / 'tests/native/lighting_alive_policy_harness.cpp'), '-o', str(cls.exe)],
                                 capture_output=True, text=True, timeout=30)
         if result.returncode:
@@ -7988,6 +8091,19 @@ class LightingAlivePolicyTests(unittest.TestCase):
 
     def test_disabled_unused_reset_and_invalid_or_extreme_time_speed_are_safe(self):
         self._run('reset')
+
+    def test_actual_last_input_math_handles_tick_wrap_and_api_failure_without_cpu_power_calls(self):
+        self._run('activity')
+
+    def test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed(self):
+        self._run('responsiveness')
+
+    def test_palette_follows_neural_pose_not_a_time_conveyor_and_keeps_closed_ring_colour(self):
+        self._run('palette')
+
+    def test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms(self):
+        self._run('telemetry')
+
 
 
 class LightingPlaybackTests(unittest.TestCase):

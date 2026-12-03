@@ -54,8 +54,14 @@ Line numbers drift — search for the symbol names.
      Camera is relative, not lux/recognition; no recordings/uploads/learning.
      Frozen local10-12-7 policy (223 params) uses masked numbers; rest/explore/
      attend/listen steer per-group RAM goals/velocity/split/pace, cleared unused.
-     Status separates neural Keys/Bar modes from old input Context. Elapsed speed,
-     Reverse/Mirror/Loop and strong multiplicative input lift remain; Music unchanged.
+     Status separates neural Keys/Bar modes from old input Context. Native inspector
+     shows last-inference features/hidden/outputs, held winner and transformed goal/
+     heading from checked 78-word A1 snapshots appended to async20Hz preview;45ms
+     visible polling,500ms freshness, no fake Alive gradient. Perception20Hz wall
+     time; holds0.3/0.8s; only travel/shape/dwell scale with speed. Palette follows
+     pose with closed ring hue. Cheap idle summary polls50ms only during Alive/
+     Computer; CPU/power and lifecycle remain slow. Reverse/Mirror/Loop and strong
+     multiplicative input lift remain; Music unchanged.
      `ALIVE.md`: synthetic C/C++/C#5/PS5.1 checks are not driver/LED acceptance.
    - Physical-input Off cancels opening and releases only Prism's ownership.
      Camera shutdown includes IMFActivate's cached object and callback-buffer

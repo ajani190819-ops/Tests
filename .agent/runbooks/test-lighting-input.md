@@ -1,6 +1,74 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Alive neural controller follow-up
+## Alive inspector and responsiveness follow-up (current)
+
+The native input card now combines real last-inference inputs, signed hidden
+activations and the seven outputs with selected/winning state, transformed
+neural centre/goal, heading and smoothed split/pace. Keys/Bar inspector buttons
+select the matching editing tab. Scores are sigmoid displays, not probabilities
+or explanations. Mirror shows both copies; coordinates are not a certified
+physical lamp map. `keyboard-lighting/ALIVE.md` documents the exact goal rules.
+
+Root causes addressed: slow250ms status publication plus600ms native polling;
+perception slowed by saved effect speed; a continuously scrolling palette and
+an offline preview that could also draw Alive as a gradient. The existing
+async preview now carries a checked78-word/321-byte A1 numeric snapshot at up
+to20/s; the visible45ms preview timer feeds the meters/inspector. Render-thread
+disk I/O remains absent. Partial/corrupt/future/>500ms/stopped-engine/changed-
+permission snapshots are not live. Missing Alive output is neutral, not a fake
+network/lighting animation. The legacy250ms status dialog/10-field lifecycle
+bridge are retained, with no extra tray notification churn.
+
+Inference is20Hz WALL time with120 wall-time substeps; only travel/shape and
+autonomous dwell scale with saved speed. Real-time holds0.3s acquisition/0.8s
+return-to-rest plus margin0.18 retain hysteresis. Palette colour follows neural
+pose with an integer-turn ring seam. Computer's cheap last-input summary is
+sampled at50ms only during active Alive/Computer; CPU/power remain on the
+supervisor (four passes, nominal120ms plus work). There is no new source,
+permission, recording, history collection or runtime training. All old manual,
+zero/off, consent/freshness, release/non-overlap, speed/phase, Music, Balance/
+Steady/dither, HID/M4 and canonical Tri-Spoke safeguards remain.
+
+### Verified software evidence
+
+All8 Zig0.17.1 targets and full checks in both dependency states pass;301 Windows
+app tests include43 Alive tests. All62 Alive/trace/motion/cadence tests also pass
+with UBSan across7 portable C/C++ harnesses, including the actual encoder and
+native decoder/preview/inspector with synthetic I/O/time/GDI. Drawing coverage
+checks minimum/default/wide widths and96..192DPI, not native font appearance.
+The unmodified168734-byte whole C# engine compiles in C#5 language mode;9 focused
+Alive methods and actual13-mode Frame/motion replay pass on Linux CoreCLR.
+Stock Windows Framework/PowerShell remains a distinct exact-tip CI gate.
+
+Original400ms RGB/wire lower bounds and full-phase sweeps are unchanged and
+pass at5/60/144/240: Computer1.241x/1.222x, sound1.148x/1.154x, local movement
+1.193x/1.192x. All4 keyboard leaders are visited in the retained48s replay, with
+32 gathered/7 split bar samples at each rate. An initial faster shape-smoothing
+trial weakened sound contrast; restoring the original shape time constants
+resolved it without new gain or weaker assertions. Neural perception remains
+fast and independent of saved motion speed.
+
+Final full1039/1039 mutations detect:43 new + all996 original IDs (969 pre-neural
+definitions identical; four neural clock needles ported to equivalent faults).
+Zero survivors/stale/errors/skips,444-test clean pre/post gates, exact96-source
+restoration,448.922s. The first full sweep found a dropped old meter-mapping
+assertion; that original guard was restored before the passing full rerun.
+
+Aura286746 bytes SHA256`0917bfff29800801f9dd87db843cc5bf5df9725dd1ee279bd9c0beb15f6d7f5b`
+is embedded exactly in Lighting549376 bytes. Hub remains2.8.75; all other7 EXEs,
+Tray/Zones helpers, original model/trainer and shared artwork are byte-unchanged.
+The released marker/digest route delivers this Lighting update on the active
+Arena branch without inventing a newer Hub version.
+
+Installed native/LED appearance and actual source latency remain OPEN. No real
+HID/camera/mic/playback was acquired; these results do not certify device FPS,
+driver sharing, other-app coexistence, physical map/flicker or native UI fonts.
+Next: remaining Prism capability/mapping/flicker, Balance/Steady and Tray audits,
+then processed preview. Renumbering PAUSED, Orca research PARKED, optimization
+DEFERRED, missing-request reconciliation OPEN;20 stable IDs retained. No reset,
+fresh log or new sensor activation is required from the owner.
+
+## Prior neural-controller follow-up (historical Hub2.8.75)
 
 Alive's frozen local10-12-7 policy (223 parameters) connects existing enabled
 numeric inputs to broad moving pools. Rest/explore/attend/listen and aim/split/

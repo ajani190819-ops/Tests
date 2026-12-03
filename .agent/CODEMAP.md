@@ -405,20 +405,20 @@
 
 ## keyboard-lighting/src/keyboard_lighting.c
 
-- L268  f GetWinDpi
-- L283  f S
-- L285  f ApplyModernWindowFrame
-- L303  f FileExistsW
-- L308  f EnsureDirTree
-- L323  f CheckIsAdmin
-- L335  f ReadFileUtf8
-- L351  f WriteAtomicUtf8
-- L368  f ParseHexColor
-- L377  f FormatHexColor
-- L381  f FindEffectIndex
-- L391  f CurGroup
-- L395  f InitDefaultCfg
-- globals: g_hwnd (L198), g_appIcon (L199), g_nid (L200), g_trayVisible (L201), g_showEvent (L202), g_engineProc (L203), g_enginePid (L204), g_isAdmin (L205), g_autostart (L206), g_wantOff (L207), g_quitting (L208), g_trayHinted (L209), g_downloading (L210), g_cfg (L212), g_tab (L213), g_hits (L214), g_hitCount (L215), g_hoverIdx (L216), g_dragKind (L217), g_dragIdx (L218), g_dragRect (L219), g_scrollY (L220), g_contentH (L221), g_applyPending (L222), g_applyAtTick (L223), g_liveCols (L226), g_liveKbdN (L227), g_liveBarN (L228), g_hasLiveFrame (L229), g_lastFrameTick (L230), g_toastText (L233), g_toastAt (L234), g_lastFnPoll (L235), g_exePath (L238), g_exeDir (L239), g_cfgDir (L240), g_panelPath (L241), g_themePath (L242), g_livePath (L243), g_framePath (L244), g_layoutPath (L245), g_sensorPath (L246), g_sensorText (L247), g_sensorLight (L248), g_sensorCamera (L249), g_sensorActivity (L250), g_lockPath (L252), g_showPath (L253), g_engPidPath (L254), g_stopPath (L255), g_brightUpPath (L256), g_brightDownPath (L257), g_holdModePath (L258), g_hubTogglePath (L259), g_hubExitPath (L260), g_engineScript (L261), g_zonesBat (L262), g_statusText (L263)
+- L271  f GetWinDpi
+- L286  f S
+- L288  f ApplyModernWindowFrame
+- L306  f FileExistsW
+- L311  f EnsureDirTree
+- L326  f CheckIsAdmin
+- L338  f ReadFileUtf8
+- L354  f WriteAtomicUtf8
+- L371  f ParseHexColor
+- L380  f FormatHexColor
+- L384  f FindEffectIndex
+- L394  f CurGroup
+- L398  f InitDefaultCfg
+- globals: g_hwnd (L199), g_appIcon (L200), g_nid (L201), g_trayVisible (L202), g_showEvent (L203), g_engineProc (L204), g_enginePid (L205), g_isAdmin (L206), g_autostart (L207), g_wantOff (L208), g_quitting (L209), g_trayHinted (L210), g_downloading (L211), g_cfg (L213), g_tab (L214), g_hits (L215), g_hitCount (L216), g_hoverIdx (L217), g_dragKind (L218), g_dragIdx (L219), g_dragRect (L220), g_scrollY (L221), g_contentH (L222), g_applyPending (L223), g_applyAtTick (L224), g_liveCols (L227), g_liveKbdN (L228), g_liveBarN (L229), g_hasLiveFrame (L230), g_lastFrameTick (L231), g_toastText (L234), g_toastAt (L235), g_lastFnPoll (L236), g_exePath (L239), g_exeDir (L240), g_cfgDir (L241), g_panelPath (L242), g_themePath (L243), g_livePath (L244), g_framePath (L245), g_layoutPath (L246), g_sensorPath (L247), g_sensorText (L248), g_sensorLight (L249), g_sensorCamera (L250), g_sensorActivity (L251), g_aliveTrace (L252), g_aliveTraceLive (L253), g_lockPath (L255), g_showPath (L256), g_engPidPath (L257), g_stopPath (L258), g_brightUpPath (L259), g_brightDownPath (L260), g_holdModePath (L261), g_hubTogglePath (L262), g_hubExitPath (L263), g_engineScript (L264), g_zonesBat (L265), g_statusText (L266)
 
 ## keyboard-lighting/src/parts/alive_controls.c
 
@@ -428,6 +428,12 @@
 - L75  f OpenAliveMenu
 - L103  f HandleAliveMenu
 - L126  f HandleAliveControl
+
+## keyboard-lighting/src/parts/alive_inspector.c
+
+- L3  f AliveTraceText
+- L8  f AliveTraceBar
+- L26  f DrawAliveInspector
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
@@ -467,12 +473,12 @@
 - L26  f DrawSuiteBtn
 - L39  f DrawPillSwitch
 - L64  f DrawSmoothSlider
-- L97  f RenderKblWindow
-- L198  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
-- L293  S CARD 2: Zone Tabs + Effect Picker
-- L347  S CARD 3: Interactive Colour Swatches + Band Width Bars
-- L402  S CARD 4: Speed, Zone Brightness & Motion Switches
-- L463  S CARD 5: explicit input permissions and independent room dimming
+- L99  f RenderKblWindow
+- L200  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
+- L295  S CARD 2: Zone Tabs + Effect Picker
+- L349  S CARD 3: Interactive Colour Swatches + Band Width Bars
+- L404  S CARD 4: Speed, Zone Brightness & Motion Switches
+- L465  S CARD 5: explicit input permissions and independent room dimming
 - globals: g_keyboardLightingEmblem (L2)
 
 ## keyboard-lighting/src/parts/engine_bootstrap.c
@@ -1473,10 +1479,11 @@
 - L7285  f LightingMotionTests
 - L7361  f LightingUpdateUiTests
 - L7421  f LightingCadenceTests
-- L7525  f LightingAliveTests
-- L7869  f LightingAlivePolicyTests
-- L7993  f LightingPlaybackTests
-- L8133  f LightingDeviceReleaseTests
+- L7529  f LightingAliveTests
+- L7875  f LightingAliveTraceTests
+- L7951  f LightingAlivePolicyTests
+- L8109  f LightingPlaybackTests
+- L8249  f LightingDeviceReleaseTests
 
 ## tests/wave_cases.py
 

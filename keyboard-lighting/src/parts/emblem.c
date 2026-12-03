@@ -94,6 +94,8 @@ static void DrawSmoothSlider(HDC hdc, uint32_t *px, int W, int H, HFONT fLabel, 
     SmoothRoundRect(px, W, H, &thumb, (float)thumbR, RGB(248, 250, 252), COL_ACCENT, ct, cb);
 }
 
+#include "alive_inspector.c"
+
 static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     RECT cli;
     GetClientRect(hwnd, &cli);
@@ -181,7 +183,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
     int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
-    int hCard5 = S(262, dpi);
+    int hCard5 = S(650, dpi);
     g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + gap * 4 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
@@ -201,7 +203,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
 
     COLORREF stCol = g_wantOff ? COL_IDLE_SLATE : (alive ? COL_GOOD : COL_WARN);
     COLORREF stBg  = g_wantOff ? COL_PILL_MUTED : (alive ? COL_GOOD_BG : COL_WARN_BG);
-    const wchar_t *stTxt = g_wantOff ? L"Lights Off" : (alive ? L"Engine Active" : L"Preview Ready");
+    const wchar_t *stTxt = g_wantOff ? L"Lights Off" : (alive ? (g_hasLiveFrame ? L"Engine Active" : L"Waiting for live data") : L"Preview Ready");
 
     RECT bar1 = { c1.left + S(1, dpi), c1.top + S(16, dpi), c1.left + S(5, dpi), c1.bottom - S(16, dpi) };
     SmoothRoundRect(px, W, H, &bar1, (float)S(2, dpi), stCol, stCol, listTop, listBot);
@@ -217,7 +219,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     SelectObject(mem, fCard);
     SetTextColor(mem, COL_TEXT);
     RECT c1Title = { c1.left + S(64, dpi), c1.top + S(14, dpi), c1.right - S(150, dpi), c1.top + S(38, dpi) };
-    DrawTextW(mem, L"ROG Strix G16 Live Strip", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    DrawTextW(mem, g_hasLiveFrame ? L"ROG Strix G16 Live Strip" : L"ROG Strix G16 - no live output", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     /* Status Pill on Card 1 */
     SelectObject(mem, fBadge);
@@ -489,6 +491,10 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     RECT sMeterHint = {c5.left + S(16, dpi), c5.top + S(148, dpi), c5.right - S(16, dpi), c5.top + S(168, dpi)};
     DrawTextW(mem, L"Live response (relative, not CPU %, volume or lux). Select Alive to use these inputs.",
               -1, &sMeterHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+    /* Draw from the newest preview snapshot, not the 600ms lifecycle poll. */
+    g_sensorActivity = g_cfg.inputs.computer ? (g_aliveTraceLive ? g_aliveTrace.live[0] : -1) : 0;
+    g_sensorSound = g_cfg.inputs.playback || g_cfg.inputs.microphone ? (g_aliveTraceLive ? g_aliveTrace.live[1] : -1) : 0;
+    g_sensorMovement = g_cfg.inputs.camera ? (g_aliveTraceLive ? g_aliveTrace.live[2] : -1) : 0;
     struct { const wchar_t *label; int value; } meters[] = {
         {L"Computer", g_sensorActivity}, {L"Sound", g_sensorSound}, {L"Movement", g_sensorMovement}
     };
@@ -510,6 +516,8 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     RECT sStatus = {c5.left + S(16, dpi), c5.top + S(212, dpi), c5.right - S(16, dpi), c5.top + S(252, dpi)};
     SetTextColor(mem, g_sensorCamera == 3 || g_sensorMic == 3 ? COL_WARN : COL_TELEMETRY);
     DrawTextW(mem, g_sensorText, -1, &sStatus, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
+    RECT inspector = {c5.left + S(16,dpi),c5.top + S(272,dpi),c5.right - S(16,dpi),c5.bottom - S(10,dpi)};
+    DrawAliveInspector(mem,px,W,H,inspector,fCard,fSmall,fBtn,dpi,listTop,listBot);
 
     RestoreDC(mem, saved);
 

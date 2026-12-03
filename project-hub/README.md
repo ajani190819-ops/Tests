@@ -69,6 +69,14 @@ background learning. Other effects, consent, brightness choices and the shared
 spinning-header artwork are unchanged. See [Alive](../keyboard-lighting/ALIVE.md)
 for controls and the four-zone hardware/automated-test boundary.
 
+The follow-up Prism branch release adds a live **Alive decision inspector**:
+actual sampled inputs -> signed hidden activations -> state/action outputs,
+selected versus candidate state, destination and heading for Keys or Bar. Fast
+meters use the existing async preview instead of the slow status poll; perception
+is wall-time based and palette colour follows the neural pose. No new sensor
+permissions or recordings. Hub itself remains 2.8.75 and is byte-unchanged;
+its normal selected-branch update route delivers the matching Lighting payload.
+
 ## Spinning header sharpness
 
 Hub 2.8.73 corrects the shared Tri-Spoke renderer's off-centre sampling and

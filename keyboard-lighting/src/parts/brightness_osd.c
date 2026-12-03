@@ -204,7 +204,17 @@ static void PollLayoutTxt(void) {
 static void PollLivePreviewFrame(void) {
     PollLayoutTxt();
     DWORD len = 0;
-    char *txt = ReadFileUtf8(g_framePath, &len);
+    g_aliveTraceLive = FALSE;
+    WIN32_FILE_ATTRIBUTE_DATA attrs;FILETIME current;
+    BOOL fresh = FALSE;
+    if (!g_wantOff && IsEngineAlive() && GetFileAttributesExW(g_framePath, GetFileExInfoStandard, &attrs)) {
+        GetSystemTimeAsFileTime(&current);
+        ULARGE_INTEGER a,b;
+        a.LowPart=current.dwLowDateTime;a.HighPart=current.dwHighDateTime;
+        b.LowPart=attrs.ftLastWriteTime.dwLowDateTime;b.HighPart=attrs.ftLastWriteTime.dwHighDateTime;
+        fresh = a.QuadPart >= b.QuadPart && a.QuadPart-b.QuadPart <= 5000000ULL;
+    }
+    char *txt = fresh ? ReadFileUtf8(g_framePath, &len) : NULL;
     if (txt && len > 8) {
         char *semi = strchr(txt, ';');
         if (semi) {
@@ -215,6 +225,11 @@ static void PollLivePreviewFrame(void) {
                     char cbuf[8] = { '#', hex[i*6], hex[i*6+1], hex[i*6+2], hex[i*6+3], hex[i*6+4], hex[i*6+5], 0 };
                     g_liveCols[i] = ParseHexColor(cbuf, RGB(34, 39, 52));
                 }
+                size_t offset = (size_t)(hex - txt) + (size_t)n * 6;
+                if (offset <= len) g_aliveTraceLive = ParseAliveTrace(txt + offset, len - offset, &g_aliveTrace);
+                int requestedMask = (g_cfg.inputs.computer ? 1 : 0) | (g_cfg.inputs.playback ? 2 : 0) |
+                                    (g_cfg.inputs.microphone ? 4 : 0) | (g_cfg.inputs.camera ? 8 : 0);
+                if (g_aliveTraceLive && g_aliveTrace.mask != requestedMask) g_aliveTraceLive = FALSE;
                 g_liveKbdN = (n >= 4) ? 4 : n;
                 g_liveBarN = (n > 4) ? (n - 4) : 0;
                 g_hasLiveFrame = TRUE;
@@ -227,7 +242,7 @@ static void PollLivePreviewFrame(void) {
     free(txt);
 
     /* Smooth animated preview using exact active settings when off-hardware or starting */
-    if (g_hasLiveFrame && GetTickCount64() - g_lastFrameTick < 2500ULL) return;
+    if (fresh && g_hasLiveFrame && GetTickCount64() - g_lastFrameTick < 100ULL) return;
     g_hasLiveFrame = FALSE;
     g_liveKbdN = 4;
     g_liveBarN = 12;
@@ -243,7 +258,7 @@ static void PollLivePreviewFrame(void) {
                 if (g_barOrder[k] == z) { u = g_barQ[k]; break; }
             }
         }
-        if (g_wantOff || !g->on) {
+        if (g_wantOff || !g->on || !strcmp(kEffects[g->effectIdx].token, "alive")) {
             g_liveCols[z] = RGB(24, 28, 38);
             continue;
         }

@@ -4,7 +4,7 @@
 
 ## Current owner status / next work
 
-Save/M4 owner-confirmed. No additional log request.
+Save/M4 confirmed. No additional log request.
 
 **Current focus / monitor (20 retained IDs):**
 - **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
@@ -23,8 +23,9 @@ Save/M4 owner-confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** Alive neural states steer roaming/gather/split; visual OPEN.
-  Frozen local223-param policy; no learning/recordings. All-output sound; mic separate.
+- **KBL-01 CURRENT:** Alive inspector: real inputs/net/goal/heading, fast meters.
+  Wall-time perception; pose-led colour. Installed appearance OPEN.
+  Frozen223-param policy; no learning. All-output sound; mic separate.
   Physical inputs default OFF; scope is not consent. Off releases
   Prism capture; Stopping lasts until cleanup ends. Real sharing/driver/game/
   LED and Alive acceptance OPEN. `keyboard-lighting/ALIVE.md`, `PLAYBACK.md`.
@@ -36,8 +37,8 @@ Save/M4 owner-confirmed. No additional log request.
 ## Released / owner-reported good
 
 - **Hub:** Arena 2.8.75 (main 2.8.56). APP-02 longevity/APP-03 grouping/static
-  icons previously good, not spin acceptance/a new soak. Preserve modal/maximized
-  placement, single-instance and safe update gates.
+  icons good, not spin acceptance/soak. Keep modal/maximized placement,
+  single-instance and safe update gates.
 - **BT-01:** current use good. Keep original Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest

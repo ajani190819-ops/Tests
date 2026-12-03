@@ -9772,8 +9772,8 @@
  {
   "id": "kbl-neural-08",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "remainder += dt * Math.Min(8.0, speed);",
-  "new": "remainder += (1.0 / 60.0) * Math.Min(8.0, speed);",
+  "old": "remainder += dt;",
+  "new": "remainder += 1.0 / 60.0;",
   "label": "Alive neural: policy uses render count instead of elapsed time",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_policy_and_steering_use_elapsed_group_time_across_rates_speed_and_late_frames"
@@ -9782,8 +9782,8 @@
  {
   "id": "kbl-neural-09",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "remainder += dt * Math.Min(8.0, speed);",
-  "new": "remainder += dt;",
+  "old": "double motionStep = Step * Math.Min(8.0, speed);",
+  "new": "double motionStep = Step;",
   "label": "Alive neural: policy ignores independent saved speed",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_policy_and_steering_use_elapsed_group_time_across_rates_speed_and_late_frames"
@@ -9792,7 +9792,7 @@
  {
   "id": "kbl-neural-10",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "Velocity = AliveMath.Follow(Velocity, desired, Step, 0.7);",
+  "old": "Velocity = AliveMath.Follow(Velocity, desired, motionStep, 0.7);",
   "new": "Velocity = desired;",
   "label": "Alive neural: momentum damping removed",
   "tests": [
@@ -9802,7 +9802,7 @@
  {
   "id": "kbl-neural-11",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "Position += Velocity * Step;",
+  "old": "Position += Velocity * motionStep;",
   "new": "Position = Goal;",
   "label": "Alive neural: steering teleports to goal",
   "tests": [
@@ -9957,6 +9957,436 @@
   "label": "Alive neural: invalid behaviour falsely shown as resting",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_native_live_meters_reject_stale_future_invalid_and_out_of_range_values"
+  ]
+ },
+ {
+  "id": "kbl-trace-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "remainder += dt;",
+  "new": "remainder += dt * Math.Min(8.0, speed);",
+  "label": "Alive inspector: Couple perception to slow movement again",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed"
+  ]
+ },
+ {
+  "id": "kbl-trace-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (ticks++ % 6 == 0)",
+  "new": "if (ticks++ % 60 == 0)",
+  "label": "Alive inspector: Delay neural observation to twice per second",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed"
+  ]
+ },
+ {
+  "id": "kbl-trace-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "age += Step; dwell += motionStep;",
+  "new": "age += motionStep; dwell += motionStep;",
+  "label": "Alive inspector: Tie decision hold to saved speed",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed"
+  ]
+ },
+ {
+  "id": "kbl-trace-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(next == 0 ? 0.8 : 0.3)",
+  "new": "(next == 0 ? 8.0 : 3.0)",
+  "label": "Alive inspector: Retain multi-second response holds",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed"
+  ]
+ },
+ {
+  "id": "kbl-trace-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Ready ? sampled[i] : 0.0;",
+  "new": "return Ready ? input[i] : 0.0;",
+  "label": "Alive inspector: Show new inputs as if inference already consumed them",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed"
+  ]
+ },
+ {
+  "id": "kbl-trace-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Candidate = next;",
+  "new": "Candidate = Mode;",
+  "label": "Alive inspector: Hide a neural winner waiting on hysteresis",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_perception_and_new_state_response_are_wall_time_based_even_at_slowest_saved_speed"
+  ]
+ },
+ {
+  "id": "kbl-trace-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "for (int i = 0; i < 10; i++) sampled[i] = input[i];",
+  "new": "for (int i = 0; i < 10; i++) sampled[i] = 0.0;",
+  "label": "Alive inspector: Publish decorative zero input activations",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "colour = (u - center) * span + body * 0.18;",
+  "new": "colour = u * span - travel * 0.11 + body * 0.18 + center * 0.0;",
+  "label": "Alive inspector: Keep scrolling palette underneath held neural pose",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_palette_follows_neural_pose_not_a_time_conveyor_and_keeps_closed_ring_colour"
+  ]
+ },
+ {
+  "id": "kbl-trace-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "colour = (u - center) * span + body * 0.18;",
+  "new": "colour = (u - center * 0.75) * span + body * 0.18;",
+  "label": "Alive inspector: Introduce a hue discontinuity when neural pose wraps",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_palette_follows_neural_pose_not_a_time_conveyor_and_keeps_closed_ring_colour"
+  ]
+ },
+ {
+  "id": "kbl-trace-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(AliveSound)",
+  "new": "TraceUnit(AliveActivity)",
+  "label": "Alive inspector: Mislabel live sound as activity",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(opt.Microphone ? 4 : 0)",
+  "new": "(opt.Playback ? 4 : 0)",
+  "label": "Alive inspector: Mask microphone consent with playback preference",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool active = agent != null && agent.Ready && gr.Enabled && gr.Effect == \"alive\" &&",
+  "new": "bool active = agent != null && agent.Ready && gr.Effect == \"alive\" &&",
+  "label": "Alive inspector: Expose a disabled group as active",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;",
+  "new": "gr.Brightness > 0.0 && OverlayMode == 0;",
+  "label": "Alive inspector: Keep an active trace at manual zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;",
+  "new": "gr.Master > 0.0 && OverlayMode == 0;",
+  "label": "Alive inspector: Keep an active trace at zero zone brightness",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;",
+  "new": "gr.Master > 0.0 && gr.Brightness > 0.0;",
+  "label": "Alive inspector: Mislabel an overlay as neural output",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "active ? agent.Candidate + 1 : 0",
+  "new": "active ? agent.Mode + 1 : 0",
+  "label": "Alive inspector: Serialize selected state instead of actual winner",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(gr.Reverse ? 1.0-agent.Position : agent.Position)",
+  "new": "TraceUnit(agent.Position)",
+  "label": "Alive inspector: Lose Reverse pose mapping in trace",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(gr.Reverse ? 1.0-agent.Goal : agent.Goal)",
+  "new": "TraceUnit(agent.Goal)",
+  "label": "Alive inspector: Lose Reverse target mapping in trace",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(gr.Reverse ? -agent.Velocity : agent.Velocity)",
+  "new": "agent.Velocity",
+  "label": "Alive inspector: Show the wrong heading for a reversed group",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(0.5 + agent.Hidden(i)*0.5) * 2",
+  "new": "TraceUnit(agent.Hidden(i)) * 2",
+  "label": "Alive inspector: Discard the sign of hidden activations",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(agent.Score(i))",
+  "new": "TraceUnit(agent.Action(0))",
+  "label": "Alive inspector: Show a repeated action instead of state scores",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(agent.Action(i))",
+  "new": "TraceUnit(agent.Pace)",
+  "label": "Alive inspector: Show smoothed pace as every action head",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-trace-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "WriteAliveTrace(frameBuf, ref w);",
+  "new": "// no trace appended",
+  "label": "Alive inspector: Drop trace from the actual preview publication",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_meter_path_reuses_visible_45ms_preview_not_slow_supervisor_or_tray_polling"
+  ]
+ },
+ {
+  "id": "kbl-trace-23",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "length != ALIVE_TRACE_LENGTH",
+  "new": "length < ALIVE_TRACE_LENGTH",
+  "label": "Alive inspector: Accept trailing junk as a complete numeric snapshot",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing"
+  ]
+ },
+ {
+  "id": "kbl-trace-24",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "if (AliveReadWord(text + 4 + ALIVE_TRACE_WORDS * 4) != (int)check) return 0;",
+  "new": "if (check == 999999u) return 0;",
+  "label": "Alive inspector: Accept torn/corrupt trace checksums",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing"
+  ]
+ },
+ {
+  "id": "kbl-trace-25",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "if (word[0] > 15) return 0;",
+  "new": "if (word[0] > 65535) return 0;",
+  "label": "Alive inspector: Accept unknown permission mask bits",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing"
+  ]
+ },
+ {
+  "id": "kbl-trace-26",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "if (word[k]>2000) return 0;g->hidden[i]=word[k++]-1000;",
+  "new": "if (word[k]>65535) return 0;g->hidden[i]=word[k++]-1000;",
+  "label": "Alive inspector: Accept out-of-range hidden activations",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing"
+  ]
+ },
+ {
+  "id": "kbl-trace-27",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "g->position=word[k++];g->goal=word[k++];",
+  "new": "g->goal=word[k++];g->position=word[k++];",
+  "label": "Alive inspector: Swap pose and goal while decoding",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing"
+  ]
+ },
+ {
+  "id": "kbl-trace-28",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "g_aliveTraceLive = FALSE;",
+  "new": "g_aliveTraceLive = TRUE;",
+  "label": "Alive inspector: Keep a live label on missing data",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch"
+  ]
+ },
+ {
+  "id": "kbl-trace-29",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "a.QuadPart >= b.QuadPart && a.QuadPart-b.QuadPart <= 5000000ULL",
+  "new": "TRUE",
+  "label": "Alive inspector: Trust stale and future preview files",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch"
+  ]
+ },
+ {
+  "id": "kbl-trace-30",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "!g_wantOff && IsEngineAlive() && GetFileAttributesExW",
+  "new": "GetFileAttributesExW",
+  "label": "Alive inspector: Read a stopped/dead engine preview as live",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch"
+  ]
+ },
+ {
+  "id": "kbl-trace-31",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "g_aliveTrace.mask != requestedMask",
+  "new": "g_aliveTrace.mask == requestedMask",
+  "label": "Alive inspector: Ignore changed input consent in the panel",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch"
+  ]
+ },
+ {
+  "id": "kbl-trace-32",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": " || !strcmp(kEffects[g->effectIdx].token, \"alive\")",
+  "new": "",
+  "label": "Alive inspector: Simulate Alive as an offline scrolling gradient",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_preview_reads_newest_values_and_rejects_stale_future_off_dead_and_permission_mismatch"
+  ]
+ },
+ {
+  "id": "kbl-trace-33",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "const AliveGroupTrace *g = &g_aliveTrace.group[g_tab == 0 ? 0 : 1];",
+  "new": "const AliveGroupTrace *g = &g_aliveTrace.group[0];",
+  "label": "Alive inspector: Show Keys state for both inspector tabs",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-trace-34",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "BOOL active = g_aliveTraceLive && (g->flags & 1)",
+  "new": "BOOL active = (g->flags & 1)",
+  "label": "Alive inspector: Draw frozen network activity as live",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-trace-35",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "(g->flags & 14) == expected",
+  "new": "expected >= 0",
+  "label": "Alive inspector: Show mismatched Reverse/Mirror geometry as current",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-trace-36",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "int p=g->position, goal=g->goal;",
+  "new": "int p=g->goal, goal=g->goal;",
+  "label": "Alive inspector: Draw the destination as if already reached",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-trace-37",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "g_aliveTrace.live[0]",
+  "new": "g_aliveTrace.live[1]",
+  "label": "Alive inspector: Wire fast Computer meter to sound",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_fast_meter_path_reuses_visible_45ms_preview_not_slow_supervisor_or_tray_polling"
+  ]
+ },
+ {
+  "id": "kbl-trace-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "nextActivity = now + 0.05;",
+  "new": "nextActivity = now + 0.6;",
+  "label": "Alive inspector: Restore sluggish recent-input sampling",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_alive_activity_sampling_is_demand_gated_and_throttled_without_slowing_hid"
+  ]
+ },
+ {
+  "id": "kbl-trace-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(AliveKeysMode >= 0 || AliveBarMode >= 0)",
+  "new": "(AliveKeysMode >= -1 || AliveBarMode >= -1)",
+  "label": "Alive inspector: Poll recent input even when Alive is unused",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_alive_activity_sampling_is_demand_gated_and_throttled_without_slowing_hid"
+  ]
+ },
+ {
+  "id": "kbl-trace-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Inputs.Computer && Sys != null && (AliveKeysMode",
+  "new": "Sys != null && (AliveKeysMode",
+  "label": "Alive inspector: Poll recent input with Computer disabled",
+  "tests": [
+   "tests.test_windows_apps.LightingCadenceTests.test_alive_activity_sampling_is_demand_gated_and_throttled_without_slowing_hid"
+  ]
+ },
+ {
+  "id": "kbl-trace-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (GetLastInputInfo(ref input)) IdleSeconds = unchecked(GetTickCount() - input.tick) / 1000f;",
+  "new": "if (GetLastInputInfo(ref input)) IdleSeconds = unchecked(input.tick - GetTickCount()) / 1000f;",
+  "label": "Alive inspector: Reverse last-input tick subtraction",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_last_input_math_handles_tick_wrap_and_api_failure_without_cpu_power_calls"
+  ]
+ },
+ {
+  "id": "kbl-trace-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "else IdleSeconds = 60f;",
+  "new": "else IdleSeconds = 0f;",
+  "label": "Alive inspector: Treat failed activity API as recent input",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_last_input_math_handles_tick_wrap_and_api_failure_without_cpu_power_calls"
   ]
  }
 ]

@@ -15,6 +15,10 @@ static double Speed, nextLockTry, lockTryGap;
 static long ticks, frameTicks[10000];
 static double frameTime[10000], frameDt[10000];
 static int frames, frameLimit, workload, begins, ends, wakes;
+static struct {bool Computer;} Inputs;
+static int Sys=1,AliveKeysMode=-1,AliveBarMode=-1,activityCalls;
+static long activityAt[10000];
+static void PollActivity(void) {activityAt[activityCalls++]=ticks;}
 static double Min(double a,double b) { return a<b?a:b; }
 int Max(int a,int b) { return a>b?a:b; }
 static void ClockStart(void) { ticks=0; }
@@ -111,6 +115,17 @@ int main(int argc,char **argv) {
         Run(6,100,60,0.5);CHECK(frameDt[20]>0.45&&frameDt[20]<0.5);
         CHECK(fabs(frameDt[20]-(frameTicks[20]-frameTicks[19])/(double)FREQ)<1e-10);
         Run(7,100,60,0.5);CHECK(frameDt[20]==0.0&&frameDt[21]>0.0);
+    } else if(!strcmp(scenario,"activity")) {
+        for(int reason=0;reason<5;reason++) {
+            Inputs.Computer=reason!=0;Sys=reason!=1;
+            AliveKeysMode=reason>=3?0:-1;AliveBarMode=reason==4?1:-1;
+            activityCalls=0;Run(0,240,240,0.1);
+            if(reason<3) CHECK(activityCalls==0);
+            else {
+                CHECK(activityCalls>=18&&activityCalls<=20);
+                for(int i=1;i<activityCalls;i++) CHECK(activityAt[i]-activityAt[i-1]>=50000&&activityAt[i]-activityAt[i-1]<55000);
+            }
+        }
     } else if(!strcmp(scenario,"new-budget")) {
         changeAt=119;changeTo=144;Run(4,120,60,0.5);CHECK(Fps==144&&overrun==1);
         deviceCap=10;changeAt=120;changeTo=240;Run(4,140,60,0.5);CHECK(Fps==10);

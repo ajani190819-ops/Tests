@@ -47,6 +47,15 @@ try {
   }
 '@
     $mock = $source.Replace($native, $shim)
+    # Recent-input sampling is synthetic too: exercise native result/tick math
+    # without reading the CI desktop or silently calling a missing Linux DLL.
+    $mock = $mock.Replace('public class SysInfo {','public partial class SysInfo {')
+    $inputImport = '  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT input);'
+    $tickImport = '  [DllImport("kernel32.dll")] static extern uint GetTickCount();'
+    if ([regex]::Matches($mock, [regex]::Escape($inputImport)).Count -ne 1 -or
+        [regex]::Matches($mock, [regex]::Escape($tickImport)).Count -ne 1) { throw 'Last-input test seam drifted' }
+    $mock = $mock.Replace($inputImport,'  static bool GetLastInputInfo(ref LASTINPUT input) { return ActivityTestGetLastInput(ref input); }')
+    $mock = $mock.Replace($tickImport,'  static uint GetTickCount() { return ActivityTestNow; }')
     $micPattern = [regex]'(?s)  void MicrophonePump\(\) \{.*?\n  \}'
     if ($micPattern.Matches($mock).Count -ne 1) { throw 'Microphone worker test seam drifted' }
     $mic = $micPattern.Match($mock).Value

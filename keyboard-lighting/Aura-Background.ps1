@@ -397,6 +397,7 @@ public static class AlivePolicy {
 // Neural intent is bounded by this steering layer, never direct HID/settings.
 public sealed class AliveAgent {
   readonly double[] input = new double[10];
+  readonly double[] sampled = new double[10];
   readonly double[] hidden = new double[12];
   readonly double[] output = new double[7];
   public bool Ready = false;
@@ -405,14 +406,19 @@ public sealed class AliveAgent {
   public double Split = 0.35, Pace = 0.3, Blend = 0.0;
   double remainder = 0.0, age = 0.0, dwell = 0.0;
   double wantSplit = 0.35, wantPace = 0.3;
+  public int Candidate = 0;
+  public double Feature(int i) { return Ready ? sampled[i] : 0.0; }
+  public double Hidden(int i) { return Ready ? hidden[i] : 0.0; }
+  public double Score(int i) { return Ready ? AlivePolicy.Sigmoid(output[i]) : 0.0; }
+  public double Action(int i) { return Ready ? output[i + 4] : 0.0; }
   int ticks = 0;
   uint seed = 190819;
   const double Step = 1.0 / 120.0;
   public void Reset() {
     Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;
     Split = wantSplit = 0.35; Pace = wantPace = 0.3;
-    remainder = age = dwell = 0.0; ticks = 0; seed = 190819;
-    for (int i = 0; i < 10; i++) input[i] = 0.0;
+    remainder = age = dwell = 0.0; ticks = 0; seed = 190819; Candidate = 0;
+    for (int i = 0; i < 10; i++) { input[i] = 0.0; sampled[i] = 0.0; }
     for (int i = 0; i < 12; i++) hidden[i] = 0.0;
     for (int i = 0; i < 7; i++) output[i] = 0.0;
   }
@@ -433,21 +439,28 @@ public sealed class AliveAgent {
     input[0] = AliveMath.Unit(activity); input[1] = AliveMath.Unit(load);
     input[2] = AliveMath.Unit(sound); input[3] = AliveMath.Unit(a); input[4] = AliveMath.Unit(b);
     input[5] = AliveMath.Unit(c); input[6] = AliveMath.Unit(d); input[7] = AliveMath.Unit(lowBattery);
-    remainder += dt * Math.Min(8.0, speed);
+    // Perception/hold use WALL time; travel and autonomous dwell use speed.
+    // Slow travel must not slow noticing input. dt limits catch-up to 180 steps.
+    double motionStep = Step * Math.Min(8.0, speed);
+    remainder += dt;
     while (remainder + 0.0000000001 >= Step) {
       remainder -= Step;
-      age += Step; dwell += Step;
+      age += Step; dwell += motionStep;
       double distance = Math.Abs(Delta(Goal, Position, loop));
-      if (ticks++ % 24 == 0) {
+      if (ticks++ % 6 == 0) {
         // Curiosity is internal elapsed-time state, not a new sensor. Keep a
         // chosen roam interesting until arrival instead of changing every frame.
         input[8] = Mode == 1 ? (distance > 0.035 ? 0.85 : 0.0) : AliveMath.Unit(dwell / 7.0);
         input[9] = AliveMath.Unit(distance);
         if (!AlivePolicy.Predict(input, hidden, output)) { Reset(); return; }
+        for (int i = 0; i < 10; i++) sampled[i] = input[i];
         Ready = true;
         int next = Mode;
         for (int i = 0; i < 4; i++) if (output[i] > output[next]) next = i;
-        bool change = next != Mode && age >= 1.2 && output[next] > output[Mode] + 0.18;
+        Candidate = next;
+        // Acquire meaningful stimulation promptly; take longer to settle back
+        // to rest. Both holds are real seconds, even at the slowest speed.
+        bool change = next != Mode && age >= (next == 0 ? 0.8 : 0.3) && output[next] > output[Mode] + 0.18;
         if (change) { Mode = next; age = 0.0; }
         wantSplit = AliveMath.Unit(output[5]); wantPace = AliveMath.Unit(output[6]);
         if (Mode == 2) Goal = AliveMath.Unit(output[4]);
@@ -461,13 +474,13 @@ public sealed class AliveAgent {
           dwell = 0.0;
         }
       }
-      Split = AliveMath.Follow(Split, wantSplit, Step, 1.0);
-      Pace = AliveMath.Follow(Pace, wantPace, Step, 1.0);
-      Blend = AliveMath.Follow(Blend, 0.85, Step, 2.0);
+      Split = AliveMath.Follow(Split, wantSplit, motionStep, 1.0);
+      Pace = AliveMath.Follow(Pace, wantPace, motionStep, 1.0);
+      Blend = AliveMath.Follow(Blend, 0.85, motionStep, 2.0);
       double limit = 0.06 + 0.14 * Pace;
       double desired = Math.Max(-limit, Math.Min(limit, Delta(Goal, Position, loop) * 1.8));
-      Velocity = AliveMath.Follow(Velocity, desired, Step, 0.7);
-      Position += Velocity * Step;
+      Velocity = AliveMath.Follow(Velocity, desired, motionStep, 0.7);
+      Position += Velocity * motionStep;
       if (loop) Position -= Math.Floor(Position);
       else if (Position < 0.02 || Position > 0.98) {
         Position = Math.Max(0.02, Math.Min(0.98, Position)); Velocity = 0.0;
@@ -1782,6 +1795,48 @@ public class LampEngine {
     lock (pubLock) { pendingLayout = txt; }
   }
 
+  // Trace shares the existing latest-only, background-written preview. The
+  // render thread encodes fixed bounded integers only; never opens a file.
+  static int TraceUnit(double value) { return (int)(AliveMath.Unit(value) * 1000.0 + 0.5); }
+  static void TraceHex(byte[] buffer, ref int w, int value) {
+    const string hex = "0123456789abcdef";
+    for (int shift = 12; shift >= 0; shift -= 4) buffer[w++] = (byte)hex[(value >> shift) & 15];
+  }
+  static void TraceWord(byte[] buffer, ref int w, ref int check, int value) {
+    check = (check * 31 + value) & 65535;
+    TraceHex(buffer, ref w, value);
+  }
+  void WriteAliveTrace(byte[] buffer, ref int w) {
+    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'1'; buffer[w++] = (byte)':';
+    int check = 0;
+    AliveOptions opt = Inputs;
+    int mask = (opt.Computer ? 1 : 0) | (opt.Playback ? 2 : 0) | (opt.Microphone ? 4 : 0) | (opt.Camera ? 8 : 0);
+    TraceWord(buffer, ref w, ref check, mask);
+    TraceWord(buffer, ref w, ref check, TraceUnit(AliveActivity));
+    TraceWord(buffer, ref w, ref check, TraceUnit(AliveSound));
+    TraceWord(buffer, ref w, ref check, TraceUnit(AliveMovement));
+    for (int z = 0; z < 2; z++) {
+      Zone gr = z < Groups.Length ? Groups[z] : null;
+      AliveAgent agent = gr != null ? gr.Creature : null;
+      bool active = agent != null && agent.Ready && gr.Enabled && gr.Effect == "alive" &&
+                    gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;
+      int flags = active ? 1 | (gr.Reverse ? 2 : 0) | (gr.Mirror ? 4 : 0) | (gr.Loop ? 8 : 0) : 0;
+      TraceWord(buffer, ref w, ref check, flags);
+      TraceWord(buffer, ref w, ref check, active ? agent.Mode + 1 : 0);
+      TraceWord(buffer, ref w, ref check, active ? agent.Candidate + 1 : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(gr.Reverse ? 1.0-agent.Position : agent.Position) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(gr.Reverse ? 1.0-agent.Goal : agent.Goal) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(0.5 + (gr.Reverse ? -agent.Velocity : agent.Velocity) * 0.5) * 2 : 1000);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Split) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Pace) : 0);
+      for (int i = 0; i < 10; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Feature(i)) : 0);
+      for (int i = 0; i < 12; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(0.5 + agent.Hidden(i)*0.5) * 2 : 1000);
+      for (int i = 0; i < 4; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Score(i)) : 0);
+      for (int i = 0; i < 3; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Action(i)) : 0);
+    }
+    TraceHex(buffer, ref w, check);buffer[w++] = 10;
+  }
+
   void PublishFrame() {
     if (FramePath == null) return;
     if (Now < nextFrameAt) return;
@@ -1801,7 +1856,7 @@ public class LampEngine {
 
     int n = LampCount;
     // "<count>;" then 6 hex chars per lamp, in device lamp order.
-    int need = 12 + n * 6;
+    int need = 12 + n * 6 + 321;
     if (frameBuf == null || frameBuf.Length < need) frameBuf = new byte[need];
     int w = 0;
     string head = n.ToString() + ";";
@@ -1819,6 +1874,7 @@ public class LampEngine {
       frameBuf[w++] = (byte)hexPairs[(g >> 4) & 15]; frameBuf[w++] = (byte)hexPairs[g & 15];
       frameBuf[w++] = (byte)hexPairs[(b2 >> 4) & 15]; frameBuf[w++] = (byte)hexPairs[b2 & 15];
     }
+    WriteAliveTrace(frameBuf, ref w);
     // Hand the bytes to the writer thread. This is a buffer copy and
     // nothing else - no file handle is opened on the render thread - so it
     // cannot be delayed by the disk or by a scanner. If the previous frame
@@ -2489,7 +2545,14 @@ public class LampEngine {
               double body = AliveBody(gr, u, travel);
               double local = AliveMath.Spatial(u, motionA, motionB, motionC, motionD, Inputs.CameraMirror);
               double r, g, b;
-              GroupPal(gr, u * span - travel * 0.11 + body * 0.18 + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
+              double colour = u * span - travel * 0.11 + body * 0.18;
+              if (gr.Creature.Ready) {
+                double center = gr.Dir < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
+                // Colour belongs to the creature, not a conveyor under it.
+                // Loop keeps an integer span; line colour follows its pose.
+                colour = (u - center) * span + body * 0.18;
+              }
+              GroupPal(gr, colour + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
               double wave = Math.Sin(travel * 0.65 + u * Math.PI * 2.0);
               double response = AliveMath.Glow(aliveEnergy, wave, local);
               double glow = response * (0.5 + 0.5 * body);
@@ -2855,7 +2918,7 @@ public class LampEngine {
     Fps = CappedFps(appliedRequest);
     long per  = freq / Fps;
     long next = sw.ElapsedTicks + per;
-    double nextAssert = 0.0;
+    double nextAssert = 0.0, nextActivity = 0.0;
     bool woke = false;
     try {
       while (running) {
@@ -2923,6 +2986,11 @@ public class LampEngine {
           nextAssert = now + 3.0;
         }
 
+        // Cheap existing idle-time summary, not CPU/power polling per frame.
+        // Do not let a slow PowerShell supervisor delay Computer response.
+        if (Inputs.Computer && Sys != null && (AliveKeysMode >= 0 || AliveBarMode >= 0) && now >= nextActivity) {
+          Sys.PollActivity(); nextActivity = now + 0.05;
+        }
         // Preview/overlay timers use wall time, never animation speed.
         // Each group advances its own speed-scaled position inside Frame.
         Frame(now, dt);
@@ -3702,11 +3770,15 @@ public class SysInfo {
   long pIdle = 0, pKern = 0, pUsr = 0;
   double cpuSm = 0.0;
 
-  public void Poll() {
+  public void PollActivity() {
     try {
       LASTINPUT input = new LASTINPUT(); input.size = (uint)Marshal.SizeOf(typeof(LASTINPUT));
       if (GetLastInputInfo(ref input)) IdleSeconds = unchecked(GetTickCount() - input.tick) / 1000f;
+      else IdleSeconds = 60f;
     } catch { IdleSeconds = 60f; }
+  }
+  public void Poll() {
+    PollActivity();
     try {
       PWR p;
       if (GetSystemPowerStatus(out p)) {
@@ -5857,7 +5929,7 @@ try {
 
         # --- system info + automatic overlays ---
         $script:SysTick++
-        if ($script:SysTick -ge 4) {          # ~ every 500ms
+        if ($script:SysTick -ge 4) {          # four supervisor passes; nominal 120ms, work can delay
             $script:SysTick = 0
             $script:Sys.Poll()
 

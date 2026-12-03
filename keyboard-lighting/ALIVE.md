@@ -57,12 +57,16 @@ Four learned scores select an **animation behaviour**, not a detected emotion:
 
 Three sigmoid outputs supply aim, separation and pace. A bounded steering layer
 turns them into a destination, damped velocity and gathering/splitting pools.
-A minimum 1.2 group-second state dwell and score margin avoid chatter. It never
-writes brightness, speed, preferences or device commands. Fixed elapsed-time
-substeps provide 5 decisions and 120 steering steps per group-second, not per
-render frame. Saved speed scales this clock; 5/60/144/240 targets sample the same
-trajectory more or less finely. Ordinary late frames catch up; sleep/invalid
-time is excluded and catch-up work is bounded.
+A 0.3-real-second acquisition hold, 0.8-second return-to-rest hold and 0.18
+score margin avoid chatter. It never writes brightness, speed, preferences or
+device commands. Perception now runs at 20 decisions per wall-clock second,
+independent of Effect Speed; 120 wall-time integration substeps scale only
+travel, autonomous dwell and shape smoothing by that group's speed (integration
+capped at 8x; the saved value stays intact). A slow speed no longer means waiting
+seconds for inference. At low render rates, substeps catch up using the latest
+available input, not imaginary intermediate sensor readings. 5/60/144/240 targets
+sample the same elapsed-time trajectory more or less finely. Sleep/invalid time
+is excluded and catch-up work is bounded.
 
 The old deforming pools remain as procedural muscle and a fallback. A smooth
 crossfade of their **envelopes**, not circular coordinates, lets neural intent
@@ -70,6 +74,19 @@ steer most of the shape without an antipode snap on a loop. Widths keep moving,
 the pools merge/split and a lit floor remains, even with a one-colour palette.
 The envelope still multiplies the reactive glow, retaining meaningful
 Computer/Sound/Movement contrast without raising the manual master.
+Once neural control is ready, palette colour follows its centre rather than
+scrolling continuously underneath it. A loop wraps by exactly one palette turn,
+so a centre crossing does not introduce a hue jump. The pools still deform;
+this is not a frozen gradient or an instruction to increase brightness.
+
+In **attend**, the neural aim becomes the destination directly. **Explore** and
+**listen** hold a bounded destination near that aim, offset toward the opposite
+half with a small seeded variation (explore reach 0.30-0.44; listen 0.18-0.36).
+They choose again on a state transition or after arrival/dwell, not every frame.
+**Rest** holds the current position on entry. Damped velocity moves toward the
+chosen goal; Loop takes the short way across its seam. Computer is scalar
+activity/load, not a mouse-position tracker. These are authored animation
+behaviours guided by the frozen network, not autonomous understanding.
 
 Pose, goal, velocity, curiosity and a small seeded random sequence are per-group
 transient RAM state. Unused, disabled, non-Alive or zero-brightness/master groups
@@ -85,9 +102,53 @@ colour and glow seams. The G615JPR remains four broad keyboard zones, not
 per-key tendrils. This does not establish the physical bar count/order/map.
 
 Native status reports **Alive Keys / Bar: rest, explore, attend, listen or off**
-separately from the compatible old **Context** indicator. The numeric bridge
-adds only two current state IDs, not samples or history. Its existing
-stale/future/engine-Off fallback still applies.
+separately from the compatible old **Context** indicator. The slow numeric
+lifecycle bridge retains its two current state IDs and stale/future/engine-Off
+fallback. The new fast inspector is described below.
+
+## Live inputs -> network -> movement inspector
+
+Scroll below the input switches to **Alive decision inspector**. Its **Keys / Bar**
+buttons also select the main editing tab. This is a view of the running engine,
+not a decorative network animation or a second simulation:
+
+- **10 sampled inputs** are the exact bounded values used by the last inference.
+  Camera A-D are in that group's transformed feature order, not a camera image.
+  Curiosity and goal distance are internal state, not extra sensors.
+- **12 hidden units** show their signed tanh activations (-1..+1), with a zero
+  axis. These numbers are not a causal explanation or named recognizers.
+- **7 outputs** show four sigmoid-scaled state scores (not probabilities), then
+  aim, split target and pace target. `>` marks the selected state. The header
+  separately shows the network winner when hysteresis holds a different state.
+- A **blue neural-centre dot**, **gold destination ring**, heading and current
+  smoothed split/pace connect the decisions to movement. Reverse is applied;
+  Mirror shows both folded copies and Loop can travel across the seam. These
+  are effect coordinates, not a claim of physical lamp mapping or an exact
+  brightness peak: the secondary pool and procedural muscle also contribute.
+
+The existing post-Push preview now appends one versioned numeric snapshot:
+`\nA1:` + 78 fixed four-hex-digit words + rolling 16-bit check + newline (321
+extra bytes). It contains enabled-input bits, three current relative meters and
+both groups' state/winner/pose/goal/momentum, features, activations and outputs.
+It carries no raw audio/video, typed text, image, app name or history. It replaces
+only the latest preview; there is no recording, telemetry upload or training.
+The original count/RGB prefix and legacy readers remain compatible. The separate
+10-field `sensor-status.json` lifecycle/Context bridge is unchanged.
+
+Publication reuses the existing up-to-20/s snapshot and latest-only background
+writer; no disk I/O moves onto the renderer. The visible native panel consumes it
+on its existing 45ms preview timer instead of waiting for the 600ms lifecycle
+poll and 250ms supervisor publication. Meters do not add display easing. Unknown,
+partial, corrupt, future, older-than-500ms, stopped-engine or permission-mismatched
+snapshots are not shown as live. Unavailable Alive output stays neutral rather
+than pretending to be a scrolling gradient. At a low render/device rate, updates
+are necessarily less frequent; none of these intervals guarantees LED latency.
+
+Computer's cheap existing last-input summary also gets a demand-gated 50ms
+render-loop poll while Alive/Computer are in use. CPU/power remain on the slower
+supervisor path (four passes, nominally 120ms plus work), not every render frame.
+Capture lifecycle/tray notifications still use their original slow path. No new
+sensor source, permission or input-content collection is introduced.
 
 ### Offline training and verification boundary
 
@@ -145,8 +206,10 @@ the legacy dialog shows the same percentages. These are relative response
 strengths, **not CPU utilisation, measured volume, lux or recognition**. A zero
 means no contribution from that source (including disabled, stale or unused
 inputs). The native panel shows `--` if current meter status is unavailable.
-The bridge refreshes at most four times per second; panel polling/Windows work
-can add delay. Capture-state indicators remain separate from response strength.
+The native meters now follow the fast preview/inspector path described above.
+The compatible legacy dialog still uses its 250ms status polling; it does not
+have the native inspector. Capture-state indicators remain separate from
+response strength and retain their slower lifecycle cadence.
 
 To see the default response without enabling a sensor: select Alive for Keys,
 leave Computer on, pause typing/mouse use for about five seconds, then resume.
