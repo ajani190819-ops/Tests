@@ -359,7 +359,7 @@ $script:Cfg = [pscustomobject]@{
     Smooth     = $true        # off = allow temporal dither (see the engine)
     UpdateHz   = 60           # global delivery target, not effect speed
     Inputs = [pscustomobject]@{Computer=$true;Playback=$false;Microphone=$false;Camera=$false;
-        AutoBrightness=$false;CameraMirror=$true;Floor=30;Ceiling=100;Dark=100;Bright=800}
+        AutoBrightness=$false;CameraMirror=$true;Floor=30;Ceiling=100;Dark=100;Bright=800;Clock=$true;NightStart=23;NightEnd=7;BarFront=500}
     # The Windows colour picker's 16 custom slots. It cannot remember these
     # itself - the dialog is created fresh each time it opens, and
     # CustomColors is an in-memory property, so "Add to Custom Colors" only
@@ -431,11 +431,15 @@ function Load-Cfg {
             $script:Cfg.UpdateHz=$hz
         }
         if ($null -ne $o.Inputs) {
-            foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror') {
+            foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock') {
                 if ($null -ne $o.Inputs.PSObject.Properties[$name]) { $script:Cfg.Inputs.$name = ($o.Inputs.$name -is [bool] -and [bool]$o.Inputs.$name) }
             }
             foreach ($name in 'Floor','Ceiling','Dark','Bright') {
                 $v=0; $limit=if ($name -eq 'Floor' -or $name -eq 'Ceiling') {100} else {1000}
+                if ([int]::TryParse([string]$o.Inputs.$name,[ref]$v) -and $v -ge 0 -and $v -le $limit) { $script:Cfg.Inputs.$name=$v }
+            }
+            foreach ($name in 'NightStart','NightEnd','BarFront') {
+                $v=0; $limit=if ($name -eq 'BarFront') {999} else {23}
                 if ([int]::TryParse([string]$o.Inputs.$name,[ref]$v) -and $v -ge 0 -and $v -le $limit) { $script:Cfg.Inputs.$name=$v }
             }
             if ($script:Cfg.Inputs.Floor -gt $script:Cfg.Inputs.Ceiling) { $script:Cfg.Inputs.Floor=$script:Cfg.Inputs.Ceiling }
@@ -531,7 +535,8 @@ function Get-AliveStatus {
 function Open-AliveSettings {
     $dialog = New-Object System.Windows.Forms.Form
     $dialog.Text = 'Prism - Alive inputs and room brightness'
-    $dialog.ClientSize = New-Object System.Drawing.Size(460,570)
+    $dialog.ClientSize = New-Object System.Drawing.Size(460,660)
+    $dialog.AutoScroll = $true
     $dialog.FormBorderStyle = 'FixedDialog'; $dialog.MaximizeBox = $false; $dialog.MinimizeBox = $false
     $dialog.StartPosition = 'CenterParent'
     $dialog.BackColor = [System.Drawing.Color]::FromArgb(24,27,36); $dialog.ForeColor = [System.Drawing.Color]::FromArgb(233,237,246)
@@ -544,7 +549,7 @@ function Open-AliveSettings {
     $intro.SetBounds(16,12,428,48); $dialog.Controls.Add($intro)
     $labels = [ordered]@{Computer='Computer: CPU / battery / last-input time';Playback='Computer playback sound';
         Microphone='Microphone sound energy (opt-in)';Camera='Camera brightness / movement (opt-in)';
-        AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)'}
+        AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)';Clock='Use local clock for sleep preference (Computer on)'}
     $y = 66
     foreach ($name in $labels.Keys) {
         $check = New-Object System.Windows.Forms.CheckBox
@@ -572,6 +577,11 @@ function Open-AliveSettings {
             if (-not $st.Boxes.Camera.Checked) { $sender.Checked = $false }
         }
     })
+    foreach ($row in @(@('NightStart','Night starts (hour, local time)',23),@('NightEnd','Night ends (same = no night bias)',23),@('BarFront','Alive bar front (0..999 around saved path)',999))) {
+        $label = New-Object System.Windows.Forms.Label; $label.Text=$row[1]; $label.SetBounds(18,$y,305,24); $dialog.Controls.Add($label)
+        $number = New-Object System.Windows.Forms.NumericUpDown; $number.Minimum=0; $number.Maximum=$row[2]; $number.Value=[int]$script:Cfg.Inputs.($row[0])
+        $number.SetBounds(330,$y,100,25); $dialog.Controls.Add($number); $state[$row[0]]=$number; $y+=31
+    }
     $limits = @(@('Floor','Bright room (% of master)',[int]$script:Cfg.Inputs.Floor),@('Ceiling','Dark room (% of master)',[int]$script:Cfg.Inputs.Ceiling))
     foreach ($row in $limits) {
         $label = New-Object System.Windows.Forms.Label; $label.Text = $row[1]; $label.SetBounds(18,$y,290,24); $dialog.Controls.Add($label)
@@ -618,7 +628,7 @@ function Open-AliveSettings {
                 ([int]$value.Sound/10.0),([int]$value.Movement/10.0))
         } catch { $dialog.Tag.Status.Text='Inputs idle / status unavailable. No recordings or uploads.' }
     }.GetNewClosure())
-    $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,524,100,30); $dialog.Controls.Add($apply)
+    $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,670,100,30); $dialog.Controls.Add($apply)
     $apply.Add_Click({
         param($sender,$event)
         $st=$sender.FindForm().Tag
@@ -628,6 +638,7 @@ function Open-AliveSettings {
         foreach ($name in $st.Boxes.Keys) { $script:Cfg.Inputs.$name=[bool]$st.Boxes[$name].Checked }
         $script:Cfg.Inputs.Floor=[int]$st.Floor.Value; $script:Cfg.Inputs.Ceiling=[int]$st.Ceiling.Value
         $script:Cfg.Inputs.Dark=$st.Dark; $script:Cfg.Inputs.Bright=$st.Bright
+        foreach ($name in 'NightStart','NightEnd','BarFront') { $script:Cfg.Inputs.$name=[int]$st[$name].Value }
         Save-Cfg
         # Sensor-only messages cannot rewrite the rounded legacy master/flags.
         if (-not $script:WantOff) {
@@ -635,7 +646,7 @@ function Open-AliveSettings {
         }
         $sender.FindForm().Close()
     })
-    $cancel=New-Object System.Windows.Forms.Button; $cancel.Text='Cancel'; $cancel.SetBounds(340,524,100,30); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
+    $cancel=New-Object System.Windows.Forms.Button; $cancel.Text='Cancel'; $cancel.SetBounds(340,670,100,30); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
     $timer.Start()
     try { [void]$dialog.ShowDialog($form) } finally { $timer.Stop(); $timer.Dispose(); $dialog.Dispose() }
 }

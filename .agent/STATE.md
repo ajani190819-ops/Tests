@@ -1,6 +1,6 @@
 # Repository Current State
 
-**Active branch:** use `git rev-parse --abbrev-ref HEAD`; never hardcode it.
+**Active branch:** `git branch --show-current`; never hardcode.
 
 ## Current owner status / next work
 
@@ -15,24 +15,26 @@ Save/M4 confirmed. No additional log request.
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
 - **APP-01 Owner-reported good:** Lighting Open fine; prior "nothing visible"
-  is history. Hub 2.8.72 offscreen/458 mutations do not establish that cause.
+  history, offscreen cause unproven.
   `test-hub-open-to-front.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows appearance OPEN.
   All7 native spins share16-tap filtering; `test-suite-emblem.md`. NEXT Prism audits.
-- **APP-05 MONITOR / Owner-reported good:** startup works now, not a lasting fix.
+- **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** Alive inspector: real inputs/net/goal/heading, fast meters.
-  Wall-time perception; pose-led colour. Installed appearance OPEN.
-  Frozen223-param policy; no learning. All-output sound; mic separate.
-  Physical inputs default OFF; scope is not consent. Off releases
-  Prism capture; Stopping lasts until cleanup ends. Real sharing/driver/game/
-  LED and Alive acceptance OPEN. `keyboard-lighting/ALIVE.md`, `PLAYBACK.md`.
-  Room gain dark=brighter/bright=dimmer; manual0 wins. G615JPR:4-zone keyboard.
-  Keep5..240/s, phase/exact choices, HID lock/pacing/PinGate/single-engine,
-  ASCII/C#5. Physical/flicker/capability/order, Balance/Steady and Tray audits
-  OPEN before processed preview. `test-lighting-input.md`.
+- **KBL-01 CURRENT:** Alive commitment/habituation/energy, day naps/clock-biased
+  deep sleep; inspector interest/hold/wake reasons. Clock ON23..07 configurable,
+  Computer-gated. Alive-only Bar front=nearest user/perimeter; first colour=head,
+  no reorder. Coarse movement only; face tracking DEFERRED; installed acceptance
+  OPEN. Frozen223-param policy/no learning. All-output sound; mic separate.
+  Physical inputs default OFF; consent required. Off releases Prism capture;
+  Stopping until cleanup; driver/game/sharing acceptance OPEN.
+  `keyboard-lighting/ALIVE.md` / PLAYBACK.md. Inverse output-only gain; manual0 wins.
+  G615JPR:4 zones. Keep5..240/s, phase/exact choices, M4/HID lock/
+  pacing/PinGate/single-engine, ASCII/C#5. **NEXT** physical/flicker/capability/
+  mapping, Balance/Steady and Tray audits -> processed preview.
+  `test-lighting-input.md`.
 
 ## Released / owner-reported good
 
@@ -44,7 +46,7 @@ Save/M4 confirmed. No additional log request.
   address-only actions, enabled profiles, independent 5..60s retries, honest
   colours. Pause/button wording recorded, not fixed or newly prioritized.
 - **APP-04:** AppReview 0.1.0; no target input/config/launch. Two Hub/Guard
-  images reviewed at120DPI; current use good. Native fixture manual/unrun,
+  images reviewed120DPI/use good; native fixture manual/unrun,
   CI hook deferred; approval is not execution.
   `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position owner-reported good, not new provider/
@@ -59,13 +61,13 @@ Save/M4 confirmed. No additional log request.
   own lighting brand unchanged. Keep Wave package/capabilities/presets/aliases
   and Infill/Guard names.
 - **PLAN-01:** retain20 IDs/APP-05; missing-request reconciliation OPEN.
-  **PLAN-02:** first optimization shipped (8.14x); further caches/workers
-  DEFERRED. No owner benchmark requested.
+  **PLAN-02:** first optimization8.14x shipped; caches/workers DEFERRED.
+  No owner benchmark requested.
 
 ## Retained safety / delivery facts
 
-- Historical Guard Windows 225/no-UAC evidence is not a malware/false-positive
-  verdict or proof of safe resolution. Do not retry blocked launch, Allow/Restore,
+- Guard Windows225/no-UAC history is no malware/false-positive/resolution verdict.
+  Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
 - Notes: Saved=receiver flush; Read=later checkpoint. Opt-in sound, user-opened,
@@ -73,8 +75,8 @@ Save/M4 confirmed. No additional log request.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;
-  download that SHA. Current apps never offer Update. Close/prove stopped
-  before replacing EXEs. No main merge/force-push/workflow-permission bypass.
+  download that SHA. Current apps never offer Update; prove stopped
+  before EXE replacement. No main merge/force-push/workflow-permission bypass.
 - Gates/navigation: `AGENTS.md`; HUD needs JDK25. Keep Guide/Master synced,
   no source/raw-owner mirrors. Old matrices are reference, not rerun requests.
   Context<=15,000; map/Drive on demand.

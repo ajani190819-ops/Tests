@@ -1,6 +1,105 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Alive inspector and responsiveness follow-up (current)
+## Alive engagement, energy, sleep and laptop-front alignment (current)
+
+Owner scope: Bar runs around the laptop; front is nearest user/palm rest.
+Behaviour/clock/sleep comes first, using existing coarse movement. Actual face
+position tracking is DEFERRED; no detector/new sensor/identity recognition.
+Hardware seam/start lamp is uncertified. No additional log request.
+
+The frozen10-12-7/223-parameter policy/model/trainer is unchanged. Authored
+supervision holds a focus until interest fades, loss persists, a stronger fresh
+stimulus earns interruption or energy requires rest. Rest/explore leases8..16s,
+attend/listen6..12s are minimums, not switching schedules. Interest follows
+habituation/loss; three-second loss grace and strength/novelty guards prevent
+minor competitors stealing focus. Seeds vary lengths/destinations, never choose
+states or force equal occupancy. Listen holds its entry point: sound has no
+measured direction. Perimeter camera aim stays in the front half, not gaze.
+
+Per-group designed energy starts0.78, drains awake, recovers asleep. After180s
+awake it permits daytime naps; quiet/night preference can encourage earlier,
+longer/deeper rest. Drowsy12s -> light -> optionally deep after32s more; wake
+threshold/evidence depend on depth, deep requiring1.5s sustained strong new
+input. Entry captures existing background; disappearance/unchanged sound cannot
+instantly wake it. Five-second waking/recovery follows completion or stimulus.
+Clock is a preference, not forced bedtime. Leases/energy/sleep/waking use120Hz
+wall steps independent of speed/render count;20Hz inference/fast reactive glow
+remain. Invalid/long dt is excluded, catch-up bounded1.5s/180steps. Manual Off
+and revocation forget state immediately; sleep never defeats exact manual0.
+
+Clock defaults ON, but Computer Off masks it. Configurable local23:00..07:00
+hours have1h preference ramps; equal hours/unknown clock disable bias. These
+are authored defaults, not owner-agreed hours or measurements of a person.
+Native Options / Front and legacy Apply expose Clock/hours plus BarFront0..999
+(default500 identity, not a measured physical front). Native coarse125/fine10
+steps and legacy numeric editing change ONLY Alive sampling. Loop rotation or
+nonloop piecewise map preserves saved lamp order/other effects; Mirror unfolds
+before inspector inverse mapping. Head palette coordinate stays0, independent
+of body/energy/room; two equal colours on Loop put colour2 opposite. No forced
+Loop/Mirror/Reverse/phase/speed/master choice or actual physical map claim.
+
+A2 trace is120 words/489 bytes:8 globals +2x56 group words, strict checked
+ranges/all-or-nothing. It adds actual energy/interest/habituation/novelty,
+sleep stage/depth/night, reasons/events, decisecond timers/focus and adjusted
+drives alongside last-inference network values. Native drawing distinguishes
+network/drive/selected state and protected sleep. Settings/permission/freshness
+mismatches stay unavailable. Track heading is path direction, not a compass.
+Latest-only async20Hz publication/45ms visible polling, legacy10-field status
+and capture lifecycle/consent/Stopping/no-overlap paths remain unchanged.
+
+### Current verified software
+
+All8 Zig0.17.1 build targets and full uncached repository checks pass in both
+dependency paths;313 Windows-app tests include55 Alive/policy/trace tests.
+89 tests also pass GCC UBSan/fail-immediate across8 portable harnesses (the74
+Alive/policy/trace/motion/cadence tests plus15 saved-state tests). Actual shader,
+Frame/group integration, encoder/native parser/preview/settings/GDI scenarios
+use synthetic I/O/time. No native-font, device or physical-front acceptance.
+
+The unmodified182170-byte whole embedded C# engine compiles in C#5 language
+mode against165 runtime references. Eleven focused actual Alive methods and
+13-mode Frame/motion replay pass on supplemental Linux CoreCLR. New actual
+Frame episodes cover day awake/night deep sleep, Clock/Computer/unknown-hour
+masks, recovery/Off/trace and real head/back palette/Fade/master/quantized Push.
+Original full-phase mono-palette RGB/wire thresholds remain unchanged. At400ms
+and each5/60/144/240 target: Computer1.250x/1.269x, playback and mic1.165x/1.200x,
+movement1.194x/1.200x. Retained48s replay visits all4 keyboard leaders with37
+gather/6 split Bar samples per rate. Zero-channel RGB allows only preexisting
+OKLab matrix roundoff(<0.0001 lamp code); wire endpoints must be exactly zero.
+Stock Windows Framework C#5/PowerShell5.1 compile/AST/full synthetic replays,
+including new PowerShell behaviour-option apply/invalid/bounds/default cases,
+remain a distinct CI gate; Linux replay does not substitute for that platform.
+
+Full1127/1127 mutation campaign detects: all1039 retained IDs/owners/labels,
+1029 definitions unchanged,10 syntax needles ported to equivalent faults,88
+new commitment/habituation/sleep/clock/front/settings/trace/drawing cases.
+Zero survivors/stale/mutation/gate errors/skips;456-test clean pre/post gates,
+exact96-source restoration plus independent417-tracked-file fingerprint audit;
+703.791s. No source edits occurred during the sweep. The first invocation used
+system Python without shapely and failed before any mutation; the complete
+passing run used the external dependency venv, not a skipped or cached verdict.
+
+Aura300476 bytes SHA256
+`5cee91641b4f8697128f38b438e55b239c8257f45e1b6e844aeaa3ebc217d4f4`
+is embedded exactly in Lighting569344 bytes SHA256
+`3a868f946ec67afed2b4fd809bd1da04a515a385d0c4f2e99680e4229080484b`.
+Only Lighting's EXE changes; other7 EXEs/Hub2.8.75/model/trainer/shared artwork
+stay byte-identical. Original22 renderer cases/shared Music, independent group
+choices, exact master/curve/zero, Balance/Steady/dither,5..240 target, M4/bindings
+and HID locking/pacing/retry/backoff/PinGate(3)/single-engine remain protected.
+Computer defaults on; physical sources/Alive Playback/room automation off;
+consent/freshness, other-app settings, actual Off release/Stopping/no-overlap,
+all-output playback versus mic/Music, inverse output-only room gain retained.
+
+Physical HID/camera/mic/playback was never acquired for testing. Installed Alive
+engagement/alignment/LED appearance, spinning-header acceptance and driver/game/
+sharing remain OPEN. NEXT remaining Prism physical/flicker/capability/lamp-order/
+Bar mapping, Balance/Steady and independent Tray audits -> processed preview.
+Renumbering PAUSED, Orca research PARKED, further optimization DEFERRED; missing-
+request reconciliation OPEN and all20 IDs/history retained. No reset/new log or
+owner diagnosis gate. The records below are historical, not current claims.
+
+## Prior Alive inspector and responsiveness follow-up (historical)
 
 The native input card now combines real last-inference inputs, signed hidden
 activations and the seven outputs with selected/winning state, transformed

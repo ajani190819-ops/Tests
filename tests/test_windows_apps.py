@@ -7330,6 +7330,8 @@ class LightingMotionTests(unittest.TestCase):
         subject = subject.replace('gr->Effect == "alive"', '!strcmp(gr->Effect, "alive")')
         subject = subject.replace('gr->Creature.Reset()', 'CreatureReset(&gr->Creature)')
         subject = subject.replace('gr->Creature.Advance(', 'CreatureAdvance(&gr->Creature, ')
+        subject = subject.replace('AliveMath.NightBias(', 'TestNightBias(').replace('Sys.LocalHour', 'Sys->LocalHour')
+        subject = subject.replace('gr->Name == "bar"', '!strcmp(gr->Name, "bar")')
         subject = subject.replace("Math.Abs", "fabs").replace("Math.Floor", "floor")
         subject = re.sub(r"\bout ", "&", subject)
         (folder / "lighting_motion_subject.h").write_text(subject, encoding="ascii")
@@ -7547,7 +7549,7 @@ class LightingAliveTests(unittest.TestCase):
         source = cls.engine.split('public static class AliveMath {', 1)[1].split('\npublic sealed class RoomSample', 1)[0]
         source = source[:source.rfind('}')].replace('public static ', 'static ')
         for old, new in [('Double.IsNaN', 'isnan'), ('Double.IsInfinity', 'isinf'), ('Math.Min', 'fmin'),
-                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt')]:
+                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt'), ('Math.Floor', 'floor')]:
             source = source.replace(old, new)
         (folder / 'lighting_alive_subject.h').write_text(source, encoding='ascii')
         tick = cls.engine.split('  void TickInputs(double dt) {', 1)[1].split('\n  void Frame(double t)', 1)[0]
@@ -7567,7 +7569,7 @@ class LightingAliveTests(unittest.TestCase):
         # Only palette sampling and linear Fade/output are recording stubs here;
         # the stock C# replay also covers real palette/Fade/master/quantized Push.
         geometry = ''
-        for name in ('Gap', 'PosOf', 'AliveBody'):
+        for name in ('Gap', 'PosOf', 'AlivePosOf', 'AliveBody'):
             match = re.search(r'  static double ' + name + r'\(.*?\n  \}', cls.engine, re.S)
             if not match:
                 raise AssertionError('Alive geometry extraction drifted: ' + name)
@@ -7581,6 +7583,7 @@ class LightingAliveTests(unittest.TestCase):
                          ('Math.Exp', 'exp'), ('Math.Abs', 'fabs'), ('Math.Min', 'fmin'), ('Math.Max', 'fmax'),
                          ('Math.PI', '3.14159265358979323846')]:
             glow = glow.replace(old, new)
+        glow = glow.replace('gr.Name == "bar"', '!strcmp(gr.Name, "bar")')
         glow = re.sub(r'out (\w+)', r'&\1', glow)
         (folder / 'lighting_alive_glow_subject.h').write_text(glow, encoding='ascii')
         cls.exe = folder / 'lighting-alive'
@@ -7708,6 +7711,13 @@ class LightingAliveTests(unittest.TestCase):
         result = subprocess.run([str(self.controls), 'consent'], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_clock_wrap_unknown_equal_hours_and_alive_front_inverse_maps_are_bounded(self):
+        self._run('clock-front')
+
+    def test_clock_and_front_actions_do_not_prompt_or_change_input_consent_or_other_choices(self):
+        result = subprocess.run([str(self.controls), 'behaviour-options'], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_native_calibration_needs_a_fresh_usable_range_and_cannot_grant_consent(self):
         result = subprocess.run([str(self.controls), 'calibration'], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -7725,7 +7735,7 @@ class LightingAliveTests(unittest.TestCase):
         ranges = [set(range(ident('IDM_EFF_BASE'), ident('IDM_EFF_BASE') + len(tokens))),
                   set(range(ident('IDM_PAT_BASE'), ident('IDM_PAT_BASE') + 10)),
                   set(range(ident('IDM_HZ_BASE'), ident('IDM_HZ_BASE') + 10)),
-                  set(range(ident('IDM_SENSOR_BASE'), ident('IDM_SENSOR_BASE') + 40))]
+                  set(range(ident('IDM_SENSOR_BASE'), ident('IDM_SENSOR_BASE') + 128))]
         for i, a in enumerate(ranges):
             for b in ranges[i+1:]:
                 self.assertFalse(a & b, 'effect selection shadows an unrelated menu')
@@ -7736,7 +7746,7 @@ class LightingAliveTests(unittest.TestCase):
 
     def test_consent_defaults_off_and_native_and_legacy_controls_are_explicit(self):
         defaults = (ROOT / 'keyboard-lighting/src/parts/alive_settings.h').read_text(encoding='ascii')
-        self.assertIn('{1, 0, 0, 0, 0, 1, 30, 100, 100, 800}', defaults)
+        self.assertIn('{1, 0, 0, 0, 0, 1, 30, 100, 100, 800, 1, 23, 7, 500}', defaults)
         controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
         for needle in ('MB_DEFBUTTON2', 'ConfirmAliveInput(hwnd, FALSE)', 'ConfirmAliveInput(hwnd, TRUE)',
                        'g_sensorCamera', 'GetSystemTimeAsFileTime', '40000000ULL', 'NIF_TIP',
@@ -7912,6 +7922,9 @@ class LightingAliveTraceTests(unittest.TestCase):
     def test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity(self):
         self._run('drawing')
 
+    def test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons(self):
+        self._run('behaviour-drawing')
+
     def test_fast_meter_path_reuses_visible_45ms_preview_not_slow_supervisor_or_tray_polling(self):
         picker = (ROOT / 'keyboard-lighting/src/parts/picker_window_entry.c').read_text(encoding='ascii')
         timer = picker.split('    case WM_TIMER:', 1)[1].split('    case ', 1)[0]
@@ -7924,7 +7937,7 @@ class LightingAliveTraceTests(unittest.TestCase):
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
         for field, index in [('Activity', 0), ('Sound', 1), ('Movement', 2)]:
             self.assertRegex(renderer, 'g_sensor' + field + r' = .*g_aliveTrace.live\[' + str(index) + r'\]')
-        self.assertIn('hCard5 = S(650, dpi)', renderer)
+        self.assertIn('hCard5 = S(770, dpi)', renderer)
         self.assertIn('DrawAliveInspector(', renderer)
         engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
         publish = engine.split('  void PublishFrame() {', 1)[1].split('  void Push()', 1)[0]
@@ -7944,8 +7957,8 @@ class LightingAliveTraceTests(unittest.TestCase):
         replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
         self.assertIn('TraceTelemetry();', replay)
         self.assertIn('GetMethod("PublishFrame",Hidden)', replay)
-        self.assertIn('ALIVE_TRACE_WORDS=78', replay)
-        self.assertIn('ALIVE_TRACE_LENGTH=321', replay)
+        self.assertIn('ALIVE_TRACE_WORDS=120', replay)
+        self.assertIn('ALIVE_TRACE_LENGTH=489', replay)
         # The Windows driver marks SysInfo partial for its synthetic input
         # methods BEFORE slicing the neighbouring audio class. Validate the
         # actual transformed boundary, not the obsolete production spelling.
@@ -7993,9 +8006,10 @@ class LightingAlivePolicyTests(unittest.TestCase):
         start = frame.index('      if (gr.Effect == "alive"')
         end = frame.index('      RenderGroup(gr, gr.Phase, dt);', start) + len('      RenderGroup(gr, gr.Phase, dt);')
         group = 'static void StepGroup(Zone &gr, int z, double dt) {\n' + disabled + '\n' + frame[start:end] + '\n}\n'
-        group = group.replace('gr.Effect == "alive"', '!std::strcmp(gr.Effect, "alive")')
+        group = group.replace('gr.Effect == "alive"', '!std::strcmp(gr.Effect, "alive")').replace('gr.Name == "bar"', '!std::strcmp(gr.Name, "bar")')
+        group = group.replace('AliveMath.', 'AliveMath::').replace('Sys.LocalHour', 'Sys->LocalHour').replace('null', 'nullptr')
         geometry = ''
-        for name in ('Gap', 'PosOf', 'AliveBody'):
+        for name in ('Gap', 'PosOf', 'AlivePosOf', 'AliveBody'):
             geometry += re.search(r'  static double ' + name + r'\(.*?\n  \}', engine, re.S).group(0) + '\n'
         shader = engine.split('case "alive": {', 1)[1].split('case "gradient":', 1)[0]
         shader = shader[:shader.rfind('break;')].rstrip()
@@ -8005,7 +8019,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
                          ('Math.Exp', 'std::exp'), ('Math.Abs', 'std::abs'), ('Math.Max', 'std::max'),
                          ('Math.Min', 'std::min'), ('Math.PI', '3.14159265358979323846')]:
             render = render.replace(old, new)
-        render = render.replace('gr.Dir', 'gr.Direction()')
+        render = render.replace('gr.Dir', 'gr.Direction()').replace('gr.Name == "bar"', '!std::strcmp(gr.Name, "bar")')
         (folder / 'lighting_alive_policy_render_subject.h').write_text(render + group, encoding='ascii')
 
         trace = engine.split('  static int TraceUnit(', 1)[1].split('  void PublishFrame() {', 1)[0]
@@ -8017,7 +8031,8 @@ class LightingAlivePolicyTests(unittest.TestCase):
         for old, new in [('byte[] buffer', 'unsigned char *buffer'), ('ref int ', 'int &'),
                          ('ref w', 'w'), ('ref check', 'check'), ('(byte)', '(unsigned char)'),
                          ('const string hex', 'const char *hex'), ('AliveOptions opt', 'auto opt'),
-                         ('AliveMath.', 'AliveMath::'), ('gr.', 'gr->'), ('agent.', 'agent->')]:
+                         ('AliveMath.', 'AliveMath::'), ('Math.Max', 'std::max'), ('Math.Min', 'std::min'),
+                         ('gr.', 'gr->'), ('agent.', 'agent->')]:
             trace = trace.replace(old, new)
         trace = trace.replace('gr->Effect == "alive"', '!std::strcmp(gr->Effect, "alive")')
         trace = re.sub(r'\bnull\b', 'nullptr', trace).replace('  void WriteAliveTrace(', '  static void WriteAliveTrace(')
@@ -8084,6 +8099,8 @@ class LightingAlivePolicyTests(unittest.TestCase):
         replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
         run = replay.split('  public static void Run() {', 1)[1]
         self.assertIn('NeuralControl();', run)
+        self.assertIn('BehaviourSupervisor();', run)
+        self.assertIn('HeadPalette();', run)
         for needle in ('Creature.Position', 'Creature.Mode', 'AliveKeysMode', 'AliveBarMode', 'KeysMode'):
             self.assertIn(needle, replay)
         policy = engine[engine.index('public static class AlivePolicy {'):engine.index('public class AliveOptions {')]
@@ -8114,6 +8131,57 @@ class LightingAlivePolicyTests(unittest.TestCase):
 
     def test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms(self):
         self._run('telemetry')
+
+    def test_commitment_keeps_focus_through_weaker_competitors_and_short_loss_but_stronger_events_interrupt(self):
+        self._run('commitment')
+
+    def test_unchanged_sound_motion_and_load_habituate_without_arbitrary_state_chatter(self):
+        self._run('habituation')
+
+    def test_energy_drives_daytime_naps_and_clock_only_biases_longer_deeper_night_sleep(self):
+        self._run('sleep-cycle')
+
+    def test_sleep_depth_requires_stronger_sustained_new_input_and_background_or_clock_changes_do_not_wake(self):
+        self._run('sleep-wake')
+
+    def test_supervisor_leases_energy_sleep_and_recovery_use_bounded_wall_time_not_render_count_or_saved_speed(self):
+        self._run('supervisor-time')
+
+    def test_permission_revocation_forgets_focus_immediately_and_off_reset_clears_all_behaviour_memory(self):
+        self._run('revoke-memory')
+
+    def test_first_palette_colour_is_head_anchored_and_alive_only_front_mapping_respects_perimeter_and_flags(self):
+        self._run('front-colour')
+
+    def test_real_frame_gates_local_clock_on_computer_and_clock_switch_and_handles_unknown_or_custom_hours(self):
+        self._run('clock-integration')
+
+    def test_clock_front_and_timing_options_are_typed_persisted_and_not_new_sensor_or_preset_permissions(self):
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        options = engine.split('function Set-AliveOptions {', 1)[1].split('function Load-AlivePreferences', 1)[0]
+        self.assertIn("'CameraMirror','Clock'", options)
+        self.assertIn("foreach ($name in 'NightStart','NightEnd','BarFront')", options)
+        self.assertIn("if ($name -eq 'BarFront') { 999 } else { 23 }", options)
+        self.assertIn('LocalHour = (float)DateTime.Now.TimeOfDay.TotalHours;', engine)
+        self.assertIn('CameraMirror = true, Clock = true;', engine)
+        self.assertIn('public int NightStart = 23, NightEnd = 7, BarFront = 500;', engine)
+        self.assertIn('public volatile float LocalHour = -1f;', engine)
+        tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
+        self.assertIn('Clock=$true;NightStart=23;NightEnd=7;BarFront=500', tray)
+        self.assertIn("$limit=if ($name -eq 'BarFront') {999} else {23}", tray)
+        self.assertIn("foreach ($name in 'NightStart','NightEnd','BarFront')", tray)
+        self.assertIn('$dialog.AutoScroll = $true', tray)
+        controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
+        for text in ('IDM_SENSOR_BASE + 40', 'IDM_SENSOR_BASE + 50 + n', 'IDM_SENSOR_BASE + 80 + n',
+                     'IDM_SENSOR_BASE + 110 + n', 'Alive bar FRONT alignment (not lamp order)'):
+            self.assertIn(text, controls)
+        picker = (ROOT / 'keyboard-lighting/src/parts/picker_window_entry.c').read_text(encoding='ascii')
+        self.assertIn('id < IDM_SENSOR_BASE + 128', picker)
+        lifecycle = (ROOT / 'tests/lighting_alive_state.ps1').read_text(encoding='ascii')
+        self.assertIn("'behaviour options not applied'", lifecycle)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('BehaviourSupervisor();HeadPalette();', replay)
+
 
 
 

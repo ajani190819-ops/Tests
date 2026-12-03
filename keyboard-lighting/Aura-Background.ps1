@@ -393,34 +393,52 @@ public static class AlivePolicy {
   }
 }
 
-// Per-group transient motion memory, never saved or shared with another group.
-// Neural intent is bounded by this steering layer, never direct HID/settings.
+// Per-group transient behaviour/steering. All timers use elapsed WALL time;
+// only travel, body animation and arrival dwell follow the saved group speed.
+// Animation energy/interest are designed state, not measurements of a person.
 public sealed class AliveAgent {
   readonly double[] input = new double[10];
   readonly double[] sampled = new double[10];
   readonly double[] hidden = new double[12];
   readonly double[] output = new double[7];
+  readonly double[] baseline = new double[7];
+  readonly double[] habit = new double[7];
+  readonly double[] eventLevel = new double[7];
+  readonly double[] sleepBackground = new double[7];
+  readonly double[] adjusted = new double[4];
   public bool Ready = false;
-  public int Mode = 0; // rest / explore / attend / listen; animation states only
+  public int Mode = 0; // rest / explore / attend / listen, not cognition
   public double Position = 0.5, Goal = 0.5, Velocity = 0.0;
   public double Split = 0.35, Pace = 0.3, Blend = 0.0;
-  double remainder = 0.0, age = 0.0, dwell = 0.0;
+  public double Energy = 0.78, Interest = 0.0, Habituation = 0.0, Novelty = 0.0;
+  public double SleepDepth = 0.0, Night = 0.0, CommitLeft = 0.0, SleepLeft = 0.0;
+  public double TargetAge = 0.0, EventAge = 0.0, SleepOffset = 0.0;
+  public int Candidate = 0, BehaviourCandidate = 0, SleepStage = 0, Reason = 0, LastEvent = 0;
+  public int Target = 0, SampleMask = -1; // none / computer / sound / Move A..D
+  double remainder = 0.0, age = 0.0, dwell = 0.0, arrival = 0.0, awakeAge = 0.0;
+  double stageAge = 0.0, wakeEvidence = 0.0, attentionCooldown = 0.0, focusStrength = 0.0;
   double wantSplit = 0.35, wantPace = 0.3;
-  public int Candidate = 0;
+  bool deepPlanned = false;
+  int ticks = 0, previousMask = 15;
+  uint seed = 190819;
+  const double Step = 1.0 / 120.0;
   public double Feature(int i) { return Ready ? sampled[i] : 0.0; }
   public double Hidden(int i) { return Ready ? hidden[i] : 0.0; }
   public double Score(int i) { return Ready ? AlivePolicy.Sigmoid(output[i]) : 0.0; }
   public double Action(int i) { return Ready ? output[i + 4] : 0.0; }
-  int ticks = 0;
-  uint seed = 190819;
-  const double Step = 1.0 / 120.0;
+  public double Drive(int i) { return Ready ? AlivePolicy.Sigmoid(adjusted[i]) : 0.0; }
   public void Reset() {
     Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;
     Split = wantSplit = 0.35; Pace = wantPace = 0.3;
-    remainder = age = dwell = 0.0; ticks = 0; seed = 190819; Candidate = 0;
+    Energy = 0.78; Interest = Habituation = Novelty = SleepDepth = Night = 0.0;
+    CommitLeft = SleepLeft = TargetAge = EventAge = SleepOffset = focusStrength = 0.0;
+    remainder = age = dwell = arrival = awakeAge = stageAge = wakeEvidence = attentionCooldown = 0.0;
+    ticks = 0; seed = 190819; Candidate = BehaviourCandidate = SleepStage = Reason = LastEvent = Target = 0;
+    SampleMask = -1; previousMask = 15; deepPlanned = false;
     for (int i = 0; i < 10; i++) { input[i] = 0.0; sampled[i] = 0.0; }
+    for (int i = 0; i < 7; i++) { baseline[i] = habit[i] = eventLevel[i] = sleepBackground[i] = output[i] = 0.0; }
     for (int i = 0; i < 12; i++) hidden[i] = 0.0;
-    for (int i = 0; i < 7; i++) output[i] = 0.0;
+    for (int i = 0; i < 4; i++) adjusted[i] = 0.0;
   }
   double RandomUnit() {
     seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
@@ -431,53 +449,187 @@ public sealed class AliveAgent {
     if (loop) { if (d > 0.5) d -= 1.0; else if (d < -0.5) d += 1.0; }
     return d;
   }
+  static bool Permitted(int target, int mask) {
+    return target == 1 ? (mask & 1) != 0 : target == 2 ? (mask & 6) != 0 : target >= 3 && (mask & 8) != 0;
+  }
+  double Strength(int target) {
+    return target == 1 ? 0.35 * input[0] + 0.2 * input[1] : target >= 2 ? input[target] : 0.0;
+  }
+  double Fatigue(int target) { return target == 1 ? Math.Max(habit[0], habit[1]) : target >= 2 ? habit[target] : 0.0; }
+  int AttendTarget() {
+    int region = 3;
+    for (int i = 4; i < 7; i++) if (input[i] > input[region]) region = i;
+    return input[region] > 0.08 ? region : Strength(1) > 0.06 ? 1 : 0;
+  }
+  void Event(int why) { LastEvent = why; EventAge = 0.0; }
+  void ForgetTarget() { Target = 0; TargetAge = Interest = focusStrength = 0.0; Goal = Position; }
+  void Enter(int next, int why, int focus) {
+    int old = Mode;
+    Mode = next; age = dwell = arrival = 0.0; Reason = why; Event(why);
+    if ((old == 2 || old == 3) && next != old) attentionCooldown = 8.0 + 4.0 * RandomUnit();
+    // Seeded variation changes lease/roam lengths, NEVER chooses a state.
+    CommitLeft = next == 0 || next == 1 ? 8.0 + 8.0 * RandomUnit() : 6.0 + 6.0 * RandomUnit();
+    ForgetTarget();
+    if (next == 2 || next == 3) { Target = focus; Interest = focus == 0 ? 0.0 : 1.0; focusStrength = Strength(focus); }
+  }
+  void BeginSleep() {
+    Enter(0, Night > 0.5 ? 7 : 6, 0);
+    SleepStage = 1; stageAge = wakeEvidence = 0.0;
+    deepPlanned = Night > 0.5 || Energy < 0.22;
+    SleepLeft = 120.0 + 300.0 * Night + 60.0 * (1.0 - Energy) + 60.0 * RandomUnit();
+    CommitLeft = 2.0;
+    for (int i = 0; i < 7; i++) { sleepBackground[i] = baseline[i] = input[i]; eventLevel[i] = 0.0; }
+    Novelty = 0.0;
+  }
+  void Wake(int why) {
+    SleepStage = 4; stageAge = wakeEvidence = 0.0; SleepLeft = 0.0;
+    CommitLeft = 5.0; Reason = why; Event(why); ForgetTarget();
+  }
   public void Advance(double dt, double speed, bool loop, double activity, double load, double sound,
-                      double a, double b, double c, double d, double lowBattery) {
+                      double a, double b, double c, double d, double lowBattery,
+                      double night = 0.0, int permits = 15, bool perimeter = false) {
+    permits &= 15;
+    if (permits != previousMask) {
+      // Revocation is not an interesting event and never waits for a lease.
+      if (Target != 0 && !Permitted(Target, permits)) {
+        ForgetTarget(); Event(11); Reason = 11;
+        if (SleepStage == 0) { Mode = 0; age = dwell = arrival = CommitLeft = 0.0; }
+      }
+      for (int i = 0; i < 7; i++) {
+        int bit = i < 2 ? 1 : i == 2 ? 6 : 8;
+        if ((permits & bit) == 0) { input[i] = sampled[i] = baseline[i] = habit[i] = eventLevel[i] = sleepBackground[i] = 0.0; }
+      }
+      if ((permits & 1) == 0) input[7] = sampled[7] = Night = 0.0;
+      previousMask = permits; SampleMask = -1; ticks = 0;
+    }
     // No unbounded catch-up after sleep or hostile speed; saved speed is intact.
     if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5 ||
         Double.IsNaN(speed) || Double.IsInfinity(speed) || speed <= 0.0) return;
-    input[0] = AliveMath.Unit(activity); input[1] = AliveMath.Unit(load);
-    input[2] = AliveMath.Unit(sound); input[3] = AliveMath.Unit(a); input[4] = AliveMath.Unit(b);
-    input[5] = AliveMath.Unit(c); input[6] = AliveMath.Unit(d); input[7] = AliveMath.Unit(lowBattery);
-    // Perception/hold use WALL time; travel and autonomous dwell use speed.
-    // Slow travel must not slow noticing input. dt limits catch-up to 180 steps.
+    input[0] = (permits & 1) != 0 ? AliveMath.Unit(activity) : 0.0;
+    input[1] = (permits & 1) != 0 ? AliveMath.Unit(load) : 0.0;
+    input[2] = (permits & 6) != 0 ? AliveMath.Unit(sound) : 0.0;
+    input[3] = (permits & 8) != 0 ? AliveMath.Unit(a) : 0.0;
+    input[4] = (permits & 8) != 0 ? AliveMath.Unit(b) : 0.0;
+    input[5] = (permits & 8) != 0 ? AliveMath.Unit(c) : 0.0;
+    input[6] = (permits & 8) != 0 ? AliveMath.Unit(d) : 0.0;
+    input[7] = (permits & 1) != 0 ? AliveMath.Unit(lowBattery) : 0.0;
+    Night = (permits & 1) != 0 ? AliveMath.Unit(night) : 0.0;
     double motionStep = Step * Math.Min(8.0, speed);
     remainder += dt;
     while (remainder + 0.0000000001 >= Step) {
-      remainder -= Step;
-      age += Step; dwell += motionStep;
+      remainder -= Step; age += Step; dwell += motionStep;
+      EventAge = Math.Min(600.0, EventAge + Step);
+      CommitLeft = Math.Max(0.0, CommitLeft - Step);
+      attentionCooldown = Math.Max(0.0, attentionCooldown - Step);
+      double novelty = 0.0;
+      for (int i = 0; i < 7; i++) {
+        double weight = i == 1 ? 0.25 : i == 0 ? 0.5 : 1.0;
+        // Disappearance is target loss, NOT an exciting new stimulus.
+        double difference = Math.Max(0.0, input[i] - baseline[i]) * weight;
+        eventLevel[i] = AliveMath.React(eventLevel[i], difference, Step);
+        novelty = Math.Max(novelty, eventLevel[i]);
+        baseline[i] = AliveMath.Follow(baseline[i], input[i], Step, 3.0);
+        double adaptation = input[i] > 0.06 ? (1.0 - eventLevel[i]) / 18.0 - eventLevel[i] * 0.65 : -0.08;
+        if (!(Target == 1 ? i < 2 : Target >= 2 && Target == i)) adaptation -= 0.025;
+        habit[i] = AliveMath.Unit(habit[i] + Step * adaptation);
+      }
+      Novelty = novelty;
+      int attend = AttendTarget();
+      double stimulation = Math.Max(Strength(attend), input[2]);
+      double recentInput = AliveMath.Unit((input[0] - 0.25 * input[1]) / 0.6);
+      Habituation = Target != 0 ? Fatigue(Target) : Math.Max(Fatigue(attend), habit[2]);
+      if (Target != 0) {
+        TargetAge = Strength(Target) > 0.06 ? 0.0 : Math.Min(600.0, TargetAge + Step);
+        double wantedInterest = (1.0 - Habituation) * Math.Max(0.0, 1.0 - TargetAge / 3.0);
+        Interest = AliveMath.Follow(Interest, wantedInterest, Step, 1.2);
+      }
+      if (SleepStage == 0) {
+        awakeAge += Step;
+        double drain = Mode == 0 ? 0.00018 : 0.00075 + 0.0003 * Pace + 0.0002 * Night;
+        Energy = AliveMath.Unit(Energy - Step * drain);
+        bool nightRest = Night > 0.5 && Energy < 0.7 && stimulation < 0.35 && recentInput < 0.25;
+        if (awakeAge > 180.0 && (CommitLeft <= 0.0 || Energy < 0.18) && (Energy < 0.35 || nightRest)) BeginSleep();
+      } else {
+        stageAge += Step;
+        Energy = AliveMath.Unit(Energy + Step * (0.0012 + 0.0018 * SleepDepth));
+        if (SleepStage != 4) {
+          SleepLeft = Math.Max(0.0, SleepLeft - Step);
+          double threshold = SleepStage == 3 ? 0.8 : SleepStage == 2 ? 0.6 : 0.45;
+          double wakeSignal = Novelty;
+          for (int i = 0; i < 7; i++) {
+            double weight = i == 1 ? 0.25 : i == 0 ? 1.5 : 1.0;
+            wakeSignal = Math.Max(wakeSignal, Math.Max(0.0, input[i] - sleepBackground[i]) * weight);
+          }
+          wakeEvidence = Math.Max(0.0, Math.Min(2.0, wakeEvidence + Step * (wakeSignal > threshold ? 1.0 : -2.0)));
+          if (SleepLeft <= 0.0) Wake(10);
+          else if (CommitLeft <= 0.0 && wakeEvidence >= (SleepStage == 3 ? 1.5 : 0.6)) Wake(9);
+          else if (SleepStage == 1 && stageAge >= 12.0) { SleepStage = 2; stageAge = wakeEvidence = 0.0; CommitLeft = 4.0; }
+          else if (SleepStage == 2 && stageAge >= 32.0 && deepPlanned) { SleepStage = 3; stageAge = wakeEvidence = 0.0; CommitLeft = 8.0; }
+          Reason = SleepStage == 4 ? Reason : 8;
+        } else if (stageAge >= 5.0) {
+          SleepStage = 0; stageAge = awakeAge = age = 0.0; CommitLeft = 4.0;
+          Energy = Math.Max(0.45, Energy); attentionCooldown = 6.0; Reason = 12;
+          for (int i = 0; i < 7; i++) habit[i] *= 0.5;
+        }
+      }
+      double depth = SleepStage == 1 ? 0.25 : SleepStage == 2 ? 0.6 : SleepStage == 3 ? 0.92 : 0.0;
+      SleepDepth = AliveMath.Follow(SleepDepth, depth, Step, SleepStage == 3 ? 10.0 : 4.0);
+      SleepOffset += motionStep * SleepDepth;
       double distance = Math.Abs(Delta(Goal, Position, loop));
+      arrival = distance < 0.035 ? arrival + motionStep : 0.0;
       if (ticks++ % 6 == 0) {
-        // Curiosity is internal elapsed-time state, not a new sensor. Keep a
-        // chosen roam interesting until arrival instead of changing every frame.
         input[8] = Mode == 1 ? (distance > 0.035 ? 0.85 : 0.0) : AliveMath.Unit(dwell / 7.0);
         input[9] = AliveMath.Unit(distance);
         if (!AlivePolicy.Predict(input, hidden, output)) { Reset(); return; }
         for (int i = 0; i < 10; i++) sampled[i] = input[i];
-        Ready = true;
-        int next = Mode;
-        for (int i = 0; i < 4; i++) if (output[i] > output[next]) next = i;
-        Candidate = next;
-        // Acquire meaningful stimulation promptly; take longer to settle back
-        // to rest. Both holds are real seconds, even at the slowest speed.
-        bool change = next != Mode && age >= (next == 0 ? 0.8 : 0.3) && output[next] > output[Mode] + 0.18;
-        if (change) { Mode = next; age = 0.0; }
-        wantSplit = AliveMath.Unit(output[5]); wantPace = AliveMath.Unit(output[6]);
-        if (Mode == 2) Goal = AliveMath.Unit(output[4]);
-        else if (change || ((Mode == 1 || Mode == 3) && distance < 0.035 && dwell > 2.5)) {
-          if (Mode == 0) Goal = Position;
-          else {
-            double sign = Position < 0.5 ? 1.0 : -1.0;
-            double reach = Mode == 1 ? 0.30 + 0.14 * RandomUnit() : 0.18 + 0.18 * RandomUnit();
-            Goal = Math.Max(0.06, Math.Min(0.94, output[4] + sign * reach));
-          }
-          dwell = 0.0;
+        Ready = true; SampleMask = permits;
+        Candidate = Mode;
+        for (int i = 0; i < 4; i++) {
+          if (output[i] > output[Candidate]) Candidate = i;
+          adjusted[i] = output[i];
         }
+        adjusted[0] += (1.0 - Energy) * 1.5 + Night * 0.6;
+        adjusted[1] += Habituation * 3.0;
+        adjusted[2] -= Fatigue(attend) * 4.0 + (attentionCooldown > 0.0 ? 3.0 : 0.0);
+        adjusted[3] -= habit[2] * 4.0 + (attentionCooldown > 0.0 ? 3.0 : 0.0);
+        int next = Mode;
+        for (int i = 0; i < 4; i++) if (adjusted[i] > adjusted[next]) next = i;
+        BehaviourCandidate = next;
+        int focus = next == 2 ? attend : next == 3 && input[2] > 0.08 ? 2 : 0;
+        bool lost = Target != 0 && TargetAge >= 3.0;
+        double freshEvent = focus == 1 ? Math.Max(eventLevel[0], eventLevel[1]) : focus >= 2 ? eventLevel[focus] : 0.0;
+        bool stronger = focus != 0 && focus != Target && freshEvent > 0.45 &&
+                        Strength(focus) > focusStrength + 0.15 && age >= (Target == 0 ? 0.3 : 0.7) && Energy > 0.45;
+        if (SleepStage == 0) {
+          bool spent = Target != 0 && Interest < 0.22 && age > 3.0;
+          bool allow = stronger || lost || (CommitLeft <= 0.0 && (Target == 0 || spent));
+          if (lost && focus == 0) next = Energy < 0.45 ? 0 : 1;
+          bool change = age >= (next == 0 ? 0.8 : 0.3) && allow &&
+                        ((next != Mode && (lost || adjusted[next] > adjusted[Mode] + 0.18)) ||
+                         (focus != Target && focus != 0 && (stronger || lost)));
+          int why = lost ? 5 : spent ? 3 : attentionCooldown > 0.0 ? 12 : 1;
+          if (change) { Enter(next, stronger ? 13 : why, focus); lost = false; }
+          else Reason = TargetAge > 0.0 && Target != 0 ? 4 : !allow && next != Mode ? 2 : why;
+          wantSplit = AliveMath.Unit(output[5]); wantPace = AliveMath.Unit(output[6]);
+          if (Mode == 2 && Target != 0 && !lost && attend == Target && TargetAge <= 0.0) {
+            // Coarse camera aim is not face/gaze tracking. A perimeter attends
+            // across its FRONT half instead of mapping left/right round the back.
+            double aim = perimeter ? 0.5 + (output[4] - 0.5) * 0.5 : output[4];
+            if (change) Goal = aim;
+            else if (Math.Abs(Delta(aim, Goal, loop)) > 0.025) Goal = AliveMath.Follow(Goal, aim, Step * 6.0, 2.0);
+          } else if (Mode == 1 && (change || (arrival > 3.5 && CommitLeft <= 0.0))) {
+            double sign = Position < 0.5 ? 1.0 : -1.0;
+            Goal = Math.Max(0.06, Math.Min(0.94, output[4] + sign * (0.30 + 0.14 * RandomUnit())));
+            dwell = arrival = 0.0;
+          }
+          // Listen has no spatial information: hold its entry position rather
+          // than inventing a direction to the microphone/playback source.
+        } else { Mode = 0; wantSplit = 0.18; wantPace = 0.12; }
       }
       Split = AliveMath.Follow(Split, wantSplit, motionStep, 1.0);
       Pace = AliveMath.Follow(Pace, wantPace, motionStep, 1.0);
       Blend = AliveMath.Follow(Blend, 0.85, motionStep, 2.0);
-      double limit = 0.06 + 0.14 * Pace;
+      double limit = (0.06 + 0.14 * Pace) * (1.0 - SleepDepth);
       double desired = Math.Max(-limit, Math.Min(limit, Delta(Goal, Position, loop) * 1.8));
       Velocity = AliveMath.Follow(Velocity, desired, motionStep, 0.7);
       Position += Velocity * motionStep;
@@ -492,7 +644,8 @@ public sealed class AliveAgent {
 
 public class AliveOptions {
   public bool Computer = true, Playback = false, Microphone = false;
-  public bool Camera = false, AutoBrightness = false, CameraMirror = true;
+  public bool Camera = false, AutoBrightness = false, CameraMirror = true, Clock = true;
+  public int NightStart = 23, NightEnd = 7, BarFront = 500;
   public int Floor = 30, Ceiling = 100, Dark = 100, Bright = 800;
 }
 
@@ -536,6 +689,29 @@ public static class AliveMath {
     if (microphone && alive) demand |= 2;
     if (playback && alive) demand |= 4;
     return demand;
+  }
+  // Local wall clock only supplies a slow preference. Leases/sleep durations
+  // never use calendar time, so a clock/DST change cannot skip a sleep timer.
+  public static double NightBias(double hour, int start, int end) {
+    if (Double.IsNaN(hour) || Double.IsInfinity(hour) || hour < 0.0 || hour >= 24.0 ||
+        start < 0 || start > 23 || end < 0 || end > 23 || start == end) return 0.0;
+    double span = (end - start + 24) % 24;
+    double elapsed = hour - start;
+    if (elapsed < 0.0) elapsed += 24.0;
+    return elapsed >= span ? 0.0 : Unit(Math.Min(elapsed, span - elapsed));
+  }
+  // Inverse maps are also used by the numeric inspector. Only Alive uses
+  // this front anchor; no lamp order or other effect's travel map is changed.
+  public static double BarCoordinate(double u, double front, bool loop) {
+    front = Unit(front);
+    if (loop) { double v = u - front + 0.5; return v - Math.Floor(v); }
+    if (u <= front && front > 0.0) return 0.5 * u / front;
+    return front < 1.0 ? 0.5 + 0.5 * (u - front) / (1.0 - front) : 0.5 * u;
+  }
+  public static double BarPosition(double u, double front, bool loop) {
+    front = Unit(front);
+    if (loop) { double v = u + front - 0.5; return v - Math.Floor(v); }
+    return u <= 0.5 ? 2.0 * front * u : front + 2.0 * (1.0 - front) * (u - 0.5);
   }
   public static double Activity(double cpu, double idle) {
     // Recent input, not key contents. A minute-long plateau hid ordinary use.
@@ -1798,6 +1974,7 @@ public class LampEngine {
   // Trace shares the existing latest-only, background-written preview. The
   // render thread encodes fixed bounded integers only; never opens a file.
   static int TraceUnit(double value) { return (int)(AliveMath.Unit(value) * 1000.0 + 0.5); }
+  static int TraceSeconds(double value) { return (int)(Math.Max(0.0, Math.Min(600.0, value)) * 10.0 + 0.5); }
   static void TraceHex(byte[] buffer, ref int w, int value) {
     const string hex = "0123456789abcdef";
     for (int shift = 12; shift >= 0; shift -= 4) buffer[w++] = (byte)hex[(value >> shift) & 15];
@@ -1807,7 +1984,7 @@ public class LampEngine {
     TraceHex(buffer, ref w, value);
   }
   void WriteAliveTrace(byte[] buffer, ref int w) {
-    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'1'; buffer[w++] = (byte)':';
+    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'2'; buffer[w++] = (byte)':';
     int check = 0;
     AliveOptions opt = Inputs;
     int mask = (opt.Computer ? 1 : 0) | (opt.Playback ? 2 : 0) | (opt.Microphone ? 4 : 0) | (opt.Camera ? 8 : 0);
@@ -1815,10 +1992,14 @@ public class LampEngine {
     TraceWord(buffer, ref w, ref check, TraceUnit(AliveActivity));
     TraceWord(buffer, ref w, ref check, TraceUnit(AliveSound));
     TraceWord(buffer, ref w, ref check, TraceUnit(AliveMovement));
+    TraceWord(buffer, ref w, ref check, opt.Clock ? 1 : 0);
+    TraceWord(buffer, ref w, ref check, opt.NightStart);
+    TraceWord(buffer, ref w, ref check, opt.NightEnd);
+    TraceWord(buffer, ref w, ref check, opt.BarFront);
     for (int z = 0; z < 2; z++) {
       Zone gr = z < Groups.Length ? Groups[z] : null;
       AliveAgent agent = gr != null ? gr.Creature : null;
-      bool active = agent != null && agent.Ready && gr.Enabled && gr.Effect == "alive" &&
+      bool active = agent != null && agent.Ready && agent.SampleMask == mask && gr.Enabled && gr.Effect == "alive" &&
                     gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;
       int flags = active ? 1 | (gr.Reverse ? 2 : 0) | (gr.Mirror ? 4 : 0) | (gr.Loop ? 8 : 0) : 0;
       TraceWord(buffer, ref w, ref check, flags);
@@ -1833,6 +2014,22 @@ public class LampEngine {
       for (int i = 0; i < 12; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(0.5 + agent.Hidden(i)*0.5) * 2 : 1000);
       for (int i = 0; i < 4; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Score(i)) : 0);
       for (int i = 0; i < 3; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Action(i)) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Energy) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Interest) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Habituation) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Novelty) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.SleepDepth) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Night) : 0);
+      TraceWord(buffer, ref w, ref check, active ? agent.SleepStage : 0);
+      TraceWord(buffer, ref w, ref check, active ? agent.Reason : 0);
+      TraceWord(buffer, ref w, ref check, active ? agent.LastEvent : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceSeconds(agent.CommitLeft) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceSeconds(agent.TargetAge) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceSeconds(agent.SleepLeft) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceSeconds(agent.EventAge) : 0);
+      TraceWord(buffer, ref w, ref check, active ? agent.Target : 0);
+      TraceWord(buffer, ref w, ref check, active ? agent.BehaviourCandidate + 1 : 0);
+      for (int i = 0; i < 4; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Drive(i)) : 0);
     }
     TraceHex(buffer, ref w, check);buffer[w++] = 10;
   }
@@ -1856,7 +2053,7 @@ public class LampEngine {
 
     int n = LampCount;
     // "<count>;" then 6 hex chars per lamp, in device lamp order.
-    int need = 12 + n * 6 + 321;
+    int need = 12 + n * 6 + 489;
     if (frameBuf == null || frameBuf.Length < need) frameBuf = new byte[need];
     int w = 0;
     string head = n.ToString() + ";";
@@ -2452,9 +2649,12 @@ public class LampEngine {
         // Masked/fresh numeric inputs only. Align coarse camera goals with the
         // existing camera mirror and the group's signed rendering geometry.
         bool swap = Inputs.CameraMirror != gr.Reverse;
+        int permits = (Inputs.Computer ? 1 : 0) | (Inputs.Playback ? 2 : 0) | (Inputs.Microphone ? 4 : 0) | (Inputs.Camera ? 8 : 0);
+        double night = Inputs.Computer && Inputs.Clock && Sys != null ? AliveMath.NightBias(Sys.LocalHour, Inputs.NightStart, Inputs.NightEnd) : 0.0;
         gr.Creature.Advance(dt, gr.Speed, gr.Loop, AliveActivity, brainLoad, AliveSound,
                             swap ? brainD : brainA, swap ? brainC : brainB,
-                            swap ? brainB : brainC, swap ? brainA : brainD, brainBattery);
+                            swap ? brainB : brainC, swap ? brainA : brainD, brainBattery,
+                            night, permits, gr.Name == "bar");
         if (gr.Creature.Ready) {
           if (z == 0) AliveKeysMode = gr.Creature.Mode;
           else if (z == 1) AliveBarMode = gr.Creature.Mode;
@@ -2492,6 +2692,14 @@ public class LampEngine {
     return f;
   }
 
+  static double AlivePosOf(Zone gr, int i, int front) {
+    if (gr.Name == "bar") {
+      double u = AliveMath.BarCoordinate(gr.Pos[i], front / 1000.0, gr.Loop);
+      return gr.Mirror ? 1.0 - Math.Abs(2.0 * u - 1.0) : u;
+    }
+    return PosOf(gr, i);
+  }
+
   // Two broad pools, not per-key tendrils. Signed group time keeps the
   // procedural muscle/direction; transient neural intent steers the envelope.
   // No per-lamp allocations. The second pool gathers and separates.
@@ -2520,7 +2728,7 @@ public class LampEngine {
       // jumps at the antipode when a roaming goal crosses the old oscillator.
       double sign = gr.Dir < 0.0 ? -1.0 : 1.0;
       double center = sign < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
-      double na = center + sign * 0.025 * Math.Sin(t * 0.73);
+      double na = center + sign * 0.025 * Math.Sin(t * 0.73) * (1.0 - gr.Creature.SleepDepth);
       double nb = center - sign * gr.Creature.Split * (0.12 + 0.60 * stretch);
       if (!gr.Loop) nb = Math.Max(0.02, Math.Min(0.98, nb));
       double nda = Gap(gr, u, na) / wa, ndb = Gap(gr, u, nb) / wb;
@@ -2538,10 +2746,10 @@ public class LampEngine {
             // Organic motion still runs with every input off. Keep its
             // redistribution MULTIPLICATIVE: the same-phase input contrast
             // survives even a one-colour palette. Never raise the manual gain.
-            double travel = t * gr.Dir;
+            double travel = (t - gr.Creature.SleepOffset) * gr.Dir;
             double span = gr.Loop ? 1.0 : 0.65;
             for (int i = 0; i < gr.N; i++) {
-              double u = PosOf(gr, i);
+              double u = AlivePosOf(gr, i, Inputs.BarFront);
               double body = AliveBody(gr, u, travel);
               double local = AliveMath.Spatial(u, motionA, motionB, motionC, motionD, Inputs.CameraMirror);
               double r, g, b;
@@ -2550,12 +2758,12 @@ public class LampEngine {
                 double center = gr.Dir < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
                 // Colour belongs to the creature, not a conveyor under it.
                 // Loop keeps an integer span; line colour follows its pose.
-                colour = (u - center) * span + body * 0.18;
+                colour = (u - center) * span;
               }
-              GroupPal(gr, colour + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
+              GroupPal(gr, gr.Creature.Ready ? colour : colour + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
               double wave = Math.Sin(travel * 0.65 + u * Math.PI * 2.0);
               double response = AliveMath.Glow(aliveEnergy, wave, local);
-              double glow = response * (0.5 + 0.5 * body);
+              double glow = response * (0.5 + 0.5 * body) * (1.0 - 0.55 * gr.Creature.SleepDepth);
               double rr, gg, bb;
               Fade(r, g, b, glow, out rr, out gg, out bb);
               SetZoneG(gr, i, rr, gg, bb);
@@ -3763,6 +3971,7 @@ public class SysInfo {
   public volatile bool  OnAc     = false;
   public volatile float Cpu      = 0f;      // 0..1 smoothed
   public volatile float IdleSeconds = 60f;
+  public volatile float LocalHour = -1f; // unknown until supervisor poll
   [StructLayout(LayoutKind.Sequential)] struct LASTINPUT { public uint size, tick; }
   [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT input);
   [DllImport("kernel32.dll")] static extern uint GetTickCount();
@@ -3779,6 +3988,7 @@ public class SysInfo {
   }
   public void Poll() {
     PollActivity();
+    LocalHour = (float)DateTime.Now.TimeOfDay.TotalHours;
     try {
       PWR p;
       if (GetSystemPowerStatus(out p)) {
@@ -5327,7 +5537,7 @@ function Set-AliveOptions {
     if ($null -eq $theme.PSObject.Properties['Inputs']) { return }
     $o = New-Object AliveOptions
     $src = $theme.Inputs
-    foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror') {
+    foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock') {
         if ($null -ne $src -and $null -ne $src.PSObject.Properties[$name]) {
             # A string such as "false" must NEVER become microphone/camera consent.
             $o.$name = ($src.$name -is [bool] -and [bool]$src.$name)
@@ -5336,6 +5546,10 @@ function Set-AliveOptions {
     foreach ($name in 'Floor','Ceiling','Dark','Bright') {
         $value = 0
         $limit = if ($name -eq 'Floor' -or $name -eq 'Ceiling') { 100 } else { 1000 }
+        if ($null -ne $src -and [int]::TryParse([string]$src.$name,[ref]$value) -and $value -ge 0 -and $value -le $limit) { $o.$name = $value }
+    }
+    foreach ($name in 'NightStart','NightEnd','BarFront') {
+        $value = 0; $limit = if ($name -eq 'BarFront') { 999 } else { 23 }
         if ($null -ne $src -and [int]::TryParse([string]$src.$name,[ref]$value) -and $value -ge 0 -and $value -le $limit) { $o.$name = $value }
     }
     if ($o.Floor -gt $o.Ceiling) { $o.Floor = $o.Ceiling }

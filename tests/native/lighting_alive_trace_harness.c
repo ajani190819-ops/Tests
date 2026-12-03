@@ -45,7 +45,7 @@ typedef struct {int on,effectIdx,speed,reverse,mirror,loop,brightness,swatchCoun
 static struct {
     GroupCfg kbd,bar;
     int masterBrightness;
-    struct {int computer,playback,microphone,camera;} inputs;
+    struct {int computer,playback,microphone,camera,clock,nightStart,nightEnd,barFront;} inputs;
 } g_cfg;
 static const struct {const char *token;int usesPalette;} kEffects[]={{"alive",1},{"rainbow",0},{"gradient",1}};
 static BOOL g_wantOff,engineAlive=TRUE,g_hasLiveFrame,g_aliveTraceLive;
@@ -98,9 +98,9 @@ static void DrawSuiteBtn(HDC dc,uint32_t *px,int W,int H,HFONT f,RECT r,const wc
     (void)dc;(void)px;(void)W;(void)H;(void)f;(void)r;(void)s;(void)style;(void)hot;(void)dpi;(void)top;(void)bottom;
 }
 #include "lighting_alive_trace_subject.h"
-static char frame[512],trace[ALIVE_TRACE_LENGTH+1];static int words[ALIVE_TRACE_WORDS];
+static char frame[1024],trace[ALIVE_TRACE_LENGTH+1];static int words[ALIVE_TRACE_WORDS];
 static void Encode(void) {
-    memcpy(trace,"\nA1:",4);unsigned check=0;
+    memcpy(trace,"\nA2:",4);unsigned check=0;
     for(int i=0;i<ALIVE_TRACE_WORDS;i++) {
         snprintf(trace+4+i*4,5,"%04x",words[i]);check=(check*31u+(unsigned)words[i])&65535u;
     }
@@ -114,21 +114,24 @@ static void Fixture(void) {
     g_cfg.kbd.on=g_cfg.bar.on=1;g_cfg.kbd.brightness=g_cfg.bar.brightness=g_cfg.masterBrightness=100;
     g_cfg.kbd.speed=g_cfg.bar.speed=10;g_cfg.inputs.computer=1;
     clockAt=fileAt=1000000000ULL;reads=0;words[0]=1;words[1]=621;words[2]=541;words[3]=426;
+    words[4]=g_cfg.inputs.clock=1;words[5]=g_cfg.inputs.nightStart=23;words[6]=g_cfg.inputs.nightEnd=7;words[7]=g_cfg.inputs.barFront=500;
     for(int z=0;z<2;z++) {
-        int k=4+37*z;words[k++]=1;words[k++]=z==0?3:4;words[k++]=2;
+        int k=8+56*z;words[k++]=1;words[k++]=z==0?3:4;words[k++]=2;
         words[k++]=z==0?250:750;words[k++]=900;words[k++]=1100;words[k++]=400;words[k++]=500;
         for(int i=0;i<10;i++) words[k++]=i*100;
         for(int i=0;i<12;i++) words[k++]=i*160;
         for(int i=0;i<4;i++) words[k++]=300+i*100;
         for(int i=0;i<3;i++) words[k++]=800+i*100;
+        int extension[]={780,631,400,123,600,1000,2,8,7,41,12,2400,121,3,2,400,500,600,700};
+        memcpy(words+k,extension,sizeof(extension));
     }
     Encode();
 }
 static int HasText(const wchar_t *s) {for(int i=0;i<texts;i++) if(wcsstr(labels[i],s)) return 1;return 0;}
 static void Draw(int width,int dpi) {
     texts=bars=circles=g_hitCount=0;memset(labels,0,sizeof(labels));
-    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+368,dpi)};
-    DrawAliveInspector(0,NULL,S(width,dpi),S(500,dpi),drawingArea,0,0,0,dpi,0,S(500,dpi));
+    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+488,dpi)};
+    DrawAliveInspector(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,0,0,dpi,0,S(700,dpi));
     CHECK(g_hitCount==2&&hits[0]==HIT_TAB_KBD&&hits[1]==HIT_TAB_BAR);
 }
 int main(int argc,char **argv) {
@@ -140,6 +143,11 @@ int main(int argc,char **argv) {
         CHECK(parsed.group[0].position==250&&parsed.group[1].position==750&&parsed.group[0].goal==900&&parsed.group[0].velocity==100);
         CHECK(parsed.group[0].input[9]==900&&parsed.group[0].hidden[0]==-1000&&parsed.group[0].hidden[11]==760);
         CHECK(parsed.group[0].score[3]==600&&parsed.group[1].action[2]==1000);
+        CHECK(parsed.clock==1&&parsed.nightStart==23&&parsed.nightEnd==7&&parsed.barFront==500);
+        CHECK(parsed.group[0].energy==780&&parsed.group[0].interest==631&&parsed.group[0].habituation==400&&parsed.group[0].novelty==123);
+        CHECK(parsed.group[1].depth==600&&parsed.group[1].night==1000&&parsed.group[1].stage==2&&parsed.group[1].reason==8&&parsed.group[1].event==7);
+        CHECK(parsed.group[1].commit==41&&parsed.group[1].targetAge==12&&parsed.group[1].sleepLeft==2400&&parsed.group[1].eventAge==121);
+        CHECK(parsed.group[1].target==3&&parsed.group[1].behaviour==2&&parsed.group[1].drive[3]==700);
         char extra[ALIVE_TRACE_LENGTH+1];memcpy(extra,trace,ALIVE_TRACE_LENGTH);extra[ALIVE_TRACE_LENGTH]='\n';
         CHECK(!ParseAliveTrace(extra,sizeof(extra),&parsed));
         AliveTrace sentinel;memset(&sentinel,0x5a,sizeof(sentinel));
@@ -149,19 +157,21 @@ int main(int argc,char **argv) {
             CHECK(!ParseAliveTrace(trace,ALIVE_TRACE_LENGTH,&parsed)&&!memcmp(&parsed,&sentinel,sizeof(parsed)));trace[i]=saved;
         }
         CHECK(!ParseAliveTrace(NULL,ALIVE_TRACE_LENGTH,&parsed));
-        int index[]={0,1,4,5,6,7,8,9,10,11,21,33,37};
-        int bad[]={16,1001,16,5,5,1001,1001,2001,1001,1001,2001,2001,1001};
+        int index[]={0,1,4,5,6,7,8,9,10,11,12,13,14,15,25,37,41,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60};
+        int bad[]={16,1001,2,24,24,1000,16,5,5,1001,1001,2001,1001,1001,2001,2001,1001,1001,1001,1001,1001,1001,1001,5,14,14,6001,6001,6001,6001,7,5,1001};
         for(unsigned n=0;n<sizeof(index)/sizeof(index[0]);n++) {
             int before=words[index[n]];words[index[n]]=bad[n];Encode();
             CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[index[n]]=before;Encode();
         }
-        words[5]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
-        words[4]=0;words[6]=0;Encode();CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
+        words[9]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
+        words[8]=0;words[10]=words[59]=0;Encode();CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
     } else if(!strcmp(scenario,"freshness")) {
         PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_hasLiveFrame&&reads==1&&g_aliveTrace.live[0]==621);
         CHECK(g_liveCols[0]==RGB(0x12,0x34,0x56)&&g_liveKbdN==4&&g_liveBarN==0);
         words[1]=999;Encode();PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_aliveTrace.live[0]==999);
         g_cfg.inputs.camera=1;PollLivePreviewFrame();CHECK(!g_aliveTraceLive);g_cfg.inputs.camera=0;
+        int *fields[]={&g_cfg.inputs.clock,&g_cfg.inputs.nightStart,&g_cfg.inputs.nightEnd,&g_cfg.inputs.barFront};
+        for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);i++) {int old=*fields[i];*fields[i]=i==0?0:old+1;PollLivePreviewFrame();CHECK(!g_aliveTraceLive);*fields[i]=old;}
         fileAt=clockAt+1;PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_hasLiveFrame);
         fileAt=clockAt-5000001ULL;PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_hasLiveFrame);
         CHECK(g_liveCols[0]==RGB(24,28,38)); /* never fake Alive as a gradient */
@@ -172,10 +182,10 @@ int main(int argc,char **argv) {
         fileAt=clockAt;disk="4;123456abcdef555555000000";PollLivePreviewFrame();CHECK(g_hasLiveFrame&&!g_aliveTraceLive);
         Encode();frame[strlen(frame)-2]='x';PollLivePreviewFrame();CHECK(!g_aliveTraceLive);
     } else if(!strcmp(scenario,"drawing")) {
-        PollLivePreviewFrame();
+        words[51]=words[107]=0;Encode();PollLivePreviewFrame();
         for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
-            Draw(width,dpi);CHECK(texts==37&&circles==2&&bars>55);
-            CHECK(HasText(L"Selected: attend")&&HasText(L"Network winner: explore (held")&&HasText(L"Activity 0.00"));
+            Draw(width,dpi);CHECK(texts==42&&circles==2&&bars>55);
+            CHECK(HasText(L"Selected: attend")&&HasText(L"Network winner: explore (supervised")&&HasText(L"Activity 0.00"));
             CHECK(HasText(L"H01 -1.00")&&HasText(L"H12 +0.76")&&HasText(L"> attend 0.50")&&HasText(L"Heading right"));
             CHECK(circleColour[0]==COL_WARN&&circleColour[1]==COL_ACCENT&&circleX[0]>circleX[1]);
         }
@@ -185,6 +195,26 @@ int main(int argc,char **argv) {
         g_aliveTraceLive=FALSE;Draw(764,96);CHECK(circles==0&&HasText(L"never simulated"));g_aliveTraceLive=TRUE;
         g_cfg.bar.reverse=1;Draw(764,96);CHECK(circles==0);g_cfg.bar.reverse=0;
         g_cfg.masterBrightness=0;Draw(764,96);CHECK(circles==0);
+    } else if(!strcmp(scenario,"behaviour-drawing")) {
+        PollLivePreviewFrame();
+        for(int stage=0;stage<5;stage++) for(int reason=0;reason<=13;reason++) {
+            g_aliveTrace.group[0].stage=stage;g_aliveTrace.group[0].reason=reason;g_aliveTrace.group[0].event=reason;
+            Draw(644,96);CHECK(texts==42&&circles==2&&HasText(L"Animation energy 78% | Focus interest 63%"));
+            CHECK(HasText(L"Habituation 40% | Novelty 12%")&&HasText(L"Depth 60% | Night preference 100%"));
+            CHECK(HasText(L"Minimum hold 4.1s")&&HasText(L"Last change:")&&HasText(L"12.1s ago")&&HasText(L"Lost 1.2s / 3s grace"));
+            CHECK(HasText(L"Sleep left 240.0s")&&HasText(L"Bar front 50.0%"));
+            if(stage==3) CHECK(HasText(L"Selected: deep sleep"));
+            if(reason==11) CHECK(HasText(L"Now: input revoked"));
+            if(reason==13) CHECK(HasText(L"Now: stronger fresh stimulus"));
+        }
+        for(int front=0;front<1000;front+=125) for(int loop=0;loop<2;loop++) for(int u=0;u<=1000;u+=10) {
+            int q=AliveBarPosition(u,front,loop);CHECK(q>=0&&q<=1000);
+            if(u==500) CHECK(q==front);
+        }
+        g_tab=1;g_cfg.bar.loop=1;g_aliveTrace.group[1].flags|=8;g_aliveTrace.barFront=125;
+        Draw(764,96);CHECK(HasText(L"Heading path ->")&&circleX[1]<circleX[0]);
+        /* Mirror's second copy is mapped through the front anchor too. */
+        g_cfg.bar.mirror=1;g_aliveTrace.group[1].flags|=4;Draw(764,96);CHECK(circles==4);
     } else CHECK(0);
     printf("Lighting Alive trace %s passed\n",scenario);return 0;
 }

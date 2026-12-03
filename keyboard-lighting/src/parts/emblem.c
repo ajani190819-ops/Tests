@@ -183,7 +183,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
     int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
-    int hCard5 = S(650, dpi);
+    int hCard5 = S(770, dpi);
     g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + gap * 4 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
@@ -475,7 +475,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         {HIT_INPUT_MIC, L"Microphone", g_cfg.inputs.microphone},
         {HIT_INPUT_CAMERA, L"Camera", g_cfg.inputs.camera},
         {HIT_INPUT_AUTO, L"Room brightness", g_cfg.inputs.automatic},
-        {HIT_INPUT_OPTIONS, L"Limits / Calibrate", 0}
+        {HIT_INPUT_OPTIONS, L"Options / Front", 0}
     };
     for (int n = 0; n < 6; n++) {
         int sx = c5.left + S(16, dpi) + (n % 3) * (sensorW + S(8, dpi));

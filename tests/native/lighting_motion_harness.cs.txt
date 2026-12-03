@@ -8,7 +8,7 @@ public partial class LampEngine {
     er=new double[16];eg=new double[16];eb=new double[16];
     Groups=new Zone[2];
     for(int z=0;z<2;z++) {
-      Zone gr=new Zone();int n=z==0?4:12;
+      Zone gr=new Zone();int n=z==0?4:12;gr.Name=z==0?"kbd":"bar";
       gr.Idx=new int[n];gr.Pos=new double[n];
       for(int i=0;i<n;i++) {gr.Idx[i]=(z==0?0:4)+i;gr.Pos[i]=i/(double)(n-1);}
       gr.PosAcross=gr.Pos;gr.PosLoop=(double[])gr.Pos.Clone();

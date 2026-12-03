@@ -77,6 +77,15 @@ is wall-time based and palette colour follows the neural pose. No new sensor
 permissions or recordings. Hub itself remains 2.8.75 and is byte-unchanged;
 its normal selected-branch update route delivers the matching Lighting payload.
 
+The behaviour follow-up keeps the same frozen policy but adds longer engagement,
+habituation/interest, animation energy, daytime naps and clock-biased protected
+sleep. Native **Options / Front** configures local night hours and the Alive-only
+Bar front anchor (laptop perimeter, front nearest the user); the first palette
+colour stays on its head. The inspector reports actual hold/interruption and
+sleep reasons. No face tracking or new sensor is enabled. Physical Bar alignment
+and installed appearance remain open; these are synthetic software checks, not
+a mapping or LED-appearance certification. Hub stays byte-unchanged at 2.8.75.
+
 ## Spinning header sharpness
 
 Hub 2.8.73 corrects the shared Tri-Spoke renderer's off-centre sampling and

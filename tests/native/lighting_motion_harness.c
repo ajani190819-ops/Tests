@@ -7,7 +7,7 @@
 #include <math.h>
 typedef struct {bool Ready;int Mode;} AliveAgent;
 typedef struct {
-    AliveAgent Creature;const char *Effect;double Master,Brightness;bool Reverse,Loop;
+    AliveAgent Creature;const char *Effect,*Name;double Master,Brightness;bool Reverse,Loop;
     bool Enabled, Mirror;
     double Phase, Speed, Dir, XfadeLeft, XfadeTotal;
     int N, oldCount;
@@ -17,7 +17,9 @@ typedef struct {
 static const char *scenario;
 #define CHECK(c) do { if(!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 static int Fps=60,OverlayMode,GroupCount=2,AliveKeysMode=-1,AliveBarMode=-1;
-static struct {bool CameraMirror;} Inputs;
+static struct {bool CameraMirror,Computer,Playback,Microphone,Camera,Clock;int NightStart,NightEnd;} Inputs;
+static struct {double LocalHour;} *Sys;
+static double TestNightBias(double h,int start,int end) {(void)h;(void)start;(void)end;CHECK(false);return 0;}
 static double AliveActivity,AliveSound,brainLoad,brainA,brainB,brainC,brainD,brainBattery;
 static double Now,OverlayUntil;
 static Zone zones[2],*Groups[2]={&zones[0],&zones[1]};
@@ -34,7 +36,7 @@ static void Fixture(void) {
     memset(zones,0,sizeof(zones));
     for(int z=0;z<2;z++) {
         Zone *gr=&zones[z];gr->Enabled=true;gr->N=4;
-        gr->Effect="rainbow";gr->Master=0.565;gr->Brightness=0.77;
+        gr->Effect="rainbow";gr->Name=z==0?"kbd":"bar";gr->Master=0.565;gr->Brightness=0.77;
         gr->Speed=z?1.75:0.5;gr->Phase=z?0.713:0.137;gr->Dir=z?-1:1;gr->Mirror=z!=0;
         for(int i=0;i<4;i++) gr->Pos[i]=i/3.0;
     }

@@ -230,6 +230,9 @@ static void PollLivePreviewFrame(void) {
                 int requestedMask = (g_cfg.inputs.computer ? 1 : 0) | (g_cfg.inputs.playback ? 2 : 0) |
                                     (g_cfg.inputs.microphone ? 4 : 0) | (g_cfg.inputs.camera ? 8 : 0);
                 if (g_aliveTraceLive && g_aliveTrace.mask != requestedMask) g_aliveTraceLive = FALSE;
+                if (g_aliveTraceLive && (g_aliveTrace.clock != !!g_cfg.inputs.clock ||
+                    g_aliveTrace.nightStart != g_cfg.inputs.nightStart || g_aliveTrace.nightEnd != g_cfg.inputs.nightEnd ||
+                    g_aliveTrace.barFront != g_cfg.inputs.barFront)) g_aliveTraceLive = FALSE;
                 g_liveKbdN = (n >= 4) ? 4 : n;
                 g_liveBarN = (n > 4) ? (n - 4) : 0;
                 g_hasLiveFrame = TRUE;

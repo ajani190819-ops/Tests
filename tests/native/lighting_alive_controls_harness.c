@@ -65,6 +65,23 @@ int main(int argc,char **argv) {
         CHECK(g_cfg.inputs.camera&&g_cfg.inputs.microphone&&!g_cfg.inputs.automatic); /* reset never changes consent */
         g_cfg.inputs.camera=g_cfg.inputs.microphone=FALSE;
         HandleAliveMenu(NULL,32);CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.microphone);
+    } else if(!strcmp(scenario,"behaviour-options")) {
+        CHECK(g_cfg.inputs.clock&&g_cfg.inputs.nightStart==23&&g_cfg.inputs.nightEnd==7&&g_cfg.inputs.barFront==500);
+        CHECK(g_cfg.inputs.computer&&!g_cfg.inputs.playback&&!g_cfg.inputs.camera&&!g_cfg.inputs.microphone&&!g_cfg.inputs.automatic);
+        HandleAliveMenu(NULL,40);CHECK(!g_cfg.inputs.clock);
+        for(int h=0;h<24;h++) {
+            HandleAliveMenu(NULL,50+h);CHECK(g_cfg.inputs.nightStart==h);
+            HandleAliveMenu(NULL,80+h);CHECK(g_cfg.inputs.nightEnd==h);
+        }
+        for(int i=0;i<8;i++) {HandleAliveMenu(NULL,110+i);CHECK(g_cfg.inputs.barFront==i*125);}
+        HandleAliveMenu(NULL,110);HandleAliveMenu(NULL,118);CHECK(g_cfg.inputs.barFront==990);
+        HandleAliveMenu(NULL,119);CHECK(g_cfg.inputs.barFront==0);
+        HandleAliveMenu(NULL,119);CHECK(g_cfg.inputs.barFront==10);
+        CHECK(prompts==0&&g_cfg.inputs.floor==30&&g_cfg.inputs.ceiling==100&&g_cfg.inputs.dark==100&&g_cfg.inputs.bright==800);
+        CHECK(g_cfg.inputs.computer&&!g_cfg.inputs.playback&&!g_cfg.inputs.camera&&!g_cfg.inputs.microphone&&!g_cfg.inputs.automatic);
+        int saved=saves;HandleAliveMenu(NULL,49);HandleAliveMenu(NULL,74);HandleAliveMenu(NULL,104);HandleAliveMenu(NULL,120);CHECK(saves==saved);
+        g_cfg.inputs.nightStart=-1;g_cfg.inputs.nightEnd=24;g_cfg.inputs.barFront=1000;NormalizeSensorCfg(&g_cfg.inputs);
+        CHECK(g_cfg.inputs.nightStart==23&&g_cfg.inputs.nightEnd==7&&g_cfg.inputs.barFront==500);
     } else CHECK(false);
     printf("Lighting Alive controls %s passed\n",scenario);return 0;
 }

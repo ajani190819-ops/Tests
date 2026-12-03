@@ -230,6 +230,10 @@ static BOOL ParsePanelJson(const char *json, size_t len, PanelCfg *cfg, int *lev
         s->camera = JsonBool(inputs, end, "Camera", FALSE);
         s->automatic = JsonBool(inputs, end, "AutoBrightness", FALSE);
         s->cameraMirror = JsonBool(inputs, end, "CameraMirror", TRUE);
+        s->clock = JsonBool(inputs, end, "Clock", TRUE);
+        s->nightStart = JsonInt(inputs, end, "NightStart", 23);
+        s->nightEnd = JsonInt(inputs, end, "NightEnd", 7);
+        s->barFront = JsonInt(inputs, end, "BarFront", 500);
         s->floor = JsonInt(inputs, end, "Floor", 30);
         s->ceiling = JsonInt(inputs, end, "Ceiling", 100);
         s->dark = JsonInt(inputs, end, "Dark", 100);
@@ -299,6 +303,7 @@ static void MergePanelCfg(const PanelCfg *disk, int diskLevel) {
     MERGE_INPUT(computer); MERGE_INPUT(playback); MERGE_INPUT(microphone);
     MERGE_INPUT(camera); MERGE_INPUT(automatic); MERGE_INPUT(cameraMirror);
     MERGE_INPUT(floor); MERGE_INPUT(ceiling); MERGE_INPUT(dark); MERGE_INPUT(bright);
+    MERGE_INPUT(clock); MERGE_INPUT(nightStart); MERGE_INPUT(nightEnd); MERGE_INPUT(barFront);
 #undef MERGE_INPUT
     MERGE_PANEL(onExit); MERGE_PANEL(customColors);
 #undef MERGE_PANEL
@@ -362,6 +367,9 @@ static BOOL PatchPanelJson(char **json) {
     BOOLEAN("Inputs", "Camera", g_cfg.inputs.camera);
     BOOLEAN("Inputs", "AutoBrightness", g_cfg.inputs.automatic);
     BOOLEAN("Inputs", "CameraMirror", g_cfg.inputs.cameraMirror);
+    BOOLEAN("Inputs", "Clock", g_cfg.inputs.clock);
+    NUMBER("Inputs", "NightStart", g_cfg.inputs.nightStart); NUMBER("Inputs", "NightEnd", g_cfg.inputs.nightEnd);
+    NUMBER("Inputs", "BarFront", g_cfg.inputs.barFront);
     NUMBER("Inputs", "Floor", g_cfg.inputs.floor); NUMBER("Inputs", "Ceiling", g_cfg.inputs.ceiling);
     NUMBER("Inputs", "Dark", g_cfg.inputs.dark); NUMBER("Inputs", "Bright", g_cfg.inputs.bright);
     snprintf(value, sizeof(value), "\"%s\"", g_cfg.onExit); PATCH(NULL, "OnExit", value);

@@ -245,8 +245,12 @@ static void TestSensorRoundtrip(void) {
     SetMasterBrightnessLevel(565);SavePanelCfg();
     g_cfg.inputs.camera=TRUE;g_cfg.inputs.microphone=TRUE;g_cfg.inputs.automatic=TRUE;
     g_cfg.inputs.floor=20;g_cfg.inputs.ceiling=80;g_cfg.inputs.dark=150;g_cfg.inputs.bright=750;
+    CHECK(g_cfg.inputs.clock&&g_cfg.inputs.nightStart==23&&g_cfg.inputs.nightEnd==7&&g_cfg.inputs.barFront==500);
+    g_cfg.inputs.clock=FALSE;g_cfg.inputs.nightStart=1;g_cfg.inputs.nightEnd=9;g_cfg.inputs.barFront=125;
     int writes=liveWrites;SavePanelCfg();LoadPanelCfg();WriteThemeJson();
     CHECK(g_cfg.inputs.camera&&g_cfg.inputs.microphone&&g_cfg.inputs.automatic);
+    CHECK(!g_cfg.inputs.clock&&g_cfg.inputs.nightStart==1&&g_cfg.inputs.nightEnd==9&&g_cfg.inputs.barFront==125);
+    CHECK(strstr(theme,"\"Clock\":false")&&strstr(theme,"\"NightStart\":1")&&strstr(theme,"\"NightEnd\":9")&&strstr(theme,"\"BarFront\":125"));
     CHECK(g_cfg.inputs.floor==20&&g_cfg.inputs.ceiling==80&&g_cfg.inputs.dark==150&&g_cfg.inputs.bright==750);
     CHECK(g_brightness.level==565&&liveWrites==writes&&!g_cfg.smooth&&!g_cfg.kbd.equalise&&g_cfg.bar.equalise);
     CHECK(strstr(theme,"\"Camera\":true")&&strstr(theme,"\"Microphone\":true")&&strstr(theme,"\"AutoBrightness\":true"));
@@ -254,15 +258,29 @@ static void TestSensorRoundtrip(void) {
     char *tmp=malloc(strlen(panel)+1);CHECK(tmp);strcpy(tmp,panel);
     CHECK(PatchJsonMember(&tmp,"Inputs","Camera","false"));
     CHECK(PatchJsonMember(&tmp,"Inputs","Playback","true"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","Clock","true"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","NightStart","22"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","NightEnd","6"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","BarFront","750"));
     CHECK(PatchJsonMember(&tmp,"Inputs","keep","[1,2]"));
-    strcpy(panel,tmp);free(tmp);g_cfg.inputs.computer=FALSE;g_cfg.kbd.speed=24;
+    strcpy(panel,tmp);free(tmp);g_cfg.inputs.computer=FALSE;g_cfg.inputs.barFront=375;g_cfg.kbd.speed=24;
     SavePanelCfg();LoadPanelCfg();
     CHECK(!g_cfg.inputs.camera&&g_cfg.inputs.microphone&&g_cfg.inputs.playback&&!g_cfg.inputs.computer);
+    CHECK(g_cfg.inputs.clock&&g_cfg.inputs.nightStart==22&&g_cfg.inputs.nightEnd==6&&g_cfg.inputs.barFront==375);
     CHECK(JsonVal(JsonVal(panel,panel+strlen(panel),"Inputs"),panel+strlen(panel),"keep")&&g_cfg.kbd.speed==24&&g_brightness.level==565);
-    g_cfg.inputs.microphone=FALSE;SavePanelCfg();LoadPanelCfg();CHECK(!g_cfg.inputs.microphone);
+    tmp=malloc(strlen(panel)+1);CHECK(tmp);strcpy(tmp,panel);
+    CHECK(PatchJsonMember(&tmp,"Inputs","BarFront","875"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","NightStart","0"));CHECK(PatchJsonMember(&tmp,"Inputs","NightEnd","8"));
+    CHECK(PatchJsonMember(&tmp,"Inputs","Clock","false"));strcpy(panel,tmp);free(tmp);
+    g_cfg.inputs.nightStart=2;g_cfg.inputs.microphone=FALSE;SavePanelCfg();LoadPanelCfg();
+    CHECK(!g_cfg.inputs.microphone&&!g_cfg.inputs.clock&&g_cfg.inputs.barFront==875&&g_cfg.inputs.nightStart==2&&g_cfg.inputs.nightEnd==8);
 }
 static void TestSensorConsent(void) {
     panelExists=TRUE;
+    strcpy(panel,"{\"Inputs\":{\"Clock\":\"true\",\"NightStart\":24,\"NightEnd\":-1,\"BarFront\":1000}}");
+    LoadPanelCfg();CHECK(g_cfg.inputs.clock&&g_cfg.inputs.nightStart==23&&g_cfg.inputs.nightEnd==7&&g_cfg.inputs.barFront==500);
+    strcpy(panel,"{\"Inputs\":{\"Clock\":false,\"NightStart\":0,\"NightEnd\":23,\"BarFront\":999}}");
+    LoadPanelCfg();CHECK(!g_cfg.inputs.clock&&g_cfg.inputs.nightStart==0&&g_cfg.inputs.nightEnd==23&&g_cfg.inputs.barFront==999);
     strcpy(panel,"{\"Inputs\":{\"Camera\":\"true\",\"Microphone\":1,\"AutoBrightness\":null,\"Floor\":500,\"Ceiling\":-1,\"Dark\":-5,\"Bright\":2000}}");
     LoadPanelCfg();CHECK(!g_cfg.inputs.camera&&!g_cfg.inputs.microphone&&!g_cfg.inputs.automatic);
     CHECK(g_cfg.inputs.floor==30&&g_cfg.inputs.ceiling==100&&g_cfg.inputs.dark==100&&g_cfg.inputs.bright==800);

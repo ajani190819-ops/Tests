@@ -33,7 +33,7 @@ static const wchar_t *HelpForHit(int hitIdx) {
     case HIT_INPUT_MIC: return L"Opt-in microphone sound energy for Alive. No recording/transcription. Pauses when locked or unused.";
     case HIT_INPUT_CAMERA: return L"Opt-in first Windows camera: approximate brightness and coarse movement. No images saved or uploaded.";
     case HIT_INPUT_AUTO: return L"Any pattern: dark room = brighter, bright room = dimmer, within limits relative to your master. 0% stays off.";
-    case HIT_INPUT_OPTIONS: return L"Adjust automatic brightness limits, camera mirroring and relative dark/bright calibration.";
+    case HIT_INPUT_OPTIONS: return L"Alive clock/sleep preference and bar-front alignment; room limits, camera mirroring and light calibration.";
     case HIT_HDR_LIGHTS:    return L"Master on/off for every light. The Fn F2 / F3 brightness keys still work while off.";
     case HIT_HDR_STARTUP:   return L"Launch Keyboard Lighting automatically when you sign in to Windows.";
     case HIT_HDR_RESTART:   return L"Restart the lighting engine - use if the lights ever freeze or after an update.";
@@ -113,7 +113,8 @@ static void WriteThemeJson(void) {
         "  \"Smooth\": %s,\r\n"
         "  \"UpdateHz\": %d,\r\n"
         "  \"Inputs\": {\"Computer\":%s,\"Playback\":%s,\"Microphone\":%s,\"Camera\":%s,"
-        "\"AutoBrightness\":%s,\"CameraMirror\":%s,\"Floor\":%d,\"Ceiling\":%d,\"Dark\":%d,\"Bright\":%d},\r\n"
+        "\"AutoBrightness\":%s,\"CameraMirror\":%s,\"Floor\":%d,\"Ceiling\":%d,\"Dark\":%d,\"Bright\":%d,"
+        "\"Clock\":%s,\"NightStart\":%d,\"NightEnd\":%d,\"BarFront\":%d},\r\n"
         "%s,\r\n"
         "%s\r\n"
         "}\r\n",
@@ -124,6 +125,7 @@ static void WriteThemeJson(void) {
         g_cfg.inputs.microphone ? "true" : "false", g_cfg.inputs.camera ? "true" : "false",
         g_cfg.inputs.automatic ? "true" : "false", g_cfg.inputs.cameraMirror ? "true" : "false",
         g_cfg.inputs.floor, g_cfg.inputs.ceiling, g_cfg.inputs.dark, g_cfg.inputs.bright,
+        g_cfg.inputs.clock ? "true" : "false", g_cfg.inputs.nightStart, g_cfg.inputs.nightEnd, g_cfg.inputs.barFront,
         kb, bb);
     WriteAtomicUtf8(g_themePath, full);
 }

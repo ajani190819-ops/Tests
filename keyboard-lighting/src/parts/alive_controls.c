@@ -76,6 +76,24 @@ static void OpenAliveMenu(HWND hwnd, RECT anchor) {
     PollSensorStatus();
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.cameraMirror ? MF_CHECKED : 0), IDM_SENSOR_BASE, L"Mirror camera left/right (selfie view)");
+    AppendMenuW(menu, MF_STRING | (g_cfg.inputs.clock ? MF_CHECKED : 0), IDM_SENSOR_BASE + 40, L"Use local clock for sleep preference (Computer must be on)");
+    HMENU start = CreatePopupMenu(), end = CreatePopupMenu(), front = CreatePopupMenu();
+    for (int n = 0; n < 24; n++) {
+        wchar_t text[24]; _snwprintf(text, 23, L"%02d:00", n);
+        AppendMenuW(start, MF_STRING | (g_cfg.inputs.nightStart == n ? MF_CHECKED : 0), IDM_SENSOR_BASE + 50 + n, text);
+        AppendMenuW(end, MF_STRING | (g_cfg.inputs.nightEnd == n ? MF_CHECKED : 0), IDM_SENSOR_BASE + 80 + n, text);
+    }
+    AppendMenuW(menu, MF_POPUP, (UINT_PTR)start, L"Night starts (local time)");
+    AppendMenuW(menu, MF_POPUP, (UINT_PTR)end, L"Night ends (same hour = no night bias)");
+    for (int n = 0; n < 8; n++) {
+        wchar_t text[80];_snwprintf(text, 79, L"Front at %.1f%% of existing bar path", n * 12.5);
+        AppendMenuW(front, MF_STRING | (g_cfg.inputs.barFront == n * 125 ? MF_CHECKED : 0), IDM_SENSOR_BASE + 110 + n, text);
+    }
+    AppendMenuW(front, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(front, MF_STRING, IDM_SENSOR_BASE + 118, L"Move front -1% along path");
+    AppendMenuW(front, MF_STRING, IDM_SENSOR_BASE + 119, L"Move front +1% along path");
+    AppendMenuW(front, MF_STRING | MF_GRAYED, 0, L"Alive only. Align first palette colour to edge nearest you. Mirror makes two copies.");
+    AppendMenuW(menu, MF_POPUP, (UINT_PTR)front, L"Alive bar FRONT alignment (not lamp order)");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     for (int n = 0; n < 6; n++) {
         wchar_t text[96];
@@ -118,6 +136,11 @@ static void HandleAliveMenu(HWND hwnd, int command) {
         }
         s->dark = dark; s->bright = bright;
     } else if (command == 32) { s->dark = 100; s->bright = 800; }
+    else if (command == 40) s->clock = !s->clock;
+    else if (command >= 50 && command < 74) s->nightStart = command - 50;
+    else if (command >= 80 && command < 104) s->nightEnd = command - 80;
+    else if (command >= 110 && command < 118) s->barFront = (command - 110) * 125;
+    else if (command == 118 || command == 119) s->barFront = (s->barFront + (command == 118 ? 990 : 10)) % 1000;
     else return;
     NormalizeSensorCfg(s);
     FlushLiveApply(); InvalidateRect(hwnd, NULL, FALSE);

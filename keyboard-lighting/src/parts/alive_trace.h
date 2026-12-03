@@ -1,16 +1,18 @@
 /* Fixed-size numeric-only trace appended to the existing async lamp preview.
    No raw sensor data, strings, history, permissions or executable content.
-   A1: 78 big-endian 16-bit words encoded as hex + rolling checksum + LF. */
+   A2: 120 big-endian 16-bit words encoded as hex + rolling checksum + LF. */
 #ifndef KBL_ALIVE_TRACE_H
 #define KBL_ALIVE_TRACE_H
-#define ALIVE_TRACE_WORDS 78
+#define ALIVE_TRACE_WORDS 120
 #define ALIVE_TRACE_LENGTH (4 + ALIVE_TRACE_WORDS * 4 + 4 + 1)
 typedef struct {
     int flags, mode, candidate, position, goal, velocity, split, pace;
     int input[10], hidden[12], score[4], action[3];
+    int energy, interest, habituation, novelty, depth, night, stage, reason, event;
+    int commit, targetAge, sleepLeft, eventAge, target, behaviour, drive[4];
 } AliveGroupTrace;
 typedef struct {
-    int mask, live[3];
+    int mask, live[3], clock, nightStart, nightEnd, barFront;
     AliveGroupTrace group[2];
 } AliveTrace;
 static int AliveHex(char c) {
@@ -28,7 +30,7 @@ static int AliveReadWord(const char *p) {
     return value;
 }
 static int ParseAliveTrace(const char *text, size_t length, AliveTrace *out) {
-    if (!text || length != ALIVE_TRACE_LENGTH || memcmp(text, "\nA1:", 4) || text[length - 1] != '\n') return 0;
+    if (!text || length != ALIVE_TRACE_LENGTH || memcmp(text, "\nA2:", 4) || text[length - 1] != '\n') return 0;
     int word[ALIVE_TRACE_WORDS];unsigned check = 0;
     for (int i = 0; i < ALIVE_TRACE_WORDS; i++) {
         word[i] = AliveReadWord(text + 4 + i * 4);
@@ -40,7 +42,9 @@ static int ParseAliveTrace(const char *text, size_t length, AliveTrace *out) {
     if (word[0] > 15) return 0;
     trace.mask = word[0];
     for (int i = 0; i < 3; i++) {if (word[i + 1] > 1000) return 0;trace.live[i] = word[i + 1];}
-    int k = 4;
+    trace.clock=word[4];trace.nightStart=word[5];trace.nightEnd=word[6];trace.barFront=word[7];
+    if (trace.clock>1 || trace.nightStart>23 || trace.nightEnd>23 || trace.barFront>999) return 0;
+    int k = 8;
     for (int z = 0; z < 2; z++) {
         AliveGroupTrace *g = &trace.group[z];
         g->flags=word[k++];g->mode=word[k++];g->candidate=word[k++];
@@ -52,6 +56,15 @@ static int ParseAliveTrace(const char *text, size_t length, AliveTrace *out) {
         for (int i=0;i<12;i++) {if (word[k]>2000) return 0;g->hidden[i]=word[k++]-1000;}
         for (int i=0;i<4;i++) {if (word[k]>1000) return 0;g->score[i]=word[k++];}
         for (int i=0;i<3;i++) {if (word[k]>1000) return 0;g->action[i]=word[k++];}
+        g->energy=word[k++];g->interest=word[k++];g->habituation=word[k++];g->novelty=word[k++];g->depth=word[k++];g->night=word[k++];
+        if (g->energy>1000 || g->interest>1000 || g->habituation>1000 || g->novelty>1000 || g->depth>1000 || g->night>1000) return 0;
+        g->stage=word[k++];g->reason=word[k++];g->event=word[k++];
+        if (g->stage>4 || g->reason>13 || g->event>13) return 0;
+        g->commit=word[k++];g->targetAge=word[k++];g->sleepLeft=word[k++];g->eventAge=word[k++];
+        if (g->commit>6000 || g->targetAge>6000 || g->sleepLeft>6000 || g->eventAge>6000) return 0;
+        g->target=word[k++];g->behaviour=word[k++];
+        if (g->target>6 || g->behaviour>4 || ((g->flags & 1) != 0) != (g->behaviour != 0)) return 0;
+        for (int i=0;i<4;i++) {if (word[k]>1000) return 0;g->drive[i]=word[k++];}
     }
     *out = trace; /* all-or-nothing: partial/corrupt snapshots never become live */
     return 1;

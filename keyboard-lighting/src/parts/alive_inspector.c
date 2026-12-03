@@ -23,6 +23,17 @@ static void AliveTraceBar(uint32_t *px, int W, int H, RECT r, int value, BOOL si
                         value < 0 ? COL_WARN : COL_ACCENT, clipTop, clipBottom);
 }
 
+/* Inverse of the Alive-only sampling map; drawing is never lamp calibration. */
+static int AliveBarPosition(int u, int front, BOOL loop) {
+    if (loop) {
+        int value = u + front - 500;
+        if (value < 0) value += 1000;
+        else if (value >= 1000) value -= 1000;
+        return value;
+    }
+    return u <= 500 ? (2*u*front+500)/1000 : front+(2*(1000-front)*(u-500)+500)/1000;
+}
+
 static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
                                 HFONT titleFont, HFONT font, HFONT buttonFont,
                                 int dpi, int clipTop, int clipBottom) {
@@ -52,8 +63,10 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
     }
     const wchar_t *modes[] = {L"off", L"rest", L"explore", L"attend", L"listen"};
     wchar_t line[192];
-    _snwprintf(line, 191, L"Selected: %s | Network winner: %s%s | Latest engine snapshot (up to 20/s)",
-               modes[g->mode], modes[g->candidate], g->mode == g->candidate ? L"" : L" (held by hysteresis)");
+    const wchar_t *stages[] = {L"awake",L"drowsy",L"nap / light sleep",L"deep sleep",L"waking"};
+    _snwprintf(line, 191, L"Selected: %s | Network winner: %s%s | Drive winner: %s",
+               g->stage ? stages[g->stage] : modes[g->mode], modes[g->candidate],
+               g->mode == g->candidate && !g->stage ? L"" : L" (supervised)", modes[g->behaviour]);
     AliveTraceText(dc, subtitle, line, COL_TELEMETRY);
 
     int width = right - left;
@@ -65,7 +78,7 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
     RECT oh = {outputLeft, ih.top, outputRight, ih.bottom};
     AliveTraceText(dc, ih, L"10 sampled inputs ->", COL_TEXT);
     AliveTraceText(dc, hh, L"12 tanh units ->", COL_TEXT);
-    AliveTraceText(dc, oh, L"7 outputs (0..1)", COL_TEXT);
+    AliveTraceText(dc, oh, L"7 outputs (net / drive)", COL_TEXT);
     const wchar_t *names[] = {L"Activity",L"CPU load",L"Sound",L"Move A",L"Move B",L"Move C",L"Move D",L"Low battery",L"Curiosity",L"Goal distance"};
     for (int i = 0; i < 12; i++) {
         int row = y + S(78 + i*16, dpi);
@@ -87,26 +100,29 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
             int value = i < 4 ? g->score[i] : g->action[i-4];
             const wchar_t *name = i < 4 ? modes[i+1] : i == 4 ? L"Aim" : i == 5 ? L"Split target" : L"Pace target";
             RECT text = {outputLeft, outputRow, outputRight, outputRow + S(17,dpi)};
-            _snwprintf(line,191,L"%s%s %.2f",i+1 == g->mode && i<4 ? L"> " : L"",name,value/1000.0);
+            if (i < 4) _snwprintf(line,191,L"%s%s %.2f / %.2f",i+1 == g->mode ? L"> " : L"",name,value/1000.0,g->drive[i]/1000.0);
+            else _snwprintf(line,191,L"%s %.2f",name,value/1000.0);
             AliveTraceText(dc,text,line,i+1 == g->mode && i<4 ? COL_GOOD : COL_TELEMETRY);
             RECT meter = {outputLeft,outputRow+S(19,dpi),outputRight,outputRow+S(24,dpi)};
             AliveTraceBar(px,W,H,meter,value,FALSE,clipTop,clipBottom);
         }
     }
     RECT explain = {left,y+S(274,dpi),right,y+S(294,dpi)};
-    AliveTraceText(dc,explain,L"Hidden: -1..+1. State scores use sigmoid (not probabilities); > marks the held state.",COL_MUTED);
+    AliveTraceText(dc,explain,L"Hidden: -1..+1. State net / supervised drive: sigmoid, NOT probabilities. > marks current state.",COL_MUTED);
     RECT track = {left+S(5,dpi),y+S(308,dpi),right-S(5,dpi),y+S(312,dpi)};
     SmoothRoundRect(px,W,H,&track,2.0f,COL_IDLE_SLATE,COL_IDLE_SLATE,clipTop,clipBottom);
     for (int copy = 0; copy < ((g->flags & 4) ? 2 : 1); copy++) {
         int p=g->position, goal=g->goal;
         if (g->flags & 4) {p=copy==0?p/2:1000-p/2;goal=copy==0?goal/2:1000-goal/2;}
+        if (g_tab == 1) {p=AliveBarPosition(p,g_aliveTrace.barFront,g->flags&8);goal=AliveBarPosition(goal,g_aliveTrace.barFront,g->flags&8);}
         float gx=(float)(track.left+(track.right-track.left)*goal/1000);
         float pos=(float)(track.left+(track.right-track.left)*p/1000);
         float cy=(float)((track.top+track.bottom)/2);
         SmoothCircle(px,W,H,gx,cy,(float)S(6,dpi),COL_CARD,COL_WARN,clipTop,clipBottom);
         SmoothCircle(px,W,H,pos,cy,(float)S(4,dpi),COL_ACCENT,COL_ACCENT,clipTop,clipBottom);
     }
-    const wchar_t *heading = g->velocity < -2 ? L"left <-" : g->velocity > 2 ? L"right ->" : L"settling";
+    const wchar_t *heading = g->velocity < -2 ? (g_tab == 1 ? L"path <-" : L"left <-") :
+                             g->velocity > 2 ? (g_tab == 1 ? L"path ->" : L"right ->") : L"settling";
     _snwprintf(line,191,L"Neural centre (blue) %d%% | Goal (gold) %d%% | Heading %s | Split %.2f / Pace %.2f",
                (g->position+5)/10,(g->goal+5)/10,heading,g->split/1000.0,g->pace/1000.0);
     RECT result = {left,y+S(322,dpi),right,y+S(343,dpi)};
@@ -115,4 +131,26 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
     _snwprintf(line,191,L"Effect coordinate, not lamp colours.%s%s%s No recordings or history.",
                (g->flags&2)?L" Reverse.":L"",(g->flags&4)?L" Mirrored copies.":L"",(g->flags&8)?L" Loop wraps.":L"");
     AliveTraceText(dc,geometry,line,COL_MUTED);
+    _snwprintf(line,191,L"Animation energy %d%% | Focus interest %d%% | Habituation %d%% | Novelty %d%%",
+               (g->energy+5)/10,(g->interest+5)/10,(g->habituation+5)/10,(g->novelty+5)/10);
+    RECT vitality={left,y+S(369,dpi),right,y+S(390,dpi)};
+    AliveTraceText(dc,vitality,line,COL_TELEMETRY);
+    _snwprintf(line,191,L"Sleep: %s | Depth %d%% | Night preference %d%% (local clock, not a schedule)",
+               stages[g->stage],(g->depth+5)/10,(g->night+5)/10);
+    RECT sleep={left,y+S(392,dpi),right,y+S(413,dpi)};
+    AliveTraceText(dc,sleep,line,COL_TELEMETRY);
+    const wchar_t *reasons[]={L"initial settling",L"policy drive",L"committed to current behaviour",L"interest faded / habituated",
+        L"target-loss grace",L"target lost",L"energy needs rest",L"night-biased rest",L"sleep protection / quiet",
+        L"sustained wake stimulus",L"sleep completed",L"input revoked",L"recovery / attention cooldown",L"stronger fresh stimulus"};
+    _snwprintf(line,191,L"Now: %s | Minimum hold %.1fs",reasons[g->reason],g->commit/10.0);
+    RECT reason={left,y+S(415,dpi),right,y+S(436,dpi)};
+    AliveTraceText(dc,reason,line,COL_TELEMETRY);
+    _snwprintf(line,191,L"Last change: %s (%.1fs ago)",reasons[g->event],g->eventAge/10.0);
+    RECT event={left,y+S(438,dpi),right,y+S(459,dpi)};
+    AliveTraceText(dc,event,line,COL_TELEMETRY);
+    const wchar_t *targets[]={L"none",L"Computer",L"Sound (not directional)",L"Move A",L"Move B",L"Move C",L"Move D"};
+    _snwprintf(line,191,L"Focus: %s | Lost %.1fs / 3s grace | Sleep left %.1fs | Bar front %.1f%% of saved path",
+               targets[g->target],g->targetAge/10.0,g->sleepLeft/10.0,g_aliveTrace.barFront/10.0);
+    RECT focus={left,y+S(461,dpi),right,y+S(482,dpi)};
+    AliveTraceText(dc,focus,line,COL_MUTED);
 }

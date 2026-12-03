@@ -26,6 +26,12 @@ public partial class AudioCap {
 }
 
 public partial class LampEngine {
+  public void MotionTestHeadPalette() {
+    foreach(Zone gr in Groups) {
+      gr.PalR=new int[] {128,255};gr.PalG=new int[] {0,96};gr.PalB=new int[] {255,0};gr.PalW=new double[] {1,1};
+      PrepPaletteG(gr,false);
+    }
+  }
   public void MotionTestMonoPalette() {
     foreach(Zone gr in Groups) {
       gr.PalR=new int[] {192};gr.PalG=new int[] {192};gr.PalB=new int[] {192};gr.PalW=new double[] {1};
@@ -338,7 +344,7 @@ public static class LightingAliveReplay {
     // Long same-input trajectories at independent speeds are checked by the
     // existing OrganicMotion/LightingMotionReplay suites as well.
   }
-  const int ALIVE_TRACE_WORDS=78, ALIVE_TRACE_LENGTH=321;
+  const int ALIVE_TRACE_WORDS=120, ALIVE_TRACE_LENGTH=489;
   static int Q(double value) {return (int)(AliveMath.Unit(value)*1000+0.5);}
   static int[] TraceWords(LampEngine e) {
     // Execute actual frame publication into its latest-only memory buffer. No
@@ -352,7 +358,7 @@ public static class LightingAliveReplay {
     int offset=prefix.Length+e.LampCount*6;
     Check(len==offset+ALIVE_TRACE_LENGTH,"trace length/schema changed");
     string text=System.Text.Encoding.ASCII.GetString(bytes,0,len);
-    Check(text.StartsWith(prefix)&&text.Substring(offset,4)=="\nA1:"&&text[len-1]=='\n',"trace framing");
+    Check(text.StartsWith(prefix)&&text.Substring(offset,4)=="\nA2:"&&text[len-1]=='\n',"trace framing");
     int[] r=(int[])typeof(LampEngine).GetField("pr",Hidden).GetValue(e);
     int[] g=(int[])typeof(LampEngine).GetField("pg",Hidden).GetValue(e);
     int[] b=(int[])typeof(LampEngine).GetField("pb",Hidden).GetValue(e);
@@ -400,8 +406,9 @@ public static class LightingAliveReplay {
     e.Camera.Latest=new RoomSample(0.5,0.04,0,0,0,RoomCamera.Clock());AdvanceResponse(e,60,2);
     LightingColourReplay.Send(e,false,0);int[] words=TraceWords(e);
     Check(words[0]==8&&words[1]==Q(e.AliveActivity)&&words[2]==Q(e.AliveSound)&&words[3]==Q(e.AliveMovement),"trace input mask/relative meters");
+    Check(words[4]==1&&words[5]==23&&words[6]==7&&words[7]==500,"trace clock/front settings");
     for(int z=0;z<2;z++) {
-      Zone group=e.Groups[z];AliveAgent a=group.Creature;int k=4+37*z;
+      Zone group=e.Groups[z];AliveAgent a=group.Creature;int k=8+56*z;
       int flags=1|(group.Reverse?2:0)|(group.Mirror?4:0)|(group.Loop?8:0);
       Check(words[k++]==flags&&words[k++]==a.Mode+1&&words[k++]==a.Candidate+1,"trace group state/flags");
       Check(words[k++]==Q(group.Reverse?1-a.Position:a.Position)&&words[k++]==Q(group.Reverse?1-a.Goal:a.Goal),"trace pose/goal direction");
@@ -413,18 +420,82 @@ public static class LightingAliveReplay {
       for(int i=0;i<12;i++) Check(words[k++]==Q(0.5+hidden[i]*0.5)*2,"trace true signed hidden activation");
       for(int i=0;i<4;i++) Check(words[k++]==Q(AlivePolicy.Sigmoid(output[i])),"trace true behaviour score");
       for(int i=0;i<3;i++) Check(words[k++]==Q(output[i+4]),"trace true action head");
+      Check(words[k++]==Q(a.Energy)&&words[k++]==Q(a.Interest)&&words[k++]==Q(a.Habituation)&&words[k++]==Q(a.Novelty),"trace actual interest/energy/adaptation");
+      Check(words[k++]==Q(a.SleepDepth)&&words[k++]==Q(a.Night)&&words[k++]==a.SleepStage,"trace actual sleep/clock preference");
+      Check(words[k++]==a.Reason&&words[k++]==a.LastEvent,"trace hold/interruption reason");
+      Check(words[k++]==(int)(a.CommitLeft*10+0.5)&&words[k++]==(int)(a.TargetAge*10+0.5)&&
+            words[k++]==(int)(a.SleepLeft*10+0.5)&&words[k++]==(int)(a.EventAge*10+0.5),"trace wall-time remaining/age");
+      Check(words[k++]==a.Target&&words[k++]==a.BehaviourCandidate+1,"trace committed focus/drive winner");
+      for(int i=0;i<4;i++) Check(words[k++]==Q(a.Drive(i)),"trace supervised state drive");
     }
     // Status mask is latest consent, but an unused/zero/overlay group must
     // never display an old controller as active, even before a reset frame.
     e.Groups[0].Master=0;e.Groups[1].Enabled=false;e.Inputs=new AliveOptions {Computer=false};
     words=TraceWords(e);Check(words[0]==0,"trace invents consent");
     for(int z=0;z<2;z++) {
-      int k=4+37*z;Check(words[k]==0&&words[k+1]==0&&words[k+2]==0,"trace keeps inactive group active");
+      int k=8+56*z;Check(words[k]==0&&words[k+1]==0&&words[k+2]==0,"trace keeps inactive group active");
       for(int i=0;i<10;i++) Check(words[k+8+i]==0,"inactive group leaks old input features");
     }
     e.Groups[0].Master=0.565;e.Groups[1].Enabled=true;e.OverlayMode=1;
-    words=TraceWords(e);Check(words[4]==0&&words[41]==0,"overlay trace mislabels lighting as neural");
-    System.Console.WriteLine("Alive actual C# trace: 78 words/321 bytes, last-inference activations, group transforms and inactive gating passed (synthetic)");
+    words=TraceWords(e);Check(words[8]==0&&words[64]==0,"overlay trace mislabels lighting as neural");
+    System.Console.WriteLine("Alive actual C# trace: 120 words/489 bytes, last-inference activations, group transforms and inactive gating passed (synthetic)");
+  }
+  static void BehaviourSupervisor() {
+    // Actual Frame uses only the synthetic numeric clock; never reads native
+    // inputs, starts sensors or writes the owner's preferences.
+    LampEngine day=Fixture("alive"),night=Fixture("alive"),off=Fixture("alive");
+    foreach(LampEngine e in new LampEngine[] {day,night,off}) {
+      e.Inputs=new AliveOptions {Computer=true,Clock=true};e.Sys.Cpu=0;e.Sys.IdleSeconds=60;
+      e.Sys.LocalHour=e==day?12:1;
+      foreach(Zone gr in e.Groups) {gr.Speed=1;gr.Phase=0;gr.Reverse=gr.Mirror=gr.Loop=false;}
+    }
+    off.Inputs=new AliveOptions {Computer=false,Clock=true};
+    double sleepEntryEnergy=1;
+    for(int i=0;i<1500;i++) foreach(LampEngine e in new LampEngine[] {day,night,off}) {
+      e.MotionTestFrame(i/5.0,0.2);
+      if(e==night&&e.Groups[0].Creature.SleepStage==1) sleepEntryEnergy=System.Math.Min(sleepEntryEnergy,e.Groups[0].Creature.Energy);
+    }
+    Check(day.Groups[0].Creature.SleepStage==0&&night.Groups[0].Creature.SleepStage==3,"local clock preference not integrated into real Frame");
+    Check(off.Groups[0].Creature.Night==0&&off.Groups[0].Creature.Mode==day.Groups[0].Creature.Mode&&
+          off.Groups[0].Creature.Energy==day.Groups[0].Creature.Energy,"Computer Off did not mask clock or changed quiet behaviour");
+    double sleepingEnergy=night.Groups[0].Creature.Energy;
+    Check(night.Groups[0].Creature.SleepDepth>0.85&&night.Groups[0].Creature.LastEvent==7,"deep sleep/entry reason absent");
+    Check(!night.Inputs.Camera&&!night.Inputs.Playback&&!night.Inputs.Microphone&&!night.Inputs.AutoBrightness,"clock granted a physical source");
+    WireRed(night);int[] trace=TraceWords(night);
+    Check(trace[8+37+6]==3&&trace[8+37+8]==7&&trace[8+37]==Q(sleepingEnergy),"sleep trace not actual supervisor");
+    for(int i=0;i<2600;i++) night.MotionTestFrame(300+i/5.0,0.2);
+    Check(night.Groups[0].Creature.SleepStage==0&&night.Groups[0].Creature.Energy>sleepEntryEnergy+0.2,"sleep failed to complete/recover");
+    day.Inputs=new AliveOptions {Computer=true,Clock=false};day.Sys.LocalHour=1;day.MotionTestFrame(301,0.2);
+    Check(day.Groups[0].Creature.Night==0,"Clock Off ignored");
+    day.Inputs=new AliveOptions {Computer=true,Clock=true};day.Sys.LocalHour=-1;day.MotionTestFrame(302,0.2);
+    Check(day.Groups[0].Creature.Night==0,"unknown local clock invented night");
+    foreach(Zone gr in night.Groups) gr.Master=0;
+    night.MotionTestFrame(821,0.2);WireRed(night);
+    Check(!night.Groups[0].Creature.Ready&&night.Groups[0].Creature.Energy==0.78&&night.Groups[0].Creature.SleepDepth==0&&
+          night.AliveKeysMode==-1&&night.AliveBarMode==-1,"manual Off retained supervisor/sleep state");
+    foreach(double value in night.MotionTestColours()) Check(value==0,"sleep automation defeated manual zero");
+    System.Console.WriteLine("Alive actual Frame: day awake/night deep sleep, clock masks, recovery, trace and immediate Off pass (synthetic)");
+  }
+  static void HeadPalette() {
+    LampEngine e=Fixture("alive");e.Inputs=new AliveOptions {Computer=false,BarFront=125};e.Sys=null;e.MotionTestHeadPalette();
+    Zone bar=e.Groups[1];bar.Reverse=bar.Mirror=false;bar.Loop=true;
+    bar.Creature.Ready=true;bar.Creature.Position=0.5;bar.Creature.Blend=0.85;
+    bar.Pos[0]=0.125;bar.Pos[1]=0.625;
+    e.MotionTestFrame(0,0);double[] rgb=e.MotionTestColours();int[] wire=WireRed(e);
+    // Existing OKLab matrix roundoff can leave <0.0001 of a lamp code in a
+    // zero channel. Quantized endpoints must still be exactly zero.
+    int[] pg=(int[])typeof(LampEngine).GetField("pg",Hidden).GetValue(e);
+    int[] pb=(int[])typeof(LampEngine).GetField("pb",Hidden).GetValue(e);
+    Check(pg[4]==0&&pb[5]==0,"head/back palette endpoints changed at the wire");
+    Check(rgb[13]<1e-4&&rgb[14]>rgb[12]&&wire[4]>0,"head not first purple palette colour in actual RGB/wire");
+    Check(rgb[17]<1e-4&&rgb[15]>rgb[16]&&rgb[16]>0&&wire[5]>0,"opposite ring not second orange palette colour");
+    foreach(string name in new string[] {"aliveEnergy","roomLight"}) Set(e,name,1.0);
+    e.Groups[1].Phase=40;e.MotionTestFrame(0,0);rgb=e.MotionTestColours();
+    Check(rgb[13]<1e-4&&rgb[17]<1e-4,"energy/room/muscle shifted head hue");
+    e.Inputs=new AliveOptions {Computer=false,BarFront=625};e.MotionTestFrame(0,0);rgb=e.MotionTestColours();
+    Check(rgb[14]<1e-4&&rgb[16]<1e-4,"Alive front alignment did not rotate the head/back on unchanged lamp slots");
+    Check(e.Groups[0].Master==0.565&&e.Groups[1].Speed==1.75&&e.Groups[1].Brightness==0.23&&e.DitherMode==0,"front alignment rewrote saved output choices");
+    System.Console.WriteLine("Alive actual RGB/wire: first colour at head, second at ring back; front anchor rotates Alive only (synthetic)");
   }
   static void MicrophoneWorker() {
     AudioCap.AudioTestEntered.Reset();AudioCap.AudioTestResume.Reset();AudioCap.AudioTestOpens=0;AudioCap.AudioTestSuccess=true;
@@ -443,6 +514,8 @@ public static class LightingAliveReplay {
     denied.Stop();
   }
   static void DefaultsAndAbi() {
+    AliveOptions behaviourDefaults=new AliveOptions();
+    Check(behaviourDefaults.Clock&&behaviourDefaults.NightStart==23&&behaviourDefaults.NightEnd==7&&behaviourDefaults.BarFront==500,"clock/front defaults inconsistent with native and legacy panel");
     AliveOptions o=new AliveOptions();
     Check(o.Computer&&!o.Camera&&!o.Microphone&&!o.Playback&&!o.AutoBrightness,"upgrade granted input consent");
     Check((bool)typeof(AudioCap).GetField("microphone",Hidden).GetValue(new AudioCap(true)),"microphone client is loopback");
@@ -509,7 +582,7 @@ public static class LightingAliveReplay {
     }
   }
   public static void Run() {
-    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();ActivitySampling();TraceTelemetry();MicrophoneWorker();CameraBuffers();
+    DefaultsAndAbi();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();ActivitySampling();TraceTelemetry();BehaviourSupervisor();HeadPalette();MicrophoneWorker();CameraBuffers();
     System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
   }
 }

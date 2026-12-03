@@ -73,6 +73,12 @@ try {
     Check-Alive (-not $eng.Inputs.Camera -and -not $eng.Inputs.Microphone) 'malformed startup preferences granted consent'
     Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Camera='true';Microphone='false';Playback=1;AutoBrightness='true'}})
     Check-Alive (-not $eng.Inputs.Camera -and -not $eng.Inputs.Microphone -and -not $eng.Inputs.Playback -and -not $eng.Inputs.AutoBrightness) 'string/numeric consent accepted'
+    Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Clock=$false;NightStart=1;NightEnd=9;BarFront=125}})
+    Check-Alive (-not $eng.Inputs.Clock -and $eng.Inputs.NightStart -eq 1 -and $eng.Inputs.NightEnd -eq 9 -and $eng.Inputs.BarFront -eq 125) 'behaviour options not applied'
+    Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Clock='true';NightStart=24;NightEnd=-1;BarFront=1000}})
+    Check-Alive (-not $eng.Inputs.Clock -and $eng.Inputs.NightStart -eq 23 -and $eng.Inputs.NightEnd -eq 7 -and $eng.Inputs.BarFront -eq 500) 'invalid behaviour options not safely defaulted'
+    Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{NightStart=0;NightEnd=23;BarFront=999}})
+    Check-Alive ($eng.Inputs.Clock -and $eng.Inputs.NightStart -eq 0 -and $eng.Inputs.NightEnd -eq 23 -and $eng.Inputs.BarFront -eq 999) 'behaviour bounds or default clock lost'
     Poll-TestInputs
     Check-Alive ($script:CameraStarts -eq 0 -and $script:MicStarts -eq 0) 'default/invalid preferences acquired devices'
     $before=ConvertTo-Json -InputObject $eng.Groups -Depth 8 -Compress

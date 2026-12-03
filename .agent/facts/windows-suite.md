@@ -56,11 +56,17 @@ Line numbers drift — search for the symbol names.
      attend/listen steer per-group RAM goals/velocity/split/pace, cleared unused.
      Status separates neural Keys/Bar modes from old input Context. Native inspector
      shows last-inference features/hidden/outputs, held winner and transformed goal/
-     heading from checked 78-word A1 snapshots appended to async20Hz preview;45ms
-     visible polling,500ms freshness, no fake Alive gradient. Perception20Hz wall
-     time; holds0.3/0.8s; only travel/shape/dwell scale with speed. Palette follows
-     pose with closed ring hue. Cheap idle summary polls50ms only during Alive/
-     Computer; CPU/power and lifecycle remain slow. Reverse/Mirror/Loop and strong
+     heading from checked120-word/489-byte A2 snapshots on async20Hz preview;45ms
+     visible polling,500ms freshness, consent/Clock/front gates, no fake gradient.
+     Authored commitment/habituation/interest and animation energy supervise the
+     frozen scores; day naps, clock-biased night/deep sleep and sustained wake
+     evidence use wall time. Inspector shows actual sleep/hold/interruption
+     reasons, not human attention/fatigue. Clock defaults on/23..07 but Computer
+     gates it; hours configurable/equal disables bias. Bar is laptop perimeter,
+     front nearest user: Alive-only0..999 anchor(default500 identity), never lamp
+     reordering. First colour follows head; face tracking deferred. Perception
+     remains20Hz/120 wall steps; only travel/shape/dwell follow saved speed.
+     Cheap idle summary polls50ms only during Alive/Computer; CPU/power and lifecycle remain slow. Reverse/Mirror/Loop and strong
      multiplicative input lift remain; Music unchanged.
      `ALIVE.md`: synthetic C/C++/C#5/PS5.1 checks are not driver/LED acceptance.
    - Physical-input Off cancels opening and releases only Prism's ownership.

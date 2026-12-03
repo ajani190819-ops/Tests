@@ -8,9 +8,9 @@
 static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 #include "lighting_alive_subject.h"
-typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright;} AliveOptions;
-typedef struct {bool Ready;double Position,Split,Blend;} AliveAgent;
-typedef struct {bool Enabled;double Master,Brightness;const char *Effect;
+typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright,BarFront;} AliveOptions;
+typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset;} AliveAgent;
+typedef struct {bool Enabled;double Master,Brightness;const char *Effect,*Name;
     int N;double Pos[12];bool Loop,Mirror;double Dir;AliveAgent Creature;
 } Zone;
 typedef struct {double Light,A,B,C,D,Stamp;} RoomSample;
@@ -42,7 +42,7 @@ static void SetZoneG(Zone gr,int slot,double r,double g,double b) {
 }
 #include "lighting_alive_glow_subject.h"
 static Zone ShapeZone(int n) {
-    Zone gr={.Enabled=true,.Master=0.565,.Brightness=0.77,.Effect="alive",.N=n,.Dir=1};
+    Zone gr={.Enabled=true,.Master=0.565,.Brightness=0.77,.Effect="alive",.Name="kbd",.N=n,.Dir=1};
     for(int i=0;i<n;i++) gr.Pos[i]=n>1?i/(double)(n-1):0;
     return gr;
 }
@@ -60,7 +60,7 @@ static void Advance(int rate,double seconds) {
     }
 }
 static void TickFixture(void) {
-    Inputs=(AliveOptions){false,true,true,true,true,true,30,100,100,800};
+    Inputs=(AliveOptions){false,true,true,true,true,true,30,100,100,800,500};
     Groups[0]=ShapeZone(4);Groups[1]=ShapeZone(12);Groups[1].Brightness=0.23;Groups[1].Effect="gradient";
     RoomFactor=roomTarget=1;roomLight=motionA=motionB=motionC=motionD=0;aliveEnergy=0.15;TestClock=100;AliveMood=0;
     Camera=NULL;Audio=Microphone=NULL;Sys=NULL;AliveActivity=AliveSound=AliveMovement=0;
@@ -68,7 +68,22 @@ static void TickFixture(void) {
 
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
-    if(!strcmp(scenario,"brain-inputs")) {
+    if(!strcmp(scenario,"clock-front")) {
+        CHECK(NightBias(23,23,7)==0&&NightBias(0,23,7)==1&&NightBias(6,23,7)==1&&NightBias(7,23,7)==0);
+        CHECK(NightBias(12,23,7)==0&&NightBias(6.5,23,7)==0.5&&NightBias(23.5,23,7)==0.5);
+        CHECK(NightBias(12,9,17)==1&&NightBias(8,9,17)==0&&NightBias(18,9,17)==0);
+        CHECK(NightBias(NAN,23,7)==0&&NightBias(INFINITY,23,7)==0&&NightBias(-1,23,7)==0&&NightBias(24,23,7)==0);
+        CHECK(NightBias(0,-1,7)==0&&NightBias(0,23,24)==0&&NightBias(0,7,7)==0);
+        for(int front=1;front<1000;front+=37) for(int loop=0;loop<2;loop++) for(int i=0;i<1000;i++) {
+            double u=i/1000.0,f=front/1000.0;
+            double q=BarCoordinate(u,f,loop),v=BarPosition(q,f,loop);
+            CHECK(q>=0&&q<=1&&fabs(v-u)<1e-12);
+            CHECK(fabs(BarCoordinate(f,f,loop)-0.5)<1e-12);
+        }
+        CHECK(BarCoordinate(0,0,true)==0.5&&BarPosition(0.5,0,true)==0);
+        CHECK(BarCoordinate(0,0,false)==0.5&&BarPosition(0.5,0,false)==0);
+        CHECK(BarCoordinate(1,1,false)==0.5&&BarPosition(0.5,1,false)==1);
+    } else if(!strcmp(scenario,"brain-inputs")) {
         TickFixture();Inputs.Computer=true;
         SysInfo sys={false,10,0.9f,0};Sys=&sys;
         RoomSample sample={0.5,0.015,0.025,0.035,0.045,100};RoomCamera camera={&sample};Camera=&camera;
@@ -181,7 +196,7 @@ int main(int argc,char **argv) {
     } else if(!strcmp(scenario,"response-computer")) {
         const int rates[]={5,60,144,240};
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
-            TickFixture();Inputs=(AliveOptions){true,false,false,false,false,true,30,100,100,800};
+            TickFixture();Inputs=(AliveOptions){true,false,false,false,false,true,30,100,100,800,500};
             SysInfo sys={true,80,0.1f,60};Sys=&sys;int rate=rates[n];
             Advance(rate,10);double rest=RenderGlow(aliveEnergy,0,0);
             sys.IdleSeconds=0.15f;Advance(rate,0.4);double active=RenderGlow(aliveEnergy,0,0);
@@ -194,7 +209,7 @@ int main(int argc,char **argv) {
     } else if(!strcmp(scenario,"response-sound")) {
         const int rates[]={5,60,144,240};
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
-            TickFixture();Inputs=(AliveOptions){false,false,true,false,false,true,30,100,100,800};
+            TickFixture();Inputs=(AliveOptions){false,false,true,false,false,true,30,100,100,800,500};
             AudioCap mic={true,true,0};Microphone=&mic;int rate=rates[n];Advance(rate,10);
             double rest=RenderGlow(aliveEnergy,0,0);mic.Level=0.08f;Advance(rate,0.4);
             double active=RenderGlow(aliveEnergy,0,0);
@@ -206,7 +221,7 @@ int main(int argc,char **argv) {
     } else if(!strcmp(scenario,"response-movement")) {
         const int rates[]={5,60,144,240};
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
-            TickFixture();Inputs=(AliveOptions){false,false,false,true,false,false,30,100,100,800};
+            TickFixture();Inputs=(AliveOptions){false,false,false,true,false,false,30,100,100,800,500};
             RoomSample sample={0.5,0,0,0,0,100};RoomCamera camera={&sample};Camera=&camera;
             int rate=rates[n];Advance(rate,10);double rest=RenderAlive(0,0),restRight=RenderAlive(1,0);
             sample.A=0.02;Advance(rate,0.4);
@@ -233,7 +248,7 @@ int main(int argc,char **argv) {
         }
         const int rates[]={5,60,144,240};double upRef=-1,downRef=-1;
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
-            TickFixture();Inputs=(AliveOptions){true,false,false,false,false,true,30,100,100,800};
+            TickFixture();Inputs=(AliveOptions){true,false,false,false,false,true,30,100,100,800,500};
             SysInfo sys={true,80,0.1f,60};Sys=&sys;Advance(rates[n],10);
             sys.IdleSeconds=0.15f;Advance(rates[n],0.4);double up=RenderAlive(0,0);
             CHECK(AliveActivity>0.5&&AliveSound==0&&AliveMovement==0);

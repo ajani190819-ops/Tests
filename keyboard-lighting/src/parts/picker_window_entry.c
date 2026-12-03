@@ -414,7 +414,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SyncMasterBrightness();
         SyncExternalPanelCfg();
         int id = LOWORD(wp);
-        if (id >= IDM_SENSOR_BASE && id < IDM_SENSOR_BASE + 40) {
+        if (id >= IDM_SENSOR_BASE && id < IDM_SENSOR_BASE + 128) {
             HandleAliveMenu(hwnd, id - IDM_SENSOR_BASE);
             return 0;
         }

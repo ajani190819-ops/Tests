@@ -426,14 +426,15 @@
 - L8  f PollSensorStatus
 - L60  f ConfirmAliveInput
 - L75  f OpenAliveMenu
-- L103  f HandleAliveMenu
-- L126  f HandleAliveControl
+- L121  f HandleAliveMenu
+- L149  f HandleAliveControl
 
 ## keyboard-lighting/src/parts/alive_inspector.c
 
 - L3  f AliveTraceText
 - L8  f AliveTraceBar
-- L26  f DrawAliveInspector
+- L27  f AliveBarPosition  — Inverse of the Alive-only sampling map; drawing is never lamp calibration.
+- L37  f DrawAliveInspector
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
@@ -442,8 +443,8 @@
 - L27  f HelpForHit  — One-line plain-English explanation for every control, shown in the footer
 - L72  f FormatThemeBlock
 - L106  f WriteThemeJson
-- L131  f SyncLinkedZone
-- L138  f WriteHeartbeat
+- L133  f SyncLinkedZone
+- L140  f WriteHeartbeat
 
 ## keyboard-lighting/src/parts/brightness_master.c
 
@@ -562,13 +563,13 @@
 - L136  f JsonStr
 - L161  f ParseGroupJson
 - L207  f ParsePanelJson
-- L269  f LoadPanelCfg
-- L281  f MergeGroupCfg
-- L290  f MergePanelCfg
-- L314  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
-- L349  f PatchPanelJson
-- L396  f SyncExternalPanelCfg
-- L405  f SavePanelCfg
+- L273  f LoadPanelCfg
+- L285  f MergeGroupCfg
+- L294  f MergePanelCfg
+- L319  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
+- L354  f PatchPanelJson
+- L404  f SyncExternalPanelCfg
+- L413  f SavePanelCfg
 - globals: g_savedCfg (L4), g_savedMasterLevel (L5)
 
 ## keyboard-lighting/src/parts/picker_window_entry.c
@@ -1477,13 +1478,13 @@
 - L7079  f LightingColourTests
 - L7198  f LightingReportTests
 - L7285  f LightingMotionTests
-- L7361  f LightingUpdateUiTests
-- L7421  f LightingCadenceTests
-- L7529  f LightingAliveTests
-- L7875  f LightingAliveTraceTests
-- L7962  f LightingAlivePolicyTests
-- L8120  f LightingPlaybackTests
-- L8260  f LightingDeviceReleaseTests
+- L7363  f LightingUpdateUiTests
+- L7423  f LightingCadenceTests
+- L7531  f LightingAliveTests
+- L7885  f LightingAliveTraceTests
+- L7975  f LightingAlivePolicyTests
+- L8188  f LightingPlaybackTests
+- L8328  f LightingDeviceReleaseTests
 
 ## tests/wave_cases.py
 

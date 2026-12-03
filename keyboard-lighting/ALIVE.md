@@ -3,7 +3,9 @@
 **Alive is an additional pattern, not a replacement for any existing effect.**
 Select it independently for Keys or Light Bar. It uses that group's palette,
 Effect Speed, direction, Mirror/Loop, brightness and enabled state. Broad pools
-of light now roam, stretch, gather and split even with every input disabled.
+of light can roam, stretch, gather, split, stay engaged and rest even with every
+physical input disabled. Sleep and energy below are animation state, not human
+fatigue or a request to suspend Windows.
 
 ## Controls
 
@@ -12,8 +14,8 @@ The legacy panel has **Alive / room inputs...**, with an explicit Apply button.
 Inputs are global; each group still selects its own effect and colour settings.
 
 - **Computer**: use CPU load, battery state and time since last input as coarse
-  activity signals. No typed text, foreground app names, game classification,
-  location, face/emotion recognition or speech understanding. Legacy Context
+  activity signals, plus the optional local-clock sleep preference. No typed
+  text, foreground app names, game classification, location, face/emotion recognition or speech understanding. Legacy Context
   labels are input heuristics; separate Alive labels report animation states.
 - **Playback**: let Alive use sound energy from all active Windows output
   devices (games, music and videos together). This is NOT the microphone. The
@@ -21,10 +23,29 @@ Inputs are global; each group still selects its own effect and colour settings.
   disable their source. See [all-playback scope and limitations](PLAYBACK.md).
 - **Microphone**: use the default Windows capture endpoint's sound energy.
 - **Camera**: use the first enumerated Windows video camera for approximate
-  image brightness and coarse left/right movement. The camera's global
-  **Mirror** option reverses these regions for a selfie view.
+  image brightness and four coarse left/right movement regions. The camera's
+  global **Mirror** option reverses these regions for a selfie view. This is
+  not face position, identity or gaze tracking; a face detector is deferred.
 - **Room brightness**: separate optional gain for **any pattern**. It requires
   the camera and is not dependent on selecting Alive.
+- **Options / Front** (native) opens the local-clock switch, night start/end
+  hours and Alive-only Bar front alignment, alongside existing room limits and
+  calibration. The legacy dialog exposes the same values with Apply.
+
+**Clock** defaults ON but requires Computer ON. The configurable default night
+window is **23:00 to 07:00 local time**, with one-hour preference ramps at its
+edges; equal start/end hours disable the bias. Unknown time has no night bias.
+These are authored defaults, not owner-agreed hours or a forced sleep schedule.
+Clock use does not enable the camera, microphone or playback.
+
+**Bar front** means the laptop's perimeter edge nearest the user/palm rest, not
+the keyboard's left-to-right axis. Its 0..999 value is a point on the existing
+saved Bar path. Default 500 leaves that path unchanged; it is not a measured
+physical front or a certified first lamp/seam. Native presets step by 12.5% and
+fine actions by 1%; the legacy number editor accepts any 0..999 value. This
+remaps only Alive sampling, never lamp order or another effect. Loop closes
+the path; non-Loop retains open-path behavior, and Mirror keeps two copies.
+Aligning the head does not force a change to those saved choices.
 
 Computer context defaults on. Playback, microphone, camera and automatic room
 brightness default OFF. Choosing Alive, loading a colour preset or updating
@@ -33,78 +54,122 @@ asks for confirmation with No selected. Windows privacy settings remain in
 charge: missing, busy, denied, disconnected or unsupported devices are allowed
 outcomes, not a reason to bypass permission settings.
 
-## Tiny local controller and autonomous motion
+## Tiny local controller and slower behavioural memory
 
-Alive has a small real neural controller between its existing numerical inputs
-and the moving body: **10 inputs -> 12 tanh units -> 7 outputs**, with **223 fixed
-parameters including biases**, evaluated locally in C#5. No Python, model
-download, service, recording or background training is needed. It does not
+Alive retains its frozen **10 inputs -> 12 tanh units -> 7 outputs**, with
+**223 fixed parameters including biases**, evaluated locally in C#5. No Python,
+model download, service, recording or runtime learning is needed. It does not
 recognize scenes, games, people or emotions, or learn about the owner.
 
 The ten bounded inputs are Computer activity, CPU load, sound energy, four
-coarse camera movement regions, low-battery context, and two internal values:
-curiosity/time since a destination choice and distance to that goal. Computer
-Off masks activity/load/battery; optional features reach inference only if
-enabled and fresh. Missing/stale sources become zero, not a request to open
-another source. Sound retains playback/mic separation; curiosity adds no sensor.
+coarse camera movement regions, low-battery context, curiosity and goal
+distance. Computer Off masks activity/load/battery/clock; optional features
+reach inference only if enabled and fresh. Missing/stale sources become zero,
+not a request to open another source. Playback and mic remain separate opt-ins;
+curiosity, interest and animation energy add no sensor.
 
-Four learned scores select an **animation behaviour**, not a detected emotion:
+Four learned scores propose an **animation behaviour**, not a detected emotion:
 
 - **rest**: settle locally with gentle organic motion;
-- **explore**: choose roaming destinations as curiosity grows;
-- **attend**: gather toward permitted coarse movement, or the centre under load;
-- **listen**: sound-led roaming with different separation and pace.
+- **explore**: choose a roaming destination, then travel/arrive/dwell;
+- **attend**: gather toward a permitted coarse movement region or Computer load;
+- **listen**: remain at the entry position; sound has no measured direction.
 
-Three sigmoid outputs supply aim, separation and pace. A bounded steering layer
-turns them into a destination, damped velocity and gathering/splitting pools.
-A 0.3-real-second acquisition hold, 0.8-second return-to-rest hold and 0.18
-score margin avoid chatter. It never writes brightness, speed, preferences or
-device commands. Perception now runs at 20 decisions per wall-clock second,
-independent of Effect Speed; 120 wall-time integration substeps scale only
-travel, autonomous dwell and shape smoothing by that group's speed (integration
-capped at 8x; the saved value stays intact). A slow speed no longer means waiting
-seconds for inference. At low render rates, substeps catch up using the latest
-available input, not imaginary intermediate sensor readings. 5/60/144/240 targets
-sample the same elapsed-time trajectory more or less finely. Sleep/invalid time
-is excluded and catch-up work is bounded.
+Three outputs supply aim, separation and pace. An authored supervisor adds
+commitment, habituation and energy around these unchanged network outputs.
+It does not replace them with random state switching or force equal time in
+all behaviours. A seeded sequence varies lease/roam lengths, never the state.
+The controller never writes brightness, speed, preferences or device commands.
 
-The old deforming pools remain as procedural muscle and a fallback. A smooth
-crossfade of their **envelopes**, not circular coordinates, lets neural intent
-steer most of the shape without an antipode snap on a loop. Widths keep moving,
-the pools merge/split and a lit floor remains, even with a one-colour palette.
-The envelope still multiplies the reactive glow, retaining meaningful
-Computer/Sound/Movement contrast without raising the manual master.
-Once neural control is ready, palette colour follows its centre rather than
-scrolling continuously underneath it. A loop wraps by exactly one palette turn,
-so a centre crossing does not introduce a hue jump. The pools still deform;
-this is not a frozen gradient or an instruction to increase brightness.
+### Stay engaged, then lose interest
 
-In **attend**, the neural aim becomes the destination directly. **Explore** and
-**listen** hold a bounded destination near that aim, offset toward the opposite
-half with a small seeded variation (explore reach 0.30-0.44; listen 0.18-0.36).
-They choose again on a state transition or after arrival/dwell, not every frame.
-**Rest** holds the current position on entry. Damped velocity moves toward the
-chosen goal; Loop takes the short way across its seam. Computer is scalar
-activity/load, not a mouse-position tracker. These are authored animation
-behaviours guided by the frozen network, not autonomous understanding.
+A target is Computer, Sound or one of Move A-D, not a recognized object/person.
+On entry, Alive captures its focus and destination. Initial acquisition still
+has a 0.3-second floor (return-to-rest 0.8 seconds) and a 0.18 score margin.
+Rest/explore minimum leases are 8..16 real seconds; attend/listen 6..12 seconds.
+An interesting target can hold **past** its minimum lease. It is not a timer
+that periodically makes Alive run to a new state.
 
-Pose, goal, velocity, curiosity and a small seeded random sequence are per-group
-transient RAM state. Unused, disabled, non-Alive or zero-brightness/master groups
-clear it. No input/action history is saved. Input Off removes new influence at
-the next input step; momentum settles rather than teleporting. All optional
-inputs Off still permits autonomous rest/explore.
+Interest fades as an unchanged source becomes familiar. A short disappearance
+keeps its target/destination through a three-second loss grace; another camera
+region cannot silently steal that focus. A genuinely stronger fresh competing
+stimulus can interrupt, subject to a short acquisition guard and enough energy.
+Loss, faded interest, stronger interruption and need for rest have distinct
+runtime reasons. Those thresholds are authored animation defaults, not a
+claim to measure human attention or natural tiredness.
 
-Keys/Bar keep independent palettes, saved speed/phase, direction, Mirror/Loop,
+Attend uses the network aim as its destination; on Bar, coarse camera aim is
+restricted to the **front half of the perimeter**, rather than mapping a face
+across the back. This remains movement input, not face/gaze detection. Explore
+chooses a bounded destination near the network aim, offset toward the opposite
+half, and changes it only on entry or arrival/dwell after its lease. Rest and
+listen hold their entry position. Damped velocity moves toward the destination;
+Loop takes the short signed route across its seam.
+
+### Animation energy, daytime naps and protected sleep
+
+Each group starts with animation energy 0.78. Awake behaviour consumes it,
+rest more slowly than active behaviour; sleep restores it. After at least
+three minutes awake, low energy can lead to a daytime nap. Quiet low-energy
+night preference encourages an earlier, longer, deeper rest, but active input
+can keep Alive awake. There is no hard bedtime or equal-state occupancy rule.
+
+The default progression is drowsy (12s), light sleep, then deep sleep after
+another 32s if night-biased or especially low on energy. A sleep episode lasts
+roughly 2..9 minutes depending on night bias, entry energy and bounded seeded
+variation. The existing background at entry is remembered so unchanged sound
+or movement does not immediately undo sleep. Light sleep needs a stronger
+new signal than drowsiness; deep sleep needs an even stronger signal sustained
+for 1.5s. Brief/weak stimuli and clock changes alone do not wake it. Natural
+completion or a sufficient stimulus enters a five-second waking/recovery phase.
+
+Sleep depth slows travel/procedural motion and dims the envelope within the
+existing manual gain. It never raises the master or defeats zero/Off. These
+are designed animation timings, not a model of the owner's body or sleep.
+Only Clock, night hours and Bar front have new settings; the behavioural timing
+constants are documented defaults, not hidden newly inferred preferences.
+
+### Fast perception, independent motion and honest colour
+
+Perception stays at 20 decisions per wall-clock second with 120 integration
+substeps. Commitment, interest, energy, sleep and wake timers use elapsed wall
+time, not Effect Speed or render count. Saved group speed scales only travel,
+autonomous arrival/dwell and body smoothing (integration capped at 8x; the saved
+value is untouched). Catch-up uses the latest available input, not invented
+sensor readings, and is bounded to 1.5s/180 substeps. Invalid/long suspend gaps
+are excluded. Local clock/DST changes cannot skip an elapsed sleep timer.
+
+The old deforming pools remain procedural muscle/fallback. Crossfading their
+envelopes, not circular coordinates, avoids an antipode snap. Widths change,
+pools merge/split, and a lit floor remains with a one-colour palette. The
+reactive glow still multiplies this envelope: noticing input quickly need not
+mean abandoning an interesting target or immediately waking from deep sleep.
+
+Once control is ready, the **first palette colour belongs to the head**, not
+a scrolling conveyor or an energy-driven hue shift. With two equal palette
+colours on a Loop, the second colour is opposite it. Reverse, Mirror, Loop,
+weights and blending remain the owner's choices; the broad secondary pool
+means the head coordinate is not necessarily the brightest physical lamp.
+A loop wraps by exactly one palette turn, retaining hue continuity.
+
+All memory is independent per-group transient RAM: focus, adaptation baselines,
+pose/goal/velocity, interest, energy and sleep. Unused, disabled, non-Alive or
+zero-master/zone groups clear it. Permission revocation immediately forgets
+the associated focus/memory; output smoothing and momentum can settle without
+pretending an unchecked source is still sampled. Manual Off stays immediate.
+There is no saved input/action history. All optional inputs Off still permits
+autonomous rest/explore and energy-driven naps.
+
+Keys/Bar keep independent palettes, speed/phase, direction, Mirror/Loop,
 brightness and enablement. Reverse reflects neural coordinates and signs the
-procedural muscle; camera coordinates compensate for Reverse and global camera
-Mirror. Group Mirror still folds sampling positions; Loop closes the distance,
-colour and glow seams. The G615JPR remains four broad keyboard zones, not
-per-key tendrils. This does not establish the physical bar count/order/map.
+procedural muscle; camera features compensate for Reverse/global camera Mirror.
+Group Mirror folds sampling positions. G615JPR remains four broad keyboard
+zones, not per-key tendrils. Neither effect coordinates nor the new alignment
+control certify the physical Bar's lamp count, seam or mapping.
 
-Native status reports **Alive Keys / Bar: rest, explore, attend, listen or off**
-separately from the compatible old **Context** indicator. The slow numeric
-lifecycle bridge retains its two current state IDs and stale/future/engine-Off
-fallback. The new fast inspector is described below.
+Native/legacy slow status retains **Alive Keys / Bar: rest, explore, attend,
+listen or off**, separate from the old input Context label. Sleep stages,
+focus, energy and hold/interruption reasons are in the native inspector below.
 
 ## Live inputs -> network -> movement inspector
 
@@ -118,18 +183,27 @@ not a decorative network animation or a second simulation:
 - **12 hidden units** show their signed tanh activations (-1..+1), with a zero
   axis. These numbers are not a causal explanation or named recognizers.
 - **7 outputs** show four sigmoid-scaled state scores (not probabilities), then
-  aim, split target and pace target. `>` marks the selected state. The header
-  separately shows the network winner when hysteresis holds a different state.
+  aim, split target and pace target. The four state rows also show the
+  memory-adjusted drives; `>` marks the selected state. The header separates
+  selected state/sleep stage, raw network winner and supervised drive winner.
 - A **blue neural-centre dot**, **gold destination ring**, heading and current
   smoothed split/pace connect the decisions to movement. Reverse is applied;
   Mirror shows both folded copies and Loop can travel across the seam. These
   are effect coordinates, not a claim of physical lamp mapping or an exact
   brightness peak: the secondary pool and procedural muscle also contribute.
+- **Animation energy, focus interest, habituation, novelty, sleep stage/depth
+  and night preference** are the actual supervisor values, not simulated meters
+  or measurements of a person. Current hold reason, last change and its age,
+  remaining minimum hold, focus/loss age and sleep time explain why it stays or
+  interrupts. Displayed timers are bounded to 600s. Bar track positions invert
+  the Alive front map; its heading says path direction, not a physical compass.
 
 The existing post-Push preview now appends one versioned numeric snapshot:
-`\nA1:` + 78 fixed four-hex-digit words + rolling 16-bit check + newline (321
-extra bytes). It contains enabled-input bits, three current relative meters and
-both groups' state/winner/pose/goal/momentum, features, activations and outputs.
+`\nA2:` + 120 fixed four-hex-digit words + rolling 16-bit check + newline (489
+extra bytes): eight global words plus two 56-word group records. It contains
+enabled-input bits, three current relative meters, Clock/night hours/Bar front,
+and both groups' state/winners/pose/goal/momentum, last-inference features/net
+values and current supervisor energy/interest/sleep/reasons/timers/focus/drives.
 It carries no raw audio/video, typed text, image, app name or history. It replaces
 only the latest preview; there is no recording, telemetry upload or training.
 The original count/RGB prefix and legacy readers remain compatible. The separate
@@ -139,8 +213,8 @@ Publication reuses the existing up-to-20/s snapshot and latest-only background
 writer; no disk I/O moves onto the renderer. The visible native panel consumes it
 on its existing 45ms preview timer instead of waiting for the 600ms lifecycle
 poll and 250ms supervisor publication. Meters do not add display easing. Unknown,
-partial, corrupt, future, older-than-500ms, stopped-engine or permission-mismatched
-snapshots are not shown as live. Unavailable Alive output stays neutral rather
+partial, corrupt, future, older-than-500ms, stopped-engine, permission-mismatched
+or Clock/night/front-setting-mismatched snapshots are not shown as live. Unavailable Alive output stays neutral rather
 than pretending to be a scrolling gradient. At a low render/device rate, updates
 are necessarily less frequent; none of these intervals guarantees LED latency.
 
