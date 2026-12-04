@@ -23,6 +23,7 @@ struct Positions {
 struct Zone {
     bool Enabled=true,Loop=false,Mirror=false,Reverse=false,Equalise=true,SoftBlend=true;
     double Master=0.565,Brightness=0.77,Speed=1,Phase=0;
+    const void *Balance=nullptr; // opaque immutable device snapshot at this seam
     const char *Effect="alive",*Name="kbd";int N=4;Positions Pos;
     double *PosAcross=nullptr,*PosLoop=nullptr;int *Idx=nullptr;
     int *PalR=nullptr,*PalG=nullptr,*PalB=nullptr;
@@ -60,10 +61,11 @@ static double TestGlow[12],TestPalette[12],LastPalette,GroupGlow[2][12];
 static double TestColour[3]={1,1,1},LastColour[3],TestRGB[12][3];
 static const char *RenderedEffect[2];static int *RenderedPalette[2];
 static double RenderedTime[2],RenderedMaster[2],RenderedBrightness[2];
+static const void *RenderedBalance[2];
 static bool RenderedLoop[2],RenderedReverse[2],RenderedMirror[2];
 static void RecordView(const Zone &gr,double t) {
     int z=!std::strcmp(gr.Name,"bar");RenderedEffect[z]=gr.Effect;RenderedPalette[z]=gr.PalR;RenderedTime[z]=t;
-    RenderedMaster[z]=gr.Master;RenderedBrightness[z]=gr.Brightness;RenderedLoop[z]=gr.Loop;RenderedReverse[z]=gr.Reverse;RenderedMirror[z]=gr.Mirror;
+    RenderedBalance[z]=gr.Balance;RenderedMaster[z]=gr.Master;RenderedBrightness[z]=gr.Brightness;RenderedLoop[z]=gr.Loop;RenderedReverse[z]=gr.Reverse;RenderedMirror[z]=gr.Mirror;
 }
 static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;LastPalette=f;*r=TestColour[0];*g=TestColour[1];*b=TestColour[2];}
 static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {LastColour[0]=r;LastColour[1]=g;LastColour[2]=b;*rr=*gg=*bb=w;}
@@ -574,7 +576,7 @@ int main(int argc,char **argv) {
             key.Master=0.565;bar.Master=0.345;key.Brightness=0.77;bar.Brightness=0.23;
             double across[12]={0,0.33,0.67,1},path[12]={};for(int i=0;i<12;i++) path[i]=(11-i)/11.0;
             key.PosAcross=across;bar.PosLoop=path;
-            int palette0[2]={9,17},palette1[2]={52,201};key.PalR=palette0;bar.PalR=palette1;
+            int palette0[2]={9,17},palette1[2]={52,201};key.PalR=palette0;bar.PalR=palette1;key.Balance=palette0;bar.Balance=palette1;
             AliveAgent reference;
             for(int i=0;i<6*rate;i++) {StepPair(key,bar,1.0/rate);reference.Advance(1.0/rate,1,false,0,0,0,0,0,0,0,0,0,0);}
             CHECK(aliveSourceIndex==owner&&aliveSource==Groups[owner]&&AliveKeysMode==1&&AliveBarMode==1);
@@ -589,6 +591,7 @@ int main(int argc,char **argv) {
             CHECK(!kv.Reverse&&!bv.Reverse&&!kv.Mirror&&!bv.Mirror&&!kv.Loop&&bv.Loop&&kv.Speed==1&&bv.Speed==1);
             CHECK(kv.PalR==Groups[owner]->PalR&&bv.PalR==kv.PalR&&kv.plR==bv.plR&&kv.Master==key.Master&&bv.Brightness==bar.Brightness);
             CHECK(kv.Pos[0]==across[0]&&kv.Pos[3]==across[3]&&bv.Pos[11]==path[11]);
+            CHECK(kv.Balance==key.Balance&&bv.Balance==bar.Balance&&RenderedBalance[0]==key.Balance&&RenderedBalance[1]==bar.Balance);
             CHECK(RenderedEffect[0]&&RenderedEffect[1]&&!std::strcmp(RenderedEffect[0],"alive")&&!std::strcmp(RenderedEffect[1],"alive"));
             CHECK(RenderedPalette[0]==Groups[owner]->PalR&&RenderedPalette[1]==RenderedPalette[0]);
             CHECK(RenderedTime[0]==aliveClock&&RenderedTime[1]==aliveClock&&RenderedLoop[1]&&!RenderedLoop[0]);

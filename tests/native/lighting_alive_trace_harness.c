@@ -90,6 +90,15 @@ static void SmoothRoundRect(uint32_t *px,int W,int H,const RECT *r,float radius,
     CHECK(r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->left<=r->right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);bars++;
 }
 
+static float circleX[8],circleY[8],circleRadius[8];
+static COLORREF circleFill[8],circleBorder[8];
+static void SmoothCircle(uint32_t *px,int W,int H,float x,float y,float radius,COLORREF fill,COLORREF border,int top,int bottom) {
+    (void)px;(void)W;(void)H;(void)top;(void)bottom;
+    CHECK(circles<8 && x-radius>=drawingArea.left && x+radius<=drawingArea.right &&
+          y-radius>=drawingArea.top && y+radius<=drawingArea.bottom);
+    circleX[circles]=x;circleY[circles]=y;circleRadius[circles]=radius;
+    circleFill[circles]=fill;circleBorder[circles]=border;circles++;
+}
 static void AddHit(RECT r,int kind,int index) {(void)r;(void)index;CHECK(g_hitCount<2);hits[g_hitCount++]=kind;}
 static void DrawSuiteBtn(HDC dc,uint32_t *px,int W,int H,HFONT f,RECT r,const wchar_t *s,int style,BOOL hot,int dpi,int top,int bottom) {
     (void)dc;(void)px;(void)W;(void)H;(void)f;(void)r;(void)s;(void)style;(void)hot;(void)dpi;(void)top;(void)bottom;
@@ -131,6 +140,11 @@ static void Draw(int width,int dpi) {
     drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+306,dpi)};
     DrawAliveInspector(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,0,0,dpi,0,S(700,dpi));
     CHECK(g_hitCount==2&&hits[0]==HIT_TAB_KBD&&hits[1]==HIT_TAB_BAR);
+}
+static void Position(int width,int dpi) {
+    texts=bars=circles=0;memset(labels,0,sizeof(labels));
+    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+66,dpi)};
+    DrawAlivePosition(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,dpi,0,S(700,dpi));
 }
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];Fixture();
@@ -282,6 +296,33 @@ int main(int argc,char **argv) {
         }
         g_aliveTrace.group[1].mode=2;Draw(764,96);CHECK(HasText(L"Doing: Playing"));
 
+    } else if(!strcmp(scenario,"position")) {
+        words[64]=9;Encode();PollLivePreviewFrame();
+        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
+            Position(width,dpi);CHECK(circles==2 && bars==1 && texts==2);
+            CHECK(HasText(L"Keyboard width: Current (blue) 25%")&&HasText(L"Destination (gold ring) 90%"));
+            CHECK(circleFill[0]==COL_CARD && circleBorder[0]==COL_WARN && circleFill[1]==COL_ACCENT && circleBorder[1]==COL_ACCENT);
+            int l=drawingArea.left+S(9,dpi),r=drawingArea.right-S(9,dpi);
+            CHECK(circleX[0]==l+(r-l)*900/1000 && circleX[1]==l+(r-l)*250/1000);
+            CHECK(circleRadius[0]>circleRadius[1] && circleY[0]==circleY[1]);
+            for(int edge=0;edge<=1000;edge+=1000) {g_aliveTrace.group[0].position=edge;g_aliveTrace.group[0].goal=edge;Position(width,dpi);CHECK(circles==2&&circleX[0]==circleX[1]);}
+            g_aliveTrace.group[0].position=250;g_aliveTrace.group[0].goal=900;
+        }
+        g_tab=1;g_aliveTrace.barFront=125;Position(764,96);
+        CHECK(HasText(L"Bar path: Current (blue) 38%") && HasText(L"Destination (gold ring) 53%") && HasText(L"Front anchor: 13% (not measured)"));
+        int l=drawingArea.left+9,r=drawingArea.right-9;
+        CHECK(circleX[0]==l+(r-l)*525/1000 && circleX[1]==l+(r-l)*375/1000);
+        g_aliveTrace.group[1].position=375;g_aliveTrace.group[1].goal=376;Position(764,96);
+        CHECK(HasText(L"Loop seam: 0 = 100%")&&circleX[1]==l); // seam wraps, not an invented long path
+        g_wantOff=TRUE;Position(764,96);CHECK(circles==0 && bars==0);g_wantOff=FALSE;
+        g_aliveTraceLive=FALSE;Position(764,96);CHECK(circles==0 && bars==0);g_aliveTraceLive=TRUE;
+        g_cfg.bar.on=0;Position(764,96);CHECK(circles==0);g_cfg.bar.on=1;
+        g_cfg.bar.brightness=0;Position(764,96);CHECK(circles==0);g_cfg.bar.brightness=100;
+        g_cfg.masterBrightness=0;Position(764,96);CHECK(circles==0);g_cfg.masterBrightness=100;
+        g_aliveTrace.owner=2;Position(764,96);CHECK(circles==0);g_aliveTrace.owner=1;
+        for(int bit=0;bit<4;bit++) {g_aliveTrace.group[1].flags=9^(1<<bit);Position(764,96);CHECK(circles==0);}
+        g_aliveTrace.group[1].flags=9;g_cfg.kbd.effectIdx=1;Position(764,96);CHECK(circles==0);
+        g_aliveTrace.owner=2;Position(764,96);CHECK(circles==2);
     } else CHECK(0);
     printf("Lighting Alive trace %s passed\n",scenario);return 0;
 }

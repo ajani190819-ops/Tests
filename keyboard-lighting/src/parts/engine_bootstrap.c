@@ -113,6 +113,7 @@ static void StartEngine(void) {
         L"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%s\""
         L" -Effect %S -Speed %.2f -Brightness %.3f -Master %.3f -Fps %d -Quiet"
         L" -OwnerPid %lu -NativeBrightness -OnExit %S -Smooth %S"
+        L" -WhiteRed %d -WhiteGreen %d -WhiteBlue %d -BarWhiteRed %d -BarWhiteGreen %d -BarWhiteBlue %d"
         L" -Colors \"%S\" -Widths \"%S\" -Color \"%S\" -Color2 \"%S\""
         L"%s%s -Equalise %s -Layout %s%s"
         L" -BarEffect %S -BarSpeed %.2f -BarBrightness %.3f"
@@ -127,6 +128,8 @@ static void StartEngine(void) {
         (unsigned long)GetCurrentProcessId(),
         g_cfg.onExit[0] ? g_cfg.onExit : "off",
         g_cfg.smooth ? "on" : "off",
+        g_cfg.kbd.white[0], g_cfg.kbd.white[1], g_cfg.kbd.white[2],
+        g_cfg.bar.white[0], g_cfg.bar.white[1], g_cfg.bar.white[2],
         kCols, kWds, c0, c1,
         g_cfg.kbd.mirror ? L" -Mirror" : L"",
         g_cfg.kbd.reverse ? L" -Reverse" : L"",

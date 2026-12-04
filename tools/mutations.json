@@ -12782,8 +12782,8 @@
  {
   "id": "kbl-linked-51",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "view.Master=original.Master;view.Brightness=original.Brightness;",
-  "new": "view.Master=1.0;view.Brightness=original.Brightness;",
+  "old": "view.Master=original.Master;",
+  "new": "view.Master=1.0;",
   "label": "Shared Alive: bypass output-specific manual master",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
@@ -12792,8 +12792,8 @@
  {
   "id": "kbl-linked-52",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "view.Master=original.Master;view.Brightness=original.Brightness;",
-  "new": "view.Master=original.Master;view.Brightness=1.0;",
+  "old": "view.Brightness=original.Brightness;",
+  "new": "view.Brightness=1.0;",
   "label": "Shared Alive: bypass output-specific brightness",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
@@ -13667,6 +13667,596 @@
   "label": "Alive interest/load: disconnect reliable GPU load before actual controller",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-library-white-00",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "%.17g",
+  "new": "%.6g",
+  "label": "Preview/library/output balance: lose saved band-width precision",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_colours_palettes_unicode_names_width_precision_and_order_survive_reopen"
+  ]
+ },
+ {
+  "id": "kbl-library-white-01",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "len > COLOUR_LIBRARY_BYTES",
+  "new": "len > COLOUR_LIBRARY_BYTES * 2",
+  "label": "Preview/library/output balance: accept oversized versioned library",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-02",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "memcmp(data, \"PCL1\\n\", 5)",
+  "new": "(0 && memcmp(data, \"PCL1\\n\", 5))",
+  "label": "Preview/library/output balance: ignore library version",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-03",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "ColourLibraryCheck(data, len-10) != expected",
+  "new": "0 && ColourLibraryCheck(data, len-10) != expected",
+  "label": "Preview/library/output balance: ignore content checksum",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-04",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "if (ok) *out = parsed;",
+  "new": "*out = parsed;",
+  "label": "Preview/library/output balance: publish partially parsed corrupt library",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-05",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "e->widths[c] < 0.25",
+  "new": "e->widths[c] < 0.2",
+  "label": "Preview/library/output balance: accept out-of-range small widths",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-06",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "e->widths[c] > 4.0",
+  "new": "e->widths[c] > 5.0",
+  "label": "Preview/library/output balance: accept out-of-range large widths",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-07",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "!isfinite(e->widths[c])",
+  "new": "(0 && !isfinite(e->widths[c]))",
+  "label": "Preview/library/output balance: accept nonfinite saved widths",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-08",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "n >= COLOUR_NAME_MAX",
+  "new": "n >= COLOUR_NAME_MAX-1",
+  "label": "Preview/library/output balance: reject longest supported names",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-09",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "if (c >= 0xD800 && c <= 0xDBFF)",
+  "new": "if (0 && c >= 0xD800 && c <= 0xDBFF)",
+  "label": "Preview/library/output balance: accept unmatched UTF16 high surrogate",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-10",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "if (!value) ok = FALSE;",
+  "new": "if (value == 65536u) ok = FALSE;",
+  "label": "Preview/library/output balance: accept embedded NUL in encoded name",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-11",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "parsed.entry[slot].name[0])",
+  "new": "(0 && parsed.entry[slot].name[0]))",
+  "label": "Preview/library/output balance: accept duplicate file slot",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-12",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "s != slot && parsed.entry[s].name[0] && !_wcsicmp",
+  "new": "s != slot && parsed.entry[s].name[0] && 0 && !_wcsicmp",
+  "label": "Preview/library/output balance: accept duplicate case-insensitive names while parsing",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically"
+  ]
+ },
+ {
+  "id": "kbl-library-white-13",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "if (FileExistsW(path)) return FALSE;",
+  "new": "if (0 && FileExistsW(path)) return FALSE;",
+  "label": "Preview/library/output balance: treat an unreadable existing file as empty",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_failed_writes_unreadable_or_corrupt_files_leave_existing_library_and_view_untouched"
+  ]
+ },
+ {
+  "id": "kbl-library-white-14",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "ColourLibrary latest;\n    if (!LoadColourLibrary(&latest)) return LIBRARY_IO;",
+  "new": "ColourLibrary latest = *view;",
+  "label": "Preview/library/output balance: clobber external additions from stale dialog memory",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_unrelated_external_entries_survive_but_stale_updates_and_deletes_are_refused"
+  ]
+ },
+ {
+  "id": "kbl-library-white-15",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "!SameSavedColour(&view->entry[target], &latest.entry[target])",
+  "new": "(0 && !SameSavedColour(&view->entry[target], &latest.entry[target]))",
+  "label": "Preview/library/output balance: ignore stale selected entry conflicts",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_unrelated_external_entries_survive_but_stale_updates_and_deletes_are_refused"
+  ]
+ },
+ {
+  "id": "kbl-library-white-16",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "if (!latest.entry[target].name[0]) break;",
+  "new": "if (1) break;",
+  "label": "Preview/library/output balance: overwrite slot zero when adding a new entry",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_full_library_never_overwrites_first_or_selected_entry_and_explicit_update_delete_reuse_work"
+  ]
+ },
+ {
+  "id": "kbl-library-white-17",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "s != target && latest.entry[s].name[0] && !_wcsicmp",
+  "new": "s != target && latest.entry[s].name[0] && 0 && !_wcsicmp",
+  "label": "Preview/library/output balance: allow duplicate names in saved library",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_names_are_trimmed_unique_case_insensitively_and_rename_does_not_change_colours"
+  ]
+ },
+ {
+  "id": "kbl-library-white-18",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "if (!ok) return LIBRARY_IO;",
+  "new": "if (0 && !ok) return LIBRARY_IO;",
+  "label": "Preview/library/output balance: claim a failed disk write succeeded",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_failed_writes_unreadable_or_corrupt_files_leave_existing_library_and_view_untouched"
+  ]
+ },
+ {
+  "id": "kbl-library-white-19",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "else ZeroMemory(&latest.entry[target], sizeof(latest.entry[target]));",
+  "new": "else (void)0;",
+  "label": "Preview/library/output balance: silently refuse an explicit delete",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_full_library_never_overwrites_first_or_selected_entry_and_explicit_update_delete_reuse_work"
+  ]
+ },
+ {
+  "id": "kbl-library-white-20",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "e->widths[c] = band < 0 ? group->widths[source] : 1.0;",
+  "new": "e->widths[c] = group->widths[source];",
+  "label": "Preview/library/output balance: make individual saved colours carry band widths",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_apply_colour_changes_only_one_band_and_palette_only_stops_and_widths"
+  ]
+ },
+ {
+  "id": "kbl-library-white-21",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "group->swatches[band] = e->colours[0];",
+  "new": "group->swatches[band] = e->colours[0]; group->brightness=100;",
+  "label": "Preview/library/output balance: make Use colour change manual brightness",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_apply_colour_changes_only_one_band_and_palette_only_stops_and_widths"
+  ]
+ },
+ {
+  "id": "kbl-library-white-22",
+  "file": "keyboard-lighting/src/parts/colour_library_store.h",
+  "old": "group->widths[c] = e->widths[c];",
+  "new": "group->widths[c] = 1.0;",
+  "label": "Preview/library/output balance: discard stored palette widths on Use",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_apply_colour_changes_only_one_band_and_palette_only_stops_and_widths"
+  ]
+ },
+ {
+  "id": "kbl-library-white-23",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "return ctx->zone ? &g_cfg.bar : &g_cfg.kbd;",
+  "new": "return ctx->zone ? &g_cfg.kbd : &g_cfg.bar;",
+  "label": "Preview/library/output balance: capture/apply the other output",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-24",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "if(g_cfg.link) {",
+  "new": "if(1) {",
+  "label": "Preview/library/output balance: apply library to the peer when Link is off",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-25",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "peer->swatchCount=group->swatchCount;",
+  "new": "*peer=*group; peer->swatchCount=group->swatchCount;",
+  "label": "Preview/library/output balance: let library Use overwrite peer effect/On/brightness/calibration",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-26",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "if(action==LIB_SAVE_PALETTE || action==LIB_SAVE_COLOUR) slot=-1;",
+  "new": "if(action==LIB_SAVE_PALETTE || action==LIB_SAVE_COLOUR) (void)0;",
+  "label": "Preview/library/output balance: let Save new overwrite the selected entry",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-27",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return;\n    if(action==LIB_DELETE)",
+  "new": "MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES) return;\n    if(action==LIB_DELETE)",
+  "label": "Preview/library/output balance: ignore No on explicit Update confirmation",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-28",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "wcscpy(wanted.name,ctx->lib.entry[slot].name);",
+  "new": "GetDlgItemTextW(hwnd,LIB_NAME,wanted.name,COLOUR_NAME_MAX);",
+  "label": "Preview/library/output balance: rename implicitly while updating colours",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-29",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "wanted=ctx->lib.entry[slot];",
+  "new": "CaptureLibraryColour(&wanted,group,-1);",
+  "label": "Preview/library/output balance: change saved colours when only renaming",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band"
+  ]
+ },
+ {
+  "id": "kbl-library-white-30",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "} else ColourDialogStatus(hwnd,messages[result]);",
+  "new": "} else ColourDialogStatus(hwnd,messages[LIBRARY_OK]);",
+  "label": "Preview/library/output balance: claim save success after a full/unreadable/failed library",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_real_dialog_full_and_failed_save_paths_do_not_claim_success_or_overwrite_selected_entry"
+  ]
+ },
+ {
+  "id": "kbl-library-white-31",
+  "file": "keyboard-lighting/src/parts/colour_library.c",
+  "old": "DialogBoxIndirectParamW(",
+  "new": "CreateDialogIndirectParamW(",
+  "label": "Preview/library/output balance: remove modal library lifetime/keyboard contract",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_native_library_actions_are_visible_and_separate_new_update_rename_delete_and_apply"
+  ]
+ },
+ {
+  "id": "kbl-library-white-32",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "!g_wantOff && g_aliveTraceLive",
+  "new": "g_aliveTraceLive",
+  "label": "Preview/library/output balance: show moving position after explicit Stop",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-33",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "g_aliveTrace.owner==owner &&\n           (g->flags&1)",
+  "new": "g_aliveTrace.owner==owner &&\n           (1 || (g->flags&1))",
+  "label": "Preview/library/output balance: accept inactive position trace",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-34",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "g_aliveTrace.owner==owner &&\n           (g->flags&1)",
+  "new": "(1 || g_aliveTrace.owner==owner) &&\n           (g->flags&1)",
+  "label": "Preview/library/output balance: accept the previous Alive owner in position lane",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-35",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "           (g->flags&1) && (g->flags&14)==expected && cfg->on &&",
+  "new": "           (g->flags&1) && (g->flags&14)==expected && (1 || cfg->on) &&",
+  "label": "Preview/library/output balance: show position for an Off output",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-36",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "p=AliveBarPosition(p,g_aliveTrace.barFront,TRUE);",
+  "new": "p=AliveBarPosition(p,g_aliveTrace.barFront,FALSE);",
+  "label": "Preview/library/output balance: map bar position as width instead of perimeter",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-37",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "goal=AliveBarPosition(goal,g_aliveTrace.barFront,TRUE);",
+  "new": "goal=AliveBarPosition(p,g_aliveTrace.barFront,TRUE);",
+  "label": "Preview/library/output balance: draw destination at current position",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-38",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "(track.right-track.left)*goal/1000",
+  "new": "(track.right-track.left)*p/1000",
+  "label": "Preview/library/output balance: collapse distinct destination and current markers",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off"
+  ]
+ },
+ {
+  "id": "kbl-library-white-39",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "int bn = g_hasLiveFrame ? g_liveBarN : 0;",
+  "new": "int bn = g_liveBarN > 0 ? g_liveBarN : 12;",
+  "label": "Preview/library/output balance: invent twelve lamps without a fresh frame",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_live_preview_keeps_colour_output_and_position_goal_without_overlaps_or_invented_bar_lamps"
+  ]
+ },
+ {
+  "id": "kbl-library-white-40",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "c1.top+S(180,dpi),c1.right-S(16,dpi),c1.top+S(246,dpi)",
+  "new": "c1.top+S(136,dpi),c1.right-S(16,dpi),c1.top+S(202,dpi)",
+  "label": "Preview/library/output balance: overlap new position lane with LED preview",
+  "tests": [
+   "tests.test_windows_apps.LightingColourLibraryTests.test_live_preview_keeps_colour_output_and_position_goal_without_overlaps_or_invented_bar_lamps"
+  ]
+ },
+ {
+  "id": "kbl-library-white-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "r *= balance.Red / 100.0;",
+  "new": "r *= balance.Blue / 100.0;",
+  "label": "Preview/library/output balance: apply the blue gain to red",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_rgb_gains_only_attenuate_their_channel_and_keep_full_red_without_renormalizing_or_rewriting_master"
+  ]
+ },
+ {
+  "id": "kbl-library-white-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "g *= balance.Green / 100.0;",
+  "new": "g *= 1.0;",
+  "label": "Preview/library/output balance: ignore green attenuation",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_rgb_gains_only_attenuate_their_channel_and_keep_full_red_without_renormalizing_or_rewriting_master"
+  ]
+ },
+ {
+  "id": "kbl-library-white-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "b *= balance.Blue / 100.0;",
+  "new": "b *= 1.0;",
+  "label": "Preview/library/output balance: ignore blue attenuation",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_rgb_gains_only_attenuate_their_channel_and_keep_full_red_without_renormalizing_or_rewriting_master"
+  ]
+ },
+ {
+  "id": "kbl-library-white-44",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "r *= balance.Red / 100.0;",
+  "new": "r *= balance.Red / 255.0;",
+  "label": "Preview/library/output balance: reduce the unchanged red ceiling",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_rgb_gains_only_attenuate_their_channel_and_keep_full_red_without_renormalizing_or_rewriting_master"
+  ]
+ },
+ {
+  "id": "kbl-library-white-45",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "b *= balance.Blue / 100.0;",
+  "new": "b *= (200-balance.Blue) / 100.0;",
+  "label": "Preview/library/output balance: boost blue instead of reducing it",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_rgb_gains_only_attenuate_their_channel_and_keep_full_red_without_renormalizing_or_rewriting_master"
+  ]
+ },
+ {
+  "id": "kbl-library-white-46",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "value >= 0 && value <= 100 ? value : 100",
+  "new": "value >= 0 && value <= 101 ? value : 100",
+  "label": "Preview/library/output balance: accept invalid gain above one hundred",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_zero_invalid_gain_bounds_off_black_and_invalid_lamp_slots_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-library-white-47",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "value >= 0 && value <= 100 ? value : 100",
+  "new": "value > 0 && value <= 100 ? value : 100",
+  "label": "Preview/library/output balance: erase a deliberate zero channel gain",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_zero_invalid_gain_bounds_off_black_and_invalid_lamp_slots_are_safe"
+  ]
+ },
+ {
+  "id": "kbl-library-white-48",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "fr[i]=rr*(balance.Red/100.0);",
+  "new": "fr[i]=rr;",
+  "label": "Preview/library/output balance: bypass red correction for static/leave-white",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_one_shot_static_and_leave_white_keep_own_balance_without_changing_raw_checker_or_global_brightness"
+  ]
+ },
+ {
+  "id": "kbl-library-white-49",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "fg[i]=gg*(balance.Green/100.0);",
+  "new": "fg[i]=gg;",
+  "label": "Preview/library/output balance: bypass green correction for static/leave-white",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_one_shot_static_and_leave_white_keep_own_balance_without_changing_raw_checker_or_global_brightness"
+  ]
+ },
+ {
+  "id": "kbl-library-white-50",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "fb[i]=bb*(balance.Blue/100.0);",
+  "new": "fb[i]=bb;",
+  "label": "Preview/library/output balance: bypass blue correction for static/leave-white",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_one_shot_static_and_leave_white_keep_own_balance_without_changing_raw_checker_or_global_brightness"
+  ]
+ },
+ {
+  "id": "kbl-library-white-51",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (balance != null) gr.Balance = balance;",
+  "new": "if (false && balance != null) gr.Balance = balance;",
+  "label": "Preview/library/output balance: drop complete live balance snapshot",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_live_mailbox_shared_alive_destination_and_native_startup_preserve_per_output_balance"
+  ]
+ },
+ {
+  "id": "kbl-library-white-52",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Balance=original.Balance;",
+  "new": "view.Balance=null;",
+  "label": "Preview/library/output balance: lose destination hardware balance in shared Alive",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-library-white-53",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "memcpy(dst->white, savedWhite, sizeof(savedWhite));",
+  "new": "(void)savedWhite;",
+  "label": "Preview/library/output balance: copy hardware balance through Link",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_output_white_balance_is_per_device_exact_persistent_three_way_merged_and_not_linked"
+  ]
+ },
+ {
+  "id": "kbl-library-white-54",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "gain >= 0 && gain <= 100 ? gain : 100",
+  "new": "gain >= 0 && gain <= 100 ? gain : 0",
+  "label": "Preview/library/output balance: black out invalid or missing native calibration",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_output_white_balance_is_per_device_exact_persistent_three_way_merged_and_not_linked"
+  ]
+ },
+ {
+  "id": "kbl-library-white-55",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "if (local->white[c] == base->white[c]) local->white[c] = disk->white[c];",
+  "new": "local->white[c] = disk->white[c];",
+  "label": "Preview/library/output balance: lose local gain during unrelated external merge",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_output_white_balance_is_per_device_exact_persistent_three_way_merged_and_not_linked"
+  ]
+ },
+ {
+  "id": "kbl-library-white-56",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "if (local->white[c] == base->white[c]) local->white[c] = disk->white[c];",
+  "new": "if (0 && local->white[c] == base->white[c]) local->white[c] = disk->white[c];",
+  "label": "Preview/library/output balance: lose external gain during unrelated local merge",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_output_white_balance_is_per_device_exact_persistent_three_way_merged_and_not_linked"
+  ]
+ },
+ {
+  "id": "kbl-library-white-57",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "NUMBER(name, \"WhiteBlue\", g->white[2]);",
+  "new": "NUMBER(name, \"WhiteBlue\", g->white[1]);",
+  "label": "Preview/library/output balance: save green gain into blue channel",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_output_white_balance_is_per_device_exact_persistent_three_way_merged_and_not_linked"
+  ]
+ },
+ {
+  "id": "kbl-library-white-58",
+  "file": "keyboard-lighting/src/parts/engine_bootstrap.c",
+  "old": "-BarWhiteBlue %d",
+  "new": "-BarWhiteRed %d",
+  "label": "Preview/library/output balance: misroute native startup blue calibration",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_live_mailbox_shared_alive_destination_and_native_startup_preserve_per_output_balance"
   ]
  }
 ]

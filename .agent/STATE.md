@@ -23,18 +23,20 @@ Save/M4 confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** shared Tracking/Playing/Resting/Listening; Keys palette
-  wins; own gains/Off, saved settings/exit restore and width/front/ring remain.
-  Energy/Interest, boredom internal; meaningful change renews interest,
-  repetition releases focus. Fresh built-in CPU/GPU max -> slow warm tint,
-  body/pace/dim-only shimmer; no heat guess/drivers/admin. Icons PAUSED.
-  Sound delays rest; hum/spikes ignored; no semantic claims.
-  Frozen223-param; default-off face+Camera consent/2hits/750ms/
+- **KBL-01 CURRENT:** LED preview + Current/Destination;32 named colours/palettes.
+  Neutral-default per-output RGB reductions; blue-white cause/calibration OPEN.
+  No palette/master rewrite/boost; Windows/LED OPEN.
+  Shared Tracking/Playing/Resting/Listening; Keys wins, own gains/Off,
+  saved settings/width/front/ring/exit restore. Energy/Interest, boredom internal;
+  Meaningful change renews Interest not Energy. CPU/GPU max -> slow warm tint/
+  body/dim-only shimmer, no heat guess. Sound delays rest; spikes ignored.
+  Frozen223-param; face+Camera opt-in/2hits/750ms;
   pause/Stopping/no-overlap. Computer ON; other inputs/room gain OFF.
-  Verified1367/1367 kills; retained1319+48new. Installed acceptance OPEN.
-  Physical accuracy/alignment/sharing OPEN; no physical input opened.
   Keep5..240/s,exact master/curve,HID lock/pacing/PinGate/single-engine,ASCII/C#5.
-  **NEXT** physical/flicker/capability/mapping -> Balance/Steady -> Tray audits -> processed preview. `test-lighting-input.md`.
+  1426/1426 mutations verified.
+  **NEXT** physical/flicker/capability/
+  mapping -> Balance/Steady -> independent Tray audits -> processed preview.
+  Icons PAUSED. `test-lighting-input.md`.
 
 ## Released / owner-reported good
 

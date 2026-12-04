@@ -24,6 +24,9 @@ static void ApplySliderDrag(int kind, int idx, RECT r, int mouseX) {
         cg->brightness = (int)floor(t * 100.0 + 0.5);
         SyncLinkedZone();
         ScheduleLiveApply();
+    } else if (kind >= HIT_WHITE_RED && kind <= HIT_WHITE_BLUE) {
+        cg->white[kind - HIT_WHITE_RED] = (int)floor(t * 100.0 + 0.5);
+        ScheduleLiveApply(); /* per-output calibration is never linked */
     } else if (kind >= HIT_WIDTH_0 && kind < HIT_WIDTH_0 + 8 && idx >= 0 && idx < cg->swatchCount) {
         cg->widths[idx] = 0.25 * pow(16.0, t);
         SyncLinkedZone();

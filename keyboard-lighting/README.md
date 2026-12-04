@@ -2,6 +2,70 @@
 
 The executable, configuration, and strict compatibility constraints remain in Git; this page keeps the owner-facing diagnostics needed offline.
 
+## LED preview and current / destination
+
+The native panel keeps the actual keyboard/bar LED colours from the engine's
+published output. Under them is a separate **Current (blue)** / **Destination
+(gold ring)** position lane for the selected Alive output. Keyboard coordinates
+run left to right; the bar is a loop with 0 = 100 percent and its configured
+front anchor shown explicitly. These are animation-centre coordinates, not
+measured physical lamp positions. Off, stale or mismatched activity blanks the
+markers. The concise Energy / Interest activity card is retained; internal
+neural diagnostics do not replace the LED preview.
+
+## Named colour / palette library
+
+Below the palette, choose **Colour library...** or **Save palette...**. Enter a
+name and choose **Save palette (new)** for the output's colours plus band widths,
+or **Save colour (new)** for the chosen source band. The library holds up to
+32 named entries, shared for reuse across Keyboard and Bar. Unicode names are
+supported (up to 47 UTF-16 units). Save new never overwrites a selected entry;
+a full library asks you to delete one or explicitly update it.
+
+Select an entry and use **Use selected entry** (or double-click). A colour
+replaces only the chosen target band's RGB; a palette replaces its colours and
+widths. With Link enabled only that colour/width palette is also copied to the
+peer. Effect, On/Off, brightness, speed and device calibration are not changed.
+**Update selected** explicitly replaces the saved colours, retaining the name;
+**Rename** keeps the saved colours, and **Delete** leaves current lighting alone.
+Update and Delete require confirmation with No as the default.
+
+The checksummed/versioned file is
+`%LOCALAPPDATA%\KeyboardLighting\colour-library.txt`. Failed writes do not
+claim success, and corrupt/unreadable/newer files are not silently replaced.
+Fresh reads retain unrelated sequential external edits; changing a selected
+entry outside the dialog requires reopening it. This is not a cross-process
+file-locking guarantee. Existing whole-look `presets.ini` and Windows picker
+custom-colour boxes keep their previous format and are not migrated or deleted.
+
+## Physical LED white balance
+
+A blue-looking physical white is different from an on-screen preview problem.
+The checked software path sends neutral RGB for a pure-white palette, including
+Balance Colours on/off, but that does not measure your LEDs or diagnose their
+white point. No guessed device correction is applied automatically.
+
+Scroll to **Output white balance - Keyboard / Bar**. Each output has separate
+Red / Green / Blue reductions, initially **100 / 100 / 100**. Select **Solid
+colour**, set white (`FFFFFF`), and keep your normal brightness. Keep the weakest
+channel at 100 percent and reduce the stronger channels until the physical white
+looks neutral to you. **Reset RGB** restores just that output to 100/100/100.
+Link and library/whole-look operations do not copy calibration between outputs.
+
+Calibration is saved separately from authored colours and applies live, after
+the unchanged master/zone/room brightness curve and before channel scaling and
+quantisation. Static and optional leave-white output use their own destination
+balance too; raw lamp/chase diagnostics intentionally remain raw. Legacy/manual
+engine startup reads saved calibration; explicit WhiteRed/WhiteGreen/WhiteBlue
+and BarWhiteRed/BarWhiteGreen/BarWhiteBlue arguments take precedence. Missing or
+invalid startup values stay neutral; partial live updates preserve other gains.
+
+This can retain the maximum available red channel rather than dimming it with
+an overall brightness correction. It cannot drive red beyond the hardware
+maximum: reducing blue/green can still reduce total light. Real white-point,
+brightness and Windows appearance acceptance remain open, not certified by
+synthetic tests. No measurements, reset or additional logs are required.
+
 ## Audio-reactive patterns: all PC playback
 
 Spectrum, VU Meter, Beat Flash and Bass Pulse now monitor **all active Windows

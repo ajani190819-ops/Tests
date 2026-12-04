@@ -34,6 +34,50 @@ static int AliveBarPosition(int u, int front, BOOL loop) {
     return u <= 500 ? (2*u*front+500)/1000 : front+(2*(1000-front)*(u-500)+500)/1000;
 }
 
+/* A coordinate lane, not a reconstruction of lamp output or a measured
+   physical front. The same checked trace feeds the activity card below. */
+static BOOL AlivePositionCurrent(void) {
+    const GroupCfg *cfg=CurGroup();
+    const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==1?1:0];
+    int owner=g_cfg.kbd.on && !strcmp(kEffects[g_cfg.kbd.effectIdx].token,"alive") ? 1 :
+              g_cfg.bar.on && !strcmp(kEffects[g_cfg.bar.effectIdx].token,"alive") ? 2 : 0;
+    int expected=g_tab==1?8:0;
+    return !g_wantOff && g_aliveTraceLive && owner && g_aliveTrace.owner==owner &&
+           (g->flags&1) && (g->flags&14)==expected && cfg->on &&
+           cfg->brightness>0 && g_cfg.masterBrightness>0;
+}
+
+static void DrawAlivePosition(HDC dc,uint32_t *px,int W,int H,RECT area,
+                              HFONT font,int dpi,int clipTop,int clipBottom) {
+    SelectObject(dc,font);
+    RECT caption={area.left,area.top,area.right,area.top+S(20,dpi)};
+    if (!AlivePositionCurrent()) {
+        AliveTraceText(dc,caption,L"Position / destination: no current Alive activity for this output.",COL_MUTED);
+        return; /* Off, stale or a previous owner never leaves moving markers. */
+    }
+    const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==1?1:0];
+    int p=g->position,goal=g->goal;
+    if(g_tab==1) {
+        p=AliveBarPosition(p,g_aliveTrace.barFront,TRUE);
+        goal=AliveBarPosition(goal,g_aliveTrace.barFront,TRUE);
+    }
+    wchar_t line[224];
+    _snwprintf(line,223,L"%s: Current (blue) %d%%  |  Destination (gold ring) %d%%",
+        g_tab==1?L"Bar path":L"Keyboard width",(p+5)/10,(goal+5)/10);
+    AliveTraceText(dc,caption,line,COL_TEXT);
+    RECT track={area.left+S(9,dpi),area.top+S(31,dpi),area.right-S(9,dpi),area.top+S(35,dpi)};
+    SmoothRoundRect(px,W,H,&track,2.0f,COL_IDLE_SLATE,COL_IDLE_SLATE,clipTop,clipBottom);
+    float cy=(float)((track.top+track.bottom)/2);
+    float gx=(float)(track.left+(track.right-track.left)*goal/1000);
+    float cx=(float)(track.left+(track.right-track.left)*p/1000);
+    SmoothCircle(px,W,H,gx,cy,(float)S(8,dpi),COL_CARD,COL_WARN,clipTop,clipBottom);
+    SmoothCircle(px,W,H,cx,cy,(float)S(4,dpi),COL_ACCENT,COL_ACCENT,clipTop,clipBottom);
+    RECT legend={area.left,area.top+S(46,dpi),area.right,area.top+S(66,dpi)};
+    if(g_tab==1) _snwprintf(line,223,L"Loop seam: 0 = 100%%. Front anchor: %d%% (not measured).",(g_aliveTrace.barFront+5)/10);
+    else _snwprintf(line,223,L"Left 0%% / centre 50%% / right 100%%. Animation centre, not individual lamps.");
+    AliveTraceText(dc,legend,line,COL_MUTED);
+}
+
 /* The default view is the creature, not the network's internal activations.
    Both gauges come from the same checked live decision snapshot. */
 static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,

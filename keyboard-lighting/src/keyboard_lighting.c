@@ -138,6 +138,7 @@ typedef struct {
     int      swatchCount;  /* 2..8 */
     COLORREF swatches[8];
     double   widths[8];    /* 0.25..4.0 */
+    int      white[3];     /* per-output RGB gains, 0..100; never linked/preset */
 } GroupCfg;
 
 #include "parts/alive_settings.h"
@@ -187,7 +188,9 @@ enum HitKind {
     HIT_SLIDER_UPDATE,
     HIT_PICK_UPDATE,
     HIT_INPUT_COMPUTER, HIT_INPUT_PLAYBACK, HIT_INPUT_MIC, HIT_INPUT_CAMERA,
-    HIT_INPUT_AUTO, HIT_INPUT_OPTIONS
+    HIT_INPUT_AUTO, HIT_INPUT_OPTIONS,
+    HIT_COLOUR_LIBRARY, HIT_SAVE_PALETTE,
+    HIT_WHITE_RED, HIT_WHITE_GREEN, HIT_WHITE_BLUE, HIT_WHITE_RESET
 };
 
 typedef struct {
@@ -431,6 +434,7 @@ static void InitDefaultCfg(void) {
     g_cfg.bar.swatches[0] = RGB(0, 180, 255);
     g_cfg.bar.swatches[1] = RGB(255, 0, 102);
     for (int i = 0; i < 8; i++) g_cfg.bar.widths[i] = 1.0;
+    for (int i = 0; i < 3; i++) g_cfg.kbd.white[i] = g_cfg.bar.white[i] = 100;
 }
 
 
@@ -446,6 +450,7 @@ static void InitDefaultCfg(void) {
 #include "../../shared/win32/suite_emblem.c"
 #include "parts/ui_renderer.c"
 #include "parts/emblem.c"
+#include "parts/colour_library.c"
 #include "parts/mouse_drag_menus.c"
 #include "parts/window_activation.c"
 #include "parts/alive_controls.c"

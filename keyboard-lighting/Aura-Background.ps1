@@ -70,6 +70,13 @@ param(
     [switch]$NativeBrightness,
     [ValidateSet('auto','on','off')]
     [string]$Smooth = 'auto',
+    # Output calibration is separate from the palette and master curve.
+    [ValidateRange(0,100)][int]$WhiteRed = 100,
+    [ValidateRange(0,100)][int]$WhiteGreen = 100,
+    [ValidateRange(0,100)][int]$WhiteBlue = 100,
+    [ValidateRange(0,100)][int]$BarWhiteRed = 100,
+    [ValidateRange(0,100)][int]$BarWhiteGreen = 100,
+    [ValidateRange(0,100)][int]$BarWhiteBlue = 100,
 
     # Hardware backlight level to hold, 0 to 3, or -1 to leave it alone.
     #
@@ -257,6 +264,16 @@ public class PalSet {
 // One independently-controlled set of lamps. The deck keys and the light
 // bar each get one of these, so they can run different effects, palettes
 // and speeds at the same time.
+// One immutable RGB snapshot. No guessed device profile, clipping boost or
+// palette rewrite. 100/100/100 is exactly the previous output path.
+public sealed class OutputBalance {
+  public readonly int Red, Green, Blue;
+  static int Gain(int value) { return value >= 0 && value <= 100 ? value : 100; }
+  public OutputBalance(int red, int green, int blue) {
+    Red=Gain(red); Green=Gain(green); Blue=Gain(blue);
+  }
+}
+
 public class Zone {
   public string Name = "";
   public int[]  Idx  = new int[0];     // indices into the engine's lamp arrays
@@ -269,6 +286,8 @@ public class Zone {
   public double Speed  = 1.0;
   public double Brightness = 1.0;   // this group's own slider, 0..1
   public double Master     = 1.0;   // master slider / Fn keys, 0..1
+  public OutputBalance Balance = new OutputBalance(100,100,100);
+  public volatile OutputBalance LiveBalance = null;
   public bool   Mirror = false, Reverse = false, Equalise = true, Loop = false, SoftBlend = true;
   public bool   Enabled = true;
   public double Dir { get { return Reverse ? -1.0 : 1.0; } }
@@ -1902,6 +1921,14 @@ public class LampEngine {
     if (r < 0) r = 0; else if (r > 255) r = 255;
     if (g < 0) g = 0; else if (g > 255) g = 255;
     if (b < 0) b = 0; else if (b > 255) b = 255;
+    // Correct the physical output, AFTER the unchanged brightness curve and
+    // clamping, BEFORE quantisation. Never renormalise/boost another channel.
+    OutputBalance balance = gr.Balance;
+    if (balance != null) {
+      r *= balance.Red / 100.0;
+      g *= balance.Green / 100.0;
+      b *= balance.Blue / 100.0;
+    }
     fr[i] = r; fg[i] = g; fb[i] = b;
   }
 
@@ -2259,6 +2286,8 @@ public class LampEngine {
       if (le != null && le.Length > 0) gr.Effect = le;
       int en = gr.LiveEnabled;
       if (en >= 0) gr.Enabled = (en != 0);
+      OutputBalance balance = gr.LiveBalance;
+      if (balance != null) gr.Balance = balance;
 
       // One read of one reference: whatever we get here is a complete,
       // self-consistent palette. It cannot be a mix of the old and new
@@ -3207,7 +3236,7 @@ public class LampEngine {
     view.Name=original.Name;view.Idx=original.Idx;
     view.Pos=original.Name == "bar" ? original.PosLoop : original.PosAcross;
     if (view.Pos == null) view.Pos=original.Pos;
-    view.Enabled=original.Enabled;view.Master=original.Master;view.Brightness=original.Brightness;
+    view.Enabled=original.Enabled;view.Master=original.Master;view.Balance=original.Balance;view.Brightness=original.Brightness;
     view.Effect="alive";view.Speed=1.0;view.Reverse=false;view.Mirror=false;view.Loop=original.Name == "bar";
     view.Creature=original.Creature;
     // Colour and phase belong to the same creature, not each saved effect.
@@ -3936,6 +3965,16 @@ public class LampEngine {
     for (int i = 0; i < LampCount; i++) {
       fr[i]=rr; fg[i]=gg; fb[i]=bb;
       er[i]=0;  eg[i]=0;  eb[i]=0;
+    }
+    // One-shot static / leave-white use the same destination calibration.
+    // Raw SetOne zone/chase diagnostics intentionally remain uncorrected.
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone gr = Groups[z]; OutputBalance balance = gr.Balance;
+      if (balance == null) continue;
+      for (int j = 0; j < gr.Idx.Length; j++) {
+        int i = gr.Idx[j]; if (i < 0 || i >= LampCount) continue;
+        fr[i]=rr*(balance.Red/100.0); fg[i]=gg*(balance.Green/100.0); fb[i]=bb*(balance.Blue/100.0);
+      }
     }
     Push(true);
     nextFrameAt = -1.0; PublishFrame();
@@ -5741,6 +5780,43 @@ if ($null -ne $zoneRingOverride -and -not $PSBoundParameters.ContainsKey('BarLay
     Say ("  Light bar ring: {0} (from your saved zone map)." -f $(if ($zBar.Loop) { 'on' } else { 'off' })) 'Yellow'
 }
 
+function Read-OutputBalance {
+    param($block, $fallback)
+    # Missing/invalid members preserve the current complete snapshot. A legacy
+    # theme or a brightness-only write must not silently reset calibration.
+    $values = @(100,100,100)
+    if ($null -ne $fallback) { $values = @($fallback.Red,$fallback.Green,$fallback.Blue) }
+    $keys = @('WhiteRed','WhiteGreen','WhiteBlue')
+    for ($c=0; $c -lt 3; $c++) {
+        $value=0
+        if ($null -ne $block -and $null -ne $block.($keys[$c]) -and
+            [int]::TryParse([string]$block.($keys[$c]),[ref]$value) -and $value -ge 0 -and $value -le 100) {
+            $values[$c]=$value
+        }
+    }
+    return New-Object OutputBalance($values[0],$values[1],$values[2])
+}
+
+# Legacy Tray/manual starts also retain saved calibration. Explicit native/CLI
+# gains win. Read only these six fields; never change effects or grant inputs.
+function Set-StartupOutputBalance {
+    param($zones, [string]$path, $overrides)
+    $saved=$null
+    try { $saved=Get-Content $path -Raw -ErrorAction Stop | ConvertFrom-Json } catch { }
+    $blocks=@($saved.Kbd,$saved.Bar)
+    for ($z=0; $z -lt [Math]::Min(2,$zones.Count); $z++) {
+        $point=Read-OutputBalance $blocks[$z] $null
+        $values=@($point.Red,$point.Green,$point.Blue)
+        $keys=@('WhiteRed','WhiteGreen','WhiteBlue')
+        for ($c=0; $c -lt 3; $c++) {
+            $key=$(if ($z -eq 1) { 'Bar' } else { '' })+$keys[$c]
+            if ($null -ne $overrides -and $overrides.ContainsKey($key)) { $values[$c]=$overrides[$key] }
+        }
+        $zones[$z].Balance=New-Object OutputBalance($values[0],$values[1],$values[2])
+    }
+}
+Set-StartupOutputBalance @($zDeck,$zBar) (Join-Path $env:LOCALAPPDATA 'KeyboardLighting\panel.json') $PSBoundParameters
+
 function Set-StartupPreferences {
     param($engine, $zones, [string]$steady)
     foreach ($z in $zones) { $z.SoftBlend = ($steady -ne 'off') }
@@ -6611,6 +6687,9 @@ function Apply-LiveTheme {
         if ([bool]$lv)  { $fl = $fl -bor 8 }
         if ([bool]$sbv) { $fl = $fl -bor 16 }
         $z.LiveFlags = $fl
+        $point=$z.LiveBalance
+        if ($null -eq $point) { $point=$z.Balance }
+        $z.LiveBalance=Read-OutputBalance $blk $point
 
         $onv = $blk.On
         if ($null -eq $onv) { $onv = $true }

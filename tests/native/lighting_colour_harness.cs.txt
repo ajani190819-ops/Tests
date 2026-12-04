@@ -287,7 +287,55 @@ public static class LightingColourReplay {
       e.Now+=1.0/rate;Send(e,false,0);Check(LampEngine.ColourTestWrites==0,"held high-rate gradient shimmered");
     }
   }
+  static void OutputWhiteBalance() {
+    OutputBalance invalid=new OutputBalance(-1,101,0);
+    Check(invalid.Red==100&&invalid.Green==100&&invalid.Blue==0,"invalid gain/default or zero changed");
+    foreach(string effect in new string[] {"static","alive"}) foreach(bool equalise in new bool[] {false,true})
+    foreach(int scale in new int[] {63,255}) {
+      LampEngine e=Fixture(0,scale,false);e.MotionTestInit(effect);e.DitherMode=0;
+      e.MaxG=scale==63?127:255;e.MaxB=255;
+      for(int z=0;z<2;z++) {
+        e.Groups[z].Master=e.Groups[z].Brightness=1;e.Groups[z].Equalise=equalise;
+        e.SharedTestPalette(z,255,255,255);
+      }
+      int[] savedPalette=e.Groups[0].PalR;
+      e.MotionTestFrame(0,0);double[] raw=e.MotionTestColours();
+      Check(raw[0]>0,"pure white fixture did not light");
+      for(int i=0;i<16;i++) {
+        Check(System.Math.Abs(raw[i*3]-raw[i*3+1])<0.0001&&System.Math.Abs(raw[i*3+1]-raw[i*3+2])<0.0001,"uncalibrated pure white has a software colour cast");
+        if(effect=="static") Check(raw[i*3]>254.999,"full white software ceiling reduced");
+      }
+      e.Groups[0].Balance=new OutputBalance(100,84,57);e.Groups[1].Balance=new OutputBalance(93,100,75);
+      e.MotionTestFrame(0,0);double[] corrected=e.MotionTestColours();
+      for(int i=0;i<16;i++) {
+        double[] gains=i<4?new double[] {1,0.84,0.57}:new double[] {0.93,1,0.75};
+        for(int c=0;c<3;c++) Check(System.Math.Abs(corrected[i*3+c]-raw[i*3+c]*gains[c])<1e-9,"actual Frame/destination calibration changed or boosted another channel");
+      }
+      if(effect=="alive") for(int z=0;z<2;z++) {
+        Zone view=(Zone)typeof(LampEngine).GetMethod("SharedAliveView",Hidden).Invoke(e,new object[] {e.Groups[z],z});
+        Check(System.Object.ReferenceEquals(view.Balance,e.Groups[z].Balance),"shared palette replaced destination hardware balance");
+      }
+      Send(e,false,0);CheckRounded(e);
+      Check(System.Object.ReferenceEquals(savedPalette,e.Groups[0].PalR)&&e.Groups[0].Master==1&&e.Groups[1].Brightness==1,"calibration rewrote saved palette/master/brightness");
+      e.Groups[0].LiveBalance=new OutputBalance(100,90,60);e.Groups[0].LiveDirty=true;
+      e.MotionTestFrame(0,0);double[] live=e.MotionTestColours();
+      Check(System.Math.Abs(live[0]-raw[0])<1e-9&&System.Math.Abs(live[1]-raw[1]*0.90)<1e-9&&System.Math.Abs(live[2]-raw[2]*0.60)<1e-9,"RGB snapshot not applied at render boundary");
+      Check(e.Groups[0].XfadeLeft==0,"output calibration restarted a palette fade");
+      e.Groups[0].Master=0;e.Groups[1].Brightness=0;e.MotionTestFrame(0,0);
+      foreach(double value in e.MotionTestColours()) Check(value==0,"output balance bypassed manual Off");
+      // One-shot static and optional leave-white also use the destination's
+      // balance, without changing their existing global-brightness contract.
+      e.Brightness=1; e.Solid(255,255,255); double[] solid=e.MotionTestColours();
+      for(int i=0;i<16;i++) {
+        double[] gains=i<4?new double[] {1,0.90,0.60}:new double[] {0.93,1,0.75};
+        for(int c=0;c<3;c++) Check(System.Math.Abs(solid[i*3+c]-255*gains[c])<1e-9,"one-shot / leave-white bypassed destination calibration");
+      }
+      e.SetOne(0,255,255,255);double[] diagnostic=e.MotionTestColours();
+      Check(diagnostic[0]==255&&diagnostic[1]==255&&diagnostic[2]==255,"raw lamp checker is no longer raw");
+    }
+  }
   public static void Run() {
+    OutputWhiteBalance();
     RatePolicy(); GradientRates();
     Steady(); Modes(); HeldBlack(); Neutral(); Retry(); Layout(); ReportRouting(); NoWriteCost(); Transaction();
     System.Console.WriteLine("Lighting actual C# colour and rate-invariant gradient/writer regressions passed");

@@ -166,6 +166,11 @@ static void ParseGroupJson(const char *src, const char *end, GroupCfg *g) {
     g->reverse = JsonBool(src, end, "Reverse", g->reverse);
     g->equalise = JsonBool(src, end, "Equalise", g->equalise);
     g->loop = JsonBool(src, end, "Loop", g->loop);
+    const char *whiteKeys[] = {"WhiteRed", "WhiteGreen", "WhiteBlue"};
+    for (int c = 0; c < 3; c++) {
+        int gain = JsonInt(src, end, whiteKeys[c], 100);
+        g->white[c] = gain >= 0 && gain <= 100 ? gain : 100;
+    }
     if (g->speed < 1) g->speed = 1;
     if (g->speed > 50) g->speed = 50;
     if (g->brightness < 0) g->brightness = 0;
@@ -289,6 +294,9 @@ static void MergeGroupCfg(GroupCfg *local, const GroupCfg *base, const GroupCfg 
     MERGE_GROUP(on); MERGE_GROUP(effectIdx); MERGE_GROUP(speed); MERGE_GROUP(brightness);
     MERGE_GROUP(mirror); MERGE_GROUP(reverse); MERGE_GROUP(equalise); MERGE_GROUP(loop);
     MERGE_GROUP(swatchCount); MERGE_GROUP(swatches); MERGE_GROUP(widths);
+    for (int c = 0; c < 3; c++) {
+        if (local->white[c] == base->white[c]) local->white[c] = disk->white[c];
+    }
 #undef MERGE_GROUP
 }
 
@@ -385,6 +393,8 @@ static BOOL PatchPanelJson(char **json) {
         BOOLEAN(name, "On", g->on); NUMBER(name, "Speed", g->speed); NUMBER(name, "Brightness", g->brightness);
         BOOLEAN(name, "Mirror", g->mirror); BOOLEAN(name, "Reverse", g->reverse);
         BOOLEAN(name, "Equalise", g->equalise); BOOLEAN(name, "Loop", g->loop);
+        NUMBER(name, "WhiteRed", g->white[0]); NUMBER(name, "WhiteGreen", g->white[1]);
+        NUMBER(name, "WhiteBlue", g->white[2]);
         snprintf(value, sizeof(value), "\"%s\"", kEffects[g->effectIdx].label); PATCH(name, "Effect", value);
         n = (size_t)snprintf(value, sizeof(value), "[");
         for (int i = 0; i < g->swatchCount; i++) {

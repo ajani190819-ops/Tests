@@ -91,6 +91,25 @@ Line numbers drift — search for the symbol names.
      fallback. Discovery failure retains healthy workers; closing managers/workers
      are retained until actual exit. Music demand stays separate from Alive's
      Playback opt-in. Formats/limits and evidence: `keyboard-lighting/PLAYBACK.md`.
+   - Native colour library:32 named UTF16 entries/1..8 stops + exact widths;
+     `colour_library_store.h` is actual bounded parser/checksum/CRUD/capture/apply.
+     Separate profile `colour-library.txt`; no preset/picker migration. New only
+     uses free slots, explicit confirmed Update/Delete, separate Rename. Failed
+     I/O does not publish success; reload retains unrelated sequential edits,
+     selected-entry snapshot conflict refusal is not an interprocess lock.
+     `colour_library.c` is modal Soft Slate; Use/Link copies colours/widths only.
+   - `GroupCfg.white[3]`/OutputBalance: independent0..100 RGB attenuation per
+     output, neutral100 defaults. Native scoped JSON merge/theme/CLI startup;
+     legacy PS startup retains saved six gains, explicit CLI wins. One immutable
+     live snapshot/render-boundary read; shared Alive retains destination gains.
+     SetZoneG applies after unchanged curve/clamp, before channel max/dither;
+     Solid/leave-white also calibrate, raw zone/chase diagnostics do not.
+     Link/whole-look/library do not copy gains. No palette/master rewrite, gain
+     boost, measured profile or physical white/brightness-recovery claim.
+   - Native preview keeps actual RGB lamps plus selected-output Current/blue,
+     Destination/gold-ring lane; width or canonical perimeter/front inverse.
+     Off/stale/owner/flags reject, no fabricated lamp count; front not measured.
+     Windows dialog appearance and physical white/front/order/flicker remain open.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.
 

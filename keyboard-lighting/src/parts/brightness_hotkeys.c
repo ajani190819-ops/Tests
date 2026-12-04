@@ -39,9 +39,9 @@ static const wchar_t *HelpForHit(int hitIdx) {
     case HIT_HDR_RESTART:   return L"Restart the lighting engine - use if the lights ever freeze or after an update.";
     case HIT_SLIDER_MASTER: return L"Overall brightness of ALL lights, 0-100%. Same scale the Fn F2 / F3 keys move. 0% = full off.";
     case HIT_TAB_KBD:
-    case HIT_TAB_BAR:       return L"Choose which zone the settings below edit. 'Link Zones' keeps both zones identical.";
+    case HIT_TAB_BAR:       return L"Choose which zone the settings below edit. 'Link Zones' copies the look, not hardware RGB balance.";
     case HIT_TOG_ZONE_ON:   return L"Turn just this zone (Keyboard / Light Bar) on or off without losing its pattern.";
-    case HIT_TOG_LINK:      return L"Link Zones: every change you make here is copied to the other zone automatically.";
+    case HIT_TOG_LINK:      return L"Link Zones: effect, colours and motion changes copy to the other zone. Hardware white balance stays per output.";
     case HIT_PICK_EFFECT:   return L"Pick the animation pattern. Each entry lists what it does in this bar.";
     case HIT_SWATCH_ADD:    return L"Add another colour band to the palette (up to 8).";
     case HIT_SWATCH_REM:    return L"Remove the last colour band from the palette.";
@@ -49,6 +49,11 @@ static const wchar_t *HelpForHit(int hitIdx) {
     case HIT_SLIDER_UPDATE:
     case HIT_PICK_UPDATE:   return L"Target 5-240 lighting updates/second for both zones. Animation speed stays the same; device limits and overload protection apply.";
     case HIT_SLIDER_BRIGHT: return L"Brightness of just this zone, 0-100%. 0% = this zone dark. Multiplies with Master.";
+    case HIT_COLOUR_LIBRARY: return L"Reuse, name, update or delete saved colours and palettes. Effects and brightness stay unchanged.";
+    case HIT_SAVE_PALETTE: return L"Name and save this output's colours and band widths in the colour library.";
+    case HIT_WHITE_RED: case HIT_WHITE_GREEN: case HIT_WHITE_BLUE:
+        return L"Output-only RGB balance for this device. 100% is unchanged; reduce stronger channels to neutralise white. No gain boost.";
+    case HIT_WHITE_RESET: return L"Reset only this output's RGB balance to 100 / 100 / 100. Saved colours stay unchanged.";
     case HIT_TOG_LOOP:      return L"Loop Travel: pattern circles the Light Bar ring. Off: it bounces back and forth.";
     case HIT_TOG_EQ:        return L"Balance Colours: gently moves palette stops toward similar visual lightness while preserving hue.";
     case HIT_TOG_MIRROR:    return L"Mirror: the pattern runs out from the centre to both ends.";
@@ -89,7 +94,8 @@ static void FormatThemeBlock(const GroupCfg *g, const char *name, char *out, siz
         "    \"Mirror\": %s,\r\n"
         "    \"Reverse\": %s,\r\n"
         "    \"Equalise\": %s,\r\n"
-        "    \"Loop\": %s\r\n"
+        "    \"Loop\": %s,\r\n"
+        "    \"WhiteRed\": %d, \"WhiteGreen\": %d, \"WhiteBlue\": %d\r\n"
         "  }",
         name,
         g->on ? "true" : "false",
@@ -100,7 +106,7 @@ static void FormatThemeBlock(const GroupCfg *g, const char *name, char *out, siz
         g->mirror ? "true" : "false",
         g->reverse ? "true" : "false",
         g->equalise ? "true" : "false",
-        g->loop ? "true" : "false");
+        g->loop ? "true" : "false", g->white[0], g->white[1], g->white[2]);
 }
 
 static void WriteThemeJson(void) {
@@ -135,7 +141,10 @@ static void SyncLinkedZone(void) {
     if (!g_cfg.link) return;
     GroupCfg *src = CurGroup();
     GroupCfg *dst = (g_tab == 1) ? &g_cfg.kbd : &g_cfg.bar;
+    int savedWhite[3];
+    memcpy(savedWhite, dst->white, sizeof(savedWhite));
     *dst = *src;
+    memcpy(dst->white, savedWhite, sizeof(savedWhite)); /* device, not look */
 }
 
 static void WriteHeartbeat(void) {

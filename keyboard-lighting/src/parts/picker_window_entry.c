@@ -48,6 +48,7 @@ static void PickSwatchColor(HWND hwnd, int idx) {
     g_pickOrig = cg->swatches[idx];
     g_pickLast = cg->swatches[idx];
     g_pickIdx  = idx;
+    g_colourSwatch = idx;
     g_pickLive = FALSE;
     if (ChooseColorW(&cc)) {
         cg->swatches[idx] = cc.rgbResult;
@@ -207,6 +208,12 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
         g_cfg.overlay = !g_cfg.overlay;
         SavePanelCfg();
         if (!g_wantOff) StartEngine();
+    } else if (kind == HIT_COLOUR_LIBRARY || kind == HIT_SAVE_PALETTE) {
+        OpenColourLibrary(hwnd, kind == HIT_SAVE_PALETTE);
+        return;
+    } else if (kind == HIT_WHITE_RESET) {
+        for (int c = 0; c < 3; c++) cg->white[c] = 100;
+        FlushLiveApply();
     } else if (kind == HIT_FOOT_SAVEP) {
         int slot = g_presetIdx;
         if (slot < 0) {
@@ -357,6 +364,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (PtInRect(&g_hits[i].rect, pt) &&
                 (k == HIT_SLIDER_MASTER || k == HIT_SLIDER_SPEED ||
                  k == HIT_SLIDER_BRIGHT || k == HIT_SLIDER_UPDATE ||
+                 (k >= HIT_WHITE_RED && k <= HIT_WHITE_BLUE) ||
                  (k >= HIT_WIDTH_0 && k < HIT_WIDTH_0 + 8))) {
                 g_dragKind = k;
                 g_dragIdx  = g_hits[i].index;

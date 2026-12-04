@@ -1,6 +1,90 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Energy / Interest and built-in computer arousal (current)
+## LED preview, named library and output white balance (current)
+
+Owner chose LED preview + current/destination lane, and a clearer named colour/
+palette library, not a restart-loss diagnosis. White report concerns actual LEDs
+at pure white/zero saturation/max brightness, not the cropped UI screenshot.
+Affected outputs and measured gains are unspecified. Defaults remain neutral;
+no physical root cause, measured profile or full-brightness recovery is claimed.
+
+Native live-lighting card keeps actual post-Push lamp colours and adds a labelled
+blue Current/gold-ring Destination lane for the selected Alive output. Width or
+canonical loop/front coordinates, seam0=100%; front not measured. Off/Stop,
+zero manual brightness, stale/owner/geometry mismatch blank markers. No guessed
+12-lamp placeholder without a fresh frame. Existing Energy/Interest/four actions,
+palette ownership, frozen model, source consent/lifecycle and saved restore stay.
+
+Native Colour library/Save palette actions are outside elevation gating.32 named
+entries;47 UTF16 units;1..8 RGB stops, widths0.25..4; Unicode hex/ASCII/checksum.
+New never replaces a selection/full slot. Confirmed Update keeps name, Rename
+keeps RGB/widths, confirmed Delete leaves current output. Use a colour only on
+its target band; palette use/Link copies only colours/widths, preserving each
+output's effect/Off/brightness/motion/calibration. Separate local profile file;
+legacy whole looks and picker custom boxes are unchanged. Fresh-read/snapshot
+conflict refusal protects sequential external edits, not simultaneous writers.
+Corrupt/unreadable/newer files and failed writes do not claim success/overwrite.
+
+Per-output WhiteRed/Green/Blue0..100 are saved in panel.json/theme and sent at
+native startup; legacy/manual startup reads saved values with explicit CLI wins.
+Invalid/missing startup values are neutral. Partial/legacy live themes retain
+other/pending gains. One immutable snapshot applied at render boundary, own
+balance retained through shared Alive. Attenuation after unchanged curve/clamp,
+before channel maxima/dither; no renormalisation/boost/palette/master mutation.
+Static/leave-white calibrate too; raw lamp/chase checker intentionally bypasses.
+Link/look/library do not copy calibration. Reset RGB affects the chosen output.
+
+Optional installed use (not an owner-diagnosis/log gate):
+- Verify Windows dialog text/tab navigation at ordinary/high DPI, scrolling and
+  selected Keyboard/Bar. Watch both real lamp colours and Current/Destination.
+- Name/save/reopen/apply a colour and a differently weighted palette; existing
+  whole looks/custom boxes should remain. Update/Delete default No; a full or
+  unwritable library should report failure without replacing another entry.
+- Set Solid colour/FFFFFF; retain weak channel100, reduce stronger channels.
+  Test Keys/Bar separately. Output correction leaves authored palette/brightness
+  alone; total light can still fall because weak red cannot exceed hardware max.
+
+Verified software: all8 Windows cross-builds/current embedded script, full
+uncached repository checks in both dependency states;367 Windows-app methods.
+161 lighting methods/13 UBSan native compiles pass. Actual store/parser/CRUD,
+source-selected save/update/rename/delete and limited-scope Use helpers run
+against deterministic disk/control boundaries, including full/failed I/O,
+Unicode/precision, every truncation/byte corruption and sequential stale edits.
+Native layout/position tests cover96..192DPI/644..1144 widths, front/seam,
+coincident markers and Off/stale/owner/geometry rejection, not Windows pixels.
+Unmodified228117-character production C#5 compile/165 references and all7 full
+supplemental CoreCLR replays pass. Actual Frame/static/Alive/Equalise/mixed
+63/127/255 maxima, palette/master invariance, mailbox/Off/one-shot output tests
+use synthetic I/O; no physical sources/devices acquired. Stock Windows PS5.1
+startup/live/legacy/invalid/partial/calibration checks are wired in the existing
+CI entry; no local PowerShell. Exact-tip CI/public readback are separate
+post-push evidence recorded in the Drive Guide, not inferred from local tests.
+
+Full1426/1426 registered mutations detected;0 survivors/stale/errors/skips;
+510-test clean pre/post gates. All1367 released IDs/files/labels/owners/order
+retained,2 equivalent needle ports(kbl-linked-51/52),59 appended cases.
+Exact98-source restoration plus independent432-file byte audit;1011.140s;
+one worker/no verdict cache/no source edits during sweep. One preliminary
+embedded-NUL survivor exposed a missing malformed-name fixture; that assertion
+was added and the unchanged mutation then detected, not deleted or weakened.
+Canonical registry SHA256
+`24b4c8228b47b7f3a63a150ddc565bfb73f87243cf642773e3d073a8e42c35c7`;
+98-source SHA256
+`a1deffee5f0e4e3c34756fdd4aba8b8f844b09f8384ee087e7e2c2b573ff11a2`.
+Lighting639488 bytes SHA256
+`e540c4fd9de299a8619a8c3af0120c84e1e9c3136ffad3f4170c69ff68b701b8`
+embeds exact351202-byte Aura SHA256
+`d8109b2d964db4046ce85ccc3692947024ec410400cdcab0df585563c20a0402`.
+Other7 EXEs/Hub2.8.75/model/trainer/shared artwork unchanged. Implementation and
+separate RELEASED marker require their own build/check gates, then one push on
+the active Arena branch with the normal stopped-app replacement; no main merge.
+Physical LED white/front/order/flicker, Windows appearance/interaction and sensor
+availability/accuracy/sharing remain OPEN; software/CI is not installed proof.
+No additional log request. NEXT physical/flicker/capability/lamp order/Bar map
+-> Balance/Steady -> independent Tray audits -> processed preview.
+Icons/renumbering PAUSED; Orca PARKED; optimization DEFERRED; reconciliation OPEN.
+
+## Prior Energy / Interest and built-in load release (historical)
 
 Approved refinement: exactly Energy / Interest; boredom/habituation internal.
 Meaningful face/signal changes renew remaining Interest, never refill Energy;

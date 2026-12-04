@@ -182,9 +182,10 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listTop = headerH + S(12, dpi);
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
-    int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
+    int hCard1 = S(304, dpi), hCard2 = S(118, dpi), hCard3 = S(158, dpi), hCard4 = S(226, dpi);
+    int hBalance = S(136,dpi);
     int hCard5 = S(568, dpi);
-    g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + gap * 4 + S(16, dpi);
+    g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + hBalance + gap * 5 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
     if (g_scrollY > maxSc) g_scrollY = maxSc;
@@ -219,7 +220,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     SelectObject(mem, fCard);
     SetTextColor(mem, COL_TEXT);
     RECT c1Title = { c1.left + S(64, dpi), c1.top + S(14, dpi), c1.right - S(150, dpi), c1.top + S(38, dpi) };
-    DrawTextW(mem, g_hasLiveFrame ? L"ROG Strix G16 Live Strip" : L"ROG Strix G16 - no live output", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    DrawTextW(mem, g_hasLiveFrame ? L"Live lighting" : L"Lighting - no fresh output", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     /* Status Pill on Card 1 */
     SelectObject(mem, fBadge);
@@ -254,14 +255,13 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         SmoothRoundRect(px, W, H, &zr, (float)S(6, dpi), g_liveCols[i], COL_BORDER, listTop, listBot);
     }
 
-    int bn = g_liveBarN > 0 ? g_liveBarN : 12;
-    if (bn < 1) bn = 1;
+    int bn = g_hasLiveFrame ? g_liveBarN : 0;
     int barLeft = c1.left + S(16, dpi) + kbdStripW + splitGap;
     float ringCx = (float)(barLeft + barStripW / 2);
     float ringCy = (float)(c1.top + S(96, dpi));
     float ringR  = (float)S(44, dpi);
     float dotR   = (float)S(9, dpi);
-    SmoothRingTrack(px, W, H, ringCx, ringCy, ringR, (float)S(3, dpi),
+    if (bn > 0) SmoothRingTrack(px, W, H, ringCx, ringCy, ringR, (float)S(3, dpi),
                     COL_BORDER, listTop, listBot);
     for (int i = 0; i < bn; i++) {
         /* Place each lamp at its established ring angle (layout.txt), so the
@@ -281,10 +281,23 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
                      g_liveCols[lamp], COL_BORDER, listTop, listBot);
     }
 
+    SelectObject(mem,fSmall); SetTextColor(mem,COL_MUTED);
+    wchar_t zoneLabel[80];
+    RECT keysLabel={c1.left+S(16,dpi),c1.top+S(46,dpi),c1.left+S(16,dpi)+kbdStripW,c1.top+S(66,dpi)};
+    if(g_hasLiveFrame) _snwprintf(zoneLabel,79,L"Keyboard - %d zones",g_liveKbdN);
+    else _snwprintf(zoneLabel,79,L"Keyboard - waiting");
+    DrawTextW(mem,zoneLabel,-1,&keysLabel,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+    RECT barLabel={barLeft,c1.top+S(154,dpi),c1.right-S(16,dpi),c1.top+S(174,dpi)};
+    if(g_hasLiveFrame) _snwprintf(zoneLabel,79,L"Bar - %d lamps / loop view",g_liveBarN);
+    else _snwprintf(zoneLabel,79,L"Bar - waiting");
+    DrawTextW(mem,zoneLabel,-1,&barLabel,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+    RECT positionLane={c1.left+S(16,dpi),c1.top+S(180,dpi),c1.right-S(16,dpi),c1.top+S(246,dpi)};
+    DrawAlivePosition(mem,px,W,H,positionLane,fSmall,dpi,listTop,listBot);
+
     /* Master Brightness Slider */
     wchar_t mbVal[16];
     _snwprintf(mbVal, 15, L"%d%%", g_cfg.masterBrightness);
-    RECT slMaster = { c1.left + S(16, dpi), c1.top + S(152, dpi), c1.right - S(16, dpi), c1.top + S(176, dpi) };
+    RECT slMaster = { c1.left + S(16, dpi), c1.top + S(268, dpi), c1.right - S(16, dpi), c1.top + S(292, dpi) };
     int iMas = g_hitCount; AddHit(slMaster, HIT_SLIDER_MASTER, 0);
     DrawSmoothSlider(mem, px, W, H, fBadge, fBadge, slMaster, L"Master Brightness (Fn F2 / F3)", mbVal,
                      (double)g_cfg.masterBrightness / 100.0,
@@ -399,7 +412,40 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         DrawSuiteBtn(mem, px, W, H, fCard, remR, L"-", 0, g_hoverIdx == hRem, dpi, listTop, listBot);
     }
 
+    RECT libraryR={c3.left+S(16,dpi),c3.top+S(116,dpi),c3.left+S(164,dpi),c3.top+S(146,dpi)};
+    int libHit=g_hitCount;AddHit(libraryR,HIT_COLOUR_LIBRARY,0);
+    DrawSuiteBtn(mem,px,W,H,fBtn,libraryR,L"Colour library...",0,g_hoverIdx==libHit,dpi,listTop,listBot);
+    RECT savePaletteR={libraryR.right+S(8,dpi),libraryR.top,libraryR.right+S(148,dpi),libraryR.bottom};
+    int saveHit=g_hitCount;AddHit(savePaletteR,HIT_SAVE_PALETTE,0);
+    DrawSuiteBtn(mem,px,W,H,fBtn,savePaletteR,L"Save palette...",0,g_hoverIdx==saveHit,dpi,listTop,listBot);
+    SelectObject(mem,fSmall);SetTextColor(mem,COL_MUTED);
+    RECT libraryHint={savePaletteR.right+S(12,dpi),libraryR.top,c3.right-S(16,dpi),libraryR.bottom};
+    DrawTextW(mem,L"Colours / widths only; no effect or brightness change.",-1,&libraryHint,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
     y += hCard3 + gap;
+
+    /* Hardware balance belongs to each output, not to Link or a saved look. */
+    RECT balanceCard={M,y,M+CW,y+hBalance};
+    SmoothRoundRect(px,W,H,&balanceCard,(float)S(14,dpi),COL_CARD,COL_BORDER,listTop,listBot);
+    SelectObject(mem,fCard);SetTextColor(mem,COL_TEXT);
+    RECT balanceTitle={M+S(16,dpi),y+S(10,dpi),M+CW-S(140,dpi),y+S(34,dpi)};
+    DrawTextW(mem,g_tab==1?L"Output white balance - Bar":L"Output white balance - Keyboard",-1,&balanceTitle,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
+    RECT resetWhite={M+CW-S(124,dpi),y+S(9,dpi),M+CW-S(16,dpi),y+S(37,dpi)};
+    int resetHit=g_hitCount;AddHit(resetWhite,HIT_WHITE_RESET,0);
+    DrawSuiteBtn(mem,px,W,H,fBtn,resetWhite,L"Reset RGB",0,g_hoverIdx==resetHit,dpi,listTop,listBot);
+    const wchar_t *rgbNames[]={L"Red",L"Green",L"Blue"};
+    int gainW=(CW-S(64,dpi))/3;
+    for(int channel=0;channel<3;channel++) {
+        int x=M+S(16,dpi)+channel*(gainW+S(16,dpi));
+        RECT slider={x,y+S(66,dpi),x+gainW,y+S(90,dpi)};
+        wchar_t value[16];_snwprintf(value,15,L"%d%%",cg->white[channel]);
+        int hit=g_hitCount;AddHit(slider,HIT_WHITE_RED+channel,channel);
+        DrawSmoothSlider(mem,px,W,H,fSmall,fBadge,slider,rgbNames[channel],value,cg->white[channel]/100.0,
+                         g_hoverIdx==hit || g_dragKind==HIT_WHITE_RED+channel,dpi,listTop,listBot);
+    }
+    SelectObject(mem,fSmall);SetTextColor(mem,COL_MUTED);
+    RECT balanceHint={M+S(16,dpi),y+S(99,dpi),M+CW-S(16,dpi),y+S(123,dpi)};
+    DrawTextW(mem,L"Check Solid colour / white. Keep the weakest channel at 100%; reduce the others. No brightness boost.",-1,&balanceHint,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
+    y += hBalance + gap;
 
     /* ---- CARD 4: Speed, Zone Brightness & Motion Switches ---- */
     RECT c4 = { M, y, M + CW, y + hCard4 };

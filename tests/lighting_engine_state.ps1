@@ -27,8 +27,13 @@ function Import-Functions([string]$path, [string[]]$names) {
     }
 }
 Import-Functions (Join-Path $Root 'keyboard-lighting/Aura-Background.ps1') @(
-    'Set-StartupPreferences','Seed-Zone','Parse-Widths','Apply-LiveTheme',
+    'Read-OutputBalance','Set-StartupOutputBalance','Set-StartupPreferences','Seed-Zone','Parse-Widths','Apply-LiveTheme',
     'Sync-Live','Publish-Live','Set-Live','Set-UpdateSchedule','Set-AliveOptions')
+# Compile just the actual immutable calibration value, not device startup.
+$rawEngine=[IO.File]::ReadAllText((Join-Path $Root 'keyboard-lighting/Aura-Background.ps1'))
+$balanceClass=[regex]::Match($rawEngine,'(?s)public sealed class OutputBalance \{.*?\r?\n\}').Value
+Assert ($balanceClass.Length -gt 0) 'OutputBalance value type missing'
+Add-Type -TypeDefinition $balanceClass
 Import-Functions (Join-Path $Root 'keyboard-lighting/Tray.ps1') @(
     'New-GroupCfg','Fix-Widths','Copy-PanelObject','Merge-PanelObject',
     'Write-PanelAtomic','Get-PanelStamp','Load-Cfg','Save-Cfg',
@@ -70,6 +75,7 @@ function New-Zone {
         PosLoop=@(0); PosAcross=@(0); Pos=@(0); PalR=@(0,1); PalG=@(0,1); PalB=@(0,1); PalW=@(1,1)
         LiveMaster=565; LiveDirty=$false; LiveEffect='gradient'; LiveSpeedMilli=1000
         LiveFlags=0; LiveEnabled=1; LiveBrightness=1000; LivePal=$null
+        Balance=(New-Object OutputBalance(100,100,100)); LiveBalance=$null
     }
 }
 $folder = Join-Path ([IO.Path]::GetTempPath()) ('lighting-state-' + [guid]::NewGuid().ToString('N'))
@@ -93,6 +99,26 @@ try {
     $liveFile = Join-Path $folder 'live.txt'
     $CfgFile = Join-Path $folder 'panel.json'
     $ThemeFile = Join-Path $folder 'theme.json'
+    # Execute actual startup, absent/partial/invalid and mailbox paths.
+    $z0=New-Zone;$z1=New-Zone
+    [IO.File]::WriteAllText($CfgFile,'{"Kbd":{"WhiteRed":100,"WhiteGreen":84,"WhiteBlue":57},"Bar":{"WhiteRed":92,"WhiteGreen":100,"WhiteBlue":75}}')
+    Set-StartupOutputBalance @($z0,$z1) $CfgFile @{}
+    Assert ($z0.Balance.Green -eq 84 -and $z0.Balance.Blue -eq 57 -and $z1.Balance.Red -eq 92 -and $z1.Balance.Blue -eq 75) 'startup output balance not independent'
+    Set-StartupOutputBalance @($z0,$z1) $CfgFile @{WhiteBlue=65;BarWhiteRed=100}
+    Assert ($z0.Balance.Blue -eq 65 -and $z0.Balance.Green -eq 84 -and $z1.Balance.Red -eq 100) 'explicit native/CLI calibration lost to disk'
+    $point=Read-OutputBalance ([pscustomobject]@{WhiteRed=-1;WhiteGreen=101;WhiteBlue='bad'}) $z0.Balance
+    Assert ($point.Red -eq 100 -and $point.Green -eq 84 -and $point.Blue -eq 65) 'invalid calibration did not preserve current output'
+    $point=Read-OutputBalance ([pscustomobject]@{WhiteRed=0}) $point
+    Assert ($point.Red -eq 0 -and $point.Green -eq 84 -and $point.Blue -eq 65) 'partial channel/zero calibration lost'
+    $eng=[pscustomobject]@{Groups=@($z0,$z1);DitherMode=0;RequestedFps=60}
+    $NativeBrightness=$true
+    Apply-LiveTheme ([pscustomobject]@{Kbd=[pscustomobject]@{WhiteBlue=51};Bar=[pscustomobject]@{WhiteGreen=91}})
+    Assert ($z0.LiveBalance.Blue -eq 51 -and $z0.LiveBalance.Green -eq 84 -and $z1.LiveBalance.Green -eq 91 -and $z1.LiveBalance.Blue -eq 75) 'live per-output calibration crossed channels/groups'
+    Apply-LiveTheme ([pscustomobject]@{Kbd=[pscustomobject]@{Brightness=0.4};Bar=[pscustomobject]@{Brightness=0.7}})
+    Assert ($z0.LiveBalance.Blue -eq 51 -and $z1.LiveBalance.Green -eq 91) 'legacy/brightness-only theme erased pending balance'
+    [IO.File]::WriteAllText($CfgFile,'{')
+    Set-StartupOutputBalance @($z0,$z1) $CfgFile @{}
+    Assert ($z0.Balance.Red -eq 100 -and $z0.Balance.Blue -eq 100 -and $z1.Balance.Green -eq 100) 'invalid startup file guessed a device correction'
     $script:GateReassertAt = [DateTime]::UtcNow.AddDays(1)
     $script:LiveWritePending = $false
     $NativeBrightness = $true

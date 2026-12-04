@@ -16,7 +16,8 @@ typedef unsigned UINT;
 typedef uint64_t ULONGLONG;
 typedef void *HWND;
 typedef struct { int left,top,right,bottom; } RECT;
-enum { HIT_SLIDER_MASTER=4,HIT_WIDTH_0=20,HIT_SLIDER_SPEED=32,HIT_SLIDER_BRIGHT=33,HIT_SLIDER_UPDATE=100 };
+enum { HIT_SLIDER_MASTER=4,HIT_WIDTH_0=20,HIT_SLIDER_SPEED=32,HIT_SLIDER_BRIGHT=33,HIT_SLIDER_UPDATE=100,
+       HIT_WHITE_RED=110,HIT_WHITE_GREEN,HIT_WHITE_BLUE };
 static int g_tab;
 #define TRUE 1
 #define FALSE 0
@@ -33,10 +34,7 @@ static int g_tab;
 #define _snprintf snprintf
 static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s C line %d: %s\n",scenario,__LINE__,#c); exit(1); } } while (0)
-typedef struct {
-    BOOL on; int effectIdx, speed, brightness; BOOL mirror, reverse, equalise, loop;
-    int swatchCount; COLORREF swatches[8]; double widths[8];
-} GroupCfg;
+#include "lighting_group_cfg_subject.h"
 #include "alive_settings.h"
 typedef struct {
     SensorCfg inputs;
@@ -292,6 +290,40 @@ static void TestSensorConsent(void) {
     LoadPanelCfg();CHECK(g_cfg.inputs.floor==20&&g_cfg.inputs.ceiling==20);
     CHECK(g_cfg.inputs.dark==600&&g_cfg.inputs.bright==500); /* unknown, not fabricated lux */
 }
+static void TestOutputBalance(void) {
+    panelExists=TRUE;strcpy(panel,"{}");LoadPanelCfg();
+    for(int c=0;c<3;c++) CHECK(g_cfg.kbd.white[c]==100 && g_cfg.bar.white[c]==100);
+    strcpy(panel,"{\"Brightness\":57,\"MasterLevel\":565,\"metadata\":{\"WhiteRed\":3},\"Kbd\":{\"WhiteRed\":100,\"WhiteGreen\":84,\"WhiteBlue\":57,\"keep\":9},\"Bar\":{\"WhiteRed\":92,\"WhiteGreen\":100,\"WhiteBlue\":75}}");
+    LoadPanelCfg();CHECK(g_brightness.level==565&&g_cfg.kbd.white[1]==84&&g_cfg.kbd.white[2]==57&&g_cfg.bar.white[0]==92&&g_cfg.bar.white[2]==75);
+    g_cfg.kbd.speed=24;SavePanelCfg();LoadPanelCfg();WriteThemeJson();
+    CHECK(g_cfg.kbd.white[1]==84&&g_cfg.bar.white[2]==75&&g_cfg.kbd.speed==24&&g_brightness.level==565);
+    const char *end=theme+strlen(theme),*keys=JsonVal(theme,end,"Kbd"),*bar=JsonVal(theme,end,"Bar");
+    CHECK(JsonInt(keys,end,"WhiteGreen",-1)==84&&JsonInt(bar,end,"WhiteRed",-1)==92);
+    CHECK(JsonInt(JsonVal(panel,panel+strlen(panel),"Kbd"),panel+strlen(panel),"keep",0)==9);
+    for(int tab=0;tab<2;tab++) {
+        g_tab=tab;g_cfg.link=TRUE;
+        GroupCfg *src=CurGroup(),*dst=tab?&g_cfg.kbd:&g_cfg.bar;
+        int saved[3];memcpy(saved,dst->white,sizeof(saved));
+        src->swatches[0]=RGB(1,2,3);SyncLinkedZone();
+        CHECK(!memcmp(saved,dst->white,sizeof(saved))&&dst->swatches[0]==src->swatches[0]);
+        for(int channel=0;channel<3;channel++) {
+            int old[3];memcpy(old,dst->white,sizeof(old));
+            ApplySliderDrag(HIT_WHITE_RED+channel,0,(RECT){0,0,100,20},0);
+            CHECK(src->white[channel]==0&&!memcmp(old,dst->white,sizeof(old)));
+            ApplySliderDrag(HIT_WHITE_RED+channel,0,(RECT){0,0,100,20},110);
+            CHECK(src->white[channel]==100&&g_brightness.level==565);
+        }
+    }
+    /* Local R edit and an external B edit must both survive the merge. */
+    strcpy(panel,"{\"Kbd\":{\"WhiteRed\":90,\"WhiteGreen\":80,\"WhiteBlue\":70}}");LoadPanelCfg();
+    char *tmp=malloc(strlen(panel)+1);CHECK(tmp);strcpy(tmp,panel);
+    CHECK(PatchJsonMember(&tmp,"Kbd","WhiteBlue","60"));strcpy(panel,tmp);free(tmp);
+    g_cfg.kbd.white[0]=95;SavePanelCfg();LoadPanelCfg();
+    CHECK(g_cfg.kbd.white[0]==95&&g_cfg.kbd.white[1]==80&&g_cfg.kbd.white[2]==60);
+    strcpy(panel,"{\"Kbd\":{\"WhiteRed\":-1,\"WhiteGreen\":101,\"WhiteBlue\":\"50\"},\"Bar\":{\"WhiteRed\":0,\"WhiteGreen\":100,\"WhiteBlue\":1}}");
+    LoadPanelCfg();CHECK(g_cfg.kbd.white[0]==100&&g_cfg.kbd.white[1]==100&&g_cfg.kbd.white[2]==100);
+    CHECK(g_cfg.bar.white[0]==0&&g_cfg.bar.white[1]==100&&g_cfg.bar.white[2]==1);
+}
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
     if(!strcmp(scenario,"restore")) TestRestoration();
@@ -306,6 +338,7 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"failed-save")) TestFailedSaveRetry();
     else if(!strcmp(scenario,"sensor-roundtrip")) TestSensorRoundtrip();
     else if(!strcmp(scenario,"sensor-consent")) TestSensorConsent();
+    else if(!strcmp(scenario,"output-balance")) TestOutputBalance();
     else CHECK(FALSE);
     printf("Lighting state %s passed\n",scenario);return 0;
 }

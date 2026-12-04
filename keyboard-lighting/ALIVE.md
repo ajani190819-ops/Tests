@@ -266,6 +266,26 @@ four named actions, while the native card presents only Energy / Interest.
 At low render/device rates, snapshots are necessarily less frequent; these
 intervals are not an LED-latency promise.
 
+### LED preview plus current / destination
+
+The native live-lighting card retains actual post-Push keyboard/bar RGB lamps.
+Its separate selected-output lane labels **Current (blue)** and **Destination
+(gold ring)**. The smaller filled marker remains visible inside the larger
+outline when both positions coincide. Keyboard coordinates use width; bar
+coordinates invert the same canonical ring/front sampling map used by shared
+Alive, with 0 = 100 percent at the seam. The front value is configured, not
+measured hardware alignment. Saved Reverse/Mirror/Loop do not alter these
+shared-Alive coordinates; Camera Mirror still affects incoming position.
+Stop, Off, zero manual brightness, stale trace, wrong owner or wrong shared
+geometry blanks the lane instead of leaving an old moving target.
+
+The separate [colour/palette library and output RGB calibration](README.md#named-colour--palette-library)
+keep authored RGB, widths, effects and per-output device balance distinct. Shared
+Alive uses its palette owner's colours but each destination's own calibration.
+Neutral 100/100/100 calibration leaves the prior output path unchanged; reductions
+happen after the same brightness curve, without rewriting the palette or master.
+The white-point/appearance of physical LEDs is not established by this display.
+
 ### Offline training and verification boundary
 
 `python3 tools/train_alive_policy.py --train` distils an explicit authored

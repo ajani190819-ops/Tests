@@ -3329,7 +3329,8 @@ int main(void) {
         hold = hold[:hold.index("\nstatic void PressSignal")]
         self.assertIn("g_scanNext[i] = now + 30;", hold,
                       "the token target is no longer aligned with the 30 ms fine ramp")
-        destroy = src[src.index("case WM_DESTROY:"):]
+        wndproc = src[src.index("static LRESULT CALLBACK KblWndProc("):]
+        destroy = wndproc[wndproc.index("case WM_DESTROY:"):]
         destroy = destroy[:destroy.index("\n    }\n")]
         self.assertIn("FlushPendingBrightnessCfg();", destroy,
                       "quitting during the debounce can discard the final held brightness")
@@ -6962,6 +6963,8 @@ class LightingStateTests(unittest.TestCase):
         subject += "\n" + function(drag, "static void ApplySliderDrag(")
         subject += "\n" + function(bootstrap, "static void ScheduleLiveApply(void) {")
         subject += "\n" + function(bootstrap, "static void FlushLiveApply(void) {")
+        group = root[root.index("typedef struct {\n    BOOL     on;"):root.index("} GroupCfg;") + len("} GroupCfg;")]
+        (folder / "lighting_group_cfg_subject.h").write_text(group, encoding="ascii")
         (folder / "lighting_state_subject.h").write_text(subject)
         cls.exe = folder / "lighting-state"
         result = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror",
@@ -6976,6 +6979,9 @@ class LightingStateTests(unittest.TestCase):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Lighting state " + scenario + " passed", result.stdout)
+
+    def test_output_white_balance_is_per_device_exact_persistent_three_way_merged_and_not_linked(self):
+        self._run("output-balance")
 
     def test_all_eight_balance_steady_zone_combinations_survive_save_close_and_reopen(self):
         self._run("restore")
@@ -7944,6 +7950,9 @@ class LightingAliveTraceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive trace ' + scenario + ' passed', result.stdout)
 
+    def test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off(self):
+        self._run('position')
+
     def test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing(self):
         self._run('parser')
 
@@ -8800,6 +8809,191 @@ class LightingHeadTrackingTests(unittest.TestCase):
                       'Supported=false', 'GraySupported=false', 'HeadTracking=false', 'Camera=false',
                       'No camera', 'blocked.Disposed==1', 'LastBitmap.Closed'):
             self.assertTrue(guard in replay, guard)
+
+class LightingColourLibraryTests(unittest.TestCase):
+    """Actual bounded native persistence/capture/apply, synthetic atomic disk."""
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+        if not compiler:
+            raise unittest.SkipTest('portable C compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='lighting-library-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        root = (ROOT / 'keyboard-lighting/src/keyboard_lighting.c').read_text(encoding='ascii')
+        group = root[root.index('typedef struct {\n    BOOL     on;'):root.index('} GroupCfg;') + len('} GroupCfg;')]
+        (folder / 'lighting_group_cfg_subject.h').write_text(group, encoding='ascii')
+        ui = (ROOT / 'keyboard-lighting/src/parts/colour_library.c').read_text(encoding='ascii')
+        types = ui[ui.index('enum {'):ui.index('} ColourDialog;') + len('} ColourDialog;')]
+        (folder / 'lighting_library_ui_types.h').write_text(types, encoding='ascii')
+        subject = ''
+        for signature in ('static GroupCfg *ColourDialogGroup(', 'static void ColourDialogStatus(', 'static BOOL ColourDialogApply(', 'static void ColourDialogStore('):
+            a = ui.index(signature)
+            if signature.startswith('static GroupCfg') or signature.startswith('static void ColourDialogStatus'):
+                subject += ui[a:ui.index('\n', a)] + '\n'
+            else:
+                subject += ui[a:ui.index('\n}\n', a) + 3]
+        (folder / 'lighting_library_ui_subject.h').write_text(subject, encoding='ascii')
+        cls.exe = folder / 'library'
+        built = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                '-I', str(ROOT / 'keyboard-lighting/src/parts'),
+                                str(ROOT / 'tests/native/lighting_library_harness.c'), '-lm', '-o', str(cls.exe)],
+                               capture_output=True, text=True, timeout=30)
+        if built.returncode:
+            raise AssertionError('Actual colour library did not compile:\n' + built.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting colour library passed', result.stdout)
+
+    def test_colours_palettes_unicode_names_width_precision_and_order_survive_reopen(self):
+        self._run('roundtrip')
+
+    def test_library_rejects_every_truncation_corruption_bad_name_count_width_and_version_atomically(self):
+        self._run('bounds')
+
+    def test_failed_writes_unreadable_or_corrupt_files_leave_existing_library_and_view_untouched(self):
+        self._run('failures')
+
+    def test_names_are_trimmed_unique_case_insensitively_and_rename_does_not_change_colours(self):
+        self._run('names')
+
+    def test_full_library_never_overwrites_first_or_selected_entry_and_explicit_update_delete_reuse_work(self):
+        self._run('full')
+
+    def test_unrelated_external_entries_survive_but_stale_updates_and_deletes_are_refused(self):
+        self._run('concurrent')
+
+    def test_apply_colour_changes_only_one_band_and_palette_only_stops_and_widths(self):
+        self._run('apply')
+
+    def test_real_dialog_save_update_rename_delete_dispatcher_requires_explicit_replacement_and_uses_chosen_output_band(self):
+        self._run('ui-actions')
+
+    def test_real_dialog_full_and_failed_save_paths_do_not_claim_success_or_overwrite_selected_entry(self):
+        self._run('ui-failures')
+
+    def test_live_preview_keeps_colour_output_and_position_goal_without_overlaps_or_invented_bar_lamps(self):
+        ui = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        self.assertIn('DrawAlivePosition(mem,px,W,H,positionLane', ui)
+        self.assertIn('int bn = g_hasLiveFrame ? g_liveBarN : 0;', ui)
+        self.assertIn('if (bn > 0) SmoothRingTrack(', ui)
+        self.assertIn('L"Live lighting"', ui)
+        self.assertIn('L"Keyboard - %d zones"', ui)
+        self.assertIn('L"Bar - %d lamps / loop view"', ui)
+        card_h = int(re.search(r'int hCard1 = S\((\d+), dpi\)', ui).group(1))
+        bar_label = re.search(r'RECT barLabel=\{[^;]+;', ui).group(0)
+        bar_y = [int(n) for n in re.findall(r'c1.top\+S\((\d+),dpi\)', bar_label)]
+        self.assertGreaterEqual(bar_y[0], 96 + 44 + 9 + 4)  # ring dots do not cross label
+        position = re.search(r'RECT positionLane=\{[^;]+;', ui).group(0)
+        lane = [int(n) for n in re.findall(r'c1.top\+S\((\d+),dpi\)', position)]
+        master = re.search(r'RECT slMaster = \{[^;]+;', ui).group(0)
+        master_y = [int(n) for n in re.findall(r'c1.top \+ S\((\d+), dpi\)', master)]
+        self.assertGreaterEqual(lane[0], bar_y[1] + 4)
+        self.assertEqual(lane[1] - lane[0], 66)
+        self.assertGreaterEqual(master_y[0] - 19, lane[1] + 2)  # slider label above its hit box
+        self.assertGreaterEqual(card_h, master_y[1] + 8)
+
+    def test_native_library_actions_are_visible_and_separate_new_update_rename_delete_and_apply(self):
+        ui = (ROOT / 'keyboard-lighting/src/parts/colour_library.c').read_text(encoding='ascii')
+        renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        picker = (ROOT / 'keyboard-lighting/src/parts/picker_window_entry.c').read_text(encoding='ascii')
+        for text in ('Colour library...', 'Save palette...', 'HIT_COLOUR_LIBRARY', 'HIT_SAVE_PALETTE'):
+            self.assertIn(text, renderer)
+        self.assertLess(renderer.index('HIT_COLOUR_LIBRARY'), renderer.index('if (!g_isAdmin) {\n        RECT elR'))
+        for text in ('Save palette (new)', 'Save colour (new)', 'Update selected', 'Rename', 'Delete',
+                     'Use selected entry', 'COLOUR_NAME_MAX-1', 'MB_DEFBUTTON2', 'ctx->readable',
+                     'if(result==LIBRARY_OK)', 'g_panelSaveFailed', 'ColourDialogApply(ctx,band)', 'FlushLiveApply();'):
+            self.assertIn(text, ui)
+        self.assertIn('slot=-1; /* NEVER overwrite on Save new */', ui)
+        self.assertIn('OpenColourLibrary(hwnd, kind == HIT_SAVE_PALETTE)', picker)
+        self.assertNotIn('SyncLinkedZone(', ui)
+        self.assertNotIn('SavePresetSlot(', ui)
+        self.assertNotIn('SetMasterBrightnessLevel(', ui)
+        self.assertNotIn('StartEngine(', ui)
+        self.assertIn('DialogBoxIndirectParamW(', ui)
+        self.assertIn('case WM_DESTROY: if(ctx->brush)', ui)
+
+
+class LightingOutputBalanceTests(unittest.TestCase):
+    """Actual output stage, not a guessed physical white-point measurement."""
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        compiler = shutil.which('c++') or shutil.which('g++') or shutil.which('clang++')
+        if not compiler:
+            raise unittest.SkipTest('portable C++ compiler unavailable')
+        cls.temp = tempfile.TemporaryDirectory(prefix='lighting-balance-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        cls.engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        value = cls.engine.split('public sealed class OutputBalance {', 1)[1].split('\n}\n', 1)[0]
+        value = 'class OutputBalance { public:' + value.replace('public readonly ', '').replace('public OutputBalance', 'OutputBalance') + '\n};\n'
+        (folder / 'lighting_balance_value_subject.h').write_text(value, encoding='ascii')
+        a = cls.engine.index('  void SetZoneG(')
+        output = cls.engine[a:cls.engine.index('\n  }\n', a) + 5]
+        for old, new in [('void SetZoneG(Zone gr', 'static void SetZoneG(Zone *gr'), ('gr.', 'gr->'),
+                         ('OutputBalance balance =', 'OutputBalance *balance ='), ('balance.', 'balance->'),
+                         ('Math.Pow', 'std::pow'), ('null', 'nullptr')]:
+            output = output.replace(old, new)
+        a = cls.engine.index('  public void Solid(')
+        solid = cls.engine[a:cls.engine.index('\n  }\n', a) + 5]
+        for old, new in [('public void Solid(', 'static void Solid('), ('Groups.Length', '2'),
+                         ('Zone gr =', 'Zone *gr ='), ('gr.Idx.Length', 'gr->N'), ('gr.', 'gr->'),
+                         ('OutputBalance balance =', 'OutputBalance *balance ='), ('balance.', 'balance->'),
+                         ('null', 'nullptr')]:
+            solid = solid.replace(old, new)
+        # Whitespace only: GCC diagnoses multiple C# if statements on one line.
+        solid = '\n'.join(re.sub(r'; +if', ';\n' + re.match(r' *', line).group(0) + 'if', line)
+                          for line in solid.splitlines())
+        (folder / 'lighting_balance_output_subject.h').write_text(output + '\n' + solid, encoding='ascii')
+        cls.exe = folder / 'balance'
+        built = subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                str(ROOT / 'tests/native/lighting_balance_harness.cpp'), '-o', str(cls.exe)],
+                               capture_output=True, text=True, timeout=30)
+        if built.returncode:
+            raise AssertionError('Actual output balance did not compile:\n' + built.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting output balance passed', result.stdout)
+
+    def test_identity_output_keeps_pure_white_neutral_and_exact_existing_brightness_curve(self):
+        self._run('identity')
+
+    def test_rgb_gains_only_attenuate_their_channel_and_keep_full_red_without_renormalizing_or_rewriting_master(self):
+        self._run('gains')
+
+    def test_zero_invalid_gain_bounds_off_black_and_invalid_lamp_slots_are_safe(self):
+        self._run('limits')
+
+    def test_one_shot_static_and_leave_white_keep_own_balance_without_changing_raw_checker_or_global_brightness(self):
+        self._run('solid')
+
+    def test_live_mailbox_shared_alive_destination_and_native_startup_preserve_per_output_balance(self):
+        self.assertIn('public readonly int Red, Green, Blue;', self.engine)
+        self.assertIn('public volatile OutputBalance LiveBalance = null;', self.engine)
+        self.assertIn('OutputBalance balance = gr.LiveBalance;\n      if (balance != null) gr.Balance = balance;', self.engine)
+        self.assertIn('view.Balance=original.Balance;', self.engine)
+        self.assertIn('$z.LiveBalance=Read-OutputBalance $blk $point', self.engine)
+        self.assertLess(self.engine.index('Set-StartupOutputBalance @($zDeck,$zBar)'), self.engine.index('$eng.Start()'))
+        bootstrap = (ROOT / 'keyboard-lighting/src/parts/engine_bootstrap.c').read_text(encoding='ascii')
+        for zone in ('', 'Bar'):
+            for channel in ('Red', 'Green', 'Blue'):
+                self.assertIn('-' + zone + 'White' + channel + ' %d', bootstrap)
+        runtime = (ROOT / 'tests/lighting_engine_state.ps1').read_text(encoding='ascii')
+        for text in ("'Read-OutputBalance'", "'Set-StartupOutputBalance'", 'Set-StartupOutputBalance @($z0,$z1)',
+                     'legacy/brightness-only theme erased pending balance', 'invalid startup file guessed a device correction'):
+            self.assertIn(text, runtime)
+        replay = (ROOT / 'tests/native/lighting_colour_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('OutputWhiteBalance();', replay)
+        self.assertIn('new OutputBalance(100,84,57)', replay)
+
 
 if __name__ == "__main__":
     unittest.main()
