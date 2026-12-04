@@ -467,6 +467,8 @@ public sealed class AliveAgent {
   public double Position = 0.5, Goal = 0.5, Velocity = 0.0;
   public double Split = 0.35, Pace = 0.3, Blend = 0.0, FrontFocus = 0.0;
   public double Energy = 0.78, Interest = 0.0, Habituation = 0.0, Novelty = 0.0;
+  public double ComputerPressure = 0.0; // authored arousal, not temperature or emotion
+  // Engagement is the legacy A4 field name for the combined Interest readout.
   public double Boredom = 0.0, Engagement = 0.0, SoundRhythm = 0.0, Startle = 0.0, SoundPulse = 0.0;
   public int ListeningStyle = 0; // gentle / rhythmic / startled, not an emotion detector
   public double SleepDepth = 0.0, Night = 0.0, CommitLeft = 0.0, SleepLeft = 0.0;
@@ -491,7 +493,7 @@ public sealed class AliveAgent {
     Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = FrontFocus = 0.0;
     Split = wantSplit = 0.35; Pace = wantPace = 0.3;
     Energy = 0.78; Interest = Habituation = Novelty = SleepDepth = Night = 0.0;
-    Boredom = Engagement = SoundRhythm = Startle = SoundPulse = 0.0; ListeningStyle = 0;
+    ComputerPressure = Boredom = Engagement = SoundRhythm = Startle = SoundPulse = 0.0; ListeningStyle = 0;
     CommitLeft = SleepLeft = TargetAge = EventAge = SleepOffset = focusStrength = 0.0;
     remainder = age = dwell = arrival = awakeAge = stageAge = wakeEvidence = attentionCooldown = 0.0;
     ticks = 0; seed = 190819; Candidate = BehaviourCandidate = SleepStage = Reason = LastEvent = Target = 0;
@@ -511,7 +513,7 @@ public sealed class AliveAgent {
     Position=0.5+(other.Position-0.5)*scale;Goal=0.5+(other.Goal-0.5)*scale;Velocity=other.Velocity*scale;
     Split=other.Split;Pace=other.Pace;Blend=other.Blend;FrontFocus=other.FrontFocus;
     Energy=other.Energy;Interest=other.Interest;Habituation=other.Habituation;Novelty=other.Novelty;
-    Boredom=other.Boredom;Engagement=other.Engagement;SoundRhythm=other.SoundRhythm;Startle=other.Startle;SoundPulse=other.SoundPulse;ListeningStyle=other.ListeningStyle;
+    ComputerPressure=other.ComputerPressure;Boredom=other.Boredom;Engagement=other.Engagement;SoundRhythm=other.SoundRhythm;Startle=other.Startle;SoundPulse=other.SoundPulse;ListeningStyle=other.ListeningStyle;
     SleepDepth=other.SleepDepth;Night=other.Night;CommitLeft=other.CommitLeft;SleepLeft=other.SleepLeft;
     TargetAge=other.TargetAge;EventAge=other.EventAge;SleepOffset=other.SleepOffset;
     SleepStage=other.SleepStage;Reason=other.Reason;LastEvent=other.LastEvent;Target=other.Target;
@@ -605,6 +607,7 @@ public sealed class AliveAgent {
       if ((permits & 1) == 0) input[7] = sampled[7] = Night = 0.0;
       previousMask = permits; SampleMask = -1; ticks = 0;
     }
+    if ((permits & 1) == 0) ComputerPressure = 0.0;
     // Current source cues clear even on a zero-time revocation/stale frame;
     // remembered pose/interest is animation history, not live sound evidence.
     SoundRhythm = (permits & 6) != 0 ? AliveMath.Unit(rhythm) : 0.0;
@@ -643,6 +646,10 @@ public sealed class AliveAgent {
         if (i == 2) adaptation -= SoundRhythm * 0.08;
         habit[i] = AliveMath.Unit(habit[i] + Step * adaptation);
       }
+      // Sustained computer load builds arousal slowly, then settles more slowly.
+      // It changes body/colour as well as travel; unavailable GPU/heat is not guessed.
+      double pressure = AliveMath.Unit((input[1] - 0.45) / 0.5);
+      ComputerPressure = AliveMath.Follow(ComputerPressure, pressure, Step, pressure > ComputerPressure ? 6.0 : 18.0);
       Novelty = novelty;
       int attend = AttendTarget();
       double stimulation = Math.Max(Strength(attend), input[2]);
@@ -650,7 +657,7 @@ public sealed class AliveAgent {
       Habituation = Target != 0 ? Fatigue(Target) : Math.Max(Fatigue(attend), habit[2]);
       if (Target != 0) {
         TargetAge = Strength(Target) > 0.06 ? 0.0 : Math.Min(600.0, TargetAge + Step);
-        double wantedInterest = (1.0 - Habituation) * Math.Max(0.0, 1.0 - TargetAge / 3.0);
+        double wantedInterest = (1.0 - Habituation) * Math.Max(0.0, 1.0 - TargetAge / 3.0) * (1.0 - AliveMath.Unit(age / 180.0));
         Interest = AliveMath.Follow(Interest, wantedInterest, Step, 1.2);
       }
       if (SleepStage == 0) {
@@ -726,9 +733,11 @@ public sealed class AliveAgent {
         if (SleepStage == 0) {
           bool spent = Target != 0 && Interest < 0.22 && age > 3.0;
           bool allow = stronger || lost || (CommitLeft <= 0.0 && (Target == 0 || spent));
+          // Even a stimulating but repetitive task eventually loses its appeal.
+          if (spent && !stronger && CommitLeft <= 0.0) { next = Energy < 0.35 ? 0 : 1; focus = 0; }
           if (lost && focus == 0) next = Energy < 0.45 ? 0 : 1;
           bool change = age >= (next == 0 ? 0.8 : 0.3) && allow &&
-                        ((next != Mode && (lost || adjusted[next] > adjusted[Mode] + 0.18)) ||
+                        ((next != Mode && (lost || spent || adjusted[next] > adjusted[Mode] + 0.18)) ||
                          (focus != Target && focus != 0 && (stronger || lost)));
           int why = lost ? 5 : spent ? 3 : attentionCooldown > 0.0 ? 12 : 1;
           if (change) { Enter(next, stronger ? 13 : why, focus); lost = false; }
@@ -752,9 +761,9 @@ public sealed class AliveAgent {
           // than inventing a direction to the microphone/playback source.
         } else { Mode = 0; wantSplit = 0.18; wantPace = 0.12; }
       }
-      Boredom = AliveMath.Follow(Boredom, Mode == 0 ? 0.0 : Target != 0 ? Habituation : AliveMath.Unit(dwell / 25.0), Step, 1.0);
+      Boredom = AliveMath.Follow(Boredom, Mode == 0 ? 0.0 : Target != 0 ? Habituation : AliveMath.Unit(age / 90.0), Step, 1.0);
       double engaged = Mode == 0 ? 0.0 : Mode == 1 ? 0.7 * (1.0 - Boredom * 0.5) :
-                       Mode == 3 ? Math.Max(Interest, 0.25 + SoundRhythm * 0.65) : Interest;
+                       Interest * (0.25 + 0.75 * (Mode == 3 ? Math.Max(input[2], SoundRhythm) : Strength(Target)));
       Engagement = AliveMath.Follow(Engagement, engaged, Step, 0.8);
       ListeningStyle = Mode != 3 ? 0 : Startle > 0.05 ? 2 : SoundRhythm > 0.35 ? 1 : 0;
       if (Mode == 3) {
@@ -764,8 +773,12 @@ public sealed class AliveAgent {
       // A mode change cannot teleport the bar between full-ring Playing and
       // front-half Tracking. This projection blend belongs to the shared brain.
       FrontFocus = AliveMath.Follow(FrontFocus, Mode == 2 ? 1.0 : 0.0, Step, 0.65);
-      Split = AliveMath.Follow(Split, wantSplit, motionStep, 1.0);
-      Pace = AliveMath.Follow(Pace, wantPace, motionStep, 1.0);
+      // Offset the requested pose, never accumulate pressure into the held
+      // inference targets between their 20 Hz updates.
+      double pressureSplit = SleepStage == 0 ? ComputerPressure * 0.12 : 0.0;
+      double pressurePace = SleepStage == 0 ? ComputerPressure * (Mode == 1 ? 0.35 : 0.18) : 0.0;
+      Split = AliveMath.Follow(Split, AliveMath.Unit(wantSplit + pressureSplit), motionStep, 1.0);
+      Pace = AliveMath.Follow(Pace, AliveMath.Unit(wantPace + pressurePace), motionStep, 1.0);
       Blend = AliveMath.Follow(Blend, 0.85, motionStep, 2.0);
       double limit = (0.06 + 0.14 * Pace) * (1.0 - SleepDepth);
       double desired = Math.Max(-limit, Math.Min(limit, Delta(Goal, Position, loop) * 1.8));
@@ -789,6 +802,17 @@ public class AliveOptions {
 }
 
 public static class AliveMath {
+  // CPU and GPU are concurrent loads, not additive percentages or a heat estimate.
+  public static double ComputerLoad(double cpu, double cpuAge, double gpu, double gpuAge) {
+    double c = cpuAge >= 0.0 && cpuAge <= 3.0 ? Unit(cpu) : 0.0;
+    double g = gpuAge >= 0.0 && gpuAge <= 3.0 ? Unit(gpu) : 0.0;
+    return Math.Max(c, g);
+  }
+  // Continuous, low-depth, dim-only modulation; never a strobe or gain boost.
+  public static double PressureShimmer(double pressure, double time, double u) {
+    return 1.0 - Unit(pressure) * 0.035 *
+           (0.5 + 0.5 * Math.Sin(time * 5.1 + u * 8.7) * Math.Sin(time * 2.6 - u * 4.3));
+  }
   public static double Unit(double x) {
     if (Double.IsNaN(x) || Double.IsInfinity(x)) return 0.0;
     return Math.Max(0.0, Math.Min(1.0, x));
@@ -3077,7 +3101,7 @@ public class LampEngine {
     bool soundFresh = false;
     if (options.Playback && playback != null && playback.Ok && playback.SignalFresh) { sound = AliveMath.Unit(playback.Level); soundFresh = true; }
     if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh) { sound = Math.Max(sound, AliveMath.Unit(microphone.Level)); soundFresh = true; }
-    double cpu = Sys != null ? Sys.Cpu : 0.0;
+    double cpu = Sys != null ? Sys.ComputerLoad : 0.0;
     double idle = Sys != null ? Sys.IdleSeconds : 60.0;
     bool low = Sys != null && !Sys.OnAc && Sys.Battery >= 0 && Sys.Battery < 20;
     double beat = 0.0;
@@ -3312,7 +3336,7 @@ public class LampEngine {
       // jumps at the antipode when a roaming goal crosses the old oscillator.
       double sign = gr.Dir < 0.0 ? -1.0 : 1.0;
       double center = sign < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
-      double sway = gr.Creature.Mode == 3 ? 0.025 + gr.Creature.SoundPulse * 0.035 : 0.025;
+      double sway = (gr.Creature.Mode == 3 ? 0.025 + gr.Creature.SoundPulse * 0.035 : 0.025) + gr.Creature.ComputerPressure * 0.025;
       double na = center + sign * sway * Math.Sin(t * 0.73) * (1.0 - gr.Creature.SleepDepth);
       double nb = center - sign * gr.Creature.Split * (0.12 + 0.60 * stretch);
       if (!gr.Loop) nb = Math.Max(0.02, Math.Min(0.98, nb));
@@ -3349,8 +3373,17 @@ public class LampEngine {
               // A startle contracts the body; it never flashes or raises gain.
               if (gr.Creature.Mode == 3) colour += gr.Creature.SoundRhythm * 0.12 * Math.Sin(travel * 0.7);
               GroupPal(gr, gr.Creature.Ready ? colour : colour + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
+              // A bounded warm tint retains the selected palette/black and never
+              // raises its peak channel. Arousal is not a temperature reading.
+              double tint = gr.Creature.ComputerPressure * 0.28;
+              double peak = Math.Max(r, Math.Max(g, b));
+              r += (peak - r) * tint;
+              g += (peak * 0.18 - g) * tint;
+              b += (peak * 0.08 - b) * tint;
               double wave = Math.Sin(travel * 0.65 + u * Math.PI * 2.0);
               double response = AliveMath.Glow(aliveEnergy, wave, local);
+              // Small, continuous dim-only shimmer, not random full-bright flashes.
+              response *= AliveMath.PressureShimmer(gr.Creature.ComputerPressure, t, u);
               double glow = response * (0.5 + 0.5 * body) * (1.0 - 0.55 * gr.Creature.SleepDepth);
               double rr, gg, bb;
               Fade(r, g, b, glow, out rr, out gg, out bb);
@@ -4539,7 +4572,7 @@ public class AudioCap {
 }
 
 // ====================================================================
-//  SYSTEM INFO  -  battery and CPU load, cheap P/Invoke only
+//  SYSTEM INFO  -  battery/CPU and optional built-in GPU load (never heat)
 // ====================================================================
 public class SysInfo {
   [StructLayout(LayoutKind.Sequential)]
@@ -4558,6 +4591,15 @@ public class SysInfo {
   public volatile bool  Charging = false;
   public volatile bool  OnAc     = false;
   public volatile float Cpu      = 0f;      // 0..1 smoothed
+  double cpuStamp = RoomCamera.Clock();
+  public readonly GpuActivity Gpu = new GpuActivity();
+  public double ComputerLoad {
+    get {
+      double now = RoomCamera.Clock(); GpuSample sample = Gpu.Latest;
+      return AliveMath.ComputerLoad(Cpu, now - Interlocked.CompareExchange(ref cpuStamp, 0.0, 0.0),
+                                    sample != null ? sample.Level : 0.0, sample != null ? now - sample.Stamp : -1.0);
+    }
+  }
   public volatile float IdleSeconds = 60f;
   public volatile float LocalHour = -1f; // unknown until supervisor poll
   [StructLayout(LayoutKind.Sequential)] struct LASTINPUT { public uint size, tick; }
@@ -4595,10 +4637,139 @@ public class SysInfo {
           double busy = (tot - di) / (double)tot;
           if (busy < 0) busy = 0; if (busy > 1) busy = 1;
           cpuSm = cpuSm * 0.7 + busy * 0.3;
-          Cpu = (float)cpuSm;
+          Cpu = (float)cpuSm; Interlocked.Exchange(ref cpuStamp, RoomCamera.Clock());
         }
       }
     } catch { }
+  }
+}
+
+// ====================================================================
+// Optional built-in Windows GPU-engine counters. No driver/install/elevation,
+// process names, persistent samples, temperature guesses or UI/render-thread I/O.
+public sealed class GpuSample {
+  public readonly double Level, Stamp;
+  public GpuSample(double level, double stamp) { Level=level;Stamp=stamp; }
+}
+public interface IGpuQuery : IDisposable { bool Read(out double level); }
+public sealed class GpuActivity {
+  readonly object gate = new object();
+  readonly Func<IGpuQuery> open;
+  readonly Func<double> clock;
+  readonly int period;
+  sealed class Run {
+    public readonly ManualResetEvent Stop = new ManualResetEvent(false);
+    public int Generation;
+  }
+  Run running;
+  bool wanted;
+  int generation;
+  double retryAt;
+  volatile GpuSample latest;
+  public GpuSample Latest { get { return latest; } }
+  public bool Stopped { get { lock(gate) return running==null; } }
+  public GpuActivity() : this(delegate { return new WindowsGpuQuery(); }, RoomCamera.Clock, 1000) { }
+  public GpuActivity(Func<IGpuQuery> factory, Func<double> time, int milliseconds) {
+    open=factory;clock=time;period=Math.Max(10,milliseconds);
+  }
+  public void SetDemand(bool need) {
+    lock(gate) {
+      if(wanted!=need) { generation++;latest=null; }
+      wanted=need;
+      if(!need) { if(running!=null) running.Stop.Set();return; }
+      if(running!=null || clock()<retryAt) return;
+      Run owner=new Run();owner.Generation=generation;running=owner;
+      Thread thread=new Thread(delegate() { Pump(owner); });
+      thread.IsBackground=true;thread.Priority=ThreadPriority.BelowNormal;
+      try { thread.Start(); } catch { running=null;owner.Stop.Dispose();retryAt=clock()+30.0; }
+    }
+  }
+  void Pump(Run owner) {
+    IGpuQuery query=null;
+    try {
+      query=open();int failures=0;
+      while(!owner.Stop.WaitOne(period)) {
+        double level;
+        bool valid=query.Read(out level) && !Double.IsNaN(level) && !Double.IsInfinity(level) && level>=0.0 && level<=1.0;
+        lock(gate) {
+          if(!wanted || running!=owner || generation!=owner.Generation) break;
+          latest=valid ? new GpuSample(level,clock()) : null;
+        }
+        failures=valid ? 0 : failures+1;
+        if(failures>=3) throw new InvalidOperationException("GPU counters unavailable");
+      }
+    } catch { lock(gate) { if(running==owner) latest=null;retryAt=clock()+30.0; } }
+    finally {
+      try { if(query!=null) query.Dispose(); } catch { }
+      lock(gate) { if(running==owner) running=null;owner.Stop.Dispose(); }
+    }
+  }
+}
+// Sum process contributions only within the SAME physical GPU engine; then
+// take the busiest engine. Parallel engines/adapters never add past 100%.
+public sealed class GpuEngineLevels {
+  readonly System.Collections.Generic.Dictionary<string,double> engines =
+    new System.Collections.Generic.Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
+  public int Count { get { return engines.Count; } }
+  public double Peak;
+  public void Add(string name, double percent, uint status) {
+    if(status>1 || name==null || name.Length>240 || !name.StartsWith("pid_",StringComparison.OrdinalIgnoreCase) ||
+       Double.IsNaN(percent) || Double.IsInfinity(percent) || percent<0.0) return;
+    int start=name.IndexOf("_luid_",StringComparison.OrdinalIgnoreCase);
+    int end=name.IndexOf("_engtype_",StringComparison.OrdinalIgnoreCase);
+    if(start<5 || end<=start || name.IndexOf("_phys_",start,StringComparison.OrdinalIgnoreCase)<start ||
+       name.IndexOf("_eng_",start,StringComparison.OrdinalIgnoreCase)<start) return;
+    string key=name.Substring(start,end-start);double total;
+    engines.TryGetValue(key,out total);total=Math.Min(100.0,total+percent);engines[key]=total;
+    Peak=Math.Max(Peak,total/100.0);
+  }
+}
+public sealed class WindowsGpuQuery : IGpuQuery {
+  [DllImport("pdh.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern uint PdhOpenQueryW(IntPtr source, UIntPtr user, out IntPtr query);
+  [DllImport("pdh.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern uint PdhAddEnglishCounterW(IntPtr query, string path, UIntPtr user, out IntPtr counter);
+  [DllImport("pdh.dll")] static extern uint PdhCollectQueryData(IntPtr query);
+  [DllImport("pdh.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint bytes, ref uint count, IntPtr values);
+  [DllImport("pdh.dll")] static extern uint PdhCloseQuery(IntPtr query);
+  [StructLayout(LayoutKind.Sequential)] struct Value { public uint Status;public double Number; }
+  [StructLayout(LayoutKind.Sequential)] struct Item { public IntPtr Name;public Value Data; }
+  IntPtr query, counter;
+  public WindowsGpuQuery() {
+    try {
+      if(PdhOpenQueryW(IntPtr.Zero,UIntPtr.Zero,out query)!=0 ||
+         PdhAddEnglishCounterW(query,@"\GPU Engine(*)\Utilization Percentage",UIntPtr.Zero,out counter)!=0 ||
+         PdhCollectQueryData(query)!=0) throw new InvalidOperationException("GPU counters unavailable");
+    } catch { Dispose();throw; }
+  }
+  public bool Read(out double level) {
+    level=0.0;
+    if(PdhCollectQueryData(query)!=0) return false;
+    uint bytes=0,count=0;
+    if(PdhGetFormattedCounterArrayW(counter,0x8200,ref bytes,ref count,IntPtr.Zero)!=0x800007D2u || bytes==0 || bytes>1048576) return false;
+    IntPtr data=Marshal.AllocHGlobal((int)bytes);
+    try {
+      uint capacity=bytes;
+      if(PdhGetFormattedCounterArrayW(counter,0x8200,ref bytes,ref count,data)!=0 || bytes>capacity) return false;
+      return Decode(data,(int)bytes,(int)count,out level);
+    } finally { Marshal.FreeHGlobal(data); }
+  }
+  public static bool Decode(IntPtr data, int bytes, int count, out double level) {
+    level=0.0;int size=Marshal.SizeOf(typeof(Item));
+    if(data==IntPtr.Zero || count<=0 || count>4096 || bytes<0 || bytes>1048576 || (long)count*size>bytes) return false;
+    long first=data.ToInt64(),last=first+bytes;GpuEngineLevels values=new GpuEngineLevels();
+    for(int i=0;i<count;i++) {
+      Item item=(Item)Marshal.PtrToStructure(IntPtr.Add(data,i*size),typeof(Item));
+      long pointer=item.Name.ToInt64();
+      if(pointer<first+(long)count*size || pointer>last-2 || (pointer&1)!=0) continue;
+      int length=0,limit=(int)Math.Min(241,(last-pointer)/2);
+      while(length<limit && Marshal.ReadInt16(item.Name,length*2)!=0) length++;
+      if(length==limit) continue;
+      values.Add(Marshal.PtrToStringUni(item.Name,length),item.Data.Number,item.Data.Status);
+    }
+    level=values.Peak;return values.Count>0;
+  }
+  public void Dispose() {
+    IntPtr old=query;query=counter=IntPtr.Zero;
+    if(old!=IntPtr.Zero) PdhCloseQuery(old);
   }
 }
 
@@ -6183,6 +6354,13 @@ function Sync-AliveSources {
         }
     }
     $alive = $alive -and $lit
+    if ($null -ne $eng.Sys) {
+        $gpuWanted = $false
+        if ($alive -and $options.Computer) {
+            try { $gpuWanted = -not [AuraPowerWatch]::SensorsPaused -and [SensorSession]::Allowed() } catch { }
+        }
+        $eng.Sys.Gpu.SetDemand($gpuWanted)
+    }
     $allowed = $false
     if ($lit -and (($options.Camera -and ($alive -or $options.AutoBrightness)) -or ($alive -and ($options.Microphone -or $options.Playback)))) {
         try { $allowed = -not [AuraPowerWatch]::SensorsPaused -and [SensorSession]::Allowed() } catch { }
@@ -6300,6 +6478,7 @@ function Sync-AliveSources {
 }
 
 function Stop-AliveSources {
+    if ($null -ne $eng.Sys) { $eng.Sys.Gpu.SetDemand($false) }
     if ($script:RoomCamera) { $script:RoomCamera.Tracker = $null }
     if ($script:HeadTracker) {
         $script:HeadTracker.Stop()

@@ -1482,11 +1482,11 @@
 - L7363  f LightingUpdateUiTests
 - L7423  f LightingCadenceTests
 - L7531  f LightingAliveTests
-- L7915  f LightingAliveTraceTests
-- L8014  f LightingAlivePolicyTests
-- L8304  f LightingPlaybackTests
-- L8444  f LightingDeviceReleaseTests
-- L8549  f LightingHeadTrackingTests
+- L7916  f LightingAliveTraceTests
+- L8015  f LightingAlivePolicyTests
+- L8381  f LightingPlaybackTests
+- L8521  f LightingDeviceReleaseTests
+- L8626  f LightingHeadTrackingTests
 
 ## tests/wave_cases.py
 

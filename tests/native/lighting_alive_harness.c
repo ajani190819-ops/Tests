@@ -9,14 +9,14 @@ static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 #include "lighting_alive_subject.h"
 typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright,BarFront;} AliveOptions;
-typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset,SoundPulse,SoundRhythm;int Mode;} AliveAgent;
+typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset,SoundPulse,SoundRhythm,ComputerPressure;int Mode;} AliveAgent;
 typedef struct {bool Enabled;double Master,Brightness;const char *Effect,*Name;
     int N;double Pos[12];bool Loop,Mirror;double Dir;AliveAgent Creature;
 } Zone;
 typedef struct {double Light,A,B,C,D,Stamp;} RoomSample;
 typedef struct {RoomSample *Latest;} RoomCamera;
 typedef struct {bool Ok,SignalFresh;float Level,Beat;} AudioCap;
-typedef struct {bool OnAc;int Battery;float Cpu,IdleSeconds;} SysInfo;
+typedef struct {bool OnAc;int Battery;float ComputerLoad,IdleSeconds;} SysInfo;
 static AliveOptions Inputs;
 static Zone Groups[2];
 static int GroupCount=2,AliveMood;
@@ -73,6 +73,7 @@ static void TickFixture(void) {
 
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
+    CHECK(ComputerLoad(0.2,0,0.8,0)==0.8);
     CHECK(HeadFresh(0)&&HeadFresh(0.75)&&!HeadFresh(-0.0001)&&!HeadFresh(0.7501)&&!HeadFresh(NAN)&&!HeadFresh(INFINITY));
     if(!strcmp(scenario,"clock-front")) {
         CHECK(NightBias(23,23,7)==0&&NightBias(0,23,7)==1&&NightBias(6,23,7)==1&&NightBias(7,23,7)==0);
@@ -218,7 +219,7 @@ int main(int argc,char **argv) {
             printf("computer %d Hz resting %.6f -> active %.6f (%.3fx)\n",rate,rest,active,active/rest);
             CHECK(active/rest>1.30); /* held activity must stand out within 400ms */
             sys.IdleSeconds=5;Advance(rate,4);CHECK(RenderGlow(aliveEnergy,0,0)/rest<1.10);
-            sys.Cpu=1;Advance(rate,0.4);CHECK(RenderGlow(aliveEnergy,0,0)/rest>1.15);
+            sys.ComputerLoad=1;Advance(rate,0.4);CHECK(RenderGlow(aliveEnergy,0,0)/rest>1.15);
             CHECK(Groups[0].Master==0.565&&Groups[1].Brightness==0.23&&RoomFactor==1);
         }
     } else if(!strcmp(scenario,"response-sound")) {

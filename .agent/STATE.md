@@ -23,17 +23,18 @@ Save/M4 confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** shared Tracking/Playing/Resting/Listening on enabled outputs;
-  Keys palette wins; own gains/Off and saved settings/exit restoration remain.
-  Width/perimeter-front Tracking/full-ring Playing; Energy/Boredom/Engagement,A4.
-  Meaningful noise keeps it awake; background/spikes ignored. Calm/rhythmic/
-  new-event recoil, not music/emotions. Frozen223-param policy; separate default-
-  off face POSITION+Camera consent,two hits/750ms/pause/Stopping/no-overlap.
-  Computer ON; sensors/Alive Playback/room gain OFF; inverse gain/manual0/4zones.
-  Software verified:1319/1319 kills; physical accuracy/alignment/sharing OPEN.
-  No physical input opened. Keep5..240/s,exact master/curve,HID lock/pacing/
-  PinGate/single-engine,ASCII/C#5. **NEXT** physical/flicker/capability/mapping
-  -> Balance/Steady -> Tray audits -> processed preview. `test-lighting-input.md`.
+- **KBL-01 CURRENT:** shared Tracking/Playing/Resting/Listening; Keys palette
+  wins; own gains/Off, saved settings/exit restore and width/front/ring remain.
+  Energy/Interest, boredom internal; meaningful change renews interest,
+  repetition releases focus. Fresh built-in CPU/GPU max -> slow warm tint,
+  body/pace/dim-only shimmer; no heat guess/drivers/admin. Icons PAUSED.
+  Sound delays rest; hum/spikes ignored; no semantic claims.
+  Frozen223-param; default-off face+Camera consent/2hits/750ms/
+  pause/Stopping/no-overlap. Computer ON; other inputs/room gain OFF.
+  Verified1367/1367 kills; retained1319+48new. Installed acceptance OPEN.
+  Physical accuracy/alignment/sharing OPEN; no physical input opened.
+  Keep5..240/s,exact master/curve,HID lock/pacing/PinGate/single-engine,ASCII/C#5.
+  **NEXT** physical/flicker/capability/mapping -> Balance/Steady -> Tray audits -> processed preview. `test-lighting-input.md`.
 
 ## Released / owner-reported good
 

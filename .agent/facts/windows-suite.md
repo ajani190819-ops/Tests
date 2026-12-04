@@ -64,12 +64,12 @@ Line numbers drift — search for the symbol names.
      Regular pulse timing drives gentle/rhythmic Listening; very-loud>=100ms
      edge-latched recoil has6s holdoff, never held-level retrigger/gain flash.
      No semantic music/melody/emotion or sound direction claims; Music FFT unchanged.
-     Shared transient interest/habituation/energy/day naps/night preference23..07
-     remain, no fabricated energy floor. Frozen10-12-7/223-param model/trainer
-     unchanged; CPU cannot be a spatial Tracking target. Autonomous Playing
-     deliberately traverses. No recordings/uploads/history/runtime learning.
-     Native activity card: action/reason and exactly Energy/Boredom/Engagement,
-     no neural wall. Checked A4=136words/553bytes preserves prior129-word order,
+     Energy/Interest card; boredom internal, meaningful changes renew interest,
+     repetitive activity releases focus. Energy/rest remain separate, no free floor.
+     Fresh built-in CPU/GPU max slowly warms palette/body/pace/dim-only shimmer;
+     unknown heat stays unknown, no drivers/admin. CPU is never spatial Tracking.
+     Frozen10-12-7/223 model/trainer; no recording/upload/history/runtime learning.
+     Day naps/night preference23..07. A4=136words/553bytes retains prior129 words,
      appends owner/hearing/style/boredom/engagement; atomic bounds/consent/owner/
      Clock/front/freshness gates, async20Hz writer/45ms visible poll/500ms age.
      Default-off separate HeadTracking uses existing permitted camera and local

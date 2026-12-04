@@ -548,7 +548,7 @@ function Open-AliveSettings {
     $intro = New-Object System.Windows.Forms.Label
     $intro.Text = 'Alive combines a calm glow, activity, motion and optional detected face position. Inputs are optional; no recordings, uploads, identity recognition or gaze estimation.'
     $intro.SetBounds(16,12,428,48); $dialog.Controls.Add($intro)
-    $labels = [ordered]@{Computer='Computer: CPU / battery / last-input time';Playback='Computer playback sound';
+    $labels = [ordered]@{Computer='Computer: CPU / GPU load, battery and activity';Playback='Computer playback sound';
         Microphone='Microphone sound energy (opt-in)';Camera='Camera brightness / movement (opt-in)';
         AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)';Clock='Use local clock for sleep preference (Computer on)';HeadTracking='Face/head POSITION (separate opt-in; not identity)'}
     $y = 66

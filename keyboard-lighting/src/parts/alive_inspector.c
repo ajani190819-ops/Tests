@@ -35,7 +35,7 @@ static int AliveBarPosition(int u, int front, BOOL loop) {
 }
 
 /* The default view is the creature, not the network's internal activations.
-   All three gauges come from the same checked live decision snapshot. */
+   Both gauges come from the same checked live decision snapshot. */
 static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
                                 HFONT titleFont, HFONT font, HFONT buttonFont,
                                 int dpi, int clipTop, int clipBottom) {
@@ -70,9 +70,9 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
         _snwprintf(line,223,L"Doing: Listening - %s | Shared palette: %s",listening[g_aliveTrace.listeningStyle],owner==1?L"Keys":L"Bar");
     else _snwprintf(line,223,L"Doing: %s | One shared creature / palette: %s",g->stage?L"Resting":modes[g->mode],owner==1?L"Keys":L"Bar");
     AliveTraceText(dc,subtitle,line,COL_TELEMETRY);
-    const wchar_t *names[]={L"Energy",L"Boredom",L"Engagement"};
-    int values[]={g->energy,g_aliveTrace.boredom,g_aliveTrace.engagement};
-    for(int i=0;i<3;i++) {
+    const wchar_t *names[]={L"Energy",L"Interest"};
+    int values[]={g->energy,g_aliveTrace.engagement};
+    for(int i=0;i<2;i++) {
         int row=y+S(56+i*42,dpi);
         RECT label={left,row,right,row+S(20,dpi)};
         _snwprintf(line,223,L"%s: %d%%",names[i],(values[i]+5)/10);
@@ -89,6 +89,8 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
     AliveTraceText(dc,reason,line,COL_TELEMETRY);
     _snwprintf(line,223,L"Sound gate: %d%% | Rhythm cue: %d%%. Background / brief spikes are filtered.",
         (g_aliveTrace.soundLevel+5)/10,(g_aliveTrace.rhythm+5)/10);
+    RECT interestNote={left,y+S(142,dpi),right,y+S(174,dpi)};
+    AliveTraceText(dc,interestNote,L"Interest = stimulation minus repetition. Energy = capacity to keep going.",COL_MUTED);
     RECT audio={left,y+S(210,dpi),right,y+S(231,dpi)};
     AliveTraceText(dc,audio,line,COL_MUTED);
     const wchar_t *headStates[]={L"Off",L"opening",L"searching",L"tracked",L"unavailable",L"paused",L"stopping",L"acquiring",L"stale"};

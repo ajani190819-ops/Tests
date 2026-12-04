@@ -25,12 +25,17 @@ Playing explores the full ring. Saved effects/settings resume when Alive is
 left. Each output keeps its own Master/Brightness/Off; no sensor is enabled by
 choosing the effect.
 
-The native **Alive activity** card concisely shows **Energy / Boredom /
-Engagement**, the action and a short reason, instead of the neural-diagnostic
+The native **Alive activity** card concisely shows **Energy / Interest**, the action and a short reason, instead of the neural-diagnostic
 wall. Listening uses gentle sway, measured regular-pulse rhythm and a restrained
 new loud-event recoil, not semantic music/emotion recognition. **Noise keeps it
 awake:** meaningful sustained sound can delay/interrupt recovery; ordinary
 background and brief spikes are filtered.
+
+Interest combines current stimulation with gradually accumulated repetition;
+meaningful changes renew it, not Energy. Sustained heavy CPU/reliable built-in
+GPU load gradually adds palette-preserving warm/red tint, restless travel/body
+shape and restrained dim-only shimmer, recovering smoothly afterward. Unknown
+temperature is not guessed. No extra monitor, driver or admin access is needed.
 
 Scroll to **Alive inputs & room brightness**, or use **Alive / room inputs...**
 in the legacy panel. Computer defaults ON; Playback, microphone, camera and

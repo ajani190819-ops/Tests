@@ -242,8 +242,8 @@ int main(int argc,char **argv) {
     } else if(!strcmp(scenario,"drawing")) {
         words[51]=words[107]=0;words[64]=9;Encode();PollLivePreviewFrame();
         for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
-            Draw(width,dpi);CHECK(texts==10&&circles==0&&bars==6);
-            CHECK(HasText(L"Doing: Tracking")&&HasText(L"Energy: 78%")&&HasText(L"Boredom: 40%")&&HasText(L"Engagement: 63%"));
+            Draw(width,dpi);CHECK(texts==10&&circles==0&&bars==4);
+            CHECK(HasText(L"Doing: Tracking")&&HasText(L"Energy: 78%")&&HasText(L"Interest: 63%")&&!HasText(L"Boredom:")&&!HasText(L"Engagement:"));
             CHECK(HasText(L"Shared")||HasText(L"shared"));
             CHECK(!HasText(L"Network winner")&&!HasText(L"H01")&&!HasText(L"probabilities"));
             CHECK(HasText(L"Why:")&&HasText(L"Head: 25%")&&HasText(L"not human emotion"));
@@ -251,20 +251,20 @@ int main(int argc,char **argv) {
         g_tab=1;Draw(764,96);CHECK(HasText(L"Doing: Listening - gentle sway")&&HasText(L"Head: 75%"));
         /* Separate saved effects/speed/Reverse/Mirror/Loop do not split Alive. */
         g_cfg.bar.effectIdx=1;g_cfg.bar.speed=80;g_cfg.bar.mirror=g_cfg.bar.reverse=1;
-        Draw(764,96);CHECK(bars==6&&HasText(L"Doing: Listening"));
+        Draw(764,96);CHECK(bars==4&&HasText(L"Doing: Listening"));
         g_cfg.bar.on=0;Draw(764,96);CHECK(bars==0&&HasText(L"No current Alive activity"));g_cfg.bar.on=1;
         g_aliveTraceLive=FALSE;Draw(764,96);CHECK(bars==0&&HasText(L"stale data stays blank"));g_aliveTraceLive=TRUE;
         g_aliveTrace.group[1].flags|=4;Draw(764,96);CHECK(bars==0);g_aliveTrace.group[1].flags&=~4;
         g_cfg.masterBrightness=0;Draw(764,96);CHECK(bars==0);g_cfg.masterBrightness=100;
         g_cfg.kbd.effectIdx=1;Draw(764,96);CHECK(bars==0);
-        g_cfg.bar.effectIdx=0;g_aliveTrace.owner=2;Draw(764,96);CHECK(bars==6&&HasText(L"palette: Bar"));
+        g_cfg.bar.effectIdx=0;g_aliveTrace.owner=2;Draw(764,96);CHECK(bars==4&&HasText(L"palette: Bar"));
         g_aliveTrace.owner=1;Draw(764,96);CHECK(bars==0); // previous owner snapshot is not current
     } else if(!strcmp(scenario,"behaviour-drawing")) {
         PollLivePreviewFrame();
         for(int stage=0;stage<5;stage++) for(int reason=0;reason<=13;reason++) {
             g_aliveTrace.group[0].stage=stage;g_aliveTrace.group[0].reason=reason;g_aliveTrace.group[0].event=reason;
-            Draw(644,96);CHECK(texts==10&&circles==0&&bars==6&&HasText(L"Energy: 78%"));
-            CHECK(HasText(L"Boredom: 40%")&&HasText(L"Engagement: 63%"));
+            Draw(644,96);CHECK(texts==10&&circles==0&&bars==4&&HasText(L"Energy: 78%"));
+            CHECK(HasText(L"Interest: 63%")&&!HasText(L"Boredom:")&&!HasText(L"Engagement:"));
             CHECK(HasText(L"Sound gate:")&&HasText(L"Background / brief spikes are filtered"));
             CHECK(HasText(L"keyboard width")&&HasText(L"Animation state, not human emotion"));
             if(stage) CHECK(HasText(L"Doing: Resting"));

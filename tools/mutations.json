@@ -11022,8 +11022,8 @@
  {
   "id": "kbl-behaviour-63",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "int values[]={g->energy,g_aliveTrace.boredom,g_aliveTrace.engagement};",
-  "new": "int values[]={g->interest,g_aliveTrace.boredom,g_aliveTrace.engagement};",
+  "old": "int values[]={g->energy,g_aliveTrace.engagement};",
+  "new": "int values[]={g->interest,g_aliveTrace.engagement};",
   "label": "Alive supervisor: inspector labels interest as energy",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
@@ -13102,8 +13102,8 @@
  {
   "id": "kbl-linked-83",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "g->energy,g_aliveTrace.boredom,g_aliveTrace.engagement",
-  "new": "g->energy,g_aliveTrace.engagement,g_aliveTrace.boredom",
+  "old": "g->energy,g_aliveTrace.engagement",
+  "new": "g->energy,g_aliveTrace.boredom",
   "label": "Shared Alive: swap Boredom and Engagement gauges",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -13112,8 +13112,8 @@
  {
   "id": "kbl-linked-84",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "{L\"Energy\",L\"Boredom\",L\"Engagement\"}",
-  "new": "{L\"Energy\",L\"Boredom\",L\"Interest\"}",
+  "old": "{L\"Energy\",L\"Interest\"}",
+  "new": "{L\"Energy\",L\"Boredom\"}",
   "label": "Shared Alive: hide requested Engagement label",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -13187,6 +13187,486 @@
   "label": "Shared Alive: invent a direction for nondirectional sound",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-interest-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "cpuAge >= 0.0 && cpuAge <= 3.0",
+  "new": "cpuAge <= 3.0",
+  "label": "Alive interest/load: accept future CPU data",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_load_takes_fresh_maximum_not_sum_or_inferred_temperature"
+  ]
+ },
+ {
+  "id": "kbl-interest-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gpuAge >= 0.0 && gpuAge <= 3.0",
+  "new": "gpuAge >= 0.0",
+  "label": "Alive interest/load: retain stale GPU load",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_load_takes_fresh_maximum_not_sum_or_inferred_temperature"
+  ]
+ },
+ {
+  "id": "kbl-interest-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return Math.Max(c, g);",
+  "new": "return c+g;",
+  "label": "Alive interest/load: sum CPU and GPU percentages",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_load_takes_fresh_maximum_not_sum_or_inferred_temperature"
+  ]
+ },
+ {
+  "id": "kbl-interest-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "cpuAge <= 3.0",
+  "new": "cpuAge < 3.0",
+  "label": "Alive interest/load: reject exact CPU freshness boundary",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_load_takes_fresh_maximum_not_sum_or_inferred_temperature"
+  ]
+ },
+ {
+  "id": "kbl-interest-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(input[1] - 0.45) / 0.5",
+  "new": "input[1] / 0.5",
+  "label": "Alive interest/load: agitate ordinary low computer load",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "pressure > ComputerPressure ? 6.0 : 18.0",
+  "new": "pressure > ComputerPressure ? 0.1 : 18.0",
+  "label": "Alive interest/load: snap into heavy-load pressure",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "pressure > ComputerPressure ? 6.0 : 18.0",
+  "new": "pressure > ComputerPressure ? 6.0 : 0.1",
+  "label": "Alive interest/load: snap back after heavy load",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ((permits & 1) == 0) ComputerPressure = 0.0;",
+  "new": "if ((permits & 1) == 0) ComputerPressure = 0.9;",
+  "label": "Alive interest/load: retain pressure after zero-time Computer revocation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "ComputerPressure=other.ComputerPressure;",
+  "new": "ComputerPressure=0.0;",
+  "label": "Alive interest/load: drop pressure from shared output views",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "ComputerPressure = Boredom = Engagement =",
+  "new": "Boredom = Engagement =",
+  "label": "Alive interest/load: keep pressure through reset",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "ComputerPressure * (Mode == 1 ? 0.35 : 0.18)",
+  "new": "ComputerPressure * 0.0",
+  "label": "Alive interest/load: remove restlessness from travel pace",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "ComputerPressure * 0.12 : 0.0",
+  "new": "ComputerPressure * 0.0 : 0.0",
+  "label": "Alive interest/load: remove pressure from body split",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately"
+  ]
+ },
+ {
+  "id": "kbl-interest-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "* (1.0 - AliveMath.Unit(age / 180.0))",
+  "new": "* 1.0",
+  "label": "Alive interest/load: allow repetitive but moving face to monopolize focus forever",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_combined_interest_fades_during_stimulating_repetition_and_releases_focus_before_exhaustion"
+  ]
+ },
+ {
+  "id": "kbl-interest-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (spent && !stronger && CommitLeft <= 0.0)",
+  "new": "if (false && spent && !stronger && CommitLeft <= 0.0)",
+  "label": "Alive interest/load: ignore accumulated dissatisfaction",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_combined_interest_fades_during_stimulating_repetition_and_releases_focus_before_exhaustion"
+  ]
+ },
+ {
+  "id": "kbl-interest-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (spent && !stronger && CommitLeft <= 0.0)",
+  "new": "if (spent && CommitLeft <= 0.0)",
+  "label": "Alive interest/load: discard a genuinely stronger new event at budget exhaustion",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_change_renews_interest_without_recharging_energy_or_defeating_a_stronger_new_source"
+  ]
+ },
+ {
+  "id": "kbl-interest-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "habit[7] - movement * 2.0",
+  "new": "habit[7] - movement * 0.0",
+  "label": "Alive interest/load: stop meaningful face changes renewing interest",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_change_renews_interest_without_recharging_energy_or_defeating_a_stronger_new_source"
+  ]
+ },
+ {
+  "id": "kbl-interest-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveMath.Unit(age / 90.0), Step, 1.0)",
+  "new": "AliveMath.Unit(dwell / 90.0), Step, 1.0)",
+  "label": "Alive interest/load: reset all playing familiarity at each turnaround",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_change_renews_interest_without_recharging_energy_or_defeating_a_stronger_new_source"
+  ]
+ },
+ {
+  "id": "kbl-interest-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "0.7 * (1.0 - Boredom * 0.5)",
+  "new": "0.7",
+  "label": "Alive interest/load: disconnect combined Interest from accumulated Playing dissatisfaction",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_change_renews_interest_without_recharging_energy_or_defeating_a_stronger_new_source"
+  ]
+ },
+ {
+  "id": "kbl-interest-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return 1.0 - Unit(pressure) * 0.035",
+  "new": "return 1.0 - Unit(pressure) * 0.0",
+  "label": "Alive interest/load: erase the shimmer",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_pressure_shimmer_is_continuous_dim_only_and_bounded_at_all_supported_frame_rates"
+  ]
+ },
+ {
+  "id": "kbl-interest-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return 1.0 - Unit(pressure) * 0.035",
+  "new": "return 1.0 + Unit(pressure) * 0.035",
+  "label": "Alive interest/load: turn dim-only shimmer into a gain flash",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_pressure_shimmer_is_continuous_dim_only_and_bounded_at_all_supported_frame_rates"
+  ]
+ },
+ {
+  "id": "kbl-interest-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return 1.0 - Unit(pressure) * 0.035",
+  "new": "return 1.0 - Unit(pressure) * 0.35",
+  "label": "Alive interest/load: make shimmer ten times too strong",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_pressure_shimmer_is_continuous_dim_only_and_bounded_at_all_supported_frame_rates"
+  ]
+ },
+ {
+  "id": "kbl-interest-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Math.Sin(time * 5.1 + u * 8.7)",
+  "new": "Math.Sin(time * 510.0 + u * 8.7)",
+  "label": "Alive interest/load: turn restrained shimmer into fast flicker",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_pressure_shimmer_is_continuous_dim_only_and_bounded_at_all_supported_frame_rates"
+  ]
+ },
+ {
+  "id": "kbl-interest-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "response *= AliveMath.PressureShimmer(gr.Creature.ComputerPressure, t, u);",
+  "new": "response *= 1.0;",
+  "label": "Alive interest/load: disconnect bounded shimmer from actual shader",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double tint = gr.Creature.ComputerPressure * 0.28;",
+  "new": "double tint = gr.Creature.ComputerPressure * 0.0;",
+  "label": "Alive interest/load: lose the warm/red expression",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double tint = gr.Creature.ComputerPressure * 0.28;",
+  "new": "double tint = gr.Creature.ComputerPressure * 1.0;",
+  "label": "Alive interest/load: overwrite the recognizable saved palette",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "r += (peak - r) * tint;",
+  "new": "r += 0.0;",
+  "label": "Alive interest/load: lose warm red channel",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "g += (peak * 0.18 - g) * tint;",
+  "new": "g += (peak * 0.8 - g) * tint;",
+  "label": "Alive interest/load: turn warm tint into strong green",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "b += (peak * 0.08 - b) * tint;",
+  "new": "b += (peak * 0.9 - b) * tint;",
+  "label": "Alive interest/load: lose restrained blue-channel warming",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "gr.Creature.ComputerPressure * 0.025",
+  "new": "gr.Creature.ComputerPressure * 0.0",
+  "label": "Alive interest/load: lose pressure-driven rendered body sway",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery"
+  ]
+ },
+ {
+  "id": "kbl-interest-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "total=Math.Min(100.0,total+percent);",
+  "new": "total=Math.Min(100.0,percent);",
+  "label": "Alive interest/load: drop process contributions to one physical GPU engine",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Peak=Math.Max(Peak,total/100.0);",
+  "new": "Peak+=total/100.0;",
+  "label": "Alive interest/load: add parallel engines instead of taking busiest",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "string key=name.Substring(start,end-start);",
+  "new": "string key=name.Substring(0,end);",
+  "label": "Alive interest/load: split process counters instead of combining a physical engine",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(status>1 || name==null",
+  "new": "if(status>2 || name==null",
+  "label": "Alive interest/load: accept invalid PDH status",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "total=Math.Min(100.0,total+percent);",
+  "new": "total=Math.Min(200.0,total+percent);",
+  "label": "Alive interest/load: let physical engine exceed 100 percent",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "name.Length>240",
+  "new": "name.Length>2400",
+  "label": "Alive interest/load: accept unbounded GPU instance names",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "pointer<first+(long)count*size",
+  "new": "pointer<first",
+  "label": "Alive interest/load: follow native name overlapping PDH item array",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(running!=null || clock()<retryAt)",
+  "new": "if(clock()<retryAt)",
+  "label": "Alive interest/load: allow overlapping GPU owners",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "generation!=owner.Generation",
+  "new": "false",
+  "label": "Alive interest/load: allow a cancelled worker to publish into new demand",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "generation++;latest=null;",
+  "new": "generation++;",
+  "label": "Alive interest/load: retain GPU result after cancellation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "latest=null;retryAt=clock()+30.0;",
+  "new": "latest=null;retryAt=clock()+0.0;",
+  "label": "Alive interest/load: hot-loop unavailable GPU counters",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if(query!=null) query.Dispose();",
+  "new": "if(false && query!=null) query.Dispose();",
+  "label": "Alive interest/load: leak the native PDH owner",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "PdhGetFormattedCounterArrayW(counter,0x8200,ref bytes,ref count,data)",
+  "new": "PdhGetFormattedCounterArrayW(counter,0x200,ref bytes,ref count,data)",
+  "label": "Alive interest/load: cap per-process data before engine aggregation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "(long)count*size>bytes",
+  "new": "(long)count>bytes",
+  "label": "Alive interest/load: allow PDH item array outside its buffer",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bytes<0 || bytes>1048576",
+  "new": "bytes<0 || bytes>10485760",
+  "label": "Alive interest/load: raise native counter allocation bound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation"
+  ]
+ },
+ {
+  "id": "kbl-interest-44",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($alive -and $options.Computer)",
+  "new": "if ($alive)",
+  "label": "Alive interest/load: ignore the existing Computer Off choice",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-45",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$eng.Sys.Gpu.SetDemand($false)",
+  "new": "$eng.Sys.Gpu.SetDemand($true)",
+  "label": "Alive interest/load: keep GPU sampling active after explicit stop",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-46",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Interlocked.Exchange(ref cpuStamp, RoomCamera.Clock())",
+  "new": "Interlocked.Exchange(ref cpuStamp, 0.0)",
+  "label": "Alive interest/load: fail to refresh successful CPU samples",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
+  ]
+ },
+ {
+  "id": "kbl-interest-47",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Sys != null ? Sys.ComputerLoad : 0.0",
+  "new": "Sys != null ? Sys.Cpu : 0.0",
+  "label": "Alive interest/load: disconnect reliable GPU load before actual controller",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired"
   ]
  }
 ]

@@ -1,6 +1,64 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Shared four-action Alive (current; installed acceptance OPEN)
+## Energy / Interest and built-in computer arousal (current)
+
+Approved refinement: exactly Energy / Interest; boredom/habituation internal.
+Meaningful face/signal changes renew remaining Interest, never refill Energy;
+repetitive Tracking eventually disengages even if the face keeps moving.
+Playing familiarity survives destination changes. Exhausted Energy needs rest,
+not an invented energy floor. Four shared actions, hearing/background filters,
+noise-interferes-with-rest, canonical geometry/owner and source permissions stay.
+Icons PAUSED; no branding change.
+
+Computer uses fresh CPU/reliable built-in Windows GPU load, max not sum;
+unknown temperatures remain unavailable. Native GPU-engine PDH counters sum
+process contributions only within the same physical engine, then take max.
+Lazy below-normal1Hz worker, no rendering/UI native I/O;3s freshness;30s failure
+backoff; demand follows Computer+lit shared Alive+allowed session. Off clears
+publication immediately; pending owners cancel/dispose without overlap or join.
+No drivers, monitor install, elevation, raw process names or other-app changes.
+Six-second rise/18-second recovery constants build arousal under sustained heavy
+load: bounded recognizable warm/red tint<=28%, restless travel/body separation/
+sway and continuous dim-only shimmer<=3.5%, not random flashes/strobing. Manual
+Master/Brightness/Off, black palette, exact saved colours/settings remain.
+A4 stays136words/553bytes; last legacy Engagement slot carries combined Interest;
+internal Boredom remains for compatibility, not a visible third gauge.
+
+Current software: all8 cross-builds, normal checks/both dependency paths pass;
+349 Windows-app methods. Actual source C/C++ counter aggregation/UTF16 bounds,
+pressure/freshness/renewal/repetition/shader/card tests and143 lighting methods/
+11 native UBSan compiles pass. Unmodified226602-character production C#5 engine
+compiles against165 references; all7 full supplemental CoreCLR replays pass.
+Actual C# PDH ABI/worker cancellation/backoff/Frame/shared RGB/palette recovery/
+non-strobe bounds use synthetic queries, never actual GPU/device acquisition.
+Stock Windows PS5.1 lifecycle fixture adds GPU demand/Computer Off/session/dark/
+stop coverage and is wired in CI; not locally executed (no PowerShell here).
+Physical Windows counter availability/performance, camera/head accuracy/sharing,
+LED/front/order/flicker/fonts remain OPEN. These tests are not physical evidence.
+
+Registry1367 retains all1319 previously released IDs/files/labels/owners; only
+3 obsolete UI needles equivalently ported,48 new interest/load cases appended.
+Focused51/51 and full1367/1367 kills;0 survivors/stale/mutation/gate errors/skips,
+492-test clean pre/post gates, exact96-source restoration plus independent428-
+file byte audit,958.445s,one worker/no verdict cache/no source edits during sweep.
+Canonical registry SHA256
+`27fb54e2b53ea63c291d7113ff57b556b3b56378d3c41004709668326d3a3f34`;
+96-source SHA256
+`858b75a5cc19a1d8e711061c899bf6e9754671639e72466168489f38eeeab24f`.
+Lighting613888 bytes SHA256
+`4e9184a0d995c575434b00b4b8c587a0383315f02f21c212d5c97e941098f7ac`
+embeds exact347410-byte Aura SHA256
+`67baf9d9a7c48130e23872f6bfc7b28e264310918728671600315ccdb5e29e39`.
+Other7 EXEs/Hub2.8.75/model/trainer/shared artwork are unchanged. Delivery uses
+the verified implementation plus separately build/check-gated RELEASED marker,
+pushed together on the same active branch, never main/force-push. Exact public
+readback/CI are separate publication evidence, not supplied by this local sweep.
+Save/M4 confirmed. No additional log request. NEXT Prism physical/flicker/
+capability/mapping -> Balance/Steady -> Tray audits ->
+processed preview. Renumbering/icons PAUSED, Orca PARKED, optimization DEFERRED,
+missing-request reconciliation OPEN. All20 task IDs/history/cause caveats retained.
+
+## Prior shared four-action release (historical; three gauges superseded)
 
 Owner scope: Tracking / Playing / Resting / Listening, synchronized across
 all enabled outputs whenever either enabled group selects Alive. Concise

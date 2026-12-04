@@ -6,7 +6,7 @@ makes all enabled Keys/Bar outputs show that activity, even if the peer has a
 different saved effect. Disabled/Off outputs stay Off. No saved effect,
 palette, speed, direction, brightness or sensor permission is overwritten.
 
-The native **Alive activity** card shows **Energy / Boredom / Engagement**,
+The native **Alive activity** card shows **Energy / Interest**,
 what it is doing, and a short reason. These are animation states, not a
 measurement of a person's attention, fatigue, mood or emotions. The old
 moving neural-diagnostic wall is no longer the default view.
@@ -18,8 +18,9 @@ The legacy panel has **Alive / room inputs...**, with an explicit Apply button.
 Inputs are global. Selecting Alive on either enabled output temporarily links
 both enabled outputs; separate saved effects return when neither selects Alive.
 
-- **Computer**: use CPU load, battery state and time since last input as coarse
-  activity signals, plus the optional local-clock sleep preference. No typed
+- **Computer**: use CPU and reliably exposed built-in Windows GPU load,
+  battery state and time since last input as coarse activity signals, plus the
+  optional local-clock sleep preference. No load reading is called temperature. No typed
   text, foreground app names, game classification, location, identity/emotion recognition or speech understanding. Legacy Context
   labels are input heuristics; separate Alive labels report animation states.
 - **Playback**: let Alive use sound energy from all active Windows output
@@ -105,7 +106,7 @@ Real Windows API availability, face accuracy/lighting/occlusion, camera driver
 sharing, performance and physical alignment still require platform/device
 acceptance. Synthetic rectangles and a blank-image OS probe cannot prove them.
 
-## Four activities and three gauges
+## Four activities and two gauges
 
 - **Tracking** follows fresh, separately permitted face position or the
   existing permitted camera movement regions. CPU load has no spatial
@@ -124,12 +125,45 @@ acceptance. Synthetic rectangles and a blank-image OS probe cannot prove them.
   restrained recoil for a new sustained very-loud event. The startle changes
   pose/pace, not manual gain, and does not invent a sound direction.
 
-**Energy** is the creature's animation reserve. **Boredom** reflects authored
-familiarity/dwell. **Engagement** reports its current animation involvement.
-All three come from one checked runtime snapshot. A short reason and sound,
+**Energy** is the creature's animation reserve, separate from **Interest**:
+current stimulation after accumulated familiarity/repetition. Meaningful
+changes renew Interest without refilling Energy. Staying with one activity
+wears its appeal down, even when a continuously moving face or regular sound
+keeps producing a signal; focus eventually releases rather than tracking
+forever. A genuinely stronger new source may still earn attention. Autonomous
+Playing also grows familiar across turnarounds instead of resetting boredom
+at each destination. Exhausted Energy needs rest; low Interest needs a change.
+
+Boredom/habituation stay internal, not a second overlapping visible gauge.
+Both gauges come from one checked runtime snapshot. A short reason and sound,
 rhythm, face/focus and geometry lines replace internal neural activations.
 Keys/Bar buttons select the view/editing tab, not a second creature. Off,
 stopped, stale, mismatched-owner or invalid snapshots stay unavailable.
+
+## Computer arousal: load, not heat or emotion
+
+Only built-in Windows CPU and optional GPU-engine counters are used. GPU
+sampling starts lazily on a below-normal background worker, only for Computer
+ON plus lit shared Alive in an allowed session. It samples about once a second;
+rendering/UI do not open or wait for PDH. CPU and GPU readings older than three
+seconds (or dated in the future) are ignored. Process contributions are summed
+only within the same physical GPU engine, then the busiest engine and CPU are
+combined by **maximum**, never by adding parallel percentages. Missing, denied
+or unsupported GPU counters stay unavailable; CPU/other inputs still work.
+Failures back off for 30 seconds. Off/session pause clears publication, cancels
+the worker, and never overlaps a still-closing owner. No driver, monitoring
+software, admin access, process-name tracking or temperature inference is added.
+Actual temperature remains unavailable, not relabelled load.
+
+Sustained heavy load gradually builds authored arousal (six-second rise and
+18-second recovery time constants). Ordinary low load and a brief spike cannot
+instantly turn it red. It makes travel more restless, changes body separation/
+sway, and warms the chosen colours toward red by at most 28 percent. The
+original palette stays recognizable, black stays black, and the saved colours
+are not rewritten. The palette returns smoothly as pressure subsides. A small,
+continuous **dim-only shimmer, at most 3.5 percent**, adds texture, not a strobe,
+random flash or gain boost. All manual brightness/Off/safety limits still apply.
+These are authored animation responses, not real stress or emotion detection.
 
 ## Shared activity, geometry and saved choices
 
@@ -217,7 +251,8 @@ immediate even without elapsed time. Memory is transient RAM, not saved history.
 The existing post-Push preview appends `\nA4:` plus 136 four-hex-digit words,
 a rolling 16-bit check and newline (**553 bytes**). The first 129 A3 words stay
 in order; seven words add palette owner, admitted sound, rhythm, startle,
-Listening style, Boredom and Engagement. Existing input/model/supervisor/head
+Listening style, internal Boredom and combined Interest (the last word retains
+its legacy `Engagement` field name for wire compatibility). Existing input/model/supervisor/head
 numbers remain available for regression checks, not a moving diagnostic wall.
 The original count/RGB prefix and legacy readers remain compatible.
 
@@ -227,7 +262,7 @@ stopped-engine, consent/Clock/front/head/Camera-Mirror or owner mismatches do
 not become live. Head freshness includes async/file delay. Parser rejection is
 atomic and all appended fields have independent bounds and permission gates.
 The separate 11-field lifecycle/status bridge retains capture states and the
-four named actions, while the native card presents only three state gauges.
+four named actions, while the native card presents only Energy / Interest.
 At low render/device rates, snapshots are necessarily less frequent; these
 intervals are not an LED-latency promise.
 
@@ -260,7 +295,8 @@ The current verification record is in
 
 - **Typing / mouse use:** Computer input now lifts the whole group's glow
   promptly instead of remaining almost unchanged for a minute. Recent-input
-  influence falls over a three-second window; CPU load adds a separate lift.
+  influence falls over a three-second window; fresh CPU/GPU load adds a separate
+  lift and sustained heavy use adds the gradual arousal described above.
   It uses last-input time, not individual keys or their contents. Continuous
   typing tends to hold the glow up; this is not a per-keystroke flash effect.
 - **Sound:** meaningful opted-in playback or microphone energy is admitted

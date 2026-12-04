@@ -79,7 +79,7 @@ try {
     $script:TestSessionAllowed=$true;$script:TestSessionPaused=$false
     $z0=[pscustomobject]@{Effect='alive';Enabled=$true;Master=0.565;Brightness=0.77;LiveFlags=4;Speed=0.5}
     $z1=[pscustomobject]@{Effect='gradient';Enabled=$true;Master=0.565;Brightness=0.23;LiveFlags=16;Speed=1.75}
-    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Head=$null;HeadPaused=$false;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveKeysMode=1;AliveBarMode=3;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
+    $eng=[pscustomobject]@{Groups=@($z0,$z1);Inputs=(New-Object AliveOptions);Camera=$null;Head=$null;HeadPaused=$false;Microphone=$null;RoomFactor=1.0;AliveMood=0;AliveKeysMode=1;AliveBarMode=3;Sys=$null;AliveActivity=0.6;AliveSound=0.3;AliveMovement=0.2;DitherMode=0;RequestedFps=144}
     $script:LiveLevel=565
     $panelPath=Join-Path $folder 'saved-panel.json'
     [IO.File]::WriteAllText($panelPath,'{"Brightness":1,"MasterLevel":10,"Smooth":true,"Inputs":{"Camera":true,"Microphone":true,"Floor":90,"Ceiling":20}}')
@@ -214,6 +214,27 @@ try {
     Stop-AliveSources
     Check-Alive ($null -eq $script:RoomCamera -and $null -eq $script:Microphone) 'finished stop retained capture owners'
     Check-Alive (-not (Test-Path -LiteralPath $statusPath)) 'shutdown left stale active status'
+    # GPU activity demand follows the existing Alive/lit/computer/session gate.
+    $gpuProbe=[pscustomobject]@{Wanted=$false;Calls=0}
+    $gpuProbe | Add-Member ScriptMethod SetDemand {param([bool]$need) $this.Wanted=$need;$this.Calls++}
+    $eng.Sys=[pscustomobject]@{Gpu=$gpuProbe}
+    $priorOptions=$eng.Inputs;$eng.Inputs=New-Object AliveOptions
+    $eng.Inputs.Computer=$true
+    $z0.Effect='alive';$z0.Enabled=$true;$z0.Master=0.565;$z0.Brightness=0.77
+    Poll-TestInputs
+    Check-Alive ($gpuProbe.Wanted) 'GPU activity demand not enabled for approved lit Alive'
+    $eng.Inputs.Computer=$false;Poll-TestInputs
+    Check-Alive (-not $gpuProbe.Wanted) 'GPU activity demand ignored Computer Off'
+    $eng.Inputs.Computer=$true;$script:TestSessionAllowed=$false;Poll-TestInputs
+    Check-Alive (-not $gpuProbe.Wanted) 'GPU activity demand ignored locked session'
+    $script:TestSessionAllowed=$true;$script:TestSessionPaused=$true;Poll-TestInputs
+    Check-Alive (-not $gpuProbe.Wanted) 'GPU activity demand ignored session pause'
+    $script:TestSessionPaused=$false;$z0.Master=0;$z1.Master=0;Poll-TestInputs
+    Check-Alive (-not $gpuProbe.Wanted) 'GPU activity demand survived all-dark outputs'
+    $z0.Master=0.565;Poll-TestInputs;Stop-AliveSources
+    Check-Alive (-not $gpuProbe.Wanted) 'GPU activity demand survived explicit stop'
+    $eng.Sys=$null;$eng.Inputs=$priorOptions
+    $z0.Master=$z1.Master=0.565
     # Linked Alive hides the peer's old Music/screen request, at startup AND
     # while running. A zero-brightness selector can still drive a lit peer.
     $script:FailCamera=$script:FailMicrophone=$false

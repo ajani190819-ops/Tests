@@ -10,6 +10,7 @@
 static const char *scenario;
 #define CHECK(c) do { if (!(c)) { std::fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);std::exit(1); } } while(0)
 #include "lighting_alive_policy_subject.h"
+#include "lighting_alive_gpu_shim.h"
 // Actual production per-group control block and Alive shader with recording
 // palette/Fade/output; only the adjacent full-frame UI/fade work is excluded.
 struct Positions {
@@ -56,6 +57,7 @@ static int AliveKeysMode=-1,AliveBarMode=-1,AliveMood=0;
 static bool FixedStep=false;
 static double NominalDt=1.0/60;
 static double TestGlow[12],TestPalette[12],LastPalette,GroupGlow[2][12];
+static double TestColour[3]={1,1,1},LastColour[3],TestRGB[12][3];
 static const char *RenderedEffect[2];static int *RenderedPalette[2];
 static double RenderedTime[2],RenderedMaster[2],RenderedBrightness[2];
 static bool RenderedLoop[2],RenderedReverse[2],RenderedMirror[2];
@@ -63,9 +65,9 @@ static void RecordView(const Zone &gr,double t) {
     int z=!std::strcmp(gr.Name,"bar");RenderedEffect[z]=gr.Effect;RenderedPalette[z]=gr.PalR;RenderedTime[z]=t;
     RenderedMaster[z]=gr.Master;RenderedBrightness[z]=gr.Brightness;RenderedLoop[z]=gr.Loop;RenderedReverse[z]=gr.Reverse;RenderedMirror[z]=gr.Mirror;
 }
-static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;LastPalette=f;*r=*g=*b=1;}
-static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {(void)r;(void)g;(void)b;*rr=*gg=*bb=w;}
-static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);TestGlow[slot]=r;TestPalette[slot]=LastPalette;GroupGlow[!std::strcmp(gr.Name,"bar")][slot]=r*gr.Master*gr.Brightness;}
+static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;LastPalette=f;*r=TestColour[0];*g=TestColour[1];*b=TestColour[2];}
+static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {LastColour[0]=r;LastColour[1]=g;LastColour[2]=b;*rr=*gg=*bb=w;}
+static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);std::copy(LastColour,LastColour+3,TestRGB[slot]);TestGlow[slot]=r;TestPalette[slot]=LastPalette;GroupGlow[!std::strcmp(gr.Name,"bar")][slot]=r*gr.Master*gr.Brightness;}
 static Zone inactive;
 static void BlankGroup(const Zone &gr) {for(int i=0;i<gr.N;i++) {GroupGlow[!std::strcmp(gr.Name,"bar")][i]=0;if(&gr!=&inactive) TestGlow[i]=0;}}
 static double Now=0,OverlayUntil=0;
@@ -702,7 +704,7 @@ int main(int argc,char **argv) {
         CHECK(calm.Mode==3&&calm.ListeningStyle==0&&calm.Pace<0.25&&calm.Split<0.3&&calm.Goal==0.5);
         CHECK(rhythm.Mode==3&&rhythm.ListeningStyle==1&&rhythm.Pace>0.6&&rhythm.Split>0.5&&rhythm.SoundPulse==1);
         CHECK(startle.Mode==3&&startle.ListeningStyle==2&&startle.Split<0.1&&startle.Pace<0.2&&startle.Goal==0.5);
-        CHECK(rhythm.Engagement>0.85&&calm.Engagement>0.85&&startle.Energy<0.78);
+        CHECK(rhythm.Engagement>calm.Engagement+0.2&&calm.Engagement>0.45&&calm.Engagement<0.8&&startle.Energy<0.78);
         startle.Advance(0,1,false,0,0,1,0,0,0,0,0,0,0,false,false,-1,1,1,1);
         CHECK(startle.Target==0&&startle.SampleMask==-1&&startle.SoundRhythm==0&&startle.Startle==0&&startle.SoundPulse==0&&startle.ListeningStyle==0);
         rhythm.Advance(0,1,false,0,0,0,0,0,0,0,0,0,2,false,false,-1,0,0,0);
@@ -718,6 +720,98 @@ int main(int argc,char **argv) {
             CHECK(TestGlow[i]>0&&TestGlow[i]<=1);changed+=std::abs(TestGlow[i]-calmGlow[i]);
         }
         CHECK(changed>0.01&&gr.Creature.Position==0.42&&gr.Creature.Goal==0.5);
+    } else if(!std::strcmp(scenario,"computer-render")) {
+        Zone gr=ShapeZone(12);gr.Creature.Ready=true;gr.Creature.Blend=0;
+        TestColour[0]=0;TestColour[1]=0.5;TestColour[2]=1;
+        RenderGroup(gr,0,0);double cool[12];std::copy(TestGlow,TestGlow+12,cool);
+        gr.Creature.ComputerPressure=1;RenderGroup(gr,0,0);
+        for(int i=0;i<12;i++) {
+            CHECK(std::abs(TestRGB[i][0]-0.28)<1e-12&&std::abs(TestRGB[i][1]-0.4104)<1e-12&&std::abs(TestRGB[i][2]-0.7424)<1e-12);
+            CHECK(std::abs(TestGlow[i]/cool[i]-AliveMath::PressureShimmer(1,0,AlivePosOf(gr,i,Inputs.BarFront)))<1e-12);
+        }
+        gr.Creature.ComputerPressure=0;RenderGroup(gr,0,0);
+        for(int i=0;i<12;i++)CHECK(TestRGB[i][0]==0&&TestRGB[i][1]==0.5&&TestRGB[i][2]==1&&TestGlow[i]==cool[i]);
+        TestColour[0]=TestColour[1]=TestColour[2]=0;gr.Creature.ComputerPressure=1;RenderGroup(gr,3,0);
+        for(int i=0;i<12;i++)for(double channel:TestRGB[i])CHECK(channel==0);
+        gr.Creature.Blend=0.85;gr.Creature.Position=0.4;gr.Creature.ComputerPressure=0;
+        double body=AliveBody(gr,0.33,2);gr.Creature.ComputerPressure=1;
+        CHECK(std::abs(AliveBody(gr,0.33,2)-body)>0.001);
+        AliveAgent copy;copy.CopyFrom(gr.Creature,false);CHECK(copy.ComputerPressure==1);
+        ResetShared();brainLoad=0.95;Zone keys=ShapeZone(),bar=ShapeZone(12);
+        for(int i=0;i<600;i++)StepPair(keys,bar,1.0/60);
+        CHECK(keys.Creature.ComputerPressure>0.8&&keys.Creature.ComputerPressure==bar.Creature.ComputerPressure);
+    } else if(!std::strcmp(scenario,"gpu-counters")) {
+        GpuCases();
+    } else if(!std::strcmp(scenario,"pressure-shimmer")) {
+        double minimum=1;
+        for(int rate:{5,60,144,240}) for(int i=0;i<rate*60;i++) for(double p:{0.0,0.3,1.0}) {
+            double t=i/(double)rate,u=(i%13)/12.0,v=AliveMath::PressureShimmer(p,t,u);
+            CHECK(v>=1-p*0.035-1e-12&&v<=1&&AliveMath::PressureShimmer(0,t,u)==1);
+            minimum=std::min(minimum,v);
+            CHECK(std::abs(v-AliveMath::PressureShimmer(p,t+0.001,u))<0.00014);
+        }
+        CHECK(minimum<0.966);
+    } else if(!std::strcmp(scenario,"computer-load")) {
+        CHECK(AliveMath::ComputerLoad(0.2,0,0.9,0)==0.9);
+        CHECK(AliveMath::ComputerLoad(0.8,0,0.9,0)==0.9);
+        CHECK(AliveMath::ComputerLoad(0.8,3,0.9,3)==0.9);
+        CHECK(AliveMath::ComputerLoad(0.2,0,0.9,3.01)==0.2);
+        CHECK(AliveMath::ComputerLoad(0.8,3.01,0.4,0)==0.4);
+        for(double age:{-1.0,3.01,(double)NAN,(double)INFINITY}) CHECK(AliveMath::ComputerLoad(1,age,1,age)==0);
+        CHECK(AliveMath::ComputerLoad(NAN,0,INFINITY,0)==0);
+        CHECK(AliveMath::ComputerLoad(2,0,0,0)==1);
+    } else if(!std::strcmp(scenario,"computer-pressure")) {
+        for(int rate:{5,60,144,240}) {
+            AliveAgent agent,quiet;Advance(agent,rate,10,0,0.95,0,0,0,0,0,0,1,false,0,1);
+            CHECK(std::abs(agent.ComputerPressure-(1-std::exp(-10.0/6)))<1e-10);
+            double p=agent.ComputerPressure;Advance(agent,rate,18,0,0,0,0,0,0,0,0,1,false,0,1);
+            CHECK(std::abs(agent.ComputerPressure-p/std::exp(1.0))<1e-10);
+            Advance(quiet,rate,120,0,0.3,0,0,0,0,0,0,1,false,0,1);CHECK(quiet.ComputerPressure==0);
+            Advance(quiet,rate,0.05,0,1,0,0,0,0,0,0,1,false,0,1);CHECK(quiet.ComputerPressure<0.009);
+            agent.Advance(0,1,false,1,1,0,0,0,0,0,0,0,0);CHECK(agent.ComputerPressure==0);
+            agent.ComputerPressure=0.8;agent.Reset();CHECK(agent.ComputerPressure==0);
+        }
+        AliveAgent exact;exact.Mode=1;exact.ticks=1;exact.previousMask=1;exact.ComputerPressure=1;
+        exact.wantPace=exact.Pace=0.2;exact.wantSplit=exact.Split=0.3;
+        exact.Advance(5.0/120,1,false,0,0.95,0,0,0,0,0,0,0,1);
+        CHECK(exact.wantPace==0.2&&exact.wantSplit==0.3);
+        CHECK(std::abs(exact.Pace-(0.2+0.35*(1-std::exp(-5.0/120))))<1e-12);
+        CHECK(std::abs(exact.Split-(0.3+0.12*(1-std::exp(-5.0/120))))<1e-12);
+    } else if(!std::strcmp(scenario,"interest-renewal")) {
+        for(int rate:{5,60,144,240}) {
+            AliveAgent still;
+            for(int i=0;i<rate*20;i++)still.Advance(1.0/rate,1,false,0,0,0,0,0,0,0,0,0,8,false,true,0.5);
+            CHECK(still.Mode==2&&still.Engagement>0.3&&still.Engagement<0.6);
+            AliveAgent renewed=still;double energy=renewed.Energy;
+            for(int i=0;i<rate*2;i++) {
+                still.Advance(1.0/rate,1,false,0,0,0,0,0,0,0,0,0,8,false,true,0.5);
+                renewed.Advance(1.0/rate,1,false,0,0,0,0,0,0,0,0,0,8,false,true,i<rate?0.2:0.8);
+            }
+            CHECK(renewed.Engagement>still.Engagement+0.10&&renewed.Interest>still.Interest+0.15);
+            CHECK(renewed.Energy<=energy&&renewed.Target==7&&renewed.SleepStage==0);
+        }
+        AliveAgent spent;Advance(spent,60,2,0,0,0,0.65);
+        spent.Interest=0.1;spent.CommitLeft=0;spent.age=30;spent.eventLevel[2]=1;spent.ticks=0;
+        Advance(spent,60,0.05,0,0,1,0.65);
+        CHECK(spent.Mode==3&&spent.Target==2&&spent.LastEvent==13);
+        AliveAgent playing;Advance(playing,60,60);
+        CHECK(playing.Mode==1&&playing.Boredom>0.6&&playing.Engagement<0.5&&playing.Energy>0.5);
+    } else if(!std::strcmp(scenario,"interest-budget")) {
+        double reference=-1;
+        for(int rate:{5,60,144,240}) {
+            AliveAgent agent;double early=0,late=0,changed=-1;bool tracked=false;
+            for(int i=0;i<rate*180;i++) {
+                double t=(i+1)/(double)rate,x=((i/rate)%2)?0.2:0.8;
+                agent.Advance(1.0/rate,1,false,0,0,0,0,0,0,0,0,0,8,false,true,x);
+                if(agent.Mode==2) tracked=true;
+                if(i==rate*5-1) early=agent.Engagement;
+                if(i==rate*100-1) late=agent.Engagement;
+                if(tracked&&agent.Mode==1) {changed=t;break;}
+            }
+            CHECK(early>0.45&&late<early-0.2&&changed>30&&changed<180);
+            CHECK(agent.Energy>0.5&&agent.SleepStage==0&&agent.LastEvent==3);
+            if(reference<0) reference=changed;else CHECK(std::abs(reference-changed)<0.22);
+        }
     } else if(!std::strcmp(scenario,"reset")) {
         AliveAgent agent;Advance(agent,60,10,0,0,0,0.8);double before=agent.Position;
         for(double dt:{0.0,-1.0,2.0,(double)NAN,(double)INFINITY}) agent.Advance(dt,1,false,0,0,0,0,0,0,0,0);

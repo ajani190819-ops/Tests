@@ -654,7 +654,148 @@ public static class LightingAliveReplay {
     }
   }
   public static void Run() {
-    DefaultsAndAbi();SharedRuntime();SharedLayout();HearingRuntime();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();ActivitySampling();TraceTelemetry();BehaviourSupervisor();HeadPalette();MicrophoneWorker();CameraBuffers();
+    LightingComputerReplay.Run();DefaultsAndAbi();SharedRuntime();SharedLayout();HearingRuntime();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();ActivitySampling();TraceTelemetry();BehaviourSupervisor();HeadPalette();MicrophoneWorker();CameraBuffers();
     System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
+  }
+}
+
+// Uses the actual built-in counter decoder/worker and actual Frame/shader.
+// Injected queries are synthetic; this never opens PDH or any physical input.
+public partial class LampEngine {
+  public void ComputerTestRender(double pressure,double time) {
+    foreach(Zone gr in Groups) {gr.Creature.ComputerPressure=pressure;RenderGroup(gr,time,0);}
+  }
+}
+public static class LightingComputerReplay {
+  const System.Reflection.BindingFlags Hidden=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+  static void Check(bool ok,string why) {if(!ok)throw new System.Exception("Alive computer: "+why);}
+  static void Set(object o,string n,object v) {o.GetType().GetField(n,Hidden).SetValue(o,v);}
+  static string Engine(int pid,int engine,int physical) {return "pid_"+pid+"_luid_0x00000000_0x00001234_phys_"+physical+"_eng_"+engine+"_engtype_3D";}
+  static void CounterMath() {
+    GpuEngineLevels a=new GpuEngineLevels();
+    a.Add(Engine(1,0,0),25,0);a.Add(Engine(2,0,0),35,1);a.Add(Engine(3,1,0),50,0);a.Add(Engine(4,0,1),45,0);
+    Check(a.Count==3&&System.Math.Abs(a.Peak-0.6)<1e-12,"GPU engines were added together / process contributions lost");
+    a.Add(Engine(4,0,1),80,0);Check(a.Peak==1,"physical-engine clamp");
+    foreach(string name in new string[] {null,"_Total","pid_12","pid_12_luid_x_eng_0_engtype_3D",new string('x',241)}) a.Add(name,99,0);
+    a.Add(Engine(9,9,0),99,2);a.Add(Engine(9,9,0),double.NaN,0);a.Add(Engine(9,9,0),double.PositiveInfinity,0);a.Add(Engine(9,9,0),-1,0);
+    Check(a.Count==3,"invalid counter accepted as usable");
+  }
+  static void CounterAbi() {
+    System.Type item=typeof(WindowsGpuQuery).GetNestedType("Item",System.Reflection.BindingFlags.NonPublic);
+    System.Type value=typeof(WindowsGpuQuery).GetNestedType("Value",System.Reflection.BindingFlags.NonPublic);
+    int size=System.Runtime.InteropServices.Marshal.SizeOf(item),offset=System.Runtime.InteropServices.Marshal.OffsetOf(item,"Data").ToInt32();
+    Check(size==24&&offset==8&&System.Runtime.InteropServices.Marshal.OffsetOf(value,"Number").ToInt32()==8,"PDH item native alignment");
+    System.IntPtr data=System.Runtime.InteropServices.Marshal.AllocHGlobal(1024);
+    try {
+      byte[] zero=new byte[1024];System.Runtime.InteropServices.Marshal.Copy(zero,0,data,1024);
+      for(int i=0;i<2;i++) {
+        byte[] text=System.Text.Encoding.Unicode.GetBytes(Engine(i+1,0,0)+"\0");
+        System.IntPtr name=System.IntPtr.Add(data,2*size+i*400);
+        System.Runtime.InteropServices.Marshal.Copy(text,0,name,text.Length);
+        System.IntPtr at=System.IntPtr.Add(data,i*size);
+        System.Runtime.InteropServices.Marshal.WriteIntPtr(at,name);
+        System.Runtime.InteropServices.Marshal.WriteInt32(at,offset,i);
+        byte[] number=System.BitConverter.GetBytes(i==0?25.0:35.0);System.Runtime.InteropServices.Marshal.Copy(number,0,System.IntPtr.Add(at,offset+8),8);
+      }
+      double level;
+      Check(WindowsGpuQuery.Decode(data,1024,2,out level)&&System.Math.Abs(level-0.6)<1e-12,"native UTF16 PDH item/status/double decode");
+      foreach(int count in new int[] {-1,0,4097})Check(!WindowsGpuQuery.Decode(data,1024,count,out level),"unbounded native count");
+      Check(!WindowsGpuQuery.Decode(data,2*size-1,2,out level)&&!WindowsGpuQuery.Decode(data,1048577,2,out level)&&!WindowsGpuQuery.Decode(System.IntPtr.Zero,1024,2,out level),"native allocation bounds");
+      System.Runtime.InteropServices.Marshal.WriteIntPtr(data,System.IntPtr.Subtract(data,2));
+      Check(WindowsGpuQuery.Decode(data,1024,2,out level)&&System.Math.Abs(level-0.35)<1e-12,"invalid string pointer was followed");
+      System.Runtime.InteropServices.Marshal.WriteIntPtr(System.IntPtr.Add(data,size),System.IntPtr.Add(data,1024));
+      Check(!WindowsGpuQuery.Decode(data,1024,2,out level),"all-invalid native list is not unavailable");
+    } finally {System.Runtime.InteropServices.Marshal.FreeHGlobal(data);}
+  }
+  sealed class Query : IGpuQuery {
+    public readonly System.Threading.ManualResetEvent Entered=new System.Threading.ManualResetEvent(false),Resume=new System.Threading.ManualResetEvent(true);
+    public bool Valid=true,Throws,CloseThrows;
+    public int Reads,Closed;
+    public bool Read(out double v) {Entered.Set();if(!Resume.WaitOne(3000))throw new System.Exception("test query wait");System.Threading.Interlocked.Increment(ref Reads);v=0.9;if(Throws)throw new System.Exception("query failure");return Valid;}
+    public void Dispose(){System.Threading.Interlocked.Increment(ref Closed);if(CloseThrows)throw new System.Exception("close failure");}
+  }
+  static void Wait(System.Func<bool> predicate,string why) {Check(System.Threading.SpinWait.SpinUntil(predicate,3000),why);}
+  static void CounterWorker() {
+    int opens=0;Query q=new Query();q.Resume.Reset();double time=10;
+    GpuActivity a=new GpuActivity(delegate {System.Threading.Interlocked.Increment(ref opens);return q;},delegate{return time;},10);
+    Check(a.Stopped&&a.Latest==null&&opens==0,"counter opened without demand");
+    a.SetDemand(true);Check(q.Entered.WaitOne(3000)&&opens==1&&!a.Stopped&&a.Latest==null,"GPU demand blocked / published before measurement");
+    a.SetDemand(false);a.SetDemand(true);Check(a.Latest==null&&opens==1&&!a.Stopped,"slow counter cancellation overlapped workers");
+    q.Resume.Set();Wait(delegate{return a.Stopped;},"late worker did not stop");Check(a.Latest==null&&q.Closed==1,"cancelled generation published late / leaked query");
+    a.SetDemand(true);Wait(delegate{return a.Latest!=null;},"counter did not restart after close");
+    Check(a.Latest.Level==0.9&&a.Latest.Stamp==10&&opens==2,"counter result or monotonic timestamp wrong");
+    a.SetDemand(false);Check(a.Latest==null,"revoked measurement retained");Wait(delegate{return a.Stopped;},"counter stop did not finish");
+    Query bad=new Query();bad.Valid=false;bad.CloseThrows=true;
+    GpuActivity retry=new GpuActivity(delegate {System.Threading.Interlocked.Increment(ref opens);return bad;},delegate{return time;},10);
+    retry.SetDemand(true);Wait(delegate{return retry.Stopped;},"invalid counter hot looped");
+    int before=opens;Check(bad.Reads==3&&bad.Closed==1&&retry.Latest==null,"missing counters invented zero or lost cleanup");
+    retry.SetDemand(true);Check(opens==before&&retry.Stopped,"counter retry did not back off");
+    time=41;bad.Valid=true;retry.SetDemand(true);Wait(delegate{return retry.Latest!=null;},"counter did not recover after backoff");
+    retry.SetDemand(false);Wait(delegate{return retry.Stopped;},"recovered counter leaked");
+    Query throws=new Query();throws.Throws=true;
+    GpuActivity failure=new GpuActivity(delegate{return throws;},delegate{return 100.0;},10);failure.SetDemand(true);
+    Wait(delegate{return failure.Stopped;},"throwing query left worker alive");Check(throws.Closed==1&&failure.Latest==null,"throwing query did not clean up");
+  }
+  static LampEngine Fixture() {
+    LampEngine e=LightingColourReplay.Fixture(0,255,false);e.MotionTestInit("alive");e.DitherMode=0;
+    e.Sys=new SysInfo();e.Sys.Cpu=0.2f;e.Sys.IdleSeconds=60;
+    e.Inputs=new AliveOptions {Computer=true,Clock=false};return e;
+  }
+  static void GpuAndPressureFrame() {
+    double reference=-1;
+    foreach(int rate in new int[] {5,60,144,240}) {
+      LampEngine e=Fixture();e.Fps=rate;
+      Check(e.Sys.Gpu.Stopped&&e.Sys.Gpu.Latest==null,"Frame fixture opened OS counters");
+      Set(e.Sys.Gpu,"latest",new GpuSample(0.95,RoomCamera.Clock()));
+      for(int i=0;i<rate*10;i++) {
+        Set(e.Sys,"cpuStamp",RoomCamera.Clock());Set(e.Sys.Gpu,"latest",new GpuSample(0.95,RoomCamera.Clock()));
+        e.MotionTestFrame((i+1)/(double)rate,1.0/rate);
+      }
+      double pressure=e.Groups[0].Creature.ComputerPressure;
+      Check(System.Math.Abs(pressure-(1-System.Math.Exp(-10.0/6)))<1e-10,"GPU did not reach controller through Sys/Frame");
+      Check(e.Groups[1].Creature.ComputerPressure==pressure&&e.Sys.Gpu.Stopped,"shared renderer dropped pressure / Frame opened counters");
+      if(reference<0)reference=pressure;else Check(System.Math.Abs(reference-pressure)<1e-11,"pressure depends on render FPS");
+      Set(e.Sys.Gpu,"latest",new GpuSample(1,RoomCamera.Clock()-4));Check(System.Math.Abs(e.Sys.ComputerLoad-0.2)<1e-6,"stale GPU accepted");
+      Set(e.Sys.Gpu,"latest",new GpuSample(1,RoomCamera.Clock()+20));Check(System.Math.Abs(e.Sys.ComputerLoad-0.2)<1e-6,"future GPU accepted");
+      Set(e.Sys,"cpuStamp",RoomCamera.Clock()-4);Check(e.Sys.ComputerLoad==0,"stale CPU accepted");
+      e.Inputs.Computer=false;e.MotionTestFrame(11,0);
+      foreach(Zone gr in e.Groups)Check(gr.Creature.ComputerPressure==0,"zero-time computer Off retained renderer pressure");
+      e.Inputs.Computer=true;Set(e.Sys.Gpu,"latest",new GpuSample(1,RoomCamera.Clock()));e.MotionTestFrame(12,1);
+      Check(e.Groups[0].Creature.ComputerPressure>0,"computer never recovered");
+      foreach(Zone gr in e.Groups)gr.Master=0;e.MotionTestFrame(12,0);
+      foreach(double v in e.MotionTestColours())Check(v==0,"computer pressure overrode manual Off");
+      foreach(Zone gr in e.Groups)Check(gr.Creature.ComputerPressure==0,"all-dark controller not reset");
+    }
+  }
+  static void PaletteAndShimmer() {
+    LampEngine e=Fixture();e.MotionTestFrame(0,0);e.SharedTestPalette(0,0,128,255);e.SharedTestPalette(1,0,128,255);
+    foreach(Zone gr in e.Groups){gr.Creature.Ready=true;gr.Creature.Blend=0;}
+    e.ComputerTestRender(0,0);double[] cool=e.MotionTestColours();
+    e.ComputerTestRender(1,0);double[] warm=e.MotionTestColours();
+    for(int i=0;i<cool.Length;i+=3) {
+      Check(warm[i]>cool[i]+0.01&&warm[i+1]<cool[i+1]&&warm[i+2]<cool[i+2],"palette did not warm at "+i+": "+cool[i]+","+cool[i+1]+","+cool[i+2]+" -> "+warm[i]+","+warm[i+1]+","+warm[i+2]);
+      Check(warm[i+2]>warm[i+1]&&warm[i+1]>warm[i]&&warm[i+2]/cool[i+2]>=0.72*0.965-1e-8,"recognizable palette lost / tint flashed or predominantly-red override");
+    }
+    e.ComputerTestRender(0,0);double[] recovered=e.MotionTestColours();
+    for(int i=0;i<cool.Length;i++)Check(recovered[i]==cool[i],"pressure permanently changed saved palette");
+    e.SharedTestPalette(0,192,0,0);e.SharedTestPalette(1,192,0,0);
+    e.ComputerTestRender(0,0);cool=e.MotionTestColours();e.ComputerTestRender(1,0);warm=e.MotionTestColours();
+    for(int i=0;i<cool.Length;i+=3)Check(warm[i]>cool[i]*0.965&&warm[i]<cool[i],"shimmer absent / exceeded dim-only 3.5% limit");
+    for(int n=0;n<10000;n++) {
+      double t=n/240.0,u=(n%13)/12.0,v=AliveMath.PressureShimmer(1,t,u);
+      Check(v>=0.965&&v<=1&&AliveMath.PressureShimmer(0,t,u)==1,"shimmer exceeded dim-only bounds");
+      Check(System.Math.Abs(v-AliveMath.PressureShimmer(1,t+0.001,u))<0.00014,"discontinuous shimmer");
+    }
+    e.SharedTestPalette(0,0,0,0);e.SharedTestPalette(1,0,0,0);e.ComputerTestRender(1,2);
+    foreach(double v in e.MotionTestColours())Check(v==0,"pressure lit a saved black palette");
+    e.SharedTestPalette(0,255,0,0);e.SharedTestPalette(1,255,0,0);
+    foreach(Zone gr in e.Groups){gr.Creature.Blend=0.85;gr.Creature.Split=0.2;gr.Creature.Position=0.4;}
+    e.ComputerTestRender(0,2);cool=e.MotionTestColours();e.ComputerTestRender(1,2);warm=e.MotionTestColours();
+    double shape=0;for(int i=0;i<warm.Length;i+=3)shape+=System.Math.Abs(warm[i]-cool[i]);
+    Check(shape>0.004,"computer pressure only changed hue, not rendered body");
+  }
+  public static void Run() {
+    CounterMath();CounterAbi();CounterWorker();GpuAndPressureFrame();PaletteAndShimmer();
+    System.Console.WriteLine("Alive CPU/GPU: bounded PDH ABI, same-engine sums/busiest-engine max, lazy async cancellation/backoff, fresh Frame-to-shared-render pressure, palette recovery/body/non-strobe limits passed (synthetic, no hardware/temperature claim)");
   }
 }

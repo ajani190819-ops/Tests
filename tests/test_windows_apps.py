@@ -7548,8 +7548,9 @@ class LightingAliveTests(unittest.TestCase):
         cls.engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
         source = cls.engine.split('public static class AliveMath {', 1)[1].split('\npublic sealed class RoomSample', 1)[0]
         source = source[:source.rfind('}')].replace('public static ', 'static ')
+        source = 'static double Unit(double x);\n' + source
         for old, new in [('Double.IsNaN', 'isnan'), ('Double.IsInfinity', 'isinf'), ('Math.Min', 'fmin'),
-                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt'), ('Math.Floor', 'floor')]:
+                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt'), ('Math.Floor', 'floor'), ('Math.Sin', 'sin')]:
             source = source.replace(old, new)
         (folder / 'lighting_alive_subject.h').write_text(source, encoding='ascii')
         tick = re.search(r'  void TickInputs\(double dt\) \{.*?\n  \}', cls.engine, re.S).group(0)
@@ -8036,7 +8037,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
                          ('Double.IsNaN', 'std::isnan'), ('Double.IsInfinity', 'std::isinf'),
                          ('Math.Min', 'std::min'), ('Math.Max', 'std::max'), ('Math.Abs', 'std::abs'),
                          ('Math.Exp', 'std::exp'), ('Math.Sqrt', 'std::sqrt'), ('Math.Tanh', 'std::tanh'),
-                         ('Math.Floor', 'std::floor')]:
+                         ('Math.Floor', 'std::floor'), ('Math.Sin', 'std::sin')]:
             source = source.replace(old, new)
         source = re.sub(r'(?m)^}$', '};', source)
         (folder / 'lighting_alive_policy_subject.h').write_text(source, encoding='ascii')
@@ -8097,6 +8098,36 @@ class LightingAlivePolicyTests(unittest.TestCase):
         activity = activity.replace('ref input', 'input').replace('unchecked(', '(').replace('catch {', 'catch (...) {')
         activity = re.sub(r'\b(\d+)f\b', r'\1.0f', activity)
         (folder / 'lighting_alive_activity_subject.h').write_text(activity, encoding='ascii')
+        # The production PDH aggregation/decoder, with only string, map and
+        # native-marshalling primitives adapted. No surrogate policy/parser.
+        gpu=engine.split('public sealed class GpuEngineLevels {',1)[1].split('public sealed class WindowsGpuQuery',1)[0]
+        gpu='class GpuEngineLevels { public:'+gpu
+        gpu=gpu.replace('  readonly System.Collections.Generic.Dictionary<string,double> engines =\n    new System.Collections.Generic.Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);',
+                        '  std::map<std::string,double> engines;')
+        gpu=gpu.replace('public int Count { get { return engines.Count; } }','int Count() const { return (int)engines.size(); }')
+        gpu=gpu.replace('public double Peak;','double Peak=0;')
+        gpu=gpu.replace('public void Add(string name, double percent, uint status) {',
+                        'void Add(const char *raw, double percent, uint32_t status) {\n    std::string name=GpuLower(raw);')
+        gpu=gpu.replace('name==null','raw==nullptr').replace('name.Length','name.size()')
+        gpu=gpu.replace('!name.StartsWith("pid_",StringComparison.OrdinalIgnoreCase)','!GpuStarts(name,"pid_")')
+        gpu=re.sub(r'name.IndexOf\("([^"\n]+)",StringComparison.OrdinalIgnoreCase\)',r'GpuFind(name,"\1")',gpu)
+        gpu=re.sub(r'name.IndexOf\("([^"\n]+)",start,StringComparison.OrdinalIgnoreCase\)',r'GpuFind(name,"\1",start)',gpu)
+        gpu=re.sub(r'string key=name.Substring\(([^;]+)\);',r'std::string key=name.substr(\1);',gpu)
+        gpu=gpu.replace('engines.TryGetValue(key,out total);','total=engines[key];')
+        gpu=gpu.replace('Double.IsNaN','std::isnan').replace('Double.IsInfinity','std::isinf').replace('Math.Min','std::min').replace('Math.Max','std::max')
+        gpu=re.sub(r'(?m)^}$','};',gpu)
+        decode=re.search(r'  public static bool Decode\(.*?\n  \}',engine,re.S).group(0)
+        for old,new in [('public static bool Decode(IntPtr data, int bytes, int count, out double level)', 'static bool Decode(unsigned char *data, int bytes, int count, double &level)'),
+                        ('Marshal.SizeOf(typeof(Item))','(int)sizeof(GpuItem)'), ('IntPtr.Zero','nullptr'),
+                        ('data.ToInt64()','(int64_t)(intptr_t)data'), ('item.Name.ToInt64()','(int64_t)(intptr_t)item.Name'),
+                        ('long ','int64_t '), ('(long)','(int64_t)'),
+                        ('GpuEngineLevels values=new GpuEngineLevels();','GpuEngineLevels values;'),
+                        ('Item item=(Item)Marshal.PtrToStructure(IntPtr.Add(data,i*size),typeof(Item));','GpuItem item;std::memcpy(&item,data+i*size,sizeof(item));'),
+                        ('Marshal.ReadInt16(item.Name,length*2)','GpuRead(item.Name,length)'),
+                        ('Marshal.PtrToStringUni(item.Name,length)','GpuName(item.Name,length).c_str()'),
+                        ('values.Count>0','values.Count()>0'), ('Math.Min(241,','std::min((int64_t)241,')]:
+            decode=decode.replace(old,new)
+        (folder/'lighting_alive_gpu_subject.h').write_text(gpu+'\n'+decode,encoding='ascii')
         cls.exe = folder / 'lighting-alive-policy'
         result = subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
                                  '-I', str(ROOT / 'keyboard-lighting/src/parts'),
@@ -8110,6 +8141,52 @@ class LightingAlivePolicyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive policy ' + scenario + ' passed', result.stdout)
         return result.stdout
+
+    def test_meaningful_change_renews_interest_without_recharging_energy_or_defeating_a_stronger_new_source(self):
+        self._run('interest-renewal')
+
+    def test_combined_interest_fades_during_stimulating_repetition_and_releases_focus_before_exhaustion(self):
+        self._run('interest-budget')
+
+    def test_built_in_gpu_decoder_bounds_unicode_abi_status_and_per_engine_aggregation(self):
+        self._run('gpu-counters')
+
+    def test_computer_arousal_reaches_both_shared_views_body_warm_tint_and_dim_only_shimmer_with_palette_recovery(self):
+        self._run('computer-render')
+
+    def test_pressure_shimmer_is_continuous_dim_only_and_bounded_at_all_supported_frame_rates(self):
+        self._run('pressure-shimmer')
+
+    def test_computer_load_takes_fresh_maximum_not_sum_or_inferred_temperature(self):
+        self._run('computer-load')
+
+    def test_heavy_computer_pressure_builds_and_settles_by_wall_time_and_revokes_immediately(self):
+        self._run('computer-pressure')
+
+    def test_gpu_query_is_lazy_bounded_readonly_background_only_and_synthetic_replays_are_wired(self):
+        source=(ROOT/'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        gpu=source.split('public sealed class GpuActivity {',1)[1].split('// ====================================================================\n//  SCREEN SAMPLER',1)[0]
+        for needle in ('new WindowsGpuQuery()', 'period=Math.Max(10,milliseconds)', 'if(running!=null || clock()<retryAt)',
+                       'if(!need) { if(running!=null) running.Stop.Set();return; }', 'generation!=owner.Generation',
+                       'if(running==owner) latest=null;retryAt=clock()+30.0;', 'if(query!=null) query.Dispose()', 'ThreadPriority.BelowNormal', 'generation++;latest=null;',
+                       'PdhAddEnglishCounterW', 'GPU Engine(*)', 'Utilization Percentage', 'PdhGetFormattedCounterArrayW(counter,0x8200,ref bytes,ref count,data)',
+                       'bytes>1048576', 'count>4096', '(long)count*size>bytes', 'pointer>last-2',
+                       'new GpuEngineLevels()', 'return values.Count>0', 'engines.TryGetValue(key,out total)',
+                       'total=Math.Min(100.0,total+percent)', 'Peak=Math.Max(Peak,total/100.0)'):
+            self.assertIn(needle,gpu)
+        for forbidden in ('Process.Start','ManagementObjectSearcher','LoadLibrary','Registry.', '.Join(', 'File.', 'WebClient', 'HttpClient'):
+            self.assertNotIn(forbidden,gpu)
+        tick=source.split('  void TickInputs(double dt) {',1)[1].split('  // One selected enabled Alive group',1)[0]
+        self.assertIn('Sys.ComputerLoad',tick)
+        self.assertIn('Interlocked.Exchange(ref cpuStamp, RoomCamera.Clock())',source)
+        self.assertIn('$eng.Sys.Gpu.SetDemand($gpuWanted)',source)
+        self.assertIn('$eng.Sys.Gpu.SetDemand($false)',source)
+        self.assertIn('if ($alive -and $options.Computer)',source)
+        fixture=(ROOT/'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        for needle in ('LightingComputerReplay.Run();','WindowsGpuQuery.Decode(', 'GpuEngineLevels', 'new GpuActivity(', 'GpuAndPressureFrame', 'CounterWorker'):
+            self.assertIn(needle,fixture)
+        lifecycle=(ROOT/'tests/lighting_alive_state.ps1').read_text(encoding='ascii')
+        self.assertIn('GPU activity demand',lifecycle)
 
     def test_hidden_saved_music_screen_cannot_acquire_sources_at_startup_or_supervisor_under_linked_alive(self):
         engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
