@@ -9,13 +9,13 @@ static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 #include "lighting_alive_subject.h"
 typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright,BarFront;} AliveOptions;
-typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset;} AliveAgent;
+typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset,SoundPulse,SoundRhythm;int Mode;} AliveAgent;
 typedef struct {bool Enabled;double Master,Brightness;const char *Effect,*Name;
     int N;double Pos[12];bool Loop,Mirror;double Dir;AliveAgent Creature;
 } Zone;
 typedef struct {double Light,A,B,C,D,Stamp;} RoomSample;
 typedef struct {RoomSample *Latest;} RoomCamera;
-typedef struct {bool Ok,SignalFresh;float Level;} AudioCap;
+typedef struct {bool Ok,SignalFresh;float Level,Beat;} AudioCap;
 typedef struct {bool OnAc;int Battery;float Cpu,IdleSeconds;} SysInfo;
 static AliveOptions Inputs;
 static Zone Groups[2];
@@ -25,7 +25,11 @@ static AudioCap *Audio,*Microphone;
 static SysInfo *Sys;
 static double RoomFactor=1,roomTarget=1,roomLight,aliveEnergy=0.15,motionA,motionB,motionC,motionD,TestClock;
 static double AliveActivity,AliveSound,AliveMovement;
-static double brainLoad,brainBattery,brainA,brainB,brainC,brainD;
+static double brainLoad,brainBattery,brainA,brainB,brainC,brainD,brainIdle=60;
+static AliveHearing hearing;
+static double rawAliveSound,rawAliveBeat,aliveClock,aliveRemainder;
+static bool aliveSoundFresh;
+static int hearingMask;
 #include "lighting_alive_tick_subject.h"
 /* Observe real shader palette coordinates and linear fade weights, not an
    imitation shader. Actual nonlinear colour/output is replayed in C# too. */
@@ -56,10 +60,11 @@ static void Advance(int rate,double seconds) {
         double dt=fmin(1.0/rate,seconds-i/(double)rate);
         TestClock+=dt;
         if(Camera&&Camera->Latest) Camera->Latest->Stamp=TestClock;
-        TickInputs(dt);
+        TickAndAudio(dt);
     }
 }
 static void TickFixture(void) {
+    hearing.Reset();aliveClock=aliveRemainder=rawAliveSound=rawAliveBeat=0;aliveSoundFresh=false;hearingMask=0;
     Inputs=(AliveOptions){false,true,true,true,true,true,30,100,100,800,500};
     Groups[0]=ShapeZone(4);Groups[1]=ShapeZone(12);Groups[1].Brightness=0.23;Groups[1].Effect="gradient";
     RoomFactor=roomTarget=1;roomLight=motionA=motionB=motionC=motionD=0;aliveEnergy=0.15;TestClock=100;AliveMood=0;
@@ -84,24 +89,33 @@ int main(int argc,char **argv) {
         CHECK(BarCoordinate(0,0,true)==0.5&&BarPosition(0.5,0,true)==0);
         CHECK(BarCoordinate(0,0,false)==0.5&&BarPosition(0.5,0,false)==0);
         CHECK(BarCoordinate(1,1,false)==0.5&&BarPosition(0.5,1,false)==1);
+    } else if(!strcmp(scenario,"hearing-inputs")) {
+        TickFixture();Inputs.Computer=Inputs.Camera=Inputs.AutoBrightness=false;
+        AudioCap playback={true,true,0.3f,0.2f},mic={true,true,0.6f,0.7f};Audio=&playback;Microphone=&mic;
+        Advance(60,1);CHECK(rawAliveSound>0.59&&rawAliveBeat>0.69&&AliveSound>0.8&&aliveSoundFresh);
+        mic.SignalFresh=false;TickAndAudio(0);CHECK(rawAliveSound>0.29&&rawAliveSound<0.31&&rawAliveBeat>0.19&&rawAliveBeat<0.21);
+        mic.SignalFresh=true;playback.SignalFresh=false;TickAndAudio(0);CHECK(rawAliveSound>0.59&&rawAliveBeat>0.69);
+        playback.SignalFresh=true;playback.Level=playback.Beat=0;Inputs.Microphone=false;TickAndAudio(0);
+        CHECK(hearing.Level==0&&hearing.Rhythm==0&&hearing.Startle==0&&AliveSound==0&&rawAliveSound==0);
+        playback.SignalFresh=false;TickAndAudio(0);CHECK(!aliveSoundFresh&&hearing.Level==0);
     } else if(!strcmp(scenario,"brain-inputs")) {
         TickFixture();Inputs.Computer=true;
         SysInfo sys={false,10,0.9f,0};Sys=&sys;
         RoomSample sample={0.5,0.015,0.025,0.035,0.045,100};RoomCamera camera={&sample};Camera=&camera;
         AudioCap signal={true,true,0.08f};Audio=&signal;
-        TickInputs(0.1);
-        CHECK(brainLoad>0.89&&brainBattery==1&&brainA>0&&brainD>brainA&&AliveSound>0.5);
-        Inputs.Computer=Inputs.Camera=Inputs.Playback=Inputs.Microphone=false;TickInputs(0.1);
+        TickAndAudio(0.1);
+        CHECK(brainLoad>0.89&&brainBattery==1&&brainA>0&&brainD>brainA&&rawAliveSound>0.07&&aliveSoundFresh&&AliveSound==0);
+        Inputs.Computer=Inputs.Camera=Inputs.Playback=Inputs.Microphone=false;TickAndAudio(0.1);
         CHECK(brainLoad==0&&brainBattery==0&&brainA==0&&brainB==0&&brainC==0&&brainD==0);
         CHECK(AliveActivity==0&&AliveSound==0&&AliveMovement==0);
-        Inputs.Computer=Inputs.Camera=Inputs.Playback=true;sample.Stamp=TestClock-3;signal.SignalFresh=false;TickInputs(0.1);
+        Inputs.Computer=Inputs.Camera=Inputs.Playback=true;sample.Stamp=TestClock-3;signal.SignalFresh=false;TickAndAudio(0.1);
         CHECK(brainA==0&&brainD==0&&AliveSound==0&&brainLoad>0.89);
-        sample.Stamp=TestClock+1;TickInputs(0.1);CHECK(brainA==0&&brainD==0);
-        Inputs.AutoBrightness=true;Groups[0].Effect="static";TickInputs(0.1);
+        sample.Stamp=TestClock+1;TickAndAudio(0.1);CHECK(brainA==0&&brainD==0);
+        Inputs.AutoBrightness=true;Groups[0].Effect="static";TickAndAudio(0.1);
         CHECK(brainLoad==0&&brainBattery==0&&brainA==0&&brainD==0&&AliveSound==0);
         Groups[0].Effect="alive";Inputs.Computer=true;Inputs.Camera=true;sample.Stamp=TestClock;
-        TickInputs(0.1);CHECK(brainLoad>0.89&&brainA>0);
-        Groups[0].Master=0;Groups[1].Master=0;TickInputs(0.1);
+        TickAndAudio(0.1);CHECK(brainLoad>0.89&&brainA>0);
+        Groups[0].Master=0;Groups[1].Master=0;TickAndAudio(0.1);
         CHECK(brainLoad==0&&brainBattery==0&&brainA==0&&brainB==0&&brainC==0&&brainD==0);
     } else if(!strcmp(scenario,"room")) {
         CHECK(fabs(Room(0.1,100,800,30,100)-1.0)<1e-12);
@@ -171,29 +185,29 @@ int main(int argc,char **argv) {
             int rate=rates[nrate];
             TickFixture();RoomSample sample={0.8,1,0,0,0,100};RoomCamera camera={&sample};
             AudioCap playback={true,true,0.6f},mic={true,true,0.4f};Camera=&camera;Audio=&playback;Microphone=&mic;
-            for(int n=0;n<rate*10;n++) {TestClock+=1.0/rate;sample.Stamp=TestClock;TickInputs(1.0/rate);}
+            for(int n=0;n<rate*10;n++) {TestClock+=1.0/rate;sample.Stamp=TestClock;TickAndAudio(1.0/rate);}
             CHECK(fabs(RoomFactor-(0.3+0.7*exp(-2)))<1e-12&&AliveMood==3);
             CHECK(fabs(motionA-(1-exp(-10/0.12)))<1e-12&&motionB==0);
             CHECK(Groups[0].Master==0.565&&Groups[1].Master==0.565&&Groups[0].Brightness==0.77&&Groups[1].Brightness==0.23);
-            double before=RoomFactor;sample.Stamp=TestClock-3;playback.SignalFresh=mic.SignalFresh=false;TickInputs(0.1);
+            double before=RoomFactor;sample.Stamp=TestClock-3;playback.SignalFresh=mic.SignalFresh=false;TickAndAudio(0.1);
             CHECK(RoomFactor>before&&AliveMood==0&&AliveSound==0&&AliveMovement==0);
-            before=RoomFactor;sample.Stamp=TestClock+10;TickInputs(0.1);CHECK(RoomFactor>before&&AliveMovement==0);
-            Inputs.Camera=false;TickInputs(0.1);CHECK(RoomFactor==1);
-            Inputs.Camera=true;Camera=NULL;TickInputs(0.1);CHECK(RoomFactor==1);
-            Camera=&camera;sample.Stamp=TestClock;Groups[0].Master=Groups[1].Master=0;TickInputs(0.1);CHECK(RoomFactor==1&&AliveMood==0);
-            Groups[0].Master=0.565;Groups[0].Effect="static";Inputs.AutoBrightness=false;TickInputs(0.1);CHECK(RoomFactor==1&&AliveMood==0);
-            Inputs.AutoBrightness=true;TickInputs(0.1);CHECK(RoomFactor<1); /* independent of Alive */
-            Inputs.AutoBrightness=false;TickInputs(0.1);CHECK(RoomFactor==1); /* exact manual path */
+            before=RoomFactor;sample.Stamp=TestClock+10;TickAndAudio(0.1);CHECK(RoomFactor>before&&AliveMovement==0);
+            Inputs.Camera=false;TickAndAudio(0.1);CHECK(RoomFactor==1);
+            Inputs.Camera=true;Camera=NULL;TickAndAudio(0.1);CHECK(RoomFactor==1);
+            Camera=&camera;sample.Stamp=TestClock;Groups[0].Master=Groups[1].Master=0;TickAndAudio(0.1);CHECK(RoomFactor==1&&AliveMood==0);
+            Groups[0].Master=0.565;Groups[0].Effect="static";Inputs.AutoBrightness=false;TickAndAudio(0.1);CHECK(RoomFactor==1&&AliveMood==0);
+            Inputs.AutoBrightness=true;TickAndAudio(0.1);CHECK(RoomFactor<1); /* independent of Alive */
+            Inputs.AutoBrightness=false;TickAndAudio(0.1);CHECK(RoomFactor==1); /* exact manual path */
         }
         TickFixture();Inputs.AutoBrightness=Inputs.Camera=Inputs.Playback=Inputs.Microphone=false;
         RoomSample sample={0.8,1,0,0,0,100};RoomCamera camera={&sample};Camera=&camera;
         AudioCap signal={true,true,0.9f};Audio=Microphone=&signal;
-        TickInputs(0.1);CHECK(AliveMood==0&&motionA==0&&RoomFactor==1);
-        Inputs.Microphone=true;signal.SignalFresh=false;TickInputs(0.1);CHECK(AliveMood==0);
-        signal.SignalFresh=true;TickInputs(0.1);CHECK(AliveMood==3);
-        Microphone=NULL;TickInputs(0.1);CHECK(AliveMood==0);
-        Inputs.Microphone=false;Inputs.Playback=true;TickInputs(0.1);CHECK(AliveMood==3);
-        Inputs.Playback=false;Inputs.Camera=true;TickInputs(0.1);CHECK(motionA>0);
+        TickAndAudio(0.1);CHECK(AliveMood==0&&motionA==0&&RoomFactor==1);
+        Inputs.Microphone=true;signal.SignalFresh=false;TickAndAudio(0.1);CHECK(AliveMood==0);
+        signal.SignalFresh=true;TickAndAudio(0.5);CHECK(AliveMood==3);
+        Microphone=NULL;TickAndAudio(0.1);CHECK(AliveMood==0);
+        Inputs.Microphone=false;Inputs.Playback=true;TickAndAudio(0.5);CHECK(AliveMood==3);
+        Inputs.Playback=false;Inputs.Camera=true;TickAndAudio(0.1);CHECK(motionA>0);
     } else if(!strcmp(scenario,"response-computer")) {
         const int rates[]={5,60,144,240};
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
@@ -212,12 +226,12 @@ int main(int argc,char **argv) {
         for(unsigned n=0;n<sizeof(rates)/sizeof(rates[0]);n++) {
             TickFixture();Inputs=(AliveOptions){false,false,true,false,false,true,30,100,100,800,500};
             AudioCap mic={true,true,0};Microphone=&mic;int rate=rates[n];Advance(rate,10);
-            double rest=RenderGlow(aliveEnergy,0,0);mic.Level=0.08f;Advance(rate,0.4);
+            double rest=RenderGlow(aliveEnergy,0,0);mic.Level=0.6f;Advance(rate,0.3);Advance(rate,0.4);
             double active=RenderGlow(aliveEnergy,0,0);
-            printf("sound %d Hz quiet %.6f -> ordinary %.6f (%.3fx)\n",rate,rest,active,active/rest);
-            CHECK(active/rest>1.25&&AliveSound>0.5&&AliveActivity==0&&AliveMovement==0); /* Level=.08 is not near full scale */
+            printf("sound %d Hz quiet %.6f -> meaningful %.6f (%.3fx)\n",rate,rest,active,active/rest);
+            CHECK(active/rest>1.25&&AliveSound>0.5&&AliveActivity==0&&AliveMovement==0); /* qualified meaningful sound, 300ms gate + original 400ms response */
             mic.SignalFresh=false;Advance(rate,4);CHECK(RenderGlow(aliveEnergy,0,0)/rest<1.10&&AliveSound==0);
-            CHECK(mic.Level==0.08f&&RoomFactor==1); /* never change shared music analysis */
+            CHECK(mic.Level==0.6f&&RoomFactor==1); /* never change shared music analysis */
         }
     } else if(!strcmp(scenario,"response-movement")) {
         const int rates[]={5,60,144,240};
@@ -256,8 +270,8 @@ int main(int argc,char **argv) {
             sys.IdleSeconds=5;Advance(rates[n],0.4);double down=RenderAlive(0,0);
             if(n==0) {upRef=up;downRef=down;}
             CHECK(fabs(up-upRef)<1e-10&&fabs(down-downRef)<1e-10);
-            Inputs.Computer=false;TickInputs(0.1);CHECK(AliveActivity==0);
-            Groups[0].Effect="gradient";TickInputs(0.1);
+            Inputs.Computer=false;TickAndAudio(0.1);CHECK(AliveActivity==0);
+            Groups[0].Effect="gradient";TickAndAudio(0.1);
             CHECK(AliveActivity==0&&AliveSound==0&&AliveMovement==0&&aliveEnergy==0.15);
         }
     } else if(!strcmp(scenario,"organic-motion")) {

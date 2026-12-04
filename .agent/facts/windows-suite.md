@@ -46,32 +46,37 @@ Line numbers drift — search for the symbol names.
    - M4/M5: owner confirms the released M4 fix is working; reported M4 failure is resolved, not independent M5, saved-state or flicker acceptance. `Custom` runs `KeyboardLighting.exe -BrightDown/-BrightUp` (0 down, 1 up) once, with no key-up. Raw input must separately supply release/repeats; a launch cannot invent a held state. Owner-approved receiver release preserves full-byte ASUS 0x5A action IDs (high bit is not release), pairs zero by device, trusts `M4HidRelease/M5HidRelease=2` for verified zero frames, and preserves but does not trust old ambiguous value1. Active keyboard/HID sources stay separate. Keep 5% tap, 1% down/1.5% up per30ms, 120ms freshness, 10s ceiling and distinct bindings. Native engines mirror master; real Fn/standalone actions can publish. Preserve `PinGate(3)`.
    - Saved Balance (`Equalise`) is per-zone; Steady (`Smooth`) is global and restored before first render. Preserve all eight combinations, legacy files/unknown fields and three-way external edits. `MasterLevel` retains exact half-percent steps with compatible legacy `Brightness` projection. Native EXE RCDATA3 bundles its matching Aura script; never fetch an arbitrary branch-tip engine. PowerShell 5.1 `File.Replace` needs explicit `NullString.Value` for its null backup path, not plain `$null`. Automated/mock tests are not physical acceptance; `.agent/runbooks/test-lighting-input.md`.
    - `Push` honors `UseDither` at all levels; held/off/black round and clear carry. Keep selected moving dither, neutral RGB, all-batch promotion/retry and pacing. One monitor covers whole frames, gate/repair writes and handle lifetimes. Only 120 consecutive costly late frames qualify backoff; clear skipped-write cost. `Now` uses wall time, not speed. Logs optional, never a gate. Portable and C#5/PS5.1 replay use synthetic I/O, not physical acceptance.
-   - Alive appended after22 indices; `alive_settings.h` owns Inputs defaults,
-     `alive_controls.c` consent/status/limits. Computer on; camera/mic/playback/
-     room gain off. Sensor-only themes preserve master/zone choices; startup
-     restores Inputs only. Inverse output-only room gain<=1; manual0 wins.
-     Physical inputs need consent+lit use+unlocked session, slow retry/non-overlap.
-     Camera is relative, not lux/recognition; no recordings/uploads/learning.
-     Frozen local10-12-7 policy (223 params) uses masked numbers; rest/explore/
-     attend/listen steer per-group RAM goals/velocity/split/pace, cleared unused.
-     Status separates neural Keys/Bar modes from old input Context. Native inspector
-     shows last-inference features/hidden/outputs, held winner and transformed goal/
-     heading from checked129-word/525-byte A3 snapshots on async20Hz preview;45ms
-     visible polling,500ms freshness, consent/Clock/front gates, no fake gradient.
-     Authored commitment/habituation/interest and animation energy supervise the
-     frozen scores; day naps, clock-biased night/deep sleep and sustained wake
-     evidence use wall time. Inspector shows actual sleep/hold/interruption
-     reasons, not human attention/fatigue. Clock defaults on/23..07 but Computer
-     gates it; hours configurable/equal disables bias. Bar is laptop perimeter,
-     front nearest user: Alive-only0..999 anchor(default500 identity), never lamp
-     reordering. First colour follows head. Separate default-off HeadTracking
-     consent uses Windows local FaceDetector in the existing camera session,
-     bounded latest-only Gray8 worker; two hits/750ms freshness, no identity/gaze.
-     Camera Off clears head consent, pause/Stopping/non-overlap remain; 11-field
-     source status adds HeadState and A3 masks stale/revoked rectangles. Perception
-     remains20Hz/120 wall steps; only travel/shape/dwell follow saved speed.
-     Cheap idle summary polls50ms only during Alive/Computer; CPU/power and lifecycle remain slow. Reverse/Mirror/Loop and strong
-     multiplicative input lift remain; Music unchanged.
+   - Alive appended after22 indices; `alive_settings.h` owns defaults and
+     `alive_controls.c` consent/status. Tracking/Playing/Resting/Listening;
+     one enabled selector links all enabled/lit outputs, Keys palette wins both.
+     Saved effects/palettes/speed/phase/Reverse/Mirror/Loop remain untouched,
+     resume afterward; own manual Master/Brightness/Off always win. One normal-
+     speed120Hz wall controller,20Hz hearing/inference; bounded1.5s catch-up.
+     KeyboardAcross/perimeterLoop views, smooth0.65s front focus for Tracking,
+     full ring Playing; actual preview layout follows the rendered canonical map.
+     Bar front0..999/default500 is an unmeasured anchor, not lamp reordering.
+     Computer on; camera/mic/Alive Playback/room gain/head consent off.
+     Physical demand requires consent+lit use+allowed session, non-overlap;
+     hidden saved Music/screen capture is suppressed while Alive overrides it,
+     normal demand restores on exit. Room gain is inverse/output-only<=1/manual0.
+     Noise keeps it awake: meaningful sustained sound can delay/interrupt rest;
+     20Hz adaptive background/~300ms evidence gate filters small hum/brief spikes.
+     Regular pulse timing drives gentle/rhythmic Listening; very-loud>=100ms
+     edge-latched recoil has6s holdoff, never held-level retrigger/gain flash.
+     No semantic music/melody/emotion or sound direction claims; Music FFT unchanged.
+     Shared transient interest/habituation/energy/day naps/night preference23..07
+     remain, no fabricated energy floor. Frozen10-12-7/223-param model/trainer
+     unchanged; CPU cannot be a spatial Tracking target. Autonomous Playing
+     deliberately traverses. No recordings/uploads/history/runtime learning.
+     Native activity card: action/reason and exactly Energy/Boredom/Engagement,
+     no neural wall. Checked A4=136words/553bytes preserves prior129-word order,
+     appends owner/hearing/style/boredom/engagement; atomic bounds/consent/owner/
+     Clock/front/freshness gates, async20Hz writer/45ms visible poll/500ms age.
+     Default-off separate HeadTracking uses existing permitted camera and local
+     Windows FaceDetector, latest-only Gray8/two hits/750ms; no identity/gaze.
+     Camera Off clears head consent; pause/Stopping/no-overlap and11-field status
+     remain. First colour follows head except authored rhythmic colour movement.
+     Cheap idle polls50ms only for Alive/Computer; lifecycle/CPU/power stay slow.
      `ALIVE.md`: synthetic C/C++/C#5/PS5.1 checks are not driver/LED acceptance.
    - Physical-input Off cancels opening and releases only Prism's ownership.
      Camera shutdown includes IMFActivate's cached object and callback-buffer

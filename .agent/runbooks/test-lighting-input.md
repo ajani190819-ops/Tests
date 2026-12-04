@@ -1,6 +1,98 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Local face/head position (current; installed acceptance OPEN)
+## Shared four-action Alive (current; installed acceptance OPEN)
+
+Owner scope: Tracking / Playing / Resting / Listening, synchronized across
+all enabled outputs whenever either enabled group selects Alive. Concise
+Energy / Boredom / Engagement. Noise keeps it awake: meaningful sustained
+sound may delay/interrupt rest; ordinary background/tiny spikes are ignored.
+No semantic melody/music/emotion inference or newly enabled sensor is claimed.
+Save/M4 confirmed. No additional log request. No physical inputs opened.
+
+One normal-speed120Hz wall controller and one palette (Keys wins when both
+select Alive) drive keyboard width and perimeter geometry. A dimmed selector
+can still drive a lit peer; disabled selector cannot commandeer it. Own manual
+Master/Brightness/Off/curve and safety remain. Saved peer effects/palettes/
+phase/speed/Reverse/Mirror/Loop are untouched, restored after leaving Alive.
+Tracking follows fresh permitted face/movement, not spatial CPU; smoothed front
+focus confines perimeter aim to its front, Playing traverses full ring. The
+actual published map matches the canonical rendered map and restores afterward.
+Playback/mic demand requires lit shared activity and consent/session; hidden
+saved Music/screen cannot acquire capture, normal source demand resumes on exit.
+
+20Hz hearing takes strongest fresh permitted level/beat. Adaptive low floor,
+~300ms sustained admission, regular0.24..1.5s pulse timing and loud>0.82/100ms
+new-event recoil are authored heuristics.6s holdoff plus edge latch prevents
+held-loud repetition. Zero-time revocation clears rhythm/startle/pulse/style;
+no-source clears hearing/clock/remainder. Quiet tired rest restores energy;
+sound can keep it awake/interfere with rest without manufacturing energy.
+Frozen10-12-7/223 model/trainer unchanged; interest/habituation/clock/night and
+separately default-off consented Windows face-position/lifecycle remain.
+
+A4=136words/553bytes preserves129 old words, appends owner, admittedSound,
+rhythm,startle,ListeningStyle,Boredom,Engagement. Bounds/permissions/owner and
+freshness reject atomically. Native card has four named activities/short reason,
+exactly3 gauges plus sound/face/focus/geometry, not the neural diagnostic wall.
+Current settings/owner/Off/stale mismatches stay unavailable. Sensors/room gain
+stay opt-in; inverse manual-bounded room gain and all HID/update gates remain.
+
+### Verified software / release boundary
+
+All8 Windows cross-builds and normal repository checks/both dependency paths
+pass;341 Windows-app tests,484-test clean mutation gates. A135-test lighting batch also passes with all11 native compilations using GCC
+UBSan/fail-immediate. Current unmodified whole216835-character C#5 production
+engine compiles against165 references.
+All7 full supplemental Linux CoreCLR replays pass: colour/writer,cadence,
+13-mode Frame/motion,Alive,all-output playback,camera release and head position.
+The Linux camera-release boundary explicitly invokes the synthetic IUnknown
+Release slot because CoreCLR lacks Marshal.Release COM support; production and
+Windows replay are unchanged. This is not physical driver-release evidence.
+Actual shared Frame/RGB/wire, either owner/conflicting saved settings/own gains,
+canonical layout/restore and hearing/partial-consent/A4 clear pass. Original
+strong mono-palette400ms RGB/wire limits after qualification at5/60/144/240 pass:
+Computer1.231x/1.238x; playback/mic1.215x/1.238x; movement1.184x/1.190x.
+Actual RGB/wire settling uses matched remembered body pose/clock, not a claim
+that input history cannot change the later autonomous pose. Organic4-zone lead/
+gather/split evidence remains15/11/40 at all4rates.
+
+The actual PowerShell lifecycle fixture is extended for both owners, muted
+selector/lit peer, hidden spectrum/ambient at pre-Start/runtime, consent opt-in/
+out, saved-setting preservation/restoration. It is structurally checked, not
+yet executed here: no stock PowerShell is installed. The Windows CI driver
+includes it and the unchanged Framework C#5/PS5.1 platform/head API probes.
+Exact pushed-tip CI must be distinguished from supplemental Linux checks.
+
+Registry1319 retains all1227 released IDs/files/labels/test owners, with22
+equivalent changed-syntax ports and92 appended kbl-linked-00..91 cases. Full
+campaign1319/1319 detected,0 survivors/stale/mutation/gate errors/skips,
+484-test clean pre/post gates, exact96-source restoration plus independent427-
+tracked-file byte audit,830.389s. One worker/no cached verdicts; no source edits
+during the campaign. The preliminary114-case sweep had4 independent A4 range
+survivors hidden by the fixture's audio-consent rejection. Otherwise-valid
+permitted endpoint/range regressions now kill all4 in the full campaign; no
+production bound/assertion was weakened.
+
+Lighting603648 bytes SHA256
+`e7f32fb9ea1b8968096e1d02c38fed19d8065f5dabeef3513623cc03d85a6786`
+embeds exact337306-byte Aura SHA256
+`559a1ab02d81fbdbbf57874b174f961354b7d2754da294b27a8727099366991b`.
+Other7 EXEs/Hub2.8.75/model/trainer/shared art unchanged. The separately gated
+`.agent/RELEASED` marker names the verified implementation; update Lighting
+through that SAME selected Hub branch and normal close/prove-stopped gates.
+No main merge/force-push. Hybrid artwork remains unselected/not adopted and
+never authorizes a production branding change.
+
+Windows/device availability, face accuracy/latency/sharing, actual LED/front/
+flicker/fonts/spin acceptance OPEN. NEXT Prism physical/flicker/capability/
+lamp-order/Bar mapping -> Balance/Steady -> independent Tray audits -> processed
+preview(native preferred/separate acceptable). Renumbering PAUSED, Orca research
+PARKED, optimization DEFERRED, missing-request reconciliation OPEN. All20 IDs/
+full history/owner approvals and historical cause caveats below are retained.
+Older per-group/A3/neural-wall/CURRENT labels are superseded history, not a
+reversal of this current scope or a new owner diagnosis/log/reset gate.
+
+
+## Prior local face/head position (historical; platform boundary retained)
 
 The owner explicitly requested face/head tracking, superseding the earlier
 face-position deferral below. Separately consented/default-off `HeadTracking`

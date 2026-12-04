@@ -50,13 +50,21 @@ function New-TestMicrophone {
 }
 function Sync-Sources2 {
     param($audio,$screen)
-    $script:AudioDemand=$audio
-    if ($audio) {$script:Audio=[pscustomobject]@{Ok=$true}} else {$script:Audio=$null}
+    $script:SourceSyncs++
+    $script:AudioDemand=$audio;$script:ScreenDemand=$screen
+    if ($audio) {$script:Audio=[pscustomobject]@{Ok=$true;Stopped=$false;Status='active'}} else {$script:Audio=$null}
 }
 function Poll-TestInputs {
     $script:NextSensorPoll=[DateTime]::MinValue;$script:NextSensorStatus=[DateTime]::MinValue
     Sync-AliveSources
 }
+# Execute only the actual pre-Start source-demand statements, never startup I/O.
+$engineText=[IO.File]::ReadAllText((Join-Path $Root 'keyboard-lighting/Aura-Background.ps1'))
+$startupAt=$engineText.IndexOf('$aud = @(')
+$startupEnd=$engineText.IndexOf('$eng.Start()', $startupAt)
+Check-Alive ($startupAt -ge 0 -and $startupEnd -gt $startupAt) 'startup demand seam drifted'
+$startupDemand=[scriptblock]::Create($engineText.Substring($startupAt,$startupEnd-$startupAt))
+$script:SourceSyncs=0;$script:ScreenDemand=$false
 $folder=Join-Path ([IO.Path]::GetTempPath()) ('lighting-alive-state-'+[guid]::NewGuid().ToString('N'))
 $beforeLocal=$env:LOCALAPPDATA
 [void][IO.Directory]::CreateDirectory((Join-Path $folder 'KeyboardLighting'))
@@ -206,6 +214,34 @@ try {
     Stop-AliveSources
     Check-Alive ($null -eq $script:RoomCamera -and $null -eq $script:Microphone) 'finished stop retained capture owners'
     Check-Alive (-not (Test-Path -LiteralPath $statusPath)) 'shutdown left stale active status'
+    # Linked Alive hides the peer's old Music/screen request, at startup AND
+    # while running. A zero-brightness selector can still drive a lit peer.
+    $script:FailCamera=$script:FailMicrophone=$false
+    foreach ($owner in 0,1) { foreach ($hiddenEffect in 'spectrum','ambient') {
+        Sync-Sources2 $false $false
+        $script:AliveAudioDemand=$script:AliveScreenDemand=$false
+        foreach ($z in $eng.Groups) {$z.Enabled=$true;$z.Master=0.565;$z.Brightness=0.23;$z.Effect=$hiddenEffect}
+        $eng.Groups[$owner].Effect='alive';$eng.Groups[$owner].Brightness=0
+        $Effect=$eng.Groups[0].Effect;$barEff=$eng.Groups[1].Effect
+        Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Computer=$false}})
+        $beforeSyncs=$script:SourceSyncs;$beforeCameraCount=$script:CameraStarts;$beforeMicCount=$script:MicStarts
+        . $startupDemand
+        Check-Alive ($script:SourceSyncs -eq $beforeSyncs -and -not $script:AudioDemand -and -not $script:ScreenDemand) 'hidden effect acquired a source before Start'
+        Poll-TestInputs
+        Check-Alive (-not $script:AudioDemand -and -not $script:ScreenDemand -and $script:CameraStarts -eq $beforeCameraCount -and $script:MicStarts -eq $beforeMicCount) 'linked saved effect bypassed input opt-in'
+        $savedGroups=ConvertTo-Json -InputObject $eng.Groups -Depth 8 -Compress
+        Set-AliveOptions ([pscustomobject]@{Inputs=[pscustomobject]@{Computer=$false;Playback=$true;Microphone=$true;Camera=$true}})
+        Poll-TestInputs
+        Check-Alive ($script:AudioDemand -and -not $script:ScreenDemand -and $script:CameraStarts -eq ($beforeCameraCount+1) -and $script:MicStarts -eq ($beforeMicCount+1)) 'muted selector did not serve its lit linked peer from checked sources'
+        Check-Alive ((ConvertTo-Json -InputObject $eng.Groups -Depth 8 -Compress) -ceq $savedGroups) 'source ownership rewrote saved group settings'
+        $eng.Inputs.Playback=$false;Poll-TestInputs
+        Check-Alive (-not $script:AudioDemand -and -not $script:ScreenDemand) 'hidden Music effect overrode Alive playback opt-out'
+        $eng.Groups[$owner].Enabled=$false;Poll-TestInputs
+        Check-Alive ($script:AudioDemand -eq ($hiddenEffect -eq 'spectrum') -and $script:ScreenDemand -eq ($hiddenEffect -eq 'ambient')) 'leaving Alive did not restore saved Music/screen source semantics'
+        Check-Alive ($null -eq $eng.Camera -and $null -eq $eng.Microphone -and $eng.Inputs.Camera -and $eng.Inputs.Microphone) 'disabled sole Alive retained optional sources or erased consent'
+        Stop-AliveSources
+    }}
+    Sync-Sources2 $false $false
     'Lighting actual PowerShell Alive consent/source lifecycle regressions passed (synthetic devices/session)'
 } finally {
     $env:LOCALAPPDATA=$beforeLocal

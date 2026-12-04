@@ -301,7 +301,7 @@ public class Zone {
 
   public double[] Heat = new double[0];
   public double Phase = 0.0;
-  public readonly AliveAgent Creature = new AliveAgent();
+  public AliveAgent Creature = new AliveAgent();
 
   // live-update inbox, same pattern as the engine's
   public volatile int    LiveBrightness = -1;
@@ -393,9 +393,65 @@ public static class AlivePolicy {
   }
 }
 
-// Per-group transient behaviour/steering. All timers use elapsed WALL time;
-// only travel, body animation and arrival dwell follow the saved group speed.
-// Animation energy/interest are designed state, not measurements of a person.
+// Bounded scalar audio cues, not music/genre/emotion recognition. Only the
+// already consented fresh source reaches this gate. No audio buffers/history.
+public sealed class AliveHearing {
+  public double Level = 0.0, Rhythm = 0.0, Startle = 0.0, Pulse = 0.0;
+  public double Floor = 0.035;
+  double remainder = 0.0, previous = 0.0, previousBeat = 0.0;
+  double age = 10.0, interval = 0.0, regular = 0.0, steady = 0.0;
+  double evidence = 0.0, loudAge = 0.0, cooldown = 0.0;
+  public void Reset() {
+    Level = Rhythm = Startle = Pulse = remainder = previous = previousBeat = 0.0;
+    interval = regular = steady = evidence = loudAge = cooldown = 0.0;
+    age = 10.0; Floor = 0.035;
+  }
+  public void Advance(double dt, double raw, double beat, bool permitted) {
+    if (!permitted) { Reset(); return; }
+    if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5) return;
+    raw = AliveMath.Unit(raw); beat = AliveMath.Unit(beat);
+    remainder += dt;
+    while (remainder + 0.0000000001 >= 0.05) {
+      remainder -= 0.05; age += 0.05;
+      cooldown = Math.Max(0.0, cooldown - 0.05);
+      Startle = Math.Max(0.0, Startle - 0.05 / 1.6);
+      Rhythm = Math.Max(0.0, Rhythm - 0.05 / 4.0);
+      Pulse = Math.Max(0.0, Pulse - 0.05 / 0.45);
+      double change = Math.Abs(raw - previous);
+      bool pulse = raw > 0.10 && ((raw - previous > 0.035) || (beat > 0.70 && previousBeat <= 0.70));
+      if (pulse && age >= 0.24) {
+        if (age <= 1.5) {
+          regular = interval > 0.0 && Math.Abs(age - interval) < Math.Max(0.10, interval * 0.25) ? regular + 1.0 : 1.0;
+          interval = age;
+          if (regular >= 3.0) { Rhythm = Math.Min(1.0, Rhythm + 0.55); Pulse = 1.0; }
+        } else { interval = 0.0; regular = 0.0; }
+        age = 0.0;
+      }
+      // Slowly learn steady low/mid-level background, never normalize a loud
+      // event into silence or learn rhythmic material as the noise floor.
+      steady = change < 0.012 && Rhythm < 0.15 && raw < 0.25 ? steady + 0.05 : 0.0;
+      double floorTarget = steady > 2.5 ? Math.Min(0.20, raw) : Math.Min(Floor, raw);
+      Floor = AliveMath.Follow(Floor, floorTarget, 0.05, floorTarget > Floor ? 8.0 : 2.0);
+      double gate = Math.Max(0.065, Floor + 0.035);
+      double wanted = Math.Sqrt(AliveMath.Unit((raw - gate) / 0.55));
+      evidence = Math.Max(0.0, Math.Min(0.8, evidence + 0.05 * (wanted > 0.5 ? 1.0 : -2.0)));
+      // One short spike does not choose Listening or disturb sleep. A real
+      // high-level event needs two 20Hz observations and has a six-second holdoff.
+      double wasLoud = loudAge;
+      loudAge = raw > 0.82 ? loudAge + 0.05 : 0.0;
+      if (loudAge >= 0.10 && wasLoud < 0.10 && cooldown <= 0.0) { Startle = 1.0; cooldown = 6.0; }
+      double audible = evidence >= 0.30 || Rhythm > 0.35 || Startle > 0.0 ? wanted : 0.0;
+      Level = AliveMath.Follow(Level, audible, 0.05, audible > Level ? 0.18 : 0.65);
+      previous = raw; previousBeat = beat;
+    }
+    if (remainder < 0.0) remainder = 0.0;
+  }
+}
+
+// Transient shared animation controller. All timers use bounded WALL time.
+// The standalone speed/loop parameters remain for policy replay; the linked
+// engine always uses one normal-speed controller, independent of saved effects.
+// Energy/boredom/engagement describe animation, not measurements of a person.
 public sealed class AliveAgent {
   readonly double[] input = new double[10];
   readonly double[] sampled = new double[10];
@@ -407,10 +463,12 @@ public sealed class AliveAgent {
   readonly double[] sleepBackground = new double[8];
   readonly double[] adjusted = new double[4];
   public bool Ready = false;
-  public int Mode = 0; // rest / explore / attend / listen, not cognition
+  public int Mode = 0; // Resting / Playing / Tracking / Listening, authored animation
   public double Position = 0.5, Goal = 0.5, Velocity = 0.0;
-  public double Split = 0.35, Pace = 0.3, Blend = 0.0;
+  public double Split = 0.35, Pace = 0.3, Blend = 0.0, FrontFocus = 0.0;
   public double Energy = 0.78, Interest = 0.0, Habituation = 0.0, Novelty = 0.0;
+  public double Boredom = 0.0, Engagement = 0.0, SoundRhythm = 0.0, Startle = 0.0, SoundPulse = 0.0;
+  public int ListeningStyle = 0; // gentle / rhythmic / startled, not an emotion detector
   public double SleepDepth = 0.0, Night = 0.0, CommitLeft = 0.0, SleepLeft = 0.0;
   public double TargetAge = 0.0, EventAge = 0.0, SleepOffset = 0.0;
   public int Candidate = 0, BehaviourCandidate = 0, SleepStage = 0, Reason = 0, LastEvent = 0;
@@ -430,9 +488,10 @@ public sealed class AliveAgent {
   public double Action(int i) { return Ready ? output[i + 4] : 0.0; }
   public double Drive(int i) { return Ready ? AlivePolicy.Sigmoid(adjusted[i]) : 0.0; }
   public void Reset() {
-    Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;
+    Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = FrontFocus = 0.0;
     Split = wantSplit = 0.35; Pace = wantPace = 0.3;
     Energy = 0.78; Interest = Habituation = Novelty = SleepDepth = Night = 0.0;
+    Boredom = Engagement = SoundRhythm = Startle = SoundPulse = 0.0; ListeningStyle = 0;
     CommitLeft = SleepLeft = TargetAge = EventAge = SleepOffset = focusStrength = 0.0;
     remainder = age = dwell = arrival = awakeAge = stageAge = wakeEvidence = attentionCooldown = 0.0;
     ticks = 0; seed = 190819; Candidate = BehaviourCandidate = SleepStage = Reason = LastEvent = Target = 0;
@@ -443,6 +502,24 @@ public sealed class AliveAgent {
     previousHeadPermit = SampleHead = false; headStrength = 0.0; headPosition = 0.5;
     for (int i = 0; i < 12; i++) hidden[i] = 0.0;
     for (int i = 0; i < 4; i++) adjusted[i] = 0.0;
+  }
+  // Render/telemetry views copy one shared decision, never run another brain.
+  // Only Tracking is projected into the bar's front half; play can roam the ring.
+  public void CopyFrom(AliveAgent other, bool perimeter) {
+    Ready=other.Ready;Mode=other.Mode;Candidate=other.Candidate;BehaviourCandidate=other.BehaviourCandidate;
+    double scale = perimeter ? 1.0 - other.FrontFocus * 0.5 : 1.0;
+    Position=0.5+(other.Position-0.5)*scale;Goal=0.5+(other.Goal-0.5)*scale;Velocity=other.Velocity*scale;
+    Split=other.Split;Pace=other.Pace;Blend=other.Blend;FrontFocus=other.FrontFocus;
+    Energy=other.Energy;Interest=other.Interest;Habituation=other.Habituation;Novelty=other.Novelty;
+    Boredom=other.Boredom;Engagement=other.Engagement;SoundRhythm=other.SoundRhythm;Startle=other.Startle;SoundPulse=other.SoundPulse;ListeningStyle=other.ListeningStyle;
+    SleepDepth=other.SleepDepth;Night=other.Night;CommitLeft=other.CommitLeft;SleepLeft=other.SleepLeft;
+    TargetAge=other.TargetAge;EventAge=other.EventAge;SleepOffset=other.SleepOffset;
+    SleepStage=other.SleepStage;Reason=other.Reason;LastEvent=other.LastEvent;Target=other.Target;
+    SampleMask=other.SampleMask;SampleHead=other.SampleHead;
+    for(int i=0;i<10;i++) sampled[i]=other.sampled[i];
+    for(int i=0;i<12;i++) hidden[i]=other.hidden[i];
+    for(int i=0;i<7;i++) output[i]=other.output[i];
+    for(int i=0;i<4;i++) adjusted[i]=other.adjusted[i];
   }
   double RandomUnit() {
     seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
@@ -465,7 +542,8 @@ public sealed class AliveAgent {
     if (headStrength > 0.06) return 7;
     int region = 3;
     for (int i = 4; i < 7; i++) if (input[i] > input[region]) region = i;
-    return input[region] > 0.08 ? region : Strength(1) > 0.06 ? 1 : 0;
+    // Tracking means a camera target, never a CPU-load peak posing as one.
+    return input[region] > 0.08 ? region : 0;
   }
   void Event(int why) { LastEvent = why; EventAge = 0.0; }
   void ForgetTarget() { Target = 0; TargetAge = Interest = focusStrength = 0.0; Goal = Position; }
@@ -494,7 +572,8 @@ public sealed class AliveAgent {
   public void Advance(double dt, double speed, bool loop, double activity, double load, double sound,
                       double a, double b, double c, double d, double lowBattery,
                       double night = 0.0, int permits = 15, bool perimeter = false,
-                      bool headPermit = false, double headX = -1.0) {
+                      bool headPermit = false, double headX = -1.0,
+                      double rhythm = 0.0, double startle = 0.0, double pulse = 0.0) {
     permits &= 15;
     headPermit = headPermit && (permits & 8) != 0;
     if (previousHeadPermit != headPermit) {
@@ -507,7 +586,12 @@ public sealed class AliveAgent {
     }
     // A presence level is an authored animation stimulus, NOT confidence.
     headStrength = headPermit && !Double.IsNaN(headX) && !Double.IsInfinity(headX) && headX >= 0.0 && headX <= 1.0 ? 0.7 : 0.0;
-    if (headStrength > 0.0) headPosition = headX;
+    if (headStrength > 0.0) {
+      // Position change renews interest; a stationary face may become familiar.
+      double movement = Math.Abs(headX - headPosition);
+      if (movement > 0.025) habit[7] = Math.Max(0.0, habit[7] - movement * 2.0);
+      headPosition = headX;
+    }
     if (permits != previousMask) {
       // Revocation is not an interesting event and never waits for a lease.
       if (Target != 0 && !Permitted(Target, permits)) {
@@ -521,6 +605,12 @@ public sealed class AliveAgent {
       if ((permits & 1) == 0) input[7] = sampled[7] = Night = 0.0;
       previousMask = permits; SampleMask = -1; ticks = 0;
     }
+    // Current source cues clear even on a zero-time revocation/stale frame;
+    // remembered pose/interest is animation history, not live sound evidence.
+    SoundRhythm = (permits & 6) != 0 ? AliveMath.Unit(rhythm) : 0.0;
+    Startle = (permits & 6) != 0 ? AliveMath.Unit(startle) : 0.0;
+    SoundPulse = (permits & 6) != 0 ? AliveMath.Unit(pulse) : 0.0;
+    ListeningStyle = Mode != 3 ? 0 : Startle > 0.05 ? 2 : SoundRhythm > 0.35 ? 1 : 0;
     // No unbounded catch-up after sleep or hostile speed; saved speed is intact.
     if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5 ||
         Double.IsNaN(speed) || Double.IsInfinity(speed) || speed <= 0.0) return;
@@ -550,6 +640,7 @@ public sealed class AliveAgent {
         baseline[i] = AliveMath.Follow(baseline[i], Stimulus(i), Step, 3.0);
         double adaptation = Stimulus(i) > 0.06 ? (1.0 - eventLevel[i]) / 18.0 - eventLevel[i] * 0.65 : -0.08;
         if (!(Target == 1 ? i < 2 : Target >= 2 && Target == i)) adaptation -= 0.025;
+        if (i == 2) adaptation -= SoundRhythm * 0.08;
         habit[i] = AliveMath.Unit(habit[i] + Step * adaptation);
       }
       Novelty = novelty;
@@ -566,28 +657,33 @@ public sealed class AliveAgent {
         awakeAge += Step;
         double drain = Mode == 0 ? 0.00018 : 0.00075 + 0.0003 * Pace + 0.0002 * Night;
         Energy = AliveMath.Unit(Energy - Step * drain);
-        bool nightRest = Night > 0.5 && Energy < 0.7 && stimulation < 0.35 && recentInput < 0.25;
-        if (awakeAge > 180.0 && (CommitLeft <= 0.0 || Energy < 0.18) && (Energy < 0.35 || nightRest)) BeginSleep();
+        bool nightRest = Night > 0.5 && Energy < 0.5 && stimulation < 0.35 && recentInput < 0.25;
+        // Sustained audible sound can keep a tired creature awake; quiet is
+        // not itself a reason to idle when there is still energy for play.
+        if (awakeAge > 180.0 && input[2] < 0.45 && (CommitLeft <= 0.0 || Energy < 0.18) && (Energy < 0.35 || nightRest)) BeginSleep();
       } else {
         stageAge += Step;
         Energy = AliveMath.Unit(Energy + Step * (0.0012 + 0.0018 * SleepDepth));
         if (SleepStage != 4) {
           SleepLeft = Math.Max(0.0, SleepLeft - Step);
-          double threshold = SleepStage == 3 ? 0.8 : SleepStage == 2 ? 0.6 : 0.45;
-          double wakeSignal = Novelty;
+          double threshold = SleepStage == 3 ? 0.65 : SleepStage == 2 ? 0.5 : 0.45;
+          // Unlike slow-changing CPU/background motion, admitted sound does
+          // not become harmless merely by being present at sleep entry.
+          double wakeSignal = Math.Max(Novelty, input[2]);
           for (int i = 0; i < 8; i++) {
             double weight = i == 1 ? 0.25 : i == 0 ? 1.5 : 1.0;
             wakeSignal = Math.Max(wakeSignal, Math.Max(0.0, Stimulus(i) - sleepBackground[i]) * weight);
           }
           wakeEvidence = Math.Max(0.0, Math.Min(2.0, wakeEvidence + Step * (wakeSignal > threshold ? 1.0 : -2.0)));
-          if (SleepLeft <= 0.0) Wake(10);
+          if (SleepLeft <= 0.0 || Energy >= 0.88) Wake(10);
           else if (CommitLeft <= 0.0 && wakeEvidence >= (SleepStage == 3 ? 1.5 : 0.6)) Wake(9);
           else if (SleepStage == 1 && stageAge >= 12.0) { SleepStage = 2; stageAge = wakeEvidence = 0.0; CommitLeft = 4.0; }
           else if (SleepStage == 2 && stageAge >= 32.0 && deepPlanned) { SleepStage = 3; stageAge = wakeEvidence = 0.0; CommitLeft = 8.0; }
           Reason = SleepStage == 4 ? Reason : 8;
         } else if (stageAge >= 5.0) {
           SleepStage = 0; stageAge = awakeAge = age = 0.0; CommitLeft = 4.0;
-          Energy = Math.Max(0.45, Energy); attentionCooldown = 6.0; Reason = 12;
+          // An interrupted rest does not manufacture energy.
+          attentionCooldown = 6.0; Reason = 12;
           for (int i = 0; i < 8; i++) habit[i] *= 0.5;
         }
       }
@@ -608,7 +704,12 @@ public sealed class AliveAgent {
           adjusted[i] = output[i];
         }
         adjusted[0] += (1.0 - Energy) * 1.5 + Night * 0.6;
-        adjusted[1] += Habituation * 3.0;
+        adjusted[1] += 3.0 + Habituation * 3.0;
+        if (Energy > 0.35 && !(Night > 0.5 && Energy < 0.5)) adjusted[0] -= 12.0;
+        if (attend == 0) adjusted[2] = -24.0;
+        else adjusted[2] += Strength(attend) * 5.0;
+        if (input[2] < 0.35) adjusted[3] = -24.0;
+        else adjusted[3] += input[2] * 4.0 + SoundRhythm * 2.0 + Startle * 5.0;
         // Optional detector is a transparent supervised drive, not a new NN
         // feature. Habituation, stronger sound, fatigue and sleep still govern.
         adjusted[2] += headStrength * 5.0;
@@ -641,15 +742,28 @@ public sealed class AliveAgent {
             double aim = perimeter ? 0.5 + (sourceAim - 0.5) * 0.5 : sourceAim;
             if (change) Goal = aim;
             else if (Math.Abs(Delta(aim, Goal, loop)) > (Target == 7 ? 0.01 : 0.025)) Goal = AliveMath.Follow(Goal, aim, Step * 6.0, Target == 7 ? 0.35 : 2.0);
-          } else if (Mode == 1 && (change || (arrival > 3.5 && CommitLeft <= 0.0))) {
-            double sign = Position < 0.5 ? 1.0 : -1.0;
-            Goal = Math.Max(0.06, Math.Min(0.94, output[4] + sign * (0.30 + 0.14 * RandomUnit())));
+          } else if (Mode == 1 && (change || arrival > 0.45)) {
+            // Playing is recognisable travel with short turnarounds, not
+            // a random state/position choice or a long motionless lease.
+            Goal = Position < 0.5 ? 0.92 : 0.08;
             dwell = arrival = 0.0;
           }
           // Listen has no spatial information: hold its entry position rather
           // than inventing a direction to the microphone/playback source.
         } else { Mode = 0; wantSplit = 0.18; wantPace = 0.12; }
       }
+      Boredom = AliveMath.Follow(Boredom, Mode == 0 ? 0.0 : Target != 0 ? Habituation : AliveMath.Unit(dwell / 25.0), Step, 1.0);
+      double engaged = Mode == 0 ? 0.0 : Mode == 1 ? 0.7 * (1.0 - Boredom * 0.5) :
+                       Mode == 3 ? Math.Max(Interest, 0.25 + SoundRhythm * 0.65) : Interest;
+      Engagement = AliveMath.Follow(Engagement, engaged, Step, 0.8);
+      ListeningStyle = Mode != 3 ? 0 : Startle > 0.05 ? 2 : SoundRhythm > 0.35 ? 1 : 0;
+      if (Mode == 3) {
+        wantPace = ListeningStyle == 2 ? 0.15 : 0.18 + SoundRhythm * 0.5;
+        wantSplit = ListeningStyle == 2 ? 0.08 : 0.20 + SoundRhythm * 0.35;
+      }
+      // A mode change cannot teleport the bar between full-ring Playing and
+      // front-half Tracking. This projection blend belongs to the shared brain.
+      FrontFocus = AliveMath.Follow(FrontFocus, Mode == 2 ? 1.0 : 0.0, Step, 0.65);
       Split = AliveMath.Follow(Split, wantSplit, motionStep, 1.0);
       Pace = AliveMath.Follow(Pace, wantPace, motionStep, 1.0);
       Blend = AliveMath.Follow(Blend, 0.85, motionStep, 2.0);
@@ -1485,6 +1599,15 @@ public class LampEngine {
   public double AliveActivity = 0.0, AliveSound = 0.0, AliveMovement = 0.0;
   public double RoomFactor = 1.0;
   double aliveEnergy = 0.15, roomLight = 0.0, roomTarget = 1.0;
+  readonly AliveAgent sharedAlive = new AliveAgent();
+  readonly AliveHearing hearing = new AliveHearing();
+  double rawAliveSound = 0.0, rawAliveBeat = 0.0, brainIdle = 60.0, aliveRemainder = 0.0;
+  bool aliveSoundFresh = false;
+  int hearingMask = 0;
+  Zone aliveSource = null;
+  int aliveSourceIndex = -1;
+  Zone[] aliveViews = new Zone[0];
+  double aliveClock = 0.0;
   double brainLoad = 0.0, brainBattery = 0.0, brainA = 0.0, brainB = 0.0, brainC = 0.0, brainD = 0.0;
   public HeadWorker Head;
   public volatile bool HeadPaused;
@@ -1497,12 +1620,12 @@ public class LampEngine {
     AliveHeadCount = 0; AliveHeadAge = 1000; AliveHeadState = 0;
     if (worker != null && worker.Closing && !worker.Stopped) { AliveHeadState = 6; return; }
     if (!opt.Camera || !opt.HeadTracking) return;
-    bool alive = false;
+    bool lit = false;
     for (int z = 0; z < Groups.Length; z++) {
       Zone gr = Groups[z];
-      if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == "alive") alive = true;
+      if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0) lit = true;
     }
-    if (!alive || HeadPaused) { AliveHeadState = 5; return; }
+    if (FindAliveSource() < 0 || !lit || HeadPaused) { AliveHeadState = 5; return; }
     if (worker == null || worker.Closing) { AliveHeadState = 4; return; }
     AliveHeadState = worker.State;
     HeadSample head = worker.Latest;
@@ -2271,9 +2394,9 @@ public class LampEngine {
   }
 
 
-  // Physical layout, written whenever it changes. gr.Pos switches between
-  // the across and loop maps when the user toggles Loop, so this cannot be
-  // written once at startup - it has to follow the live zone state.
+  // Publish the map actually sampled by the renderer, including canonical
+  // across/perimeter linked Alive views. Saved maps/Loop settings are not edited.
+  // Re-evaluate periodically: changing the selected effect may change the view.
   public string LayoutPath = null;
   string lastLayout = null;
 
@@ -2282,8 +2405,10 @@ public class LampEngine {
     System.Text.StringBuilder sb = new System.Text.StringBuilder();
     string[] names = new string[] { "kbd", "bar" };
     for (int gi = 0; gi < Groups.Length && gi < 2; gi++) {
-      Zone gr = Groups[gi];
-      if (gr == null || gr.N == 0) continue;
+      Zone original = Groups[gi];
+      if (original == null || original.N == 0) continue;
+      Zone gr = aliveSource != null && original.Enabled && original.Master > 0.0 && original.Brightness > 0.0
+                ? SharedAliveView(original, gi) : original;
       // Order this group's lamps by where they physically are.
       int[] ord = new int[gr.N];
       for (int i = 0; i < gr.N; i++) ord[i] = i;
@@ -2332,10 +2457,15 @@ public class LampEngine {
     TraceHex(buffer, ref w, value);
   }
   void WriteAliveTrace(byte[] buffer, ref int w) {
-    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'3'; buffer[w++] = (byte)':';
+    buffer[w++] = 10; buffer[w++] = (byte)'A'; buffer[w++] = (byte)'4'; buffer[w++] = (byte)':';
     int check = 0;
     AliveOptions opt = Inputs;
     int mask = (opt.Computer ? 1 : 0) | (opt.Playback ? 2 : 0) | (opt.Microphone ? 4 : 0) | (opt.Camera ? 8 : 0);
+    bool headAllowed = opt.Camera && opt.HeadTracking;
+    int owner = FindAliveSource();
+    bool shared = owner >= 0 && aliveSourceIndex == owner && aliveSource == Groups[owner] &&
+                  sharedAlive.Ready && sharedAlive.SampleMask == mask &&
+                  sharedAlive.SampleHead == headAllowed && OverlayMode == 0;
     TraceWord(buffer, ref w, ref check, mask);
     TraceWord(buffer, ref w, ref check, TraceUnit(AliveActivity));
     TraceWord(buffer, ref w, ref check, TraceUnit(AliveSound));
@@ -2347,15 +2477,15 @@ public class LampEngine {
     for (int z = 0; z < 2; z++) {
       Zone gr = z < Groups.Length ? Groups[z] : null;
       AliveAgent agent = gr != null ? gr.Creature : null;
-      bool active = agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled && gr.Effect == "alive" &&
+      bool active = shared && agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled && aliveSource != null &&
                     gr.Master > 0.0 && gr.Brightness > 0.0 && OverlayMode == 0;
-      int flags = active ? 1 | (gr.Reverse ? 2 : 0) | (gr.Mirror ? 4 : 0) | (gr.Loop ? 8 : 0) : 0;
+      int flags = active ? 1 | (gr.Name == "bar" ? 8 : 0) : 0;
       TraceWord(buffer, ref w, ref check, flags);
       TraceWord(buffer, ref w, ref check, active ? agent.Mode + 1 : 0);
       TraceWord(buffer, ref w, ref check, active ? agent.Candidate + 1 : 0);
-      TraceWord(buffer, ref w, ref check, active ? TraceUnit(gr.Reverse ? 1.0-agent.Position : agent.Position) : 0);
-      TraceWord(buffer, ref w, ref check, active ? TraceUnit(gr.Reverse ? 1.0-agent.Goal : agent.Goal) : 0);
-      TraceWord(buffer, ref w, ref check, active ? TraceUnit(0.5 + (gr.Reverse ? -agent.Velocity : agent.Velocity) * 0.5) * 2 : 1000);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Position) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Goal) : 0);
+      TraceWord(buffer, ref w, ref check, active ? TraceUnit(0.5 + agent.Velocity * 0.5) * 2 : 1000);
       TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Split) : 0);
       TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Pace) : 0);
       for (int i = 0; i < 10; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Feature(i)) : 0);
@@ -2379,7 +2509,6 @@ public class LampEngine {
       TraceWord(buffer, ref w, ref check, active ? agent.BehaviourCandidate + 1 : 0);
       for (int i = 0; i < 4; i++) TraceWord(buffer, ref w, ref check, active ? TraceUnit(agent.Drive(i)) : 0);
     }
-    bool headAllowed = opt.Camera && opt.HeadTracking;
     int headState = headAllowed || AliveHeadState == 6 ? AliveHeadState : 0;
     bool tracked = headAllowed && headState == 3;
     TraceWord(buffer, ref w, ref check, opt.HeadTracking ? 1 : 0);
@@ -2391,6 +2520,13 @@ public class LampEngine {
     TraceWord(buffer, ref w, ref check, tracked ? TraceUnit(AliveHeadH) : 0);
     TraceWord(buffer, ref w, ref check, headAllowed ? AliveHeadCount : 0);
     TraceWord(buffer, ref w, ref check, headAllowed ? AliveHeadAge : 1000);
+    TraceWord(buffer, ref w, ref check, shared ? aliveSourceIndex + 1 : 0);
+    TraceWord(buffer, ref w, ref check, shared ? TraceUnit(hearing.Level) : 0);
+    TraceWord(buffer, ref w, ref check, shared ? TraceUnit(hearing.Rhythm) : 0);
+    TraceWord(buffer, ref w, ref check, shared ? TraceUnit(hearing.Startle) : 0);
+    TraceWord(buffer, ref w, ref check, shared ? sharedAlive.ListeningStyle : 0);
+    TraceWord(buffer, ref w, ref check, shared ? TraceUnit(sharedAlive.Boredom) : 0);
+    TraceWord(buffer, ref w, ref check, shared ? TraceUnit(sharedAlive.Engagement) : 0);
     TraceHex(buffer, ref w, check);buffer[w++] = 10;
   }
 
@@ -2413,7 +2549,7 @@ public class LampEngine {
 
     int n = LampCount;
     // "<count>;" then 6 hex chars per lamp, in device lamp order.
-    int need = 12 + n * 6 + 525;
+    int need = 12 + n * 6 + 553;
     if (frameBuf == null || frameBuf.Length < need) frameBuf = new byte[need];
     int w = 0;
     string head = n.ToString() + ";";
@@ -2912,15 +3048,17 @@ public class LampEngine {
     bool alive = false, lit = false;
     for (int z = 0; z < Groups.Length; z++) {
       Zone zone = Groups[z];
-      if (!zone.Enabled || zone.Master <= 0.0 || zone.Brightness <= 0.0) continue;
-      lit = true;
+      if (!zone.Enabled) continue;
       if (zone.Effect == "alive") alive = true;
+      if (zone.Master > 0.0 && zone.Brightness > 0.0) lit = true;
     }
+    alive = alive && lit;
     if (!lit || (!alive && !options.AutoBrightness)) {
       RoomFactor = 1.0; AliveMood = 0;
       AliveActivity = AliveSound = AliveMovement = 0.0;
       aliveEnergy = 0.15; motionA = motionB = motionC = motionD = 0.0;
       brainLoad = brainBattery = brainA = brainB = brainC = brainD = 0.0;
+      hearing.Reset(); rawAliveSound = rawAliveBeat = 0.0; aliveSoundFresh = false;
       return; // unchanged effects do not run physical sensor analysis
     }
     // Snapshot nullable references once: the supervisor may detach them
@@ -2936,18 +3074,29 @@ public class LampEngine {
     motionC = AliveMath.React(motionC, c, dt);
     motionD = AliveMath.React(motionD, d, dt);
     double sound = 0.0;
-    if (options.Playback && playback != null && playback.Ok && playback.SignalFresh) sound = AliveMath.Unit(playback.Level);
-    if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh) sound = Math.Max(sound, AliveMath.Unit(microphone.Level));
+    bool soundFresh = false;
+    if (options.Playback && playback != null && playback.Ok && playback.SignalFresh) { sound = AliveMath.Unit(playback.Level); soundFresh = true; }
+    if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh) { sound = Math.Max(sound, AliveMath.Unit(microphone.Level)); soundFresh = true; }
     double cpu = Sys != null ? Sys.Cpu : 0.0;
     double idle = Sys != null ? Sys.IdleSeconds : 60.0;
     bool low = Sys != null && !Sys.OnAc && Sys.Battery >= 0 && Sys.Battery < 20;
-    sound = AliveMath.Sound(sound);
+    double beat = 0.0;
+    if (options.Playback && playback != null && playback.Ok && playback.SignalFresh) beat = AliveMath.Unit(playback.Beat);
+    if (options.Microphone && microphone != null && microphone.Ok && microphone.SignalFresh) beat = Math.Max(beat, AliveMath.Unit(microphone.Beat));
+    // Snapshot raw permitted summaries. Hearing and decisions advance together
+    // below, on one bounded 120Hz clock, not each render's end-of-frame value.
+    int audioMask = (options.Playback ? 2 : 0) | (options.Microphone ? 4 : 0);
+    if (audioMask != hearingMask) { hearing.Reset(); hearingMask = audioMask; }
+    rawAliveSound = sound; rawAliveBeat = beat; aliveSoundFresh = alive && soundFresh;
+    if (!aliveSoundFresh) hearing.Reset();
+    sound = hearing.Level;
     double movement = Math.Max(Math.Max(a,b), Math.Max(c,d));
     double energy = AliveMath.Energy(options.Computer, cpu, idle, sound, movement, low);
-    aliveEnergy = AliveMath.React(aliveEnergy, energy, dt);
+    if (!alive) aliveEnergy = AliveMath.React(aliveEnergy, energy, dt);
     AliveActivity = alive && options.Computer ? AliveMath.Activity(cpu, idle) : 0.0;
     AliveSound = alive ? sound : 0.0; AliveMovement = alive ? movement : 0.0;
     brainLoad = alive && options.Computer ? AliveMath.Unit(cpu) : 0.0;
+    brainIdle = idle;
     brainBattery = alive && options.Computer && low ? 1.0 : 0.0;
     brainA = alive ? a : 0.0; brainB = alive ? b : 0.0;
     brainC = alive ? c : 0.0; brainD = alive ? d : 0.0;
@@ -2962,6 +3111,89 @@ public class LampEngine {
       if (!fresh || Math.Abs(target - roomTarget) > 0.01) roomTarget = target;
       RoomFactor = AliveMath.Follow(RoomFactor, roomTarget, dt, 5.0);
     }
+  }
+
+  // One selected enabled Alive group links both enabled outputs. Settings
+  // remain untouched. Keys win the shared palette when both select Alive.
+  int FindAliveSource() {
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone gr = Groups[z];
+      if (gr.Enabled && gr.Effect == "alive") return z;
+    }
+    return -1;
+  }
+
+  void StepAlive(double dt) {
+    hearing.Advance(dt, rawAliveSound, rawAliveBeat, aliveSoundFresh);
+    AliveSound = hearing.Level;
+    double energy = AliveMath.Energy(Inputs.Computer, brainLoad, brainIdle, AliveSound, AliveMovement, brainBattery > 0.0);
+    aliveEnergy = AliveMath.React(aliveEnergy, energy, dt);
+    AliveMood = AliveSound > 0.25 ? 3 : !Inputs.Computer ? 0 : brainLoad > 0.65 ? 2 : brainIdle < 3.0 ? 1 : 0;
+    int permits = (Inputs.Computer ? 1 : 0) | (Inputs.Playback ? 2 : 0) | (Inputs.Microphone ? 4 : 0) | (Inputs.Camera ? 8 : 0);
+    double night = Inputs.Computer && Inputs.Clock && Sys != null ? AliveMath.NightBias(Sys.LocalHour, Inputs.NightStart, Inputs.NightEnd) : 0.0;
+    bool swap = Inputs.CameraMirror;
+    sharedAlive.Advance(dt, 1.0, false, AliveActivity, brainLoad, AliveSound,
+                        swap ? brainD : brainA, swap ? brainC : brainB,
+                        swap ? brainB : brainC, swap ? brainA : brainD, brainBattery,
+                        night, permits, false, Inputs.Camera && Inputs.HeadTracking,
+                        AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX,
+                        hearing.Rhythm, hearing.Startle, hearing.Pulse);
+  }
+
+  void AdvanceAlive(double dt) {
+    aliveSourceIndex = FindAliveSource();
+    bool lit = false;
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone gr = Groups[z];
+      if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0) lit = true;
+    }
+    aliveSource = aliveSourceIndex >= 0 && lit ? Groups[aliveSourceIndex] : null;
+    if (aliveSource == null) {
+      sharedAlive.Reset(); hearing.Reset(); aliveClock = aliveRemainder = 0.0;
+      for (int z = 0; z < Groups.Length; z++) Groups[z].Creature.Reset();
+      return;
+    }
+    if (aliveViews.Length != Groups.Length) aliveViews = new Zone[Groups.Length];
+    if (aliveSource.plR == null) PrepPaletteG(aliveSource);
+    // Apply revocation/invalid-source clearing even with no elapsed time.
+    StepAlive(0.0);
+    if (!Double.IsNaN(dt) && !Double.IsInfinity(dt) && dt > 0.0 && dt <= 1.5) {
+      aliveClock += dt; aliveRemainder += dt;
+      const double step = 1.0 / 120.0;
+      while (aliveRemainder + 0.0000000001 >= step) {
+        aliveRemainder -= step; StepAlive(step);
+      }
+      if (aliveRemainder < 0.0) aliveRemainder = 0.0;
+    }
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone gr = Groups[z];
+      if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0) {
+        gr.Creature.CopyFrom(sharedAlive, gr.Name == "bar");
+        if (gr.Creature.Ready) {
+          if (z == 0) AliveKeysMode = gr.Creature.Mode;
+          else if (z == 1) AliveBarMode = gr.Creature.Mode;
+        }
+      } else gr.Creature.Reset();
+    }
+  }
+
+  Zone SharedAliveView(Zone original, int z) {
+    if (aliveViews[z] == null) aliveViews[z] = new Zone();
+    Zone view = aliveViews[z];
+    view.Name=original.Name;view.Idx=original.Idx;
+    view.Pos=original.Name == "bar" ? original.PosLoop : original.PosAcross;
+    if (view.Pos == null) view.Pos=original.Pos;
+    view.Enabled=original.Enabled;view.Master=original.Master;view.Brightness=original.Brightness;
+    view.Effect="alive";view.Speed=1.0;view.Reverse=false;view.Mirror=false;view.Loop=original.Name == "bar";
+    view.Creature=original.Creature;
+    // Colour and phase belong to the same creature, not each saved effect.
+    view.Equalise=aliveSource.Equalise;view.SoftBlend=aliveSource.SoftBlend;
+    view.PalR=aliveSource.PalR;view.PalG=aliveSource.PalG;view.PalB=aliveSource.PalB;view.PalW=aliveSource.PalW;
+    view.plR=aliveSource.plR;view.plG=aliveSource.plG;view.plB=aliveSource.plB;view.palGain=aliveSource.palGain;
+    view.oldR=aliveSource.oldR;view.oldG=aliveSource.oldG;view.oldB=aliveSource.oldB;
+    view.oldGain=aliveSource.oldGain;view.oldW=aliveSource.oldW;view.oldCount=aliveSource.oldCount;
+    view.XfadeLeft=aliveSource.XfadeLeft;view.XfadeTotal=aliveSource.XfadeTotal;
+    return view;
   }
 
   void Frame(double t) { Frame(t, 1.0 / Fps); }
@@ -3003,27 +3235,17 @@ public class LampEngine {
         }
       }
 
-      // Each group keeps its own phase so changing one group's speed can
-      // never jump the other one. Elapsed time preserves motion speed across
-      // delivery-rate changes and missed deadlines, as well as physical decays.
-      if (gr.Effect == "alive" && gr.Master > 0.0 && gr.Brightness > 0.0) {
-        // Masked/fresh numeric inputs only. Align coarse camera goals with the
-        // existing camera mirror and the group's signed rendering geometry.
-        bool swap = Inputs.CameraMirror != gr.Reverse;
-        int permits = (Inputs.Computer ? 1 : 0) | (Inputs.Playback ? 2 : 0) | (Inputs.Microphone ? 4 : 0) | (Inputs.Camera ? 8 : 0);
-        double night = Inputs.Computer && Inputs.Clock && Sys != null ? AliveMath.NightBias(Sys.LocalHour, Inputs.NightStart, Inputs.NightEnd) : 0.0;
-        gr.Creature.Advance(dt, gr.Speed, gr.Loop, AliveActivity, brainLoad, AliveSound,
-                            swap ? brainD : brainA, swap ? brainC : brainB,
-                            swap ? brainB : brainC, swap ? brainA : brainD, brainBattery,
-                            night, permits, gr.Name == "bar", Inputs.Camera && Inputs.HeadTracking,
-                            AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX);
-        if (gr.Creature.Ready) {
-          if (z == 0) AliveKeysMode = gr.Creature.Mode;
-          else if (z == 1) AliveBarMode = gr.Creature.Mode;
-        }
-      } else gr.Creature.Reset();
+    }
+    AdvanceAlive(dt);
+    for (int z = 0; z < Groups.Length; z++) {
+      Zone gr = Groups[z];
+      if (!gr.Enabled) { BlankGroup(gr); continue; }
+      // Non-Alive saved phases still advance independently; the linked
+      // creature ignores their speed/reverse/mirror/loop and colour settings.
       gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;
-      RenderGroup(gr, gr.Phase, dt);
+      if (aliveSource != null && gr.Master > 0.0 && gr.Brightness > 0.0)
+        RenderGroup(SharedAliveView(gr, z), aliveClock, dt);
+      else { gr.Creature.Reset(); RenderGroup(gr, gr.Phase, dt); }
     }
   }
 
@@ -3090,7 +3312,8 @@ public class LampEngine {
       // jumps at the antipode when a roaming goal crosses the old oscillator.
       double sign = gr.Dir < 0.0 ? -1.0 : 1.0;
       double center = sign < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
-      double na = center + sign * 0.025 * Math.Sin(t * 0.73) * (1.0 - gr.Creature.SleepDepth);
+      double sway = gr.Creature.Mode == 3 ? 0.025 + gr.Creature.SoundPulse * 0.035 : 0.025;
+      double na = center + sign * sway * Math.Sin(t * 0.73) * (1.0 - gr.Creature.SleepDepth);
       double nb = center - sign * gr.Creature.Split * (0.12 + 0.60 * stretch);
       if (!gr.Loop) nb = Math.Max(0.02, Math.Min(0.98, nb));
       double nda = Gap(gr, u, na) / wa, ndb = Gap(gr, u, nb) / wb;
@@ -3122,6 +3345,9 @@ public class LampEngine {
                 // Loop keeps an integer span; line colour follows its pose.
                 colour = (u - center) * span;
               }
+              // Rhythmic listening gently explores the saved shared palette.
+              // A startle contracts the body; it never flashes or raises gain.
+              if (gr.Creature.Mode == 3) colour += gr.Creature.SoundRhythm * 0.12 * Math.Sin(travel * 0.7);
               GroupPal(gr, gr.Creature.Ready ? colour : colour + aliveEnergy * 0.15 + roomLight * 0.08, out r, out g, out b);
               double wave = Math.Sin(travel * 0.65 + u * Math.PI * 2.0);
               double response = AliveMath.Glow(aliveEnergy, wave, local);
@@ -5549,7 +5775,15 @@ Say (" Running at {0} fps on a compiled thread. Ctrl+C to stop." -f $eng.Fps) 'G
 Say ""
 
 $aud = @('spectrum','vumeter','beat','pulsebass')
-Sync-Sources2 (($aud -contains $Effect) -or ($aud -contains $barEff)) (($Effect -eq 'ambient') -or ($barEff -eq 'ambient'))
+# A saved Music/screen effect hidden by linked Alive is not a source request,
+# including at startup before the consent-aware supervisor's first poll.
+$linkedAlive = $false
+foreach ($z in $eng.Groups) {
+    if ($z.Enabled -and $z.Effect -eq 'alive') { $linkedAlive = $true }
+}
+if (-not $linkedAlive) {
+    Sync-Sources2 (($aud -contains $Effect) -or ($aud -contains $barEff)) (($Effect -eq 'ambient') -or ($barEff -eq 'ambient'))
+}
 $eng.Start()
 
 # ---------------------------------------------------------------------------
@@ -5937,14 +6171,18 @@ function Sync-AliveSources {
     $options = $eng.Inputs
     $lit = $false; $alive = $false; $audio = $false; $screen = $false
     foreach ($z in $eng.Groups) {
-        # Existing music/screen effects keep their original source semantics.
-        if (Need-Audio $z.Effect) { $audio = $true }
-        if (Need-Screen $z.Effect) { $screen = $true }
-        if ($z.Enabled -and $z.Master -gt 0 -and $z.Brightness -gt 0) {
-            $lit = $true
-            if ($z.Effect -eq 'alive') { $alive = $true }
+        if ($z.Enabled -and $z.Effect -eq 'alive') { $alive = $true }
+        if ($z.Enabled -and $z.Master -gt 0 -and $z.Brightness -gt 0) { $lit = $true }
+    }
+    if (-not $alive) {
+        foreach ($z in $eng.Groups) {
+            # A saved Music/screen effect resumes its original source semantics
+            # only when it is not visually overridden by the linked creature.
+            if (Need-Audio $z.Effect) { $audio = $true }
+            if (Need-Screen $z.Effect) { $screen = $true }
         }
     }
+    $alive = $alive -and $lit
     $allowed = $false
     if ($lit -and (($options.Camera -and ($alive -or $options.AutoBrightness)) -or ($alive -and ($options.Microphone -or $options.Playback)))) {
         try { $allowed = -not [AuraPowerWatch]::SensorsPaused -and [SensorSession]::Allowed() } catch { }
@@ -6089,8 +6327,6 @@ function Apply-LiveTheme {
     if ($null -ne $j.PSObject.Properties['UpdateHz'] -and @($j.PSObject.Properties).Count -eq 1) { return }
     Set-AliveOptions $j
     if ($null -ne $j.PSObject.Properties['Inputs'] -and @($j.PSObject.Properties).Count -eq 1) { return }
-    $needAud = $false
-    $needScr = $false
 
     # Smooth is engine-wide rather than per-group: it
     # controls how colours are written to the hardware, not
@@ -6117,8 +6353,6 @@ function Apply-LiveTheme {
         elseif ($root.Effect) { $ef = [string]$root.Effect }
         if ($ef) {
             $z.LiveEffect = $ef
-            if (@('spectrum','vumeter','beat','pulsebass') -contains $ef) { $needAud = $true }
-            if ($ef -eq 'ambient') { $needScr = $true }
         }
 
         $sv = $null

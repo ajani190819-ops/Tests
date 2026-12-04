@@ -17,15 +17,16 @@ typedef struct {
 static const char *scenario;
 #define CHECK(c) do { if(!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 static int Fps=60,OverlayMode,GroupCount=2,AliveKeysMode=-1,AliveBarMode=-1;
-static struct {bool CameraMirror,Computer,Playback,Microphone,Camera,Clock,HeadTracking;int NightStart,NightEnd;} Inputs;
-static struct {double LocalHour;} *Sys;
-static double TestNightBias(double h,int start,int end) {(void)h;(void)start;(void)end;CHECK(false);return 0;}
-static double AliveHeadX=-1;
-static double AliveActivity,AliveSound,brainLoad,brainA,brainB,brainC,brainD,brainBattery;
 static double Now,OverlayUntil;
 static Zone zones[2],*Groups[2]={&zones[0],&zones[1]};
 static void CreatureReset(AliveAgent *agent) {agent->Ready=false;agent->Mode=0;}
-static void CreatureAdvance(AliveAgent *agent,...) {(void)agent;CHECK(false);}
+static Zone *aliveSource;
+static double aliveClock;
+static void AdvanceAlive(double dt) {
+    (void)dt;
+    for(int z=0;z<GroupCount;z++) {CHECK(strcmp(Groups[z]->Effect,"alive"));CreatureReset(&Groups[z]->Creature);}
+}
+static Zone *SharedAliveView(Zone *gr,int z) {(void)z;CHECK(false);return gr;}
 static void ApplyLive(void) { }
 static void TickInputs(double dt) { (void)dt; }
 static void TickHeadInputs(void) {}

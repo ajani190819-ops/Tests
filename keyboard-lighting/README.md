@@ -17,23 +17,33 @@ acceptance remain open. See [playback scope, limitations and verification](PLAYB
 
 ## Alive and room brightness
 
-**Alive** adds a calm palette-based glow with optional computer activity,
-playback, microphone, coarse camera movement and separately opted-in local
-face/head position. It is independently selectable
-for keyboard or bar. Camera/microphone default off and require explicit opt-in.
-The separate **Room brightness** switch works with any pattern: **darker room
-means brighter lights; brighter room means dimmer lights**, within configurable
-limits relative to your unchanged manual master. Manual Off always wins.
+**Alive** has four activities: **Tracking / Playing / Resting / Listening**.
+Choose it on either enabled output to share one activity/palette across enabled
+Keys and Bar, overriding their separate effects only visually. The keyboard
+uses its width; Tracking maps to the perimeter's user-facing front, while
+Playing explores the full ring. Saved effects/settings resume when Alive is
+left. Each output keeps its own Master/Brightness/Off; no sensor is enabled by
+choosing the effect.
 
-Scroll to **Alive inputs & room brightness** in the native panel, or use
-**Alive / room inputs...** in the legacy panel. Alive now has a faster, stronger
-input response and live Computer / Sound / Movement strength readouts, rather
-than tiny changes hidden under its background wave. See [controls, defaults,
-privacy, calibration limitations and test boundary](ALIVE.md). The brightness/movement estimate is not lux or face tracking.
-Optional **Face/head position** under **Options / Front** uses the local Windows
-detector and separate default-No consent; existing Camera consent is not enough.
-It follows position, not identity, gaze, head rotation, emotions or games. Real sensors and physical
-LED behavior are not established by synthetic tests; no new log is required.
+The native **Alive activity** card concisely shows **Energy / Boredom /
+Engagement**, the action and a short reason, instead of the neural-diagnostic
+wall. Listening uses gentle sway, measured regular-pulse rhythm and a restrained
+new loud-event recoil, not semantic music/emotion recognition. **Noise keeps it
+awake:** meaningful sustained sound can delay/interrupt recovery; ordinary
+background and brief spikes are filtered.
+
+Scroll to **Alive inputs & room brightness**, or use **Alive / room inputs...**
+in the legacy panel. Computer defaults ON; Playback, microphone, camera and
+face/head position are separate opt-ins, default OFF. Face position under
+**Options / Front** uses Windows' local detector plus separate default-No
+consent; existing Camera permission is not enough. Position is not identity,
+gaze, head rotation or emotion. See [controls, privacy and verification](ALIVE.md).
+
+The separate **Room brightness** switch works with any pattern: darker room
+means brighter lights; brighter room means dimmer lights, within configurable
+limits relative to the unchanged manual master. Manual Off always wins.
+Synthetic software tests do not establish real driver sharing, face accuracy,
+physical mapping/flicker or LED appearance. No additional log request.
 
 Switching a camera/microphone input Off now cancels opening and releases Prism's
 capture interfaces. **Stopping** remains visible while cleanup is unfinished,

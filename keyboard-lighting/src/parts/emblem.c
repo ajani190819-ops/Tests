@@ -183,7 +183,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
     int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(226, dpi);
-    int hCard5 = S(794, dpi);
+    int hCard5 = S(568, dpi);
     g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + gap * 4 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
@@ -506,17 +506,12 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         RECT label = {sx, c5.top + S(170, dpi), sx + sensorW, c5.top + S(190, dpi)};
         SetTextColor(mem, meters[n].value > 0 ? COL_TELEMETRY : COL_MUTED);
         DrawTextW(mem, text, -1, &label, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
-        RECT track = {sx, c5.top + S(194, dpi), sx + sensorW, c5.top + S(202, dpi)};
-        SmoothRoundRect(px, W, H, &track, (float)S(4, dpi), COL_IDLE_SLATE, COL_IDLE_SLATE, listTop, listBot);
-        if (meters[n].value > 0) {
-            RECT fill = track; fill.right = fill.left + (sensorW * meters[n].value + 999) / 1000;
-            SmoothRoundRect(px, W, H, &fill, (float)S(4, dpi), COL_ACCENT, COL_ACCENT, listTop, listBot);
-        }
+
     }
-    RECT sStatus = {c5.left + S(16, dpi), c5.top + S(212, dpi), c5.right - S(16, dpi), c5.top + S(252, dpi)};
+    RECT sStatus = {c5.left + S(16, dpi), c5.top + S(198, dpi), c5.right - S(16, dpi), c5.top + S(238, dpi)};
     SetTextColor(mem, g_sensorCamera == 3 || g_sensorMic == 3 ? COL_WARN : COL_TELEMETRY);
     DrawTextW(mem, g_sensorText, -1, &sStatus, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
-    RECT inspector = {c5.left + S(16,dpi),c5.top + S(272,dpi),c5.right - S(16,dpi),c5.bottom - S(10,dpi)};
+    RECT inspector = {c5.left + S(16,dpi),c5.top + S(252,dpi),c5.right - S(16,dpi),c5.bottom - S(10,dpi)};
     DrawAliveInspector(mem,px,W,H,inspector,fCard,fSmall,fBtn,dpi,listTop,listBot);
 
     RestoreDC(mem, saved);

@@ -35,16 +35,13 @@ static void PollSensorStatus(void) {
         if (g_sensorCamera == 3 && light >= 0 && light <= 1000) g_sensorLight = light;
         int factor = JsonInt(root, end, "Factor", 1000);
         if (factor < 0 || factor > 1000) factor = 1000;
-        int mood = JsonInt(root, end, "Mood", 0);
-        if (mood < 0 || mood > 3) mood = 0;
         const wchar_t *states[] = {L"idle", L"opening", L"warming", L"ACTIVE", L"unavailable", L"paused", L"stopping"};
-        const wchar_t *moods[] = {L"resting", L"active", L"busy", L"sound"};
-        const wchar_t *behaviours[] = {L"off", L"rest", L"explore", L"attend", L"listen"};
+        const wchar_t *behaviours[] = {L"off", L"Resting", L"Playing", L"Tracking", L"Listening"};
         int keys = JsonInt(root, end, "KeysMode", -1), bar = JsonInt(root, end, "BarMode", -1);
         if (keys < -1 || keys > 3) keys = -1;
         if (bar < -1 || bar > 3) bar = -1;
-        _snwprintf(g_sensorText, 223, L"Camera: %s | Mic: %s | Context: %s | Alive Keys: %s / Bar: %s | Room output: %d%% of master. Local only.",
-                   states[g_sensorCamera], states[g_sensorMic], moods[mood], behaviours[keys + 1], behaviours[bar + 1], (factor + 5) / 10);
+        _snwprintf(g_sensorText, 223, L"Camera: %s | Mic: %s | Alive Keys: %s / Bar: %s | Room output: %d%% of master. Local only.",
+                   states[g_sensorCamera], states[g_sensorMic], behaviours[keys + 1], behaviours[bar + 1], (factor + 5) / 10);
     }
     int head=root?JsonInt(root,end,"HeadState",0):0;
     if(head<0 || head>8) head=4;

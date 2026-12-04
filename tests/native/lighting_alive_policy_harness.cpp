@@ -12,17 +12,41 @@ static const char *scenario;
 #include "lighting_alive_policy_subject.h"
 // Actual production per-group control block and Alive shader with recording
 // palette/Fade/output; only the adjacent full-frame UI/fade work is excluded.
+struct Positions {
+    double value[12]={};bool absent=false;
+    double &operator[](int i) {return value[i];}
+    double operator[](int i) const {return value[i];}
+    Positions &operator=(const double *p) {absent=p==nullptr;if(p) std::copy(p,p+12,value);return *this;}
+    bool operator==(std::nullptr_t) const {return absent;}
+};
 struct Zone {
-    bool Enabled=true,Loop=false,Mirror=false,Reverse=false;
+    bool Enabled=true,Loop=false,Mirror=false,Reverse=false,Equalise=true,SoftBlend=true;
     double Master=0.565,Brightness=0.77,Speed=1,Phase=0;
-    const char *Effect="alive",*Name="kbd";int N=4;double Pos[12]={};
+    const char *Effect="alive",*Name="kbd";int N=4;Positions Pos;
+    double *PosAcross=nullptr,*PosLoop=nullptr;int *Idx=nullptr;
+    int *PalR=nullptr,*PalG=nullptr,*PalB=nullptr;
+    double *PalW=nullptr,*plR=nullptr,*plG=nullptr,*plB=nullptr,*palGain=nullptr;
+    double *oldR=nullptr,*oldG=nullptr,*oldB=nullptr,*oldGain=nullptr,*oldW=nullptr;
+    int oldCount=0;double XfadeLeft=0,XfadeTotal=0;
     AliveAgent Creature;
     double Direction() const {return Reverse?-1.0:1.0;}
 };
+struct ZoneList {
+    int Length=2;Zone *item[2]={};
+    Zone *&operator[](int i) {return item[i];}
+};
+static ZoneList Groups,aliveViews;
+static AliveAgent sharedAlive;
+static AliveHearing hearing;
+static Zone *aliveSource=nullptr;
+static int aliveSourceIndex=-1;
+static double aliveClock=0,aliveRemainder=0,rawAliveSound=0,rawAliveBeat=0,brainIdle=60;
+static bool aliveSoundFresh=false;
+static double TestSound=0,TestBeat=0;
+static void PrepPaletteG(Zone *gr) {static double prepared=1;gr->plR=&prepared;}
 static struct {bool CameraMirror=false,Computer=true,Playback=true,Microphone=false,Camera=true,Clock=true,HeadTracking=false;int NightStart=23,NightEnd=7,BarFront=500;} Inputs;
 static struct {double LocalHour=-1;} TestSys;
 static auto Sys=&TestSys;
-static Zone *Groups[2]={};
 static int OverlayMode=0;
 static double AliveActivity=0,AliveSound=0,AliveMovement=0,brainLoad=0,brainBattery=0,brainA=0,brainB=0,brainC=0,brainD=0;
 static double AliveHeadX=-1,AliveHeadY=0,AliveHeadW=0,AliveHeadH=0;
@@ -31,12 +55,40 @@ static double aliveEnergy=0.15,roomLight=0,motionA=0,motionB=0,motionC=0,motionD
 static int AliveKeysMode=-1,AliveBarMode=-1,AliveMood=0;
 static bool FixedStep=false;
 static double NominalDt=1.0/60;
-static double TestGlow[12],TestPalette[12],LastPalette;
+static double TestGlow[12],TestPalette[12],LastPalette,GroupGlow[2][12];
+static const char *RenderedEffect[2];static int *RenderedPalette[2];
+static double RenderedTime[2],RenderedMaster[2],RenderedBrightness[2];
+static bool RenderedLoop[2],RenderedReverse[2],RenderedMirror[2];
+static void RecordView(const Zone &gr,double t) {
+    int z=!std::strcmp(gr.Name,"bar");RenderedEffect[z]=gr.Effect;RenderedPalette[z]=gr.PalR;RenderedTime[z]=t;
+    RenderedMaster[z]=gr.Master;RenderedBrightness[z]=gr.Brightness;RenderedLoop[z]=gr.Loop;RenderedReverse[z]=gr.Reverse;RenderedMirror[z]=gr.Mirror;
+}
 static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;LastPalette=f;*r=*g=*b=1;}
 static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {(void)r;(void)g;(void)b;*rr=*gg=*bb=w;}
-static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);TestGlow[slot]=r;TestPalette[slot]=LastPalette;}
-static void BlankGroup(const Zone &gr) {for(int i=0;i<gr.N;i++) TestGlow[i]=0;}
+static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);TestGlow[slot]=r;TestPalette[slot]=LastPalette;GroupGlow[!std::strcmp(gr.Name,"bar")][slot]=r*gr.Master*gr.Brightness;}
+static Zone inactive;
+static void BlankGroup(const Zone &gr) {for(int i=0;i<gr.N;i++) {GroupGlow[!std::strcmp(gr.Name,"bar")][i]=0;if(&gr!=&inactive) TestGlow[i]=0;}}
+static double Now=0,OverlayUntil=0;
+static void ApplyLive() {}
+static void TickInputs(double dt) {(void)dt;rawAliveSound=TestSound;rawAliveBeat=TestBeat;aliveSoundFresh=Inputs.Playback||Inputs.Microphone;}
+static void TickHeadInputs() {}
+static void DrawBattery(const Zone *gr) {BlankGroup(*gr);}
+static void DrawCpu(const Zone *gr) {BlankGroup(*gr);}
 #include "lighting_alive_policy_render_subject.h"
+// A fresh Zone below denotes an independent engine fixture. Pair tests call
+// AdvanceAlive once per frame, exactly as production Frame does.
+static void ResetShared() {sharedAlive.Reset();hearing.Reset();aliveClock=aliveRemainder=0;aliveSource=nullptr;aliveSourceIndex=-1;}
+static void StepPair(Zone &key,Zone &bar,double dt) {
+    Groups[0]=&key;Groups[1]=&bar;AliveKeysMode=AliveBarMode=-1;
+    RenderedEffect[0]=RenderedEffect[1]=nullptr;
+    Frame(Now+dt,dt);
+}
+static void StepGroup(Zone &gr,int z,double dt) {
+    if(aliveSource!=&gr) ResetShared();
+    inactive.Enabled=false;inactive.Creature.Reset();
+    if(z==0) StepPair(gr,inactive,dt);else StepPair(inactive,gr,dt);
+}
+
 #include "alive_trace.h"
 #include "lighting_alive_policy_trace_subject.h"
 struct LASTINPUT {uint32_t size,tick;};
@@ -55,6 +107,7 @@ struct ActivityReplay {
 };
 static Zone ShapeZone(int n=4) {Zone gr;gr.N=n;gr.Name=n==12?"bar":"kbd";for(int i=0;i<n;i++) gr.Pos[i]=i/(double)(n-1);return gr;}
 static void GroupSeconds(Zone &gr,double seconds,int rate=60,int z=0) {
+    if(!gr.Creature.Ready) ResetShared();
     int frames=(int)std::ceil(rate*seconds);
     for(int i=0;i<frames;i++) StepGroup(gr,z,std::min(1.0/rate,seconds-i/(double)rate));
 }
@@ -99,11 +152,11 @@ int main(int argc,char **argv) {
         AliveAgent quiet,left,right,sound,cpu;
         Advance(quiet,60,10);Advance(left,60,10,0,0,0,0.65);Advance(right,60,10,0,0,0,0,0,0,0.65);
         Advance(sound,60,3,0,0,0.6);Advance(cpu,60,3,0.24,0.95);
-        CHECK(left.Mode==2&&right.Mode==2&&sound.Mode==3&&cpu.Mode==2);
+        CHECK(left.Mode==2&&right.Mode==2&&sound.Mode==3&&cpu.Mode==1&&cpu.Target==0);
         CHECK(left.Goal<0.3&&left.Position<0.35&&right.Goal>0.7&&right.Position>0.65);
         CHECK(right.Position-left.Position>0.35&&std::abs(quiet.Position-right.Position)>0.1);
         CHECK(std::abs(quiet.Goal-left.Goal)>0.05); // a roam can pass near an attended location
-        CHECK(sound.Split>quiet.Split&&sound.Pace>0.3);
+        CHECK(sound.Split<quiet.Split&&sound.Pace>=0.18&&sound.Pace<0.3);
         // History is transient but real: identical current inputs/time do not
         // erase heading/position. This cannot be a time-only sine trajectory.
         Advance(left,60,1);Advance(right,60,1);
@@ -179,10 +232,10 @@ int main(int argc,char **argv) {
         shape.Creature.Split=0.8;double separated=AliveBody(shape,0.12,5);
         CHECK(separated>gathered+0.25); // network split output changes the body, not just a label
         brainD=0;brainA=0.65;Zone reverse=ShapeZone();reverse.Reverse=true;GroupSeconds(reverse,10);
-        CHECK(reverse.Creature.Position>0.65);
-        RenderGroup(reverse,10,0);CHECK(TestGlow[0]>TestGlow[3]*1.15);
+        CHECK(reverse.Creature.Position<0.35);
+        RenderGroup(SharedAliveView(reverse,0),10,0);CHECK(TestGlow[0]>TestGlow[3]*1.15);
         Zone mirrored=ShapeZone();mirrored.Mirror=true;GroupSeconds(mirrored,10);
-        RenderGroup(mirrored,10,0);CHECK(std::abs(TestGlow[0]-TestGlow[3])<1e-12&&std::abs(TestGlow[1]-TestGlow[2])<1e-12);
+        RenderGroup(SharedAliveView(mirrored,0),10,0);CHECK(mirrored.Creature.Position<0.35);
         Inputs.CameraMirror=true;Zone selfie=ShapeZone();GroupSeconds(selfie,10);CHECK(selfie.Creature.Position>0.65);
         Inputs.CameraMirror=false;brainA=0;
         for(int reason=0;reason<4;reason++) {
@@ -192,12 +245,12 @@ int main(int argc,char **argv) {
             CHECK(!off.Creature.Ready&&off.Creature.Position==0.5&&off.Creature.Mode==0&&off.Creature.Blend==0);
             CHECK(AliveKeysMode==-1&&AliveBarMode==-1);
         }
-        AliveSound=0.65;Zone sound=ShapeZone();GroupSeconds(sound,4);
-        CHECK(sound.Creature.Mode==3&&AliveKeysMode==3&&sound.Creature.Pace>0.3);AliveSound=0;
+        TestSound=0.65;Zone sound=ShapeZone();GroupSeconds(sound,4);
+        CHECK(sound.Creature.Mode==3&&AliveKeysMode==3&&sound.Creature.Pace>=0.18&&sound.Creature.Pace<0.3);TestSound=0;
         Zone key=ShapeZone(),bar=ShapeZone(12);bar.Speed=2;bar.Loop=true;
-        for(int i=0;i<600;i++) {StepGroup(key,0,1.0/60);StepGroup(bar,1,1.0/60);}
+        for(int i=0;i<600;i++) {StepPair(key,bar,1.0/60);}
         CHECK(std::abs(key.Phase-10)<1e-11&&std::abs(bar.Phase-20)<1e-11);
-        CHECK(key.Creature.Position!=bar.Creature.Position&&AliveKeysMode==key.Creature.Mode&&AliveBarMode==bar.Creature.Mode);
+        CHECK(key.Creature.Position==bar.Creature.Position&&key.Creature.Energy==bar.Creature.Energy&&AliveKeysMode==key.Creature.Mode&&AliveBarMode==key.Creature.Mode);
         CHECK(key.Master==0.565&&key.Brightness==0.77&&key.Speed==1&&bar.Speed==2);
         // Render across ring antipodes, wrap and changing intentions. No
         // circular-coordinate crossfade snap; seam is closed at ALL times.
@@ -254,18 +307,22 @@ int main(int argc,char **argv) {
     } else if(!std::strcmp(scenario,"telemetry")) {
         Zone keys=ShapeZone(),bar=ShapeZone(12);bar.Reverse=true;bar.Mirror=true;bar.Loop=true;
         Groups[0]=&keys;Groups[1]=&bar;Inputs.Computer=Inputs.Playback=Inputs.Microphone=Inputs.Camera=true;
-        Advance(keys.Creature,60,2,0.6,0.1,0,0.8);Advance(bar.Creature,60,2,0,0,0.6);
-        AliveActivity=0.625;AliveSound=0.875;AliveMovement=0.425;
+        ResetShared();brainA=0.8;
+        for(int i=0;i<120;i++) StepPair(keys,bar,1.0/60);
+        brainA=0;
+        AliveActivity=0.625;AliveSound=0.875;AliveMovement=0.425;hearing.Level=0.8;hearing.Rhythm=0.625;hearing.Startle=0.875;
         unsigned char bytes[ALIVE_TRACE_LENGTH+2];std::memset(bytes,0xcd,sizeof(bytes));int length=0;
         WriteAliveTrace(bytes+1,length);CHECK(length==ALIVE_TRACE_LENGTH&&bytes[0]==0xcd&&bytes[sizeof(bytes)-1]==0xcd);
         AliveTrace parsed;CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed));
         CHECK(parsed.mask==15&&parsed.live[0]==625&&parsed.live[1]==875&&parsed.live[2]==425);
         CHECK(parsed.clock==1&&parsed.nightStart==23&&parsed.nightEnd==7&&parsed.barFront==500);
+        CHECK(parsed.owner==1&&parsed.soundLevel==TraceUnit(hearing.Level)&&parsed.rhythm==625&&parsed.startle==875);
+        CHECK(parsed.listeningStyle==sharedAlive.ListeningStyle&&parsed.boredom==TraceUnit(sharedAlive.Boredom)&&parsed.engagement==TraceUnit(sharedAlive.Engagement));
         for(int z=0;z<2;z++) {
             AliveAgent &a=Groups[z]->Creature;AliveGroupTrace &g=parsed.group[z];
-            CHECK(g.flags==(z==0?1:15)&&g.mode==a.Mode+1&&g.candidate==a.Candidate+1);
-            CHECK(g.position==TraceUnit(z==0?a.Position:1-a.Position)&&g.goal==TraceUnit(z==0?a.Goal:1-a.Goal));
-            CHECK(g.velocity==TraceUnit(0.5+(z==0?a.Velocity:-a.Velocity)*0.5)*2-1000);
+            CHECK(g.flags==(z==0?1:9)&&g.mode==a.Mode+1&&g.candidate==a.Candidate+1);
+            CHECK(g.position==TraceUnit(a.Position)&&g.goal==TraceUnit(a.Goal));
+            CHECK(g.velocity==TraceUnit(0.5+a.Velocity*0.5)*2-1000);
             CHECK(g.split==TraceUnit(a.Split)&&g.pace==TraceUnit(a.Pace));
             double input[10],hidden[12],output[7];
             for(int i=0;i<10;i++) {input[i]=a.Feature(i);CHECK(g.input[i]==TraceUnit(input[i]));}
@@ -288,16 +345,17 @@ int main(int argc,char **argv) {
             for(int i=0;i<10;i++) CHECK(parsed.group[0].input[i]==0);
             OverlayMode=0;
         }
-        keys.Creature.awakeAge=200;keys.Creature.Energy=0.3;
-        Advance(keys.Creature,60,65,0,0,0,0,0,0,0,0,1,false,1);
-        CHECK(keys.Creature.SleepStage==3);Groups[0]=&keys;length=0;WriteAliveTrace(bytes+1,length);
+        Groups[0]=&keys;Groups[1]=&bar;ResetShared();
+        sharedAlive.awakeAge=200;sharedAlive.Energy=0.3;TestSys.LocalHour=1;AliveSound=AliveActivity=AliveMovement=0;
+        for(int i=0;i<60*65;i++) StepPair(keys,bar,1.0/60);
+        CHECK(keys.Creature.SleepStage==3);length=0;WriteAliveTrace(bytes+1,length);
         CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed));
         CHECK(parsed.group[0].stage==keys.Creature.SleepStage&&parsed.group[0].depth==TraceUnit(keys.Creature.SleepDepth));
         CHECK(parsed.group[0].sleepLeft==TraceSeconds(keys.Creature.SleepLeft)&&parsed.group[0].night==1000&&parsed.group[0].event==7);
-        Zone held=ShapeZone();held.Creature.Advance(0.01,0.1,false,0,0,0,0.8,0,0,0,0);
-        Groups[0]=&held;length=0;WriteAliveTrace(bytes+1,length);
+        Zone held=ShapeZone();TestSys.LocalHour=-1;ResetShared();brainA=0.8;
+        StepGroup(held,0,0.01);brainA=0;length=0;WriteAliveTrace(bytes+1,length);
         CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed)&&parsed.group[0].mode==1&&parsed.group[0].candidate==3);
-        Groups[0]=&keys;
+        Groups[0]=&keys;Groups[1]=&bar;length=0;StepPair(keys,bar,0.1);
         keys.Creature.SampleMask=8;length=0;WriteAliveTrace(bytes+1,length);
         CHECK(ParseAliveTrace((const char*)bytes+1,length,&parsed)&&parsed.group[0].flags==0);
         keys.Creature.SampleMask=15;
@@ -310,7 +368,7 @@ int main(int argc,char **argv) {
         CHECK(held.Target==3&&held.Interest>0.9&&held.CommitLeft>4);
         Advance(held,60,8,0,0,0.6,0.8);
         CHECK(held.Candidate==3&&held.Mode==2&&held.Target==3&&held.Interest>0.5);
-        CHECK(held.Goal==goal&&held.Reason==2); // weaker competing sound does not steal focus
+        CHECK(held.Goal==goal&&held.BehaviourCandidate==2&&held.Reason==1); // weaker competing sound does not steal focus
         AliveAgent track;Advance(track,60,2,0,0,0,0.65);double locked=track.Goal;
         Advance(track,60,2,0,0,0,0.65,0,0,0.75);
         CHECK(track.Mode==2&&track.Target==3&&track.Goal==locked); // another region must earn a retarget too
@@ -329,7 +387,13 @@ int main(int argc,char **argv) {
     } else if(!std::strcmp(scenario,"habituation")) {
         for(int source=0;source<3;source++) {
             AliveAgent agent;double sound=source==0?0.7:0,move=source==1?0.65:0,load=source==2?0.95:0;
-            Advance(agent,60,3,0,load,sound,move);CHECK(agent.Target!=0&&agent.Interest>0.9);
+            Advance(agent,60,3,0,load,sound,move);
+            if(source==2) {
+                CHECK(agent.Mode==1&&agent.Target==0);Advance(agent,60,60,0,load);
+                CHECK(agent.Mode==1&&agent.Target==0&&agent.habit[1]>0.9);
+                continue; // load is context, never a fabricated Tracking target
+            }
+            CHECK(agent.Target!=0&&agent.Interest>0.9);
             int changes=0,previous=agent.Mode;double firstInterest=agent.Interest;
             for(int i=0;i<60*60;i++) {
                 agent.Advance(1.0/60,1,false,0,load,sound,move,0,0,0,0);
@@ -361,26 +425,25 @@ int main(int argc,char **argv) {
         AliveAgent light;light.awakeAge=200;light.Energy=0.3;
         Advance(light,60,20);CHECK(light.SleepStage==2&&light.SleepDepth>0.55&&light.Mode==0);
         Advance(light,60,0.8,0,0,0.7);CHECK(light.SleepStage==4&&light.LastEvent==9);
-        Advance(light,60,5);CHECK(light.SleepStage==0&&light.Energy>0.449);
+        Advance(light,60,5);CHECK(light.SleepStage==0&&light.Energy>0.3&&light.Energy<0.40);
         AliveAgent deep;deep.awakeAge=200;deep.Energy=0.3;
         Advance(deep,60,65,0,0,0,0,0,0,0,0,1,false,1);
         CHECK(deep.SleepStage==3&&deep.SleepDepth>0.85&&deep.CommitLeft==0);
         double left=deep.SleepLeft;Advance(deep,60,0.2,0,0,1,0,0,0,0,0,1,false,0);
         CHECK(deep.SleepStage==3&&deep.SleepLeft<left&&deep.SleepLeft>left-0.21); // clock change cannot skip sleep
         Advance(deep,60,1);CHECK(deep.SleepStage==3);
-        Advance(deep,60,3,0,0,0.7);CHECK(deep.SleepStage==3); // enough to wake light sleep, not deep
-        Advance(deep,60,1,0,0,0.95);CHECK(deep.SleepStage==3);
-        Advance(deep,60,0.6,0,0,0.95);CHECK(deep.SleepStage==4&&deep.LastEvent==9);
+        Advance(deep,60,1,0,0,0.7);CHECK(deep.SleepStage==3); // deep needs sustained evidence
+        Advance(deep,60,0.6,0,0,0.7);CHECK(deep.SleepStage==4&&deep.LastEvent==9);
         AliveAgent background;background.awakeAge=200;background.Energy=0.3;
         Advance(background,60,90,0,0,0.95,0,0,0,0,0,1,false,1);
-        CHECK(background.SleepStage==3&&background.LastEvent==7); // unchanged strong background is not a wake event
+        CHECK(background.SleepStage==0&&background.Energy<0.3); // sustained meaningful sound keeps even a tired creature awake
         AliveAgent active;Advance(active,5,300,0.6,0,0,0,0,0,0,0,1,false,1);
         CHECK(active.SleepStage==0&&active.Night==1); // clock preference is not scheduled sleep
     } else if(!std::strcmp(scenario,"supervisor-time")) {
         double reference[4]={};
         int rateIndex=0;
         for(int rate:{5,60,144,240}) {
-            AliveAgent agent;Advance(agent,rate,300,0,0,0,0,0,0,0,0,1,false,1);
+            AliveAgent agent;Advance(agent,rate,350,0,0,0,0,0,0,0,0,1,false,1);
             CHECK(agent.SleepStage==3);
             double values[]={agent.Energy,agent.SleepDepth,agent.SleepLeft,agent.EventAge};
             for(int i=0;i<4;i++) {if(rateIndex==0) reference[i]=values[i];else CHECK(std::abs(reference[i]-values[i])<1e-10);}
@@ -401,14 +464,14 @@ int main(int argc,char **argv) {
     } else if(!std::strcmp(scenario,"revoke-memory")) {
         for(int source=0;source<3;source++) {
             AliveAgent a;Advance(a,60,3,0,source==0?0.95:0,source==1?0.7:0,source==2?0.65:0);
-            CHECK(a.Target!=0&&a.CommitLeft>0);
+            CHECK((source==0?a.Target==0&&a.Mode==1:a.Target!=0)&&a.CommitLeft>0);
             double p=a.Position;
             int mask=source==0?14:source==1?9:7;
             a.Advance(0,1,false,1,1,1,1,1,1,1,1,1,mask);
-            CHECK(a.Target==0&&a.Interest==0&&a.Goal==p&&a.Position==p&&a.LastEvent==11&&a.SampleMask==-1);
+            CHECK(a.Target==0&&a.Interest==0&&(source==0||a.Goal==p)&&a.Position==p&&(source==0||a.LastEvent==11)&&a.SampleMask==-1);
             for(int i=0;i<8;i++) {bool masked=i<2||i==7?!(mask&1):i==2?!(mask&6):!(mask&8);if(masked) CHECK(a.Feature(i)==0);}
             Advance(a,60,1,0,0,0,0,0,0,0,0,1,false,0,mask);
-            CHECK(a.SampleMask==mask&&a.LastEvent==11);
+            CHECK(a.SampleMask==mask&&a.Target==0&&(source==0||a.LastEvent==11||a.Mode==1));
             a.SleepStage=3;a.SleepDepth=0.92;a.SleepLeft=400;a.Reset();
             CHECK(!a.Ready&&a.SleepStage==0&&a.Target==0&&a.LastEvent==0&&a.SleepLeft==0&&a.SleepDepth==0&&a.Energy==0.78&&a.Interest==0);
             for(int i=0;i<7;i++) CHECK(a.baseline[i]==0&&a.habit[i]==0&&a.eventLevel[i]==0&&a.sleepBackground[i]==0);
@@ -455,7 +518,7 @@ int main(int argc,char **argv) {
         for(int rate:{5,60,144,240}) for(bool mirror:{false,true}) for(bool reverse:{false,true}) {
             Inputs.CameraMirror=mirror;Zone gr=ShapeZone();gr.Reverse=reverse;AliveHeadX=0.1;
             GroupSeconds(gr,2,rate);CHECK(gr.Creature.Mode==2&&gr.Creature.Target==7);
-            bool swap=mirror!=reverse;
+            bool swap=mirror;
             CHECK(swap?gr.Creature.Goal>0.8:gr.Creature.Goal<0.2);
             AliveHeadX=0.9;GroupSeconds(gr,2,rate);
             CHECK(swap?gr.Creature.Goal<0.4:gr.Creature.Goal>0.6);
@@ -500,6 +563,161 @@ int main(int argc,char **argv) {
         Inputs.HeadTracking=false;length=0;WriteAliveTrace(bytes,length);CHECK(ParseAliveTrace((const char*)bytes,length,&decoded));
         CHECK(decoded.headState==0&&decoded.headX==0&&decoded.headY==0&&decoded.headW==0&&decoded.headH==0&&decoded.headCount==0&&decoded.headAge==1000);
         CHECK((decoded.group[0].flags&1)==0);
+    } else if(!std::strcmp(scenario,"shared-selection")) {
+        for(int rate:{5,60,144,240}) for(int owner=0;owner<2;owner++) {
+            ResetShared();Inputs.Computer=Inputs.Camera=Inputs.HeadTracking=Inputs.Playback=Inputs.Microphone=false;
+            TestSound=TestBeat=AliveHeadX=0;brainLoad=brainBattery=brainA=brainB=brainC=brainD=AliveActivity=AliveMovement=0;
+            Zone key=ShapeZone(),bar=ShapeZone(12);bar.Effect="music";if(owner) {key.Effect="static";bar.Effect="alive";}
+            key.Speed=0.1;bar.Speed=8;key.Reverse=bar.Reverse=key.Mirror=bar.Mirror=true;key.Loop=true;bar.Loop=false;
+            key.Master=0.565;bar.Master=0.345;key.Brightness=0.77;bar.Brightness=0.23;
+            double across[12]={0,0.33,0.67,1},path[12]={};for(int i=0;i<12;i++) path[i]=(11-i)/11.0;
+            key.PosAcross=across;bar.PosLoop=path;
+            int palette0[2]={9,17},palette1[2]={52,201};key.PalR=palette0;bar.PalR=palette1;
+            AliveAgent reference;
+            for(int i=0;i<6*rate;i++) {StepPair(key,bar,1.0/rate);reference.Advance(1.0/rate,1,false,0,0,0,0,0,0,0,0,0,0);}
+            CHECK(aliveSourceIndex==owner&&aliveSource==Groups[owner]&&AliveKeysMode==1&&AliveBarMode==1);
+            CHECK(std::abs(aliveClock-6.0)<1e-10);
+            CHECK(key.Creature.Position==bar.Creature.Position&&key.Creature.Energy==bar.Creature.Energy);
+            CHECK(std::abs(key.Creature.Energy-reference.Energy)<1e-12&&std::abs(key.Creature.Position-reference.Position)<1e-12);
+            CHECK(key.Creature.Boredom==bar.Creature.Boredom&&key.Creature.Engagement==bar.Creature.Engagement);
+            CHECK(key.Speed==0.1&&bar.Speed==8&&key.Reverse&&bar.Mirror&&key.Loop&&!bar.Loop);
+            CHECK(std::abs(key.Phase-0.6)<1e-10&&std::abs(bar.Phase-48)<1e-10);
+            CHECK(key.PalR==palette0&&bar.PalR==palette1&&key.Brightness==0.77&&bar.Master==0.345);
+            Zone &kv=SharedAliveView(key,0),&bv=SharedAliveView(bar,1);
+            CHECK(!kv.Reverse&&!bv.Reverse&&!kv.Mirror&&!bv.Mirror&&!kv.Loop&&bv.Loop&&kv.Speed==1&&bv.Speed==1);
+            CHECK(kv.PalR==Groups[owner]->PalR&&bv.PalR==kv.PalR&&kv.plR==bv.plR&&kv.Master==key.Master&&bv.Brightness==bar.Brightness);
+            CHECK(kv.Pos[0]==across[0]&&kv.Pos[3]==across[3]&&bv.Pos[11]==path[11]);
+            CHECK(RenderedEffect[0]&&RenderedEffect[1]&&!std::strcmp(RenderedEffect[0],"alive")&&!std::strcmp(RenderedEffect[1],"alive"));
+            CHECK(RenderedPalette[0]==Groups[owner]->PalR&&RenderedPalette[1]==RenderedPalette[0]);
+            CHECK(RenderedTime[0]==aliveClock&&RenderedTime[1]==aliveClock&&RenderedLoop[1]&&!RenderedLoop[0]);
+            CHECK(!RenderedReverse[0]&&!RenderedReverse[1]&&!RenderedMirror[0]&&!RenderedMirror[1]);
+            CHECK(RenderedMaster[0]==key.Master&&RenderedMaster[1]==bar.Master&&RenderedBrightness[0]==key.Brightness&&RenderedBrightness[1]==bar.Brightness);
+            // Muting the selected Alive output cannot split/stop its lit peer.
+            Groups[owner]->Brightness=0;StepPair(key,bar,0.2);
+            CHECK(Groups[1-owner]->Creature.Ready&&!Groups[owner]->Creature.Ready&&aliveSourceIndex==owner);
+            CHECK(GroupGlow[owner][0]==0&&GroupGlow[1-owner][0]>0);
+            Groups[0]->Master=Groups[1]->Master=0;StepPair(key,bar,0.2);
+            CHECK(!sharedAlive.Ready&&!key.Creature.Ready&&!bar.Creature.Ready&&aliveSource==nullptr);
+            CHECK(AliveKeysMode==-1&&AliveBarMode==-1&&hearing.Level==0);
+            Groups[owner]->Enabled=false;Groups[1-owner]->Master=0.5;StepPair(key,bar,0.2);
+            CHECK(FindAliveSource()==-1&&aliveSource==nullptr&&!Groups[1-owner]->Creature.Ready);
+        }
+        ResetShared();Zone key=ShapeZone(),bar=ShapeZone(12);StepPair(key,bar,0.2);
+        CHECK(aliveSourceIndex==0&&key.Creature.Ready&&bar.Creature.Ready);
+        key.Master=0;StepPair(key,bar,0);CHECK(aliveSourceIndex==0&&!key.Creature.Ready&&bar.Creature.Ready);
+    } else if(!std::strcmp(scenario,"shared-mapping")) {
+        ResetShared();Inputs.Computer=Inputs.Playback=false;Inputs.Camera=Inputs.HeadTracking=true;Inputs.CameraMirror=false;
+        Zone key=ShapeZone(),bar=ShapeZone(12);bar.Effect="static";bar.Reverse=bar.Mirror=true;bar.Loop=false;
+        AliveHeadX=0.1;double old=0.5;
+        for(int i=0;i<240*3;i++) {
+            StepPair(key,bar,1.0/240);CHECK(std::abs(bar.Creature.Position-old)<0.004);old=bar.Creature.Position;
+            CHECK(key.Creature.Mode==bar.Creature.Mode&&key.Creature.Energy==bar.Creature.Energy);
+        }
+        CHECK(key.Creature.Target==7&&bar.Creature.Target==7&&key.Creature.Goal<0.2&&bar.Creature.Goal>0.25&&bar.Creature.Goal<0.4);
+        CHECK(bar.Creature.Velocity==key.Creature.Velocity*(1-sharedAlive.FrontFocus*0.5));
+        AliveHeadX=0.9;for(int i=0;i<240*3;i++) StepPair(key,bar,1.0/240);
+        CHECK(key.Creature.Goal>0.8&&bar.Creature.Goal>0.6&&bar.Creature.Goal<0.75);
+        old=bar.Creature.Position;Inputs.Camera=false;StepPair(key,bar,0);CHECK(key.Creature.Target==0&&bar.Creature.Target==0&&sharedAlive.LastEvent==11);
+        for(int i=0;i<240*10;i++) {StepPair(key,bar,1.0/240);CHECK(std::abs(bar.Creature.Position-old)<0.01||i==0);old=bar.Creature.Position;}
+        CHECK(key.Creature.Mode==1&&bar.Creature.Mode==1&&sharedAlive.FrontFocus<0.0001);
+        double energy=sharedAlive.Energy;bar.Effect="alive";key.Effect="static";StepPair(key,bar,0.2);
+        CHECK(aliveSourceIndex==1&&key.Creature.Mode==bar.Creature.Mode&&sharedAlive.Energy<energy&&sharedAlive.Energy>energy-0.001);
+    } else if(!std::strcmp(scenario,"playing")) {
+        AliveAgent a;int visited=0,stationary=0;double travel=0,old=a.Position;
+        for(int second=0;second<60;second++) {
+            Advance(a,240,1);travel+=std::abs(a.Position-old);stationary+=std::abs(a.Position-old)<0.006;old=a.Position;
+            visited|=1<<std::min(3,(int)(a.Position*4));
+            if(second) CHECK(a.Mode==1&&a.Target==0&&a.Goal!=0.5);
+            CHECK(a.Boredom>=0&&a.Boredom<=1&&a.Engagement>0&&a.Engagement<=1);
+        }
+        CHECK(visited==15&&travel>3.0&&stationary<15&&a.Energy<0.75);
+        AliveAgent load;Advance(load,60,10,0.24,0.95);CHECK(load.Mode==1&&load.Target==0);
+    } else if(!std::strcmp(scenario,"hearing")) {
+        for(double background:{0.0,0.04,0.12,0.18}) {
+            AliveHearing h;for(int i=0;i<2400;i++) h.Advance(0.05,background,0,true);
+            CHECK(h.Level==0&&h.Rhythm==0&&h.Startle==0);
+            if(background>=0.12) CHECK(h.Floor>0.1&&h.Floor<=0.20);
+        }
+        AliveHearing h;h.Advance(0.05,0.95,0,true);CHECK(h.Level==0&&h.Startle==0);
+        h.Advance(0.2,0.04,0,true);CHECK(h.Level==0&&h.Startle==0);
+        for(int i=0;i<10;i++) {h.Advance(0.05,0.4,0,true);}CHECK(h.Level>0.5&&h.Startle==0);
+        h.Advance(1.5,0,0,true);CHECK(h.Level<0.1);
+        h.Reset();h.Advance(0.1,0.95,0,true);CHECK(h.Startle>0.9&&h.Level>0);
+        h.Advance(0.2,0.04,0,true);h.Advance(0.1,0.95,0,true);CHECK(h.Startle<0.9); // new event inside holdoff
+        h.Advance(1,0.95,0,true);double startled=h.Startle;CHECK(startled<0.5);
+        h.Advance(1,0.95,0,true);CHECK(h.Startle<startled);
+        for(int i=0;i<160;i++) {h.Advance(0.05,0.95,0,true);CHECK(h.Startle==0);} // held loudness never retriggers
+        h.Advance(0.1,0.04,0,true);h.Advance(0.1,0.95,0,true);CHECK(h.Startle>0.9); // a new loud event can
+        h.Advance(0,0.95,1,false);CHECK(h.Level==0&&h.Startle==0&&h.Rhythm==0&&h.Pulse==0&&h.Floor==0.035);
+        for(double dt:{-1.0,0.0,2.0,(double)NAN,(double)INFINITY}) h.Advance(dt,1,1,true);
+        CHECK(h.Level==0&&h.Startle==0&&h.Rhythm==0);
+        h.Advance(1,NAN,INFINITY,true);CHECK(h.Level==0&&std::isfinite(h.Floor));
+        h.Advance(0.5,0.4,0,true);CHECK(h.Level>0.5&&std::isfinite(h.Level));
+    } else if(!std::strcmp(scenario,"rhythm")) {
+        double reference[4]={};int r=0;
+        for(int rate:{5,60,144,240}) {
+            AliveHearing h;
+            // Segment boundaries align across rates; material alternates a
+            // meaningful beat and a low bed, not a semantic "music" label.
+            for(int beat=0;beat<18;beat++) for(int half=0;half<2;half++) for(int i=0;i<(int)std::ceil(rate*0.2);i++) h.Advance(std::min(1.0/rate,0.2-i/(double)rate),half?0.04:0.5,half?0:1,true);
+            CHECK(h.Rhythm>0.4&&h.Level>0.2);
+            double got[]={h.Level,h.Rhythm,h.Startle,h.Pulse};for(int i=0;i<4;i++) {if(!r) reference[i]=got[i];else CHECK(std::abs(reference[i]-got[i])<1e-12);}r++;
+            for(int i=0;i<3;i++) h.Advance(1.5,0,0,true);
+            CHECK(h.Rhythm==0&&h.Pulse==0&&h.Level<0.01);
+        }
+        AliveHearing irregular;double lengths[]={0.25,0.9,0.4,1.4,0.6,0.3,1.0};
+        for(int j=0;j<28;j++) {
+            irregular.Advance(0.05,0.5,1,true);
+            int count=(int)(lengths[j%7]/0.05);for(int i=0;i<count;i++) irregular.Advance(0.05,0.04,0,true);
+        }
+        CHECK(irregular.Rhythm<0.15&&irregular.Startle==0);
+        for(double noise:{0.0,0.05}) {
+            AliveHearing tiny;for(int beat=0;beat<18;beat++) {tiny.Advance(0.2,noise,1,true);tiny.Advance(0.2,noise,0,true);}
+            CHECK(tiny.Rhythm==0&&tiny.Level==0);
+        }
+        AliveHearing sparse;for(int j=0;j<20;j++) {sparse.Advance(0.05,0.5,1,true);for(int i=0;i<40;i++) sparse.Advance(0.05,0.04,0,true);}
+        CHECK(sparse.Rhythm==0&&sparse.Level<0.01);
+    } else if(!std::strcmp(scenario,"noise-rest")) {
+        for(int noisy=0;noisy<2;noisy++) {
+            ResetShared();Inputs.Computer=Inputs.Camera=Inputs.HeadTracking=false;Inputs.Playback=true;
+            brainA=brainB=brainC=brainD=brainLoad=brainBattery=AliveActivity=AliveMovement=0;AliveHeadX=-1;
+            Zone key=ShapeZone(),bar=ShapeZone(12);bar.Effect="static";
+            sharedAlive.awakeAge=200;sharedAlive.Energy=0.2;TestSound=noisy?0.6:0.12;
+            for(int i=0;i<5*65;i++) StepPair(key,bar,0.2);
+            if(noisy) CHECK(sharedAlive.SleepStage==0&&sharedAlive.Energy<0.3&&AliveSound>0.5);
+            else {
+                CHECK(sharedAlive.SleepStage==3&&sharedAlive.Energy>0.3&&AliveSound==0);
+                TestSound=0.95;for(int i=0;i<5*3;i++) StepPair(key,bar,0.2);
+                CHECK(sharedAlive.SleepStage==4&&sharedAlive.LastEvent==9&&sharedAlive.Energy<0.6);
+            }
+        }
+        TestSound=0;
+    } else if(!std::strcmp(scenario,"listening")) {
+        AliveAgent calm,rhythm,startle;
+        for(int i=0;i<240*4;i++) {
+            calm.Advance(1.0/240,1,false,0,0,0.65,0,0,0,0,0,0,2,false,false,-1,0,0,0);
+            rhythm.Advance(1.0/240,1,false,0,0,0.65,0,0,0,0,0,0,2,false,false,-1,1,0,1);
+            startle.Advance(1.0/240,1,false,0,0,0.95,0,0,0,0,0,0,2,false,false,-1,0,1,0);
+        }
+        CHECK(calm.Mode==3&&calm.ListeningStyle==0&&calm.Pace<0.25&&calm.Split<0.3&&calm.Goal==0.5);
+        CHECK(rhythm.Mode==3&&rhythm.ListeningStyle==1&&rhythm.Pace>0.6&&rhythm.Split>0.5&&rhythm.SoundPulse==1);
+        CHECK(startle.Mode==3&&startle.ListeningStyle==2&&startle.Split<0.1&&startle.Pace<0.2&&startle.Goal==0.5);
+        CHECK(rhythm.Engagement>0.85&&calm.Engagement>0.85&&startle.Energy<0.78);
+        startle.Advance(0,1,false,0,0,1,0,0,0,0,0,0,0,false,false,-1,1,1,1);
+        CHECK(startle.Target==0&&startle.SampleMask==-1&&startle.SoundRhythm==0&&startle.Startle==0&&startle.SoundPulse==0&&startle.ListeningStyle==0);
+        rhythm.Advance(0,1,false,0,0,0,0,0,0,0,0,0,2,false,false,-1,0,0,0);
+        CHECK(rhythm.SoundRhythm==0&&rhythm.Startle==0&&rhythm.SoundPulse==0&&rhythm.ListeningStyle==0);
+        rhythm.Advance(0,1,false,0,0,0,0,0,0,0,0,0,2,false,false,-1,0,1,0);CHECK(rhythm.ListeningStyle==2);
+        rhythm.Advance(0,1,false,0,0,0,0,0,0,0,0,0,2,false,false,-1,1,0,1);CHECK(rhythm.ListeningStyle==1);
+    } else if(!std::strcmp(scenario,"listening-render")) {
+        Zone gr=ShapeZone(12);gr.Loop=true;gr.Creature.Ready=true;gr.Creature.Position=0.42;gr.Creature.Mode=3;gr.Creature.Blend=0.85;gr.Creature.Split=0.2;
+        RenderGroup(gr,4.0,0);double calmPalette[12],calmGlow[12];std::memcpy(calmPalette,TestPalette,sizeof(calmPalette));std::memcpy(calmGlow,TestGlow,sizeof(calmGlow));
+        gr.Creature.SoundRhythm=gr.Creature.SoundPulse=1;RenderGroup(gr,4.0,0);double changed=0;
+        for(int i=0;i<12;i++) {
+            double delta=std::abs(TestPalette[i]-calmPalette[i]);CHECK(delta>0.02&&delta<0.14);
+            CHECK(TestGlow[i]>0&&TestGlow[i]<=1);changed+=std::abs(TestGlow[i]-calmGlow[i]);
+        }
+        CHECK(changed>0.01&&gr.Creature.Position==0.42&&gr.Creature.Goal==0.5);
     } else if(!std::strcmp(scenario,"reset")) {
         AliveAgent agent;Advance(agent,60,10,0,0,0,0.8);double before=agent.Position;
         for(double dt:{0.0,-1.0,2.0,(double)NAN,(double)INFINITY}) agent.Advance(dt,1,false,0,0,0,0,0,0,0,0);

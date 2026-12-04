@@ -13,9 +13,12 @@ audio note now explicitly describes games, music, videos and all outputs.
 
 **Alive is separate:** its Playback switch opts that pattern into the same
 computer-playback summary and still defaults OFF. Switching it off does not
-disable an existing Music pattern's independent playback demand. Microphone,
-camera and room brightness remain separate optional inputs, OFF by default;
-this all-playback choice never enables them.
+disable an actually rendered Music pattern's independent playback demand.
+While shared Alive visually overrides a peer's saved Music or Screen mirror
+effect, that hidden effect does not demand playback/screen capture. Leaving
+Alive restores its saved effect and normal source demand without editing
+settings. Microphone, camera and room brightness remain separate optional
+inputs, OFF by default; this all-playback choice never enables them.
 
 ## What changed
 

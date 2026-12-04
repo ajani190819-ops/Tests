@@ -218,7 +218,7 @@ public static class LightingHeadReplay {
     advance(0.9);Check(e.Groups[0].Creature.Target==7&&e.Groups[0].Creature.Goal>0.65,"actual Frame did not follow moving head");
     Check(e.Groups[1].Creature.Goal>0.5&&e.Groups[1].Creature.Goal<0.75,"perimeter escaped front half");
     e.Inputs.CameraMirror=true;advance(0.9);Check(e.Groups[0].Creature.Goal<0.4,"camera mirror missing");
-    e.Groups[0].Reverse=true;advance(0.9);Check(e.Groups[0].Creature.Goal>0.6,"Reverse double flipped head");
+    e.Groups[0].Reverse=true;advance(0.9);Check(e.Groups[0].Creature.Goal<0.4,"saved Reverse double flipped the shared head mapping");
     worker.Latest=new HeadSample(0.9,0.4,0.2,0.3,RoomCamera.Clock()-0.8,1,true);e.MotionTestFrame(10,0.1);
     Check(e.AliveHeadState==8&&e.AliveHeadX<0&&e.Groups[0].Creature.TargetAge>0,"stale geometry claimed current tracking");
     e.Inputs.HeadTracking=false;e.MotionTestFrame(11,0.001);

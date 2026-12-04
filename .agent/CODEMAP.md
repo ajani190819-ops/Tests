@@ -424,18 +424,18 @@
 
 - L3  f AliveMeterValue
 - L8  f PollSensorStatus
-- L67  f ConfirmAliveInput
-- L80  f ConfirmHeadTracking
-- L93  f OpenAliveMenu
-- L141  f HandleAliveMenu
-- L177  f HandleAliveControl
+- L64  f ConfirmAliveInput
+- L77  f ConfirmHeadTracking
+- L90  f OpenAliveMenu
+- L138  f HandleAliveMenu
+- L174  f HandleAliveControl
 
 ## keyboard-lighting/src/parts/alive_inspector.c
 
 - L3  f AliveTraceText
 - L8  f AliveTraceBar
 - L27  f AliveBarPosition  — Inverse of the Alive-only sampling map; drawing is never lamp calibration.
-- L37  f DrawAliveInspector
+- L39  f DrawAliveInspector
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
@@ -1482,11 +1482,11 @@
 - L7363  f LightingUpdateUiTests
 - L7423  f LightingCadenceTests
 - L7531  f LightingAliveTests
-- L7894  f LightingAliveTraceTests
-- L7990  f LightingAlivePolicyTests
-- L8212  f LightingPlaybackTests
-- L8352  f LightingDeviceReleaseTests
-- L8457  f LightingHeadTrackingTests
+- L7915  f LightingAliveTraceTests
+- L8014  f LightingAlivePolicyTests
+- L8304  f LightingPlaybackTests
+- L8444  f LightingDeviceReleaseTests
+- L8549  f LightingHeadTrackingTests
 
 ## tests/wave_cases.py
 

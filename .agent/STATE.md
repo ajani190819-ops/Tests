@@ -23,19 +23,17 @@ Save/M4 confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** default-off/separately consented local face/head POSITION,
-  Windows detector/existing camera, not identity/gaze/rotation/emotions.
-  Two hits/750ms; acquiring/searching/tracked/stale/unavailable/paused/Stopping,
-  no overlap; Camera Off clears head consent. No physical input opened.
-  A3 actual geometry; frozen223-param policy/trainer unchanged.
-  Commitment/habituation/energy/naps/clock23..07 remain; sound nondirectional.
-  Bar=perimeter/front nearest user; first colour=head, no lamp reorder/certified
-  seam. Installed accuracy/alignment/appearance/sharing OPEN.
-  ALIVE.md/PLAYBACK.md: Computer ON; physical/Alive Playback/room gain OFF.
-  Inverse output-only gain/manual0; G615JPR4 zones.
-  Preserve5..240/s, exact choices/master/curve, Save/M4, HID lock/pacing/PinGate/
-  single-engine, ASCII/C#5. **NEXT** physical/flicker/capability/mapping,
-  Balance/Steady and Tray audits -> processed preview. `test-lighting-input.md`.
+- **KBL-01 CURRENT:** shared Tracking/Playing/Resting/Listening on enabled outputs;
+  Keys palette wins; own gains/Off and saved settings/exit restoration remain.
+  Width/perimeter-front Tracking/full-ring Playing; Energy/Boredom/Engagement,A4.
+  Meaningful noise keeps it awake; background/spikes ignored. Calm/rhythmic/
+  new-event recoil, not music/emotions. Frozen223-param policy; separate default-
+  off face POSITION+Camera consent,two hits/750ms/pause/Stopping/no-overlap.
+  Computer ON; sensors/Alive Playback/room gain OFF; inverse gain/manual0/4zones.
+  Software verified:1319/1319 kills; physical accuracy/alignment/sharing OPEN.
+  No physical input opened. Keep5..240/s,exact master/curve,HID lock/pacing/
+  PinGate/single-engine,ASCII/C#5. **NEXT** physical/flicker/capability/mapping
+  -> Balance/Steady -> Tray audits -> processed preview. `test-lighting-input.md`.
 
 ## Released / owner-reported good
 

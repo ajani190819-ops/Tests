@@ -57,9 +57,9 @@ int main(int argc,char **argv) {
         CHECK(notifications==1&&g_nid.uFlags==17);
         CHECK(wcsstr(g_sensorText,L"Alive Keys: off / Bar: off")); /* compatible old bridge */
         disk="{\"KeysMode\":1,\"BarMode\":3}";PollSensorStatus();
-        CHECK(wcsstr(g_sensorText,L"Alive Keys: explore / Bar: listen"));
+        CHECK(wcsstr(g_sensorText,L"Alive Keys: Playing / Bar: Listening"));
         disk="{\"KeysMode\":2,\"BarMode\":0}";PollSensorStatus();
-        CHECK(wcsstr(g_sensorText,L"Alive Keys: attend / Bar: rest"));
+        CHECK(wcsstr(g_sensorText,L"Alive Keys: Tracking / Bar: Resting"));
         const char *invalidModes[]={"-2","4","2147483648","\"3\"","true","1.2","null"};
         for(unsigned i=0;i<sizeof(invalidModes)/sizeof(invalidModes[0]);i++) {
             char value[160];snprintf(value,sizeof(value),"{\"KeysMode\":%s,\"BarMode\":%s}",invalidModes[i],invalidModes[i]);

@@ -7642,8 +7642,8 @@
  {
   "id": "kbl-alive-25",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "!zone.Enabled || zone.Master <= 0.0 || zone.Brightness <= 0.0",
-  "new": "!zone.Enabled || zone.Brightness <= 0.0",
+  "old": "if (zone.Master > 0.0 && zone.Brightness > 0.0) lit = true;",
+  "new": "if (zone.Brightness > 0.0) lit = true;",
   "label": "Treat manual master zero as sensor demand in the renderer",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_actual_sensor_tick_is_rate_independent_and_opt_out_off_or_stale_are_safe"
@@ -9822,8 +9822,8 @@
  {
   "id": "kbl-neural-13",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;",
-  "new": "Ready = true; Mode = 0; Position = Goal = 0.5; Velocity = Blend = 0.0;",
+  "old": "Ready = false; Mode = 0; Position = Goal = 0.5; Velocity = Blend = FrontFocus = 0.0;",
+  "new": "Ready = true; Mode = 0; Position = Goal = 0.5; Velocity = Blend = FrontFocus = 0.0;",
   "label": "Alive neural: reset leaves neural control marked ready",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_disabled_unused_reset_and_invalid_or_extreme_time_speed_are_safe"
@@ -9832,8 +9832,8 @@
  {
   "id": "kbl-neural-14",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "gr.Creature.Advance(dt, gr.Speed, gr.Loop,",
-  "new": "gr.Creature.Advance(0.0, gr.Speed, gr.Loop,",
+  "old": "sharedAlive.Advance(dt, 1.0, false,",
+  "new": "sharedAlive.Advance(0.0, 1.0, false,",
   "label": "Alive neural: controller exists but is never advanced by Frame",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
@@ -9902,8 +9902,8 @@
  {
   "id": "kbl-neural-21",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "gr.Speed, gr.Loop, AliveActivity, brainLoad, AliveSound,",
-  "new": "gr.Speed, gr.Loop, AliveActivity, brainLoad, 0.0,",
+  "old": "1.0, false, AliveActivity, brainLoad, AliveSound,",
+  "new": "1.0, false, AliveActivity, brainLoad, 0.0,",
   "label": "Alive neural: enabled sound cannot choose listening behaviour",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
@@ -9912,8 +9912,8 @@
  {
   "id": "kbl-neural-22",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "bool swap = Inputs.CameraMirror != gr.Reverse;",
-  "new": "bool swap = Inputs.CameraMirror;",
+  "old": "bool swap = Inputs.CameraMirror;",
+  "new": "bool swap = false;",
   "label": "Alive neural: Reverse no longer compensates camera coordinates",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_group_integration_steers_output_mirror_direction_and_resets_unused_agents"
@@ -10072,8 +10072,8 @@
  {
   "id": "kbl-trace-11",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "bool active = agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Enabled && gr.Effect == \"alive\" &&",
-  "new": "bool active = agent != null && agent.Ready && agent.SampleMask == mask && agent.SampleHead == (opt.Camera && opt.HeadTracking) && gr.Effect == \"alive\" &&",
+  "old": "&& gr.Enabled && aliveSource != null &&",
+  "new": "&& aliveSource != null &&",
   "label": "Alive inspector: Expose a disabled group as active",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
@@ -10122,8 +10122,8 @@
  {
   "id": "kbl-trace-16",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "TraceUnit(gr.Reverse ? 1.0-agent.Position : agent.Position)",
-  "new": "TraceUnit(agent.Position)",
+  "old": "active ? TraceUnit(agent.Position) : 0",
+  "new": "active ? TraceUnit(1.0-agent.Position) : 0",
   "label": "Alive inspector: Lose Reverse pose mapping in trace",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
@@ -10132,8 +10132,8 @@
  {
   "id": "kbl-trace-17",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "TraceUnit(gr.Reverse ? 1.0-agent.Goal : agent.Goal)",
-  "new": "TraceUnit(agent.Goal)",
+  "old": "active ? TraceUnit(agent.Goal) : 0",
+  "new": "active ? TraceUnit(1.0-agent.Goal) : 0",
   "label": "Alive inspector: Lose Reverse target mapping in trace",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
@@ -10142,8 +10142,8 @@
  {
   "id": "kbl-trace-18",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "(gr.Reverse ? -agent.Velocity : agent.Velocity)",
-  "new": "agent.Velocity",
+  "old": "TraceUnit(0.5 + agent.Velocity * 0.5) * 2",
+  "new": "TraceUnit(0.5 - agent.Velocity * 0.5) * 2",
   "label": "Alive inspector: Show the wrong heading for a reversed group",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
@@ -10292,8 +10292,8 @@
  {
   "id": "kbl-trace-33",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "const AliveGroupTrace *g = &g_aliveTrace.group[g_tab == 0 ? 0 : 1];",
-  "new": "const AliveGroupTrace *g = &g_aliveTrace.group[0];",
+  "old": "const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==0?0:1];",
+  "new": "const AliveGroupTrace *g=&g_aliveTrace.group[0];",
   "label": "Alive inspector: Show Keys state for both inspector tabs",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -10302,8 +10302,8 @@
  {
   "id": "kbl-trace-34",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "BOOL active = g_aliveTraceLive && (g->flags & 1)",
-  "new": "BOOL active = (g->flags & 1)",
+  "old": "BOOL active=g_aliveTraceLive && owner",
+  "new": "BOOL active=owner",
   "label": "Alive inspector: Draw frozen network activity as live",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -10312,8 +10312,8 @@
  {
   "id": "kbl-trace-35",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "(g->flags & 14) == expected",
-  "new": "expected >= 0",
+  "old": "(g->flags&14)==expected",
+  "new": "expected==expected",
   "label": "Alive inspector: Show mismatched Reverse/Mirror geometry as current",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -10322,8 +10322,8 @@
  {
   "id": "kbl-trace-36",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "int p=g->position, goal=g->goal;",
-  "new": "int p=g->goal, goal=g->goal;",
+  "old": "int position=g_tab==1?AliveBarPosition(g->position,g_aliveTrace.barFront,TRUE):g->position;",
+  "new": "int position=g_tab==1?AliveBarPosition(g->goal,g_aliveTrace.barFront,TRUE):g->goal;",
   "label": "Alive inspector: Draw the destination as if already reached",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -10532,7 +10532,7 @@
  {
   "id": "kbl-behaviour-14",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "bool nightRest = Night > 0.5 && Energy < 0.7 && stimulation < 0.35 && recentInput < 0.25;",
+  "old": "bool nightRest = Night > 0.5 && Energy < 0.5 && stimulation < 0.35 && recentInput < 0.25;",
   "new": "bool nightRest = Night > 0.5;",
   "label": "Alive supervisor: turn night preference into forced scheduled sleep",
   "tests": [
@@ -10542,8 +10542,8 @@
  {
   "id": "kbl-behaviour-15",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "bool nightRest = Night > 0.5 && Energy < 0.7 && stimulation < 0.35 && recentInput < 0.25;",
-  "new": "bool nightRest = false && Night > 0.5 && Energy < 0.7 && stimulation < 0.35 && recentInput < 0.25;",
+  "old": "bool nightRest = Night > 0.5 && Energy < 0.5 && stimulation < 0.35 && recentInput < 0.25;",
+  "new": "bool nightRest = false;",
   "label": "Alive supervisor: discard night preference",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_energy_drives_daytime_naps_and_clock_only_biases_longer_deeper_night_sleep"
@@ -10602,8 +10602,8 @@
  {
   "id": "kbl-behaviour-21",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "SleepStage == 3 ? 0.8 : SleepStage == 2 ? 0.6 : 0.45",
-  "new": "SleepStage == 3 ? 0.45 : SleepStage == 2 ? 0.6 : 0.45",
+  "old": "SleepStage == 3 ? 0.65 : SleepStage == 2 ? 0.5 : 0.45",
+  "new": "SleepStage == 3 ? 0.2 : SleepStage == 2 ? 0.1 : 0.05",
   "label": "Alive supervisor: deep sleep wakes to weak signals",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_depth_requires_stronger_sustained_new_input_and_background_or_clock_changes_do_not_wake"
@@ -11022,8 +11022,8 @@
  {
   "id": "kbl-behaviour-63",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "g->energy+5",
-  "new": "g->interest+5",
+  "old": "int values[]={g->energy,g_aliveTrace.boredom,g_aliveTrace.engagement};",
+  "new": "int values[]={g->interest,g_aliveTrace.boredom,g_aliveTrace.engagement};",
   "label": "Alive supervisor: inspector labels interest as energy",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
@@ -11042,8 +11042,8 @@
  {
   "id": "kbl-behaviour-65",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "stages[g->stage] : modes[g->mode]",
-  "new": "stages[0] : modes[g->mode]",
+  "old": "g->stage?L\"Resting\":modes[g->mode]",
+  "new": "modes[g->mode]",
   "label": "Alive supervisor: inspector hides sleep stage",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
@@ -11612,8 +11612,8 @@
  {
   "id": "kbl-head-34",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "if (!alive || HeadPaused) { AliveHeadState = 5; return; }",
-  "new": "if (!alive) { AliveHeadState = 5; return; }",
+  "old": "if (FindAliveSource() < 0 || !lit || HeadPaused) { AliveHeadState = 5; return; }",
+  "new": "if (FindAliveSource() < 0 || !lit) { AliveHeadState = 5; return; }",
   "label": "Alive face position: bypass session pause in head frame path",
   "tests": [
    "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
@@ -11672,8 +11672,8 @@
  {
   "id": "kbl-head-40",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"alive\"",
-  "new": "gr.Enabled && gr.Master >= 0.0 && gr.Brightness > 0.0 && gr.Effect == \"alive\"",
+  "old": "if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0) lit = true;",
+  "new": "if (gr.Enabled && gr.Brightness > 0.0) lit = true;",
   "label": "Alive face position: allow face steering at manual master zero",
   "tests": [
    "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
@@ -11732,8 +11732,8 @@
  {
   "id": "kbl-head-46",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "if (headStrength > 0.0) headPosition = headX;",
-  "new": "if (headStrength > 0.0) headPosition = 1.0-headX;",
+  "old": "      headPosition = headX;",
+  "new": "      headPosition = 1.0 - headX;",
   "label": "Alive face position: reverse measured head position",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
@@ -11772,8 +11772,8 @@
  {
   "id": "kbl-head-50",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "Inputs.Camera && Inputs.HeadTracking,\n                            AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX",
-  "new": "Inputs.Camera && Inputs.HeadTracking,\n                            AliveHeadX < 0.0 ? -1.0 : AliveHeadX",
+  "old": "Inputs.Camera && Inputs.HeadTracking,\n                        AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX",
+  "new": "Inputs.Camera && Inputs.HeadTracking,\n                        AliveHeadX",
   "label": "Alive face position: ignore camera mirror and Reverse for measured face",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
@@ -12267,6 +12267,926 @@
   "label": "Alive face position: call room-only paused face analysis unavailable",
   "tests": [
    "tests.test_windows_apps.LightingHeadTrackingTests.test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap"
+  ]
+ },
+ {
+  "id": "kbl-linked-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Enabled && gr.Effect == \"alive\") return z;",
+  "new": "if (gr.Effect == \"alive\") return z;",
+  "label": "Shared Alive: allow disabled selector to commandeer a lit peer",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Enabled && gr.Effect == \"alive\") return z;",
+  "new": "if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"alive\") return z;",
+  "label": "Shared Alive: mute the creature when its selector is dimmed but its peer is lit",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Enabled && gr.Effect == \"alive\") return z;",
+  "new": "if (gr.Enabled) return z;",
+  "label": "Shared Alive: commandeer outputs without an Alive selection",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "aliveSourceIndex >= 0 && lit ? Groups[aliveSourceIndex] : null",
+  "new": "aliveSourceIndex >= 0 ? Groups[aliveSourceIndex] : null",
+  "label": "Shared Alive: run shared activity when all manual gains are zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "sharedAlive.Advance(dt, 1.0, false,",
+  "new": "sharedAlive.Advance(dt, 2.0, false,",
+  "label": "Shared Alive: let a second motion speed split canonical elapsed activity",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double scale = perimeter ? 1.0 - other.FrontFocus * 0.5 : 1.0;",
+  "new": "double scale = 1.0;",
+  "label": "Shared Alive: map tracked face around ring back instead of front",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_shared_tracking_maps_front_smoothly_then_releases_revoked_target_and_changes_owner_without_restarting"
+  ]
+ },
+ {
+  "id": "kbl-linked-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double scale = perimeter ? 1.0 - other.FrontFocus * 0.5 : 1.0;",
+  "new": "double scale = perimeter ? 0.5 : 1.0;",
+  "label": "Shared Alive: confine Playing to front half of perimeter",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_shared_tracking_maps_front_smoothly_then_releases_revoked_target_and_changes_owner_without_restarting"
+  ]
+ },
+ {
+  "id": "kbl-linked-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Mode == 2 ? 1.0 : 0.0, Step, 0.65",
+  "new": "Mode == 2 ? 1.0 : 0.0, Step, 0.001",
+  "label": "Shared Alive: teleport between front Tracking and full Playing",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_shared_tracking_maps_front_smoothly_then_releases_revoked_target_and_changes_owner_without_restarting"
+  ]
+ },
+ {
+  "id": "kbl-linked-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Goal = Position < 0.5 ? 0.92 : 0.08;",
+  "new": "Goal = 0.5;",
+  "label": "Shared Alive: park autonomous Playing at keyboard centre",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_playing_crosses_every_quarter_with_short_turnarounds_and_cpu_is_not_a_camera_target"
+  ]
+ },
+ {
+  "id": "kbl-linked-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "change || arrival > 0.45",
+  "new": "change || arrival > 12.0",
+  "label": "Shared Alive: turn travel into long stationary Playing leases",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_playing_crosses_every_quarter_with_short_turnarounds_and_cpu_is_not_a_camera_target"
+  ]
+ },
+ {
+  "id": "kbl-linked-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return input[region] > 0.08 ? region : 0;",
+  "new": "return input[region] > 0.08 ? region : Strength(1) > 0.06 ? 1 : 0;",
+  "label": "Shared Alive: present CPU load as a spatial Tracking target",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_playing_crosses_every_quarter_with_short_turnarounds_and_cpu_is_not_a_camera_target"
+  ]
+ },
+ {
+  "id": "kbl-linked-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "adjusted[1] += 3.0 + Habituation * 3.0;",
+  "new": "adjusted[1] -= 12.0;",
+  "label": "Shared Alive: suppress purposeful Playing drive",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_playing_crosses_every_quarter_with_short_turnarounds_and_cpu_is_not_a_camera_target"
+  ]
+ },
+ {
+  "id": "kbl-linked-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "&& input[2] < 0.45 && (CommitLeft",
+  "new": "&& input[2] < 1.1 && (CommitLeft",
+  "label": "Shared Alive: sleep through meaningful sustained sound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_sound_keeps_tired_shared_creature_awake_and_interrupts_rest_without_free_energy"
+  ]
+ },
+ {
+  "id": "kbl-linked-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double wakeSignal = Math.Max(Novelty, input[2]);",
+  "new": "double wakeSignal = Novelty;",
+  "label": "Shared Alive: habituate meaningful sound into harmless sleep background",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_sound_keeps_tired_shared_creature_awake_and_interrupts_rest_without_free_energy"
+  ]
+ },
+ {
+  "id": "kbl-linked-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "// An interrupted rest does not manufacture energy.",
+  "new": "Energy = Math.Max(0.8, Energy);",
+  "label": "Shared Alive: manufacture energy on sound-interrupted recovery",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_sound_keeps_tired_shared_creature_awake_and_interrupts_rest_without_free_energy"
+  ]
+ },
+ {
+  "id": "kbl-linked-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Energy + Step * (0.0012 + 0.0018 * SleepDepth)",
+  "new": "Energy + Step * 0.0",
+  "label": "Shared Alive: remove recovery from Resting",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_sound_keeps_tired_shared_creature_awake_and_interrupts_rest_without_free_energy"
+  ]
+ },
+ {
+  "id": "kbl-linked-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "permitted) {\n    if (!permitted) { Reset(); return; }",
+  "new": "permitted) {\n    if (!permitted) { return; }",
+  "label": "Shared Alive: retain stale hearing after permission is revoked",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "dt <= 0.0 || dt > 1.5) return;\n    raw",
+  "new": "dt <= 0.0) return;\n    raw",
+  "label": "Shared Alive: run hearing catch-up over invalid large elapsed time",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Math.Max(0.065, Floor + 0.035)",
+  "new": "Math.Max(0.65, Floor + 0.035)",
+  "label": "Shared Alive: ignore meaningful ordinary sustained sound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "wanted > 0.5 ? 1.0 : -2.0",
+  "new": "wanted > 0.1 ? 1.0 : -2.0",
+  "label": "Shared Alive: admit ordinary background as sustained activity",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "evidence >= 0.30 || Rhythm",
+  "new": "evidence >= 0.05 || Rhythm",
+  "label": "Shared Alive: admit a single sound spike",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "steady > 2.5 ? Math.Min(0.20, raw)",
+  "new": "steady > 999.0 ? Math.Min(0.20, raw)",
+  "label": "Shared Alive: never learn steady low-level background",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "audible > Level ? 0.18 : 0.65",
+  "new": "audible > Level ? 1.8 : 0.65",
+  "label": "Shared Alive: make admitted sound too slow to engage",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "audible > Level ? 0.18 : 0.65",
+  "new": "audible > Level ? 0.18 : 65.0",
+  "label": "Shared Alive: retain sound indefinitely after a quiet interval",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "raw > 0.82 ? loudAge + 0.05",
+  "new": "raw > 0.30 ? loudAge + 0.05",
+  "label": "Shared Alive: startle at normal meaningful sound levels",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "loudAge >= 0.10 && wasLoud",
+  "new": "loudAge >= 0.05 && wasLoud",
+  "label": "Shared Alive: startle on a single loud spike",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "wasLoud < 0.10 && cooldown <= 0.0",
+  "new": "cooldown <= 0.0",
+  "label": "Shared Alive: repeat startle throughout a held loud sound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Startle = 1.0; cooldown = 6.0;",
+  "new": "Startle = 1.0; cooldown = 0.01;",
+  "label": "Shared Alive: allow immediate repeated loud-event startles",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Startle - 0.05 / 1.6",
+  "new": "Startle - 0.05 / 160.0",
+  "label": "Shared Alive: freeze the startle cue",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset"
+  ]
+ },
+ {
+  "id": "kbl-linked-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (regular >= 3.0) { Rhythm",
+  "new": "if (regular >= 300.0) { Rhythm",
+  "label": "Shared Alive: never recognize repeated regular pulse timing",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant"
+  ]
+ },
+ {
+  "id": "kbl-linked-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "raw > 0.10 && ((raw - previous",
+  "new": "raw >= 0.0 && ((raw - previous",
+  "label": "Shared Alive: manufacture rhythm from silent or tiny beat noise",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant"
+  ]
+ },
+ {
+  "id": "kbl-linked-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (age <= 1.5) {",
+  "new": "if (age <= 150.0) {",
+  "label": "Shared Alive: treat isolated sparse spikes as a rhythm",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant"
+  ]
+ },
+ {
+  "id": "kbl-linked-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Rhythm - 0.05 / 4.0",
+  "new": "Rhythm - 0.05 / 400.0",
+  "label": "Shared Alive: retain rhythmic activity long after silence",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant"
+  ]
+ },
+ {
+  "id": "kbl-linked-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "interval = age;",
+  "new": "interval = 0.0;",
+  "label": "Shared Alive: lose measured inter-pulse interval",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant"
+  ]
+ },
+ {
+  "id": "kbl-linked-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Math.Abs(age - interval) < Math.Max(0.10, interval * 0.25)",
+  "new": "true",
+  "label": "Shared Alive: classify irregular spikes as regular rhythm",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant"
+  ]
+ },
+ {
+  "id": "kbl-linked-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 0.15 : 0.18 + SoundRhythm * 0.5",
+  "new": "? 0.15 : 0.18",
+  "label": "Shared Alive: remove rhythmic Listening pace",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 0.08 : 0.20 + SoundRhythm * 0.35",
+  "new": "? 0.08 : 0.20",
+  "label": "Shared Alive: remove rhythmic Listening body spread",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Startle > 0.05 ? 2 : SoundRhythm > 0.35 ? 1 : 0",
+  "new": "Startle > 0.05 ? 0 : SoundRhythm > 0.35 ? 1 : 0",
+  "label": "Shared Alive: mislabel zero-time startled Listening as calm",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "ListeningStyle = Mode != 3 ? 0 : Startle > 0.05 ? 2 : SoundRhythm > 0.35 ? 1 : 0;\n      if (Mode == 3)",
+  "new": "ListeningStyle = 0;\n      if (Mode == 3)",
+  "label": "Shared Alive: lose rhythmic/startled Listening style after inference",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SoundRhythm = (permits & 6) != 0 ? AliveMath.Unit(rhythm) : 0.0;",
+  "new": "SoundRhythm = AliveMath.Unit(rhythm);",
+  "label": "Shared Alive: allow rhythmic animation without audio permission",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Startle = (permits & 6) != 0 ? AliveMath.Unit(startle) : 0.0;",
+  "new": "Startle = AliveMath.Unit(startle);",
+  "label": "Shared Alive: allow startle animation after audio revocation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SoundPulse = (permits & 6) != 0 ? AliveMath.Unit(pulse) : 0.0;",
+  "new": "SoundPulse = AliveMath.Unit(pulse);",
+  "label": "Shared Alive: retain sway pulse after audio revocation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (audioMask != hearingMask) { hearing.Reset(); hearingMask = audioMask; }",
+  "new": "if (audioMask == 0) { hearing.Reset(); hearingMask = audioMask; }",
+  "label": "Shared Alive: keep revoked microphone evidence through silent allowed playback",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "aliveSoundFresh = alive && soundFresh;",
+  "new": "aliveSoundFresh = alive;",
+  "label": "Shared Alive: retain stale source sound evidence",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-44",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "sound = Math.Max(sound, AliveMath.Unit(microphone.Level))",
+  "new": "sound = Math.Min(sound, AliveMath.Unit(microphone.Level))",
+  "label": "Shared Alive: dilute strongest permitted sound source",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-45",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "beat = Math.Max(beat, AliveMath.Unit(microphone.Beat))",
+  "new": "beat = Math.Min(beat, AliveMath.Unit(microphone.Beat))",
+  "label": "Shared Alive: dilute strongest permitted beat source",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-46",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "playback.Ok && playback.SignalFresh) beat",
+  "new": "playback.Ok) beat",
+  "label": "Shared Alive: consume stale playback beat",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-47",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "microphone.Ok && microphone.SignalFresh) beat",
+  "new": "microphone.Ok) beat",
+  "label": "Shared Alive: consume stale microphone beat",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-48",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "rawAliveSound = sound; rawAliveBeat = beat;",
+  "new": "rawAliveSound = sound; rawAliveBeat = 0.0;",
+  "label": "Shared Alive: discard measured beat evidence before hearing",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTests.test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation"
+  ]
+ },
+ {
+  "id": "kbl-linked-49",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "aliveClock += dt; aliveRemainder += dt;",
+  "new": "aliveClock += dt * 2.0; aliveRemainder += dt;",
+  "label": "Shared Alive: double shared body clock",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-50",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "hearing.Advance(dt, rawAliveSound, rawAliveBeat, aliveSoundFresh);",
+  "new": "hearing.Advance(0.0, rawAliveSound, rawAliveBeat, aliveSoundFresh);",
+  "label": "Shared Alive: freeze actual-frame hearing gate",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_meaningful_sound_keeps_tired_shared_creature_awake_and_interrupts_rest_without_free_energy"
+  ]
+ },
+ {
+  "id": "kbl-linked-51",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Master=original.Master;view.Brightness=original.Brightness;",
+  "new": "view.Master=1.0;view.Brightness=original.Brightness;",
+  "label": "Shared Alive: bypass output-specific manual master",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-52",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Master=original.Master;view.Brightness=original.Brightness;",
+  "new": "view.Master=original.Master;view.Brightness=1.0;",
+  "label": "Shared Alive: bypass output-specific brightness",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-53",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Effect=\"alive\";view.Speed=1.0;",
+  "new": "view.Effect=original.Effect;view.Speed=1.0;",
+  "label": "Shared Alive: render saved peer effect instead of shared activity",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-54",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Reverse=false;view.Mirror=false;",
+  "new": "view.Reverse=true;view.Mirror=false;",
+  "label": "Shared Alive: split shared pose with saved/reversed output direction",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-55",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Reverse=false;view.Mirror=false;",
+  "new": "view.Reverse=false;view.Mirror=true;",
+  "label": "Shared Alive: fold shared pose into unrelated saved mirror",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-56",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Loop=original.Name == \"bar\";",
+  "new": "view.Loop=false;",
+  "label": "Shared Alive: open the perimeter seam while Alive is linked",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-57",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Pos=original.Name == \"bar\" ? original.PosLoop : original.PosAcross;",
+  "new": "view.Pos=original.Pos;",
+  "label": "Shared Alive: sample saved geometry instead of keyboard/perimeter maps",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-58",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.PalR=aliveSource.PalR;",
+  "new": "view.PalR=original.PalR;",
+  "label": "Shared Alive: allow two independent palettes for one creature",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-59",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RenderGroup(SharedAliveView(gr, z), aliveClock, dt);",
+  "new": "RenderGroup(gr, aliveClock, dt);",
+  "label": "Shared Alive: bypass canonical linked view in actual Frame",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-60",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "RenderGroup(SharedAliveView(gr, z), aliveClock, dt);",
+  "new": "RenderGroup(SharedAliveView(gr, z), gr.Phase, dt);",
+  "label": "Shared Alive: render each output from unrelated saved phases",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects"
+  ]
+ },
+ {
+  "id": "kbl-linked-61",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? SharedAliveView(original, gi) : original;",
+  "new": "? original : original;",
+  "label": "Shared Alive: publish saved preview map instead of renderer map",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_linked_preview_publishes_the_same_canonical_geometry_without_rewriting_saved_maps"
+  ]
+ },
+ {
+  "id": "kbl-linked-62",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "aliveSource != null && original.Enabled && original.Master > 0.0 && original.Brightness > 0.0",
+  "new": "aliveSource != null",
+  "label": "Shared Alive: mislabel disabled or muted preview geometry as linked",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_linked_preview_publishes_the_same_canonical_geometry_without_rewriting_saved_maps"
+  ]
+ },
+ {
+  "id": "kbl-linked-63",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($z.Enabled -and $z.Effect -eq 'alive') { $linkedAlive = $true }",
+  "new": "if ($z.Effect -eq 'alive') { $linkedAlive = $true }",
+  "label": "Shared Alive: suppress saved source because of a disabled selector at startup",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hidden_saved_music_screen_cannot_acquire_sources_at_startup_or_supervisor_under_linked_alive"
+  ]
+ },
+ {
+  "id": "kbl-linked-64",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (-not $linkedAlive) {",
+  "new": "if ($true) {",
+  "label": "Shared Alive: acquire hidden Music/screen input at startup",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hidden_saved_music_screen_cannot_acquire_sources_at_startup_or_supervisor_under_linked_alive"
+  ]
+ },
+ {
+  "id": "kbl-linked-65",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    if (-not $alive) {\n        foreach ($z in $eng.Groups)",
+  "new": "    if ($true) {\n        foreach ($z in $eng.Groups)",
+  "label": "Shared Alive: let hidden Music/screen override shared input consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hidden_saved_music_screen_cannot_acquire_sources_at_startup_or_supervisor_under_linked_alive"
+  ]
+ },
+ {
+  "id": "kbl-linked-66",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    $alive = $alive -and $lit",
+  "new": "    $alive = $alive",
+  "label": "Shared Alive: retain source demand with all lighting muted",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_hidden_saved_music_screen_cannot_acquire_sources_at_startup_or_supervisor_under_linked_alive"
+  ]
+ },
+ {
+  "id": "kbl-linked-67",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "shared ? aliveSourceIndex + 1 : 0",
+  "new": "shared ? 0 : 0",
+  "label": "Shared Alive: omit palette owner from actual A4 snapshot",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-linked-68",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(hearing.Level) : 0",
+  "new": "TraceUnit(hearing.Startle) : 0",
+  "label": "Shared Alive: report startle as admitted sound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-linked-69",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(hearing.Rhythm) : 0",
+  "new": "TraceUnit(0.0) : 0",
+  "label": "Shared Alive: omit measured rhythm from A4",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-linked-70",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceUnit(hearing.Startle) : 0",
+  "new": "TraceUnit(0.0) : 0",
+  "label": "Shared Alive: omit restrained startle cue from A4",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_actual_preview_encoder_matches_native_decoder_for_last_inference_and_both_group_transforms"
+  ]
+ },
+ {
+  "id": "kbl-linked-71",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.owner>2",
+  "new": "trace.owner>3",
+  "label": "Shared Alive: accept invalid A4 owner",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-72",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.soundLevel>1000",
+  "new": "trace.soundLevel>1001",
+  "label": "Shared Alive: accept out-of-bounds A4 soundLevel",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-73",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.rhythm>1000",
+  "new": "trace.rhythm>1001",
+  "label": "Shared Alive: accept out-of-bounds A4 rhythm",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-74",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.startle>1000",
+  "new": "trace.startle>1001",
+  "label": "Shared Alive: accept out-of-bounds A4 startle",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-75",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.boredom>1000",
+  "new": "trace.boredom>1001",
+  "label": "Shared Alive: accept out-of-bounds A4 boredom",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-76",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.engagement>1000",
+  "new": "trace.engagement>1001",
+  "label": "Shared Alive: accept out-of-bounds A4 engagement",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-77",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "trace.listeningStyle>2",
+  "new": "trace.listeningStyle>3",
+  "label": "Shared Alive: accept unknown Listening style",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-78",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "if(!(trace.mask&6) &&",
+  "new": "if(0 &&",
+  "label": "Shared Alive: accept new live hearing fields without audio permission",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-79",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "if(!trace.owner &&",
+  "new": "if(0 &&",
+  "label": "Shared Alive: accept orphaned live metrics without shared owner",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner"
+  ]
+ },
+ {
+  "id": "kbl-linked-80",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "g_aliveTrace.owner==owner",
+  "new": "g_aliveTrace.owner!=0",
+  "label": "Shared Alive: show activity from the previous shared palette owner",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-linked-81",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "&& cfg->on && cfg->brightness>0",
+  "new": "&& cfg->brightness>0",
+  "label": "Shared Alive: show activity for an Off output",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-linked-82",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "&& g_cfg.masterBrightness>0",
+  "new": "&& g_cfg.masterBrightness>=0",
+  "label": "Shared Alive: show activity at manual master zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-linked-83",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "g->energy,g_aliveTrace.boredom,g_aliveTrace.engagement",
+  "new": "g->energy,g_aliveTrace.engagement,g_aliveTrace.boredom",
+  "label": "Shared Alive: swap Boredom and Engagement gauges",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-linked-84",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "{L\"Energy\",L\"Boredom\",L\"Engagement\"}",
+  "new": "{L\"Energy\",L\"Boredom\",L\"Interest\"}",
+  "label": "Shared Alive: hide requested Engagement label",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
+  ]
+ },
+ {
+  "id": "kbl-linked-85",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "g_aliveTrace.listeningStyle],owner",
+  "new": "0],owner",
+  "label": "Shared Alive: show all Listening as gentle",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
+  ]
+ },
+ {
+  "id": "kbl-linked-86",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "g->stage?L\"Resting\":modes[g->mode]",
+  "new": "L\"Playing\"",
+  "label": "Shared Alive: mislabel recovering Resting as Playing",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
+  ]
+ },
+ {
+  "id": "kbl-linked-87",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "0.025 + gr.Creature.SoundPulse * 0.035",
+  "new": "0.025",
+  "label": "Shared Alive: lose rhythm-driven shader sway",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythmic_listening_reaches_actual_shader_palette_and_sway_without_teleport_or_gain_flash"
+  ]
+ },
+ {
+  "id": "kbl-linked-88",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "colour += gr.Creature.SoundRhythm * 0.12 * Math.Sin(travel * 0.7);",
+  "new": "colour += 0.0;",
+  "label": "Shared Alive: lose rhythm-driven shared palette movement",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_rhythmic_listening_reaches_actual_shader_palette_and_sway_without_teleport_or_gain_flash"
+  ]
+ },
+ {
+  "id": "kbl-linked-89",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "wantSplit = ListeningStyle == 2 ? 0.08 :",
+  "new": "wantSplit = ListeningStyle == 2 ? 0.9 :",
+  "label": "Shared Alive: turn startle contraction into a broad display",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-90",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "? 0.15 : 0.18 + SoundRhythm * 0.5",
+  "new": "? 0.15 : 0.8 + SoundRhythm * 0.5",
+  "label": "Shared Alive: lose calm Listening pace",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
+  ]
+ },
+ {
+  "id": "kbl-linked-91",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "      if (Mode == 3) {\n        wantPace",
+  "new": "      if (Mode == 3) {\n        Goal = 0.1;\n        wantPace",
+  "label": "Shared Alive: invent a direction for nondirectional sound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent"
   ]
  }
 ]

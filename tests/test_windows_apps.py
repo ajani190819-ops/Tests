@@ -7407,7 +7407,7 @@ class LightingUpdateUiTests(unittest.TestCase):
         self.assertNotIn("Write-LiveBrightness", apply)
         self.assertIn("if ($RateOnly) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }", tray)
         aura = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")
-        live = aura[aura.index("function Apply-LiveTheme {"):aura.index("    $needAud = $false", aura.index("function Apply-LiveTheme {"))]
+        live = aura[aura.index("function Apply-LiveTheme {"):aura.index("    # Smooth is engine-wide", aura.index("function Apply-LiveTheme {"))]
         self.assertIn("$hz -ge 5 -and $hz -le 240", live)
         self.assertIn("$j.PSObject.Properties['UpdateHz']", live)
         self.assertIn(".Count -eq 1) { return }", live)
@@ -7552,8 +7552,8 @@ class LightingAliveTests(unittest.TestCase):
                          ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt'), ('Math.Floor', 'floor')]:
             source = source.replace(old, new)
         (folder / 'lighting_alive_subject.h').write_text(source, encoding='ascii')
-        tick = cls.engine.split('  void TickInputs(double dt) {', 1)[1].split('\n  void Frame(double t)', 1)[0]
-        tick = 'static void TickInputs(double dt) {' + tick
+        tick = re.search(r'  void TickInputs\(double dt\) \{.*?\n  \}', cls.engine, re.S).group(0)
+        tick = tick.replace('  void TickInputs(', 'static void TickInputs(')
         tick = tick.replace('Groups.Length', 'GroupCount')
         tick = tick.replace('zone.Effect == "alive"', '!strcmp(zone.Effect, "alive")')
         tick = tick.replace('RoomCamera camera =', 'RoomCamera *camera =')
@@ -7564,6 +7564,20 @@ class LightingAliveTests(unittest.TestCase):
         for old, new in [('RoomCamera.Clock()', 'TestClock'), ('AliveMath.', ''), ('Math.Max', 'fmax'),
                          ('Math.Min', 'fmin'), ('Math.Abs', 'fabs'), ('null', 'NULL')]:
             tick = tick.replace(old, new)
+        hearing = cls.engine.split('public sealed class AliveHearing {', 1)[1].split('\n// Transient shared', 1)[0]
+        hearing = 'class AliveHearing { public:' + hearing.rstrip() + ';\n'
+        hearing = hearing.replace('public ', '').replace('AliveMath.', '')
+        for old, new in [('Double.IsNaN','isnan'),('Double.IsInfinity','isinf'),('Math.Max','fmax'),('Math.Min','fmin'),('Math.Abs','fabs'),('Math.Sqrt','sqrt')]:
+            hearing = hearing.replace(old,new)
+        math_path = folder / 'lighting_alive_subject.h'
+        math_path.write_text(source + hearing, encoding='ascii')
+        audio = cls.engine.split('  void StepAlive(double dt) {',1)[1].split('    int permits =',1)[0]
+        audio = 'static void StepAudio(double dt) {' + audio + '}\n'
+        clock = cls.engine.split('    StepAlive(0.0);',1)[1].split('    for (int z =',1)[0]
+        clock = '    StepAudio(0.0);' + clock.replace('StepAlive(step)', 'StepAudio(step)')
+        audio = audio.replace('AliveMath.','').replace('Double.IsNaN','isnan').replace('Double.IsInfinity','isinf')
+        clock = clock.replace('Double.IsNaN','isnan').replace('Double.IsInfinity','isinf')
+        tick += audio + 'static void TickAndAudio(double dt) { TickInputs(dt);\n' + clock + '}\n'
         (folder / 'lighting_alive_tick_subject.h').write_text(tick, encoding='ascii')
         # Execute the entire production Alive case and its geometry/body helpers.
         # Only palette sampling and linear Fade/output are recording stubs here;
@@ -7587,7 +7601,10 @@ class LightingAliveTests(unittest.TestCase):
         glow = re.sub(r'out (\w+)', r'&\1', glow)
         (folder / 'lighting_alive_glow_subject.h').write_text(glow, encoding='ascii')
         cls.exe = folder / 'lighting-alive'
-        result = subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+        cpp = shutil.which('g++') or shutil.which('clang++')
+        if not cpp:
+            raise unittest.SkipTest('portable C++ compiler unavailable')
+        result = subprocess.run([cpp, '-std=c++17', '-Wno-missing-field-initializers', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
                                  str(ROOT / 'tests/native/lighting_alive_harness.c'), '-lm', '-o', str(cls.exe)],
                                 capture_output=True, text=True, timeout=30)
         if result.returncode:
@@ -7609,8 +7626,8 @@ class LightingAliveTests(unittest.TestCase):
         status += parser[start:parser.index('\n}\n', start) + 3]
         status += controls[:controls.index('static BOOL ConfirmAliveInput')]
         # wchar format convention is the only Windows/Linux adaptation.
-        status = status.replace('_snwprintf', 'swprintf').replace('Camera: %s | Mic: %s | Context: %s',
-                                                                  'Camera: %ls | Mic: %ls | Context: %ls')
+        status = status.replace('_snwprintf', 'swprintf').replace('Camera: %s | Mic: %s',
+                                                                  'Camera: %ls | Mic: %ls')
         status = status.replace('Alive Keys: %s / Bar: %s', 'Alive Keys: %ls / Bar: %ls')
         status = status.replace('Face: %s.', 'Face: %ls.')
         status = status.replace('Keyboard Lighting%s%s', 'Keyboard Lighting%ls%ls')
@@ -7626,6 +7643,9 @@ class LightingAliveTests(unittest.TestCase):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive ' + scenario + ' passed', result.stdout)
+
+    def test_hearing_snapshots_maximum_fresh_permitted_level_and_beat_and_resets_on_partial_consent_revocation(self):
+        self._run('hearing-inputs')
 
     def test_neural_input_snapshot_uses_only_enabled_fresh_numerical_sources(self):
         self._run('brain-inputs')
@@ -7696,7 +7716,8 @@ class LightingAliveTests(unittest.TestCase):
             self.assertIn('g_sensor' + field + '}', renderer)
         self.assertIn('g_aliveTraceLive', renderer)
         self.assertIn('Live response (relative, not CPU %, volume or lux)', renderer)
-        self.assertIn('sensorW * meters[n].value', renderer)
+        self.assertIn('meters[n].value', renderer)
+        self.assertNotIn('sensorW * meters[n].value', renderer)
         tray = (ROOT / 'keyboard-lighting/Tray.ps1').read_text(encoding='ascii')
         for field in ('Activity', 'Sound', 'Movement'):
             self.assertIn('$value.' + field + '/10.0', tray)
@@ -7783,7 +7804,7 @@ class LightingAliveTests(unittest.TestCase):
         self.assertIn('if (RoomFactor != 1.0) br *= RoomFactor;', aura)
         tick = aura.split('  void TickInputs(double dt) {', 1)[1].split('  void Frame(double t)', 1)[0]
         self.assertIn('(!alive && !options.AutoBrightness)', tick)
-        self.assertIn('zone.Master <= 0.0', tick)
+        self.assertIn('zone.Master > 0.0', tick)
         self.assertNotIn('gr.Master =', tick)
         self.assertNotIn('gr.Speed =', tick)
         self.assertNotIn('DitherMode =', tick)
@@ -7925,6 +7946,9 @@ class LightingAliveTraceTests(unittest.TestCase):
     def test_fixed_numeric_trace_is_strict_bounded_complete_checked_and_all_or_nothing(self):
         self._run('parser')
 
+    def test_shared_trace_extension_is_bounded_masked_atomic_and_requires_an_owner(self):
+        self._run('shared-parser')
+
     def test_head_trace_checks_all_geometry_ranges_presence_permission_and_atomic_failure(self):
         self._run('head-parser')
 
@@ -7952,7 +7976,7 @@ class LightingAliveTraceTests(unittest.TestCase):
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
         for field, index in [('Activity', 0), ('Sound', 1), ('Movement', 2)]:
             self.assertRegex(renderer, 'g_sensor' + field + r' = .*g_aliveTrace.live\[' + str(index) + r'\]')
-        self.assertIn('hCard5 = S(794, dpi)', renderer)
+        self.assertIn('hCard5 = S(568, dpi)', renderer)
         self.assertIn('DrawAliveInspector(', renderer)
         engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
         publish = engine.split('  void PublishFrame() {', 1)[1].split('  void Push()', 1)[0]
@@ -7972,8 +7996,8 @@ class LightingAliveTraceTests(unittest.TestCase):
         replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
         self.assertIn('TraceTelemetry();', replay)
         self.assertIn('GetMethod("PublishFrame",Hidden)', replay)
-        self.assertIn('ALIVE_TRACE_WORDS=129', replay)
-        self.assertIn('ALIVE_TRACE_LENGTH=525', replay)
+        self.assertIn('ALIVE_TRACE_WORDS=136', replay)
+        self.assertIn('ALIVE_TRACE_LENGTH=553', replay)
         # The Windows driver marks SysInfo partial for its synthetic input
         # methods BEFORE slicing the neighbouring audio class. Validate the
         # actual transformed boundary, not the obsolete production spelling.
@@ -8002,7 +8026,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
         engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
         source = 'public static class AliveMath {' + engine.split('public static class AliveMath {', 1)[1].split('\npublic sealed class RoomSample', 1)[0]
         source += engine[engine.index('public static class AlivePolicy {'):engine.index('public class AliveOptions {')]
-        for name, prefix in [('AliveMath', 'public static'), ('AlivePolicy', 'public static'), ('AliveAgent', 'public sealed')]:
+        for name, prefix in [('AliveMath', 'public static'), ('AlivePolicy', 'public static'), ('AliveAgent', 'public sealed'), ('AliveHearing', 'public sealed')]:
             source = source.replace(prefix + ' class ' + name + ' {', 'class ' + name + ' { public:')
         source = source.replace('static readonly double[] Weights = new double[] {', 'inline static const double Weights[] = {')
         source = re.sub(r'readonly double\[\] (\w+) = new double\[(\d+)\];', r'double \1[\2] = {};', source)
@@ -8016,26 +8040,41 @@ class LightingAlivePolicyTests(unittest.TestCase):
             source = source.replace(old, new)
         source = re.sub(r'(?m)^}$', '};', source)
         (folder / 'lighting_alive_policy_subject.h').write_text(source, encoding='ascii')
-        frame = engine.split('  void Frame(double t, double dt) {', 1)[1].split('  void BlankGroup(', 1)[0]
-        disabled = re.search(r'      if \(!gr.Enabled\) \{[^\n]+\}', frame).group(0).replace('continue;', 'return;')
-        start = frame.index('      if (gr.Effect == "alive"')
-        end = frame.index('      RenderGroup(gr, gr.Phase, dt);', start) + len('      RenderGroup(gr, gr.Phase, dt);')
-        group = 'static void StepGroup(Zone &gr, int z, double dt) {\n' + disabled + '\n' + frame[start:end] + '\n}\n'
-        group = group.replace('gr.Effect == "alive"', '!std::strcmp(gr.Effect, "alive")').replace('gr.Name == "bar"', '!std::strcmp(gr.Name, "bar")')
-        group = group.replace('AliveMath.', 'AliveMath::').replace('Sys.LocalHour', 'Sys->LocalHour').replace('null', 'nullptr')
+        # Execute the actual shared controller/view helpers. Only C# reference,
+        # allocation and member syntax is adapted, not policy or frame decisions.
+        group = engine.split('  int FindAliveSource() {', 1)[1].split('  void Frame(double t)', 1)[0]
+        group = '  int FindAliveSource() {' + group
+        group = group.replace('  int FindAliveSource(', '  static int FindAliveSource(')
+        group = group.replace('  void AdvanceAlive(', '  static void AdvanceAlive(')
+        group = group.replace('  void StepAlive(', '  static void StepAlive(')
+        group = group.replace('  Zone SharedAliveView(Zone original,', '  static Zone &SharedAliveView(Zone &original,')
+        group = group.replace('Zone gr = Groups[z];', 'Zone &gr = *Groups[z];')
+        group = group.replace('Zone view = aliveViews[z];', 'Zone &view = *aliveViews[z];')
+        group = group.replace('Groups[z].Creature', 'Groups[z]->Creature')
+        group = group.replace('view.Creature=original.Creature;', 'view.Creature.CopyFrom(original.Creature, false);')
+        group = group.replace('view.Name=original.Name;', 'view.N=original.N;view.Name=original.Name;')
+        group = group.replace('aliveViews = new Zone[Groups.Length]', 'aliveViews = ZoneList()')
+        group = group.replace('aliveSource.', 'aliveSource->').replace('Sys.LocalHour', 'Sys->LocalHour')
+        group = group.replace('null', 'nullptr').replace('AliveMath.', 'AliveMath::')
+        group = group.replace('Double.IsNaN', 'std::isnan').replace('Double.IsInfinity', 'std::isinf')
+        for obj, member, text in [('gr','Effect','alive'),('gr','Name','bar'),('original','Name','bar')]:
+            group = group.replace(obj+'.'+member+' == "'+text+'"', '!std::strcmp('+obj+'.'+member+', "'+text+'")')
         geometry = ''
         for name in ('Gap', 'PosOf', 'AlivePosOf', 'AliveBody'):
             geometry += re.search(r'  static double ' + name + r'\(.*?\n  \}', engine, re.S).group(0) + '\n'
         shader = engine.split('case "alive": {', 1)[1].split('case "gradient":', 1)[0]
         shader = shader[:shader.rfind('break;')].rstrip()
-        render = geometry + 'static void RenderGroup(Zone &gr, double t, double dt) {\n(void)dt;\n' + shader + '\n}\n'
+        render = geometry + 'static void RenderGroup(Zone &gr, double t, double dt) {\n(void)dt;RecordView(gr,t);\n' + shader + '\n}\n'
         render = re.sub(r'out (\w+)', r'&\1', render)
         for old, new in [('AliveMath.', 'AliveMath::'), ('Math.Sin', 'std::sin'), ('Math.Floor', 'std::floor'),
                          ('Math.Exp', 'std::exp'), ('Math.Abs', 'std::abs'), ('Math.Max', 'std::max'),
                          ('Math.Min', 'std::min'), ('Math.PI', '3.14159265358979323846')]:
             render = render.replace(old, new)
         render = render.replace('gr.Dir', 'gr.Direction()').replace('gr.Name == "bar"', '!std::strcmp(gr.Name, "bar")')
-        (folder / 'lighting_alive_policy_render_subject.h').write_text(render + group, encoding='ascii')
+        frame = re.search(r'  void Frame\(double t, double dt\) \{.*?\n  \}', engine, re.S).group(0)
+        frame = frame.replace('  void Frame(', '  static void Frame(')
+        frame = frame.replace('Zone gr = Groups[z];', 'Zone &gr = *Groups[z];').replace('null', 'nullptr')
+        (folder / 'lighting_alive_policy_render_subject.h').write_text(group + render + frame, encoding='ascii')
 
         trace = engine.split('  static int TraceUnit(', 1)[1].split('  void PublishFrame() {', 1)[0]
         trace = '  static int TraceUnit(' + trace
@@ -8049,7 +8088,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
                          ('AliveMath.', 'AliveMath::'), ('Math.Max', 'std::max'), ('Math.Min', 'std::min'),
                          ('gr.', 'gr->'), ('agent.', 'agent->')]:
             trace = trace.replace(old, new)
-        trace = trace.replace('gr->Effect == "alive"', '!std::strcmp(gr->Effect, "alive")')
+        trace = trace.replace('gr->Name == "bar"', '!std::strcmp(gr->Name, "bar")')
         trace = re.sub(r'\bnull\b', 'nullptr', trace).replace('  void WriteAliveTrace(', '  static void WriteAliveTrace(')
         (folder / 'lighting_alive_policy_trace_subject.h').write_text(trace, encoding='ascii')
         activity = re.search(r'  public void PollActivity\(\) \{.*?\n  \}', engine, re.S).group(0)
@@ -8071,6 +8110,59 @@ class LightingAlivePolicyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive policy ' + scenario + ' passed', result.stdout)
         return result.stdout
+
+    def test_hidden_saved_music_screen_cannot_acquire_sources_at_startup_or_supervisor_under_linked_alive(self):
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        startup = engine.split("$aud = @('spectrum','vumeter','beat','pulsebass')",1)[1].split('$eng.Start()',1)[0]
+        self.assertIn("if ($z.Enabled -and $z.Effect -eq 'alive')", startup)
+        self.assertIn('if (-not $linkedAlive)', startup)
+        self.assertLess(startup.index('if (-not $linkedAlive)'), startup.index('Sync-Sources2'))
+        sync = engine.split('function Sync-AliveSources {',1)[1].split('function Stop-AliveSources',1)[0]
+        self.assertIn('if (-not $alive)', sync)
+        self.assertLess(sync.index('if (-not $alive)'),sync.index('if (Need-Audio'))
+        self.assertIn('$alive = $alive -and $lit',sync)
+        self.assertIn('[AliveMath]::Demand($allowed,$lit,$alive',sync)
+        lifecycle = (ROOT / 'tests/lighting_alive_state.ps1').read_text(encoding='ascii')
+        for needle in ('. $startupDemand', 'foreach ($owner in 0,1)', "foreach ($hiddenEffect in 'spectrum','ambient')",
+                       'hidden Music effect overrode Alive playback opt-out', 'leaving Alive did not restore saved Music/screen source semantics'):
+            self.assertIn(needle, lifecycle)
+
+    def test_linked_preview_publishes_the_same_canonical_geometry_without_rewriting_saved_maps(self):
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        layout = engine.split('  void PublishLayout() {',1)[1].split('  // Trace shares',1)[0]
+        self.assertIn('Zone original = Groups[gi]',layout)
+        self.assertIn('? SharedAliveView(original, gi) : original',layout)
+        self.assertIn('aliveSource != null && original.Enabled && original.Master > 0.0 && original.Brightness > 0.0',layout)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        for needle in ('SharedRuntime();SharedLayout();HearingRuntime();', 'preview layout did not follow actual linked renderer maps',
+                       'leaving Alive did not restore saved preview maps', 'revoked zero-time sound cue stayed in renderer view',
+                       'unchecked source lift remained in RGB/wire after settling at a matched pose'):
+            self.assertIn(needle,replay)
+
+
+    def test_either_alive_selection_links_actual_frame_views_palette_geometry_and_manual_gains_without_editing_saved_effects(self):
+        self._run('shared-selection')
+
+    def test_shared_tracking_maps_front_smoothly_then_releases_revoked_target_and_changes_owner_without_restarting(self):
+        self._run('shared-mapping')
+
+    def test_playing_crosses_every_quarter_with_short_turnarounds_and_cpu_is_not_a_camera_target(self):
+        self._run('playing')
+
+    def test_hearing_ignores_background_and_single_spikes_gates_sustained_audio_and_bounds_startle_with_reset(self):
+        self._run('hearing')
+
+    def test_rhythm_needs_repeated_regular_meaningful_pulses_not_irregular_spikes_and_is_rate_invariant(self):
+        self._run('rhythm')
+
+    def test_meaningful_sound_keeps_tired_shared_creature_awake_and_interrupts_rest_without_free_energy(self):
+        self._run('noise-rest')
+
+    def test_listening_has_calm_rhythmic_and_restrained_startle_actions_without_sound_direction_or_new_consent(self):
+        self._run('listening')
+
+    def test_rhythmic_listening_reaches_actual_shader_palette_and_sway_without_teleport_or_gain_flash(self):
+        self._run('listening-render')
 
     def test_fixed_neural_weights_have_authored_synthetic_provenance_and_match_runtime_forward_pass(self):
         import importlib.util
@@ -8487,8 +8579,8 @@ class LightingHeadTrackingTests(unittest.TestCase):
         # Finally remains unconditional RAII cleanup, including an exception.
         pixels = pixels.replace('    try {', '    WipeRow wipe{row}; {')
         pixels = pixels.replace('} finally { Array.Clear(row,0,(int)row.size()); }', '}')
-        inputs = e.split('  void TickHeadInputs() {', 1)[1].split('\n  }', 1)[0]
-        inputs = 'static void TickHeadInputs() {' + inputs + '\n}\n'
+        inputs = re.search(r'  int FindAliveSource\(\) \{.*?\n  \}',e,re.S).group(0).replace('  int FindAliveSource(', 'static int FindAliveSource(') + '\n'
+        inputs += 'static void TickHeadInputs() {' + e.split('  void TickHeadInputs() {', 1)[1].split('\n  }', 1)[0] + '\n}\n'
         inputs = inputs.replace('AliveOptions opt = Inputs;', 'auto opt = Inputs;').replace('Groups.Length', '2')
         for name in ('HeadWorker worker', 'HeadSample head', 'Zone gr'):
             inputs = inputs.replace(name, name.replace(' ', ' *'))
