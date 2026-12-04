@@ -487,15 +487,16 @@
 - L4  f DrawSuiteEmblemIcon
 - L13  f ReleaseKeyboardLightingEmblem
 - L17  f AddHit
-- L26  f DrawSuiteBtn
-- L39  f DrawPillSwitch
-- L64  f DrawSmoothSlider
-- L99  f RenderKblWindow
-- L201  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
-- L308  S CARD 2: Zone Tabs + Effect Picker
-- L362  S CARD 3: Interactive Colour Swatches + Band Width Bars
-- L450  S CARD 4: Speed, Zone Brightness & Motion Switches
-- L511  S CARD 5: explicit input permissions and independent room dimming
+- L27  f DrawBarPreview  — Mirrored owner-facing loop, retaining canonical lamp IDs/positions.
+- L53  f DrawSuiteBtn
+- L66  f DrawPillSwitch
+- L91  f DrawSmoothSlider
+- L126  f RenderKblWindow
+- L228  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
+- L317  S CARD 2: Zone Tabs + Effect Picker
+- L371  S CARD 3: Interactive Colour Swatches + Band Width Bars
+- L459  S CARD 4: Speed, Zone Brightness & Motion Switches
+- L520  S CARD 5: explicit input permissions and independent room dimming
 - globals: g_keyboardLightingEmblem (L2)
 
 ## keyboard-lighting/src/parts/engine_bootstrap.c
@@ -1492,18 +1493,18 @@
 - L6789  f PublicNameRolloutTests
 - L6932  f LightingStateTests
 - L7085  f LightingColourTests
-- L7204  f LightingReportTests
-- L7291  f LightingMotionTests
-- L7369  f LightingUpdateUiTests
-- L7429  f LightingCadenceTests
-- L7537  f LightingAliveTests
-- L7922  f LightingAliveTraceTests
-- L8024  f LightingAlivePolicyTests
-- L8390  f LightingPlaybackTests
-- L8530  f LightingDeviceReleaseTests
-- L8635  f LightingHeadTrackingTests
-- L8813  f LightingColourLibraryTests
-- L8921  f LightingOutputBalanceTests
+- L7218  f LightingReportTests
+- L7305  f LightingMotionTests
+- L7383  f LightingUpdateUiTests
+- L7443  f LightingCadenceTests
+- L7551  f LightingAliveTests
+- L7936  f LightingAliveTraceTests
+- L8047  f LightingAlivePolicyTests
+- L8421  f LightingPlaybackTests
+- L8561  f LightingDeviceReleaseTests
+- L8666  f LightingHeadTrackingTests
+- L8844  f LightingColourLibraryTests
+- L8953  f LightingOutputBalanceTests
 
 ## tests/wave_cases.py
 

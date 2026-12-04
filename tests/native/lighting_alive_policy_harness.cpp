@@ -51,7 +51,7 @@ static struct {double LocalHour=-1;} TestSys;
 static auto Sys=&TestSys;
 static int OverlayMode=0;
 static double AliveActivity=0,AliveSound=0,AliveMovement=0,brainLoad=0,brainBattery=0,brainA=0,brainB=0,brainC=0,brainD=0;
-static double AliveHeadX=-1,AliveHeadY=0,AliveHeadW=0,AliveHeadH=0;
+static double AliveHeadX=-1,AliveHeadY=0,AliveHeadW=0.2,AliveHeadH=0;
 static int AliveHeadState=0,AliveHeadCount=0,AliveHeadAge=1000;
 static double aliveEnergy=0.15,roomLight=0,motionA=0,motionB=0,motionC=0,motionD=0;
 static int AliveKeysMode=-1,AliveBarMode=-1,AliveMood=0;
@@ -530,9 +530,68 @@ int main(int argc,char **argv) {
         }
         Inputs.CameraMirror=false;AliveHeadX=0.1;
         Zone bar=ShapeZone(12);bar.Name="bar";bar.Loop=true;GroupSeconds(bar,3);
-        CHECK(bar.Creature.Target==7&&bar.Creature.Goal>0.25&&bar.Creature.Goal<0.4);
-        AliveHeadX=0.9;GroupSeconds(bar,3);CHECK(bar.Creature.Goal>0.6&&bar.Creature.Goal<0.75);
+        CHECK(bar.Creature.Target==7&&bar.Creature.Goal>0.24&&bar.Creature.Goal<0.27);
+        AliveHeadX=0.9;GroupSeconds(bar,3);CHECK(bar.Creature.Goal>0.73&&bar.Creature.Goal<0.76);
         AliveHeadX=-1;
+    } else if(!std::strcmp(scenario,"head-range")) {
+        for(double width:{0.05,0.2,0.4,0.8,0.99}) for(int rate:{5,60,144,240})
+        for(bool mirror:{false,true}) for(int owner:{0,1}) for(int side:{0,1}) {
+            ResetShared();Inputs.Computer=Inputs.Playback=false;Inputs.Camera=Inputs.HeadTracking=true;Inputs.CameraMirror=mirror;
+            Zone key=ShapeZone(),bar=ShapeZone(12);key.Effect=owner==0?"alive":"static";bar.Effect=owner==1?"alive":"static";
+            Inputs.BarFront=125;bar.Reverse=bar.Mirror=true;bar.Loop=false;
+            AliveHeadW=width;AliveHeadX=0.5;
+            for(int i=0;i<rate;i++) StepPair(key,bar,1.0/rate);
+            AliveHeadX=side?1-width*0.5:width*0.5;
+            for(int i=0;i<rate*14;i++) StepPair(key,bar,1.0/rate);
+            CHECK(key.Creature.Target==7&&bar.Creature.Target==7&&aliveSourceIndex==owner);
+            double end=(side!=mirror)?1:0;
+            CHECK(std::abs(key.Creature.Goal-end)<0.00001&&std::abs(key.Creature.Position-end)<0.002);
+            CHECK(std::abs(bar.Creature.Goal-(0.25+0.5*end))<0.00001&&std::abs(bar.Creature.Position-(0.25+0.5*end))<0.001);
+            CHECK(AliveHeadW==width&&AliveHeadX==(side?1-width*0.5:width*0.5)); // raw telemetry stays raw
+            CHECK(key.Master==0.565&&bar.Mirror&&bar.Reverse&&!bar.Loop&&Inputs.BarFront==125);
+            double before=key.Creature.Position,barBefore=bar.Creature.Position;
+            Inputs.HeadTracking=false;StepPair(key,bar,1.0/240);
+            CHECK(key.Creature.Target!=7&&bar.Creature.Target!=7&&std::abs(key.Creature.Position-before)<0.001&&std::abs(bar.Creature.Position-barBefore)<0.004);
+            double path=AliveMath::BarPosition(barBefore,0.125,true);
+            CHECK(std::abs(AliveMath::BarCoordinate(path,0.125,true)-barBefore)<1e-9);
+        }
+        CHECK(AliveMath::HeadPosition(0.5,1)==0.5&&AliveMath::HeadPosition(0.5,0.2)==0.5);
+        for(double bad:{-0.1,0.0,1.1,(double)NAN,(double)INFINITY}) CHECK(AliveMath::HeadPosition(0.5,bad)==-1);
+        for(double bad:{-0.1,1.1,(double)NAN,(double)INFINITY}) CHECK(AliveMath::HeadPosition(bad,0.2)==-1);
+        AliveHeadX=-1;AliveHeadW=0.2;
+    } else if(!std::strcmp(scenario,"head-controller")) {
+        for(double speed:{0.25,1.0,8.0}) for(int side:{0,1}) for(double momentum:{-0.18,0.0,0.18}) {
+            AliveAgent a;a.Mode=2;a.Target=7;a.Position=0.5;a.Goal=side?1:0;a.Velocity=momentum;
+            double oldVelocity=momentum,step=speed/120.0;
+            for(int i=0;i<120*70/speed;i++) {
+                double old=a.Position;a.Steer(step,false,0.18);
+                CHECK(a.Position>=0&&a.Position<=1&&std::abs(a.Velocity)<=0.18);
+                CHECK(std::abs(a.Position-old)<=0.18*step+1e-12);
+                CHECK(std::abs(a.Velocity-oldVelocity)<=0.45*step+1e-12||a.Position==a.Goal);
+                CHECK(side?a.Position<=a.Goal:a.Position>=a.Goal);oldVelocity=a.Velocity;
+            }
+            CHECK(std::abs(a.Position-a.Goal)<1e-7&&std::abs(a.Velocity)<1e-7);
+            // No integral memory at a saturated edge: reverse and move back
+            // promptly instead of waiting for a wound-up controller to unwind.
+            a.Goal=side?0:1;double start=a.Position;
+            for(int i=0;i<120/speed;i++) a.Steer(step,false,0.18);
+            CHECK(side?a.Position<start-0.1:a.Position>start+0.1);
+            a.Position=a.Goal=0.5;a.Velocity=0.18;a.Steer(step,false,0.18);CHECK(a.Position==0.5&&a.Velocity==0);
+            a.Position=0.49999;a.Goal=0.5;a.Velocity=0.18;a.Steer(step,false,0.18);CHECK(a.Position==0.5&&a.Velocity==0);
+            a.Mode=0;a.Target=0;a.Position=a.Goal=side?1:0;a.Velocity=0;
+            double held=a.Position;a.Steer(step,false,0.18);CHECK(a.Position==held); // no inset snap on revoke
+            a.Goal=0.5;a.Steer(step,false,0.18);CHECK(std::abs(a.Position-held)<=0.18*step);
+            a.Reset();CHECK(a.Velocity==0&&a.Target==0&&a.Position==0.5);
+        }
+        AliveAgent brake;brake.Mode=2;brake.Target=7;brake.Position=0.49;brake.Goal=0.5;brake.Velocity=0.02;
+        brake.Steer(1.0/120,false,0.18);CHECK(brake.Velocity<0.02&&brake.Position<0.5); // brake BEFORE arrival
+        // Reversal while travelling: bounded braking, then a single direction
+        // change. Detector jitter is filtered without differentiated target kick.
+        AliveAgent a;a.Mode=2;a.Target=7;a.Position=0.6;a.Goal=0.1;a.Velocity=0.18;double peak=a.Position;
+        for(int i=0;i<120*12;i++) {a.Steer(1.0/120,false,0.18);peak=std::max(peak,a.Position);CHECK(a.Position>=0.1);}
+        CHECK(peak<0.64&&std::abs(a.Position-0.1)<0.0001);
+        a.Position=a.Goal=0.5;a.Velocity=0;
+        for(int i=0;i<120*5;i++) {a.Goal=0.5+(i%2?0.004:-0.004);a.Steer(1.0/120,false,0.18);CHECK(std::abs(a.Position-0.5)<0.0005);}
     } else if(!std::strcmp(scenario,"head-memory")) {
         AliveAgent a;Advance(a,60,2,0,0,0,0,0,0,0,0,1,false,0,8,false,true,0.1);
         CHECK(a.Target==7&&a.Interest>0.8);double goal=a.Goal;
@@ -618,10 +677,10 @@ int main(int argc,char **argv) {
             StepPair(key,bar,1.0/240);CHECK(std::abs(bar.Creature.Position-old)<0.004);old=bar.Creature.Position;
             CHECK(key.Creature.Mode==bar.Creature.Mode&&key.Creature.Energy==bar.Creature.Energy);
         }
-        CHECK(key.Creature.Target==7&&bar.Creature.Target==7&&key.Creature.Goal<0.2&&bar.Creature.Goal>0.25&&bar.Creature.Goal<0.4);
+        CHECK(key.Creature.Target==7&&bar.Creature.Target==7&&key.Creature.Goal<0.2&&bar.Creature.Goal>0.24&&bar.Creature.Goal<0.27);
         CHECK(bar.Creature.Velocity==key.Creature.Velocity*(1-sharedAlive.FrontFocus*0.5));
         AliveHeadX=0.9;for(int i=0;i<240*3;i++) StepPair(key,bar,1.0/240);
-        CHECK(key.Creature.Goal>0.8&&bar.Creature.Goal>0.6&&bar.Creature.Goal<0.75);
+        CHECK(key.Creature.Goal>0.8&&bar.Creature.Goal>0.73&&bar.Creature.Goal<0.76);
         old=bar.Creature.Position;Inputs.Camera=false;StepPair(key,bar,0);CHECK(key.Creature.Target==0&&bar.Creature.Target==0&&sharedAlive.LastEvent==11);
         for(int i=0;i<240*10;i++) {StepPair(key,bar,1.0/240);CHECK(std::abs(bar.Creature.Position-old)<0.01||i==0);old=bar.Creature.Position;}
         CHECK(key.Creature.Mode==1&&bar.Creature.Mode==1&&sharedAlive.FrontFocus<0.0001);

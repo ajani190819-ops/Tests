@@ -4,14 +4,30 @@ The executable, configuration, and strict compatibility constraints remain in Gi
 
 ## LED preview and current / destination
 
-The native panel keeps the actual keyboard/bar LED colours from the engine's
-published output. Under them is a separate **Current (blue)** / **Destination
-(gold ring)** position lane for the selected Alive output. Keyboard coordinates
-run left to right; the bar is a loop with 0 = 100 percent and its configured
-front anchor shown explicitly. These are animation-centre coordinates, not
-measured physical lamp positions. Off, stale or mismatched activity blanks the
-markers. The concise Energy / Interest activity card is retained; internal
-neural diagnostics do not replace the LED preview.
+The native **Palette preview** shows the engine's intended rendered colours,
+**before LED white-balance correction**. White stays white onscreen when you
+reduce output Green/Blue, even to zero. Effect animation and ordinary brightness
+still appear; hardware channel maxima and dithering do not tint this display.
+It is not a measurement of the physical LEDs. Failed/partial transfers retain
+the last accepted preview; unchanged hardware codes still accept new palette
+colours, including when zero calibration gains hide a change from the LEDs.
+
+The Bar loop is **horizontally mirrored for the owner's view**. This changes
+only the picture, not lamp IDs, physical direction, saved geometry or Camera
+Mirror. Under the lamps is a separate **Current (blue)** / **Destination (gold
+ring)** lane for the selected Alive output. Keyboard coordinates run left to
+right; the bar lane shows canonical loop-path progress (0 = 100 percent), not a
+second left/right camera transform. Its configured front is shown explicitly,
+not claimed as measured alignment. Off, stale or mismatched activity blanks the
+markers. The Energy / Interest card remains; diagnostics do not replace lamps.
+
+For separately permitted **face tracking**, a detected face rectangle touching
+either camera-frame edge now aims at the corresponding tracking endpoint.
+Mapping accounts for the face's width instead of treating its inset centre as
+full-frame travel. The Bar still tracks across its front half, not around the
+back. Bounded, damped **PD control** brakes before arrival and suppresses target
+overshoot; the integral term is deliberately zero to avoid wind-up. No new
+consent, gain knobs, saved palette changes or automatic hardware profile.
 
 ## Named colour / palette library
 
@@ -51,6 +67,8 @@ colour**, set white (`FFFFFF`), and keep your normal brightness. Keep the weakes
 channel at 100 percent and reduce the stronger channels until the physical white
 looks neutral to you. **Reset RGB** restores just that output to 100/100/100.
 Link and library/whole-look operations do not copy calibration between outputs.
+Judge these controls on the actual LEDs: the palette preview intentionally does
+not display their compensating RGB reductions.
 
 Calibration is saved separately from authored colours and applies live, after
 the unchanged master/zone/room brightness curve and before channel scaling and

@@ -375,12 +375,12 @@ public static class LightingAliveReplay {
     Check(len==offset+ALIVE_TRACE_LENGTH,"trace length/schema changed");
     string text=System.Text.Encoding.ASCII.GetString(bytes,0,len);
     Check(text.StartsWith(prefix)&&text.Substring(offset,4)=="\nA4:"&&text[len-1]=='\n',"trace framing");
-    int[] r=(int[])typeof(LampEngine).GetField("pr",Hidden).GetValue(e);
-    int[] g=(int[])typeof(LampEngine).GetField("pg",Hidden).GetValue(e);
-    int[] b=(int[])typeof(LampEngine).GetField("pb",Hidden).GetValue(e);
+    int[] r=(int[])typeof(LampEngine).GetField("shownR",Hidden).GetValue(e);
+    int[] g=(int[])typeof(LampEngine).GetField("shownG",Hidden).GetValue(e);
+    int[] b=(int[])typeof(LampEngine).GetField("shownB",Hidden).GetValue(e);
     for(int i=0;i<e.LampCount;i++) {
       string rgb=r[i].ToString("x2")+g[i].ToString("x2")+b[i].ToString("x2");
-      Check(text.Substring(prefix.Length+i*6,6)==rgb,"trace changed post-Push lamp bytes");
+      Check(text.Substring(prefix.Length+i*6,6)==rgb,"trace changed accepted intended preview bytes");
     }
     int[] words=new int[ALIVE_TRACE_WORDS];int check=0;
     for(int i=0;i<words.Length;i++) {

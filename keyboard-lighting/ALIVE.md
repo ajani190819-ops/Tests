@@ -84,9 +84,30 @@ is retained briefly rather than immediately jumping to a larger newcomer.
 This continuity is geometry, not recognition, identity or a confidence score.
 The activity card shows tracked horizontal position and age, not a wall of
 network diagnostics. The numeric preview retains the raw frame rectangle,
-candidate count and age. Camera Mirror transforms the incoming position;
+candidate count and age. Steering maps the rectangle's available horizontal
+travel: `(centre - width/2) / (1 - width)`, clamped to 0..1. A full-frame-width
+face has no lateral travel and maps to centre; invalid geometry is unavailable.
+A box touching either frame edge therefore reaches the corresponding tracking
+endpoint without the former extra aim/deadband margins. Raw rectangle telemetry
+is unchanged. Camera Mirror then transforms that normalized input **once**;
 keyboard-width and perimeter-front views map the same creature separately.
-Vertical position is not a second LED steering axis. A keyboard has four broad zones, not per-key tendrils.
+The Bar's tracking bounds remain its front half (logical 0.25..0.75 once the
+existing smooth front-focus blend settles), not the full ring. Its configured
+front anchor still rotates the Alive sampling map without reordering lamps.
+Vertical position is not a second LED steering axis. A keyboard has four broad
+zones, not per-key tendrils.
+
+Face Tracking uses PD steering at the same fixed 120Hz substeps: proportional
+error gain 4 and damping gain 4 on current velocity, with acceleration capped at
+0.45 normalized units/s/s and the existing pace-dependent speed cap. This is
+critically damped near the target; saturation bounds larger moves. Derivative
+on velocity avoids a kick from stepped detector destinations. Integral gain is
+zero: this animation pose has no constant physical load to cancel, so an
+integrator would add wind-up rather than calibration. Goal smoothing remains,
+but no face deadband leaves edge goals inset. Arrival cannot cross a held goal;
+reversals brake, and revocation leaves an edge pose smoothly rather than snapping
+to the normal roaming inset. No new persistent control state, settings UI or
+permission. Other activities retain their existing steering.
 
 Detection runs on a separate below-normal worker. The capture callback makes
 an aspect-preserving Gray8 copy no larger than 320x240, drops superseded work,
@@ -248,13 +269,19 @@ immediate even without elapsed time. Memory is transient RAM, not saved history.
 
 ## Checked live activity preview
 
-The existing post-Push preview appends `\nA4:` plus 136 four-hex-digit words,
+The accepted intended-colour preview appends `\nA4:` plus 136 four-hex-digit words,
 a rolling 16-bit check and newline (**553 bytes**). The first 129 A3 words stay
 in order; seven words add palette owner, admitted sound, rhythm, startle,
 Listening style, internal Boredom and combined Interest (the last word retains
 its legacy `Engagement` field name for wire compatibility). Existing input/model/supervisor/head
 numbers remain available for regression checks, not a moving diagnostic wall.
-The original count/RGB prefix and legacy readers remain compatible.
+The count/RGB prefix shape and legacy readers remain compatible. Its RGB now
+means intended rendered palette/effect/brightness, not post-calibration HID
+codes. Pre-gain staging and a separate accepted snapshot retain colours even
+when gains are zero. The snapshot promotes only on a complete successful or
+unchanged transaction; failed/partial transfers cannot promote it. Encoding
+uses display-range RGB directly, independent of hardware maxima/dither. The
+HID cache and its retry/locking/pacing rules are unchanged.
 
 The up-to-20/s latest-only async writer does not move file I/O onto rendering.
 The visible native panel polls at 45ms; partial/corrupt/future/older-than-500ms,
@@ -268,7 +295,11 @@ intervals are not an LED-latency promise.
 
 ### LED preview plus current / destination
 
-The native live-lighting card retains actual post-Push keyboard/bar RGB lamps.
+The native **Palette preview** retains keyboard/bar lamps with the intended
+pre-calibration RGB above. Reducing physical Blue/Green does not make onscreen
+white pink. The Bar loop is horizontally mirrored for the owner by reflecting
+only drawn X coordinates; Y/front, canonical lamp IDs/order, configured front,
+saved output geometry and the already-applied Camera Mirror are not reversed.
 Its separate selected-output lane labels **Current (blue)** and **Destination
 (gold ring)**. The smaller filled marker remains visible inside the larger
 outline when both positions coincide. Keyboard coordinates use width; bar

@@ -5,6 +5,8 @@ public partial class LampEngine {
   public void MotionTestInit(string effect) {
     LampCount=16;
     fr=new double[16];fg=new double[16];fb=new double[16];
+    previewR=new double[16];previewG=new double[16];previewB=new double[16];
+    shownR=new int[16];shownG=new int[16];shownB=new int[16];
     er=new double[16];eg=new double[16];eb=new double[16];
     Groups=new Zone[2];
     for(int z=0;z<2;z++) {

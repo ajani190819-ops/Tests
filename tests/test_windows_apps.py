@@ -7112,6 +7112,10 @@ class LightingColourTests(unittest.TestCase):
         dither = dither.replace("ref double err", "double *err")
         head, body = dither.split("{", 1)
         dither = head + "{" + re.sub(r"\berr\b", "(*err)", body)
+        preview = '\n'.join(method(x) for x in ('static int PreviewByte(', 'void CommitPreview(', 'void WritePreviewColours('))
+        preview = preview.replace('void CommitPreview(', 'static void CommitPreview(').replace('void WritePreviewColours(', 'static void WritePreviewColours(')
+        preview = preview.replace('byte[] buffer', 'byte *buffer').replace('ref int w', 'int *w').replace('w++', '(*w)++')
+        preview = preview.replace('Double.IsNaN', 'isnan')
         push = method("void Push(bool force) {")
         if "void PushFrame(bool force) {" in engine:
             push = method("void PushFrame(bool force) {") + "\n" + push
@@ -7138,7 +7142,7 @@ class LightingColourTests(unittest.TestCase):
         push, count = re.subn(r"(bool lampDith = [^;]+;)", r"\1 lampDitherTrace[i] = lampDith;", push)
         if count != 1:
             raise AssertionError("lighting dither policy observation seam drifted")
-        subject = "static bool UseDither(void) {" + getter + "\n}\n" + dither + "\n" + push
+        subject = preview + "\nstatic bool UseDither(void) {" + getter + "\n}\n" + dither + "\n" + push
         (folder / "lighting_colour_subject.h").write_text(subject, encoding="ascii")
         cls.exe = folder / "lighting-colour"
         result = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror",
@@ -7151,6 +7155,16 @@ class LightingColourTests(unittest.TestCase):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Lighting colour " + scenario + " passed", result.stdout)
+
+    def test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima(self):
+        self._run("preview-transaction")
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        publish = engine.split('  void PublishFrame() {', 1)[1].split('  void Push()', 1)[0]
+        self.assertIn('WritePreviewColours(frameBuf, ref w);', publish)
+        self.assertNotIn('pr[i]', publish)
+        self.assertNotIn('MaxR', publish)
+        replay = (ROOT / 'tests/native/lighting_colour_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('PalettePreview();', replay)
 
     def test_steady_rising_and_falling_fades_never_reverse_or_keep_dither_carry(self):
         self._run("steady")
@@ -7936,6 +7950,9 @@ class LightingAliveTraceTests(unittest.TestCase):
         preview = preview[start:preview.index('\n}\n', start) + 3]
         drawing = (ROOT / 'keyboard-lighting/src/parts/alive_inspector.c').read_text(encoding='ascii')
         drawing = drawing.replace('_snwprintf', 'swprintf').replace('%s', '%ls')
+        renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        start = renderer.index('static void DrawBarPreview(')
+        drawing += renderer[start:renderer.index('\n}\n', start) + 3]
         (folder / 'lighting_alive_trace_subject.h').write_text(preview + drawing, encoding='ascii')
         cls.exe = folder / 'alive-trace'
         result = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
@@ -7949,6 +7966,12 @@ class LightingAliveTraceTests(unittest.TestCase):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive trace ' + scenario + ' passed', result.stdout)
+
+    def test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input(self):
+        self._run('bar-mirror')
+        renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        self.assertIn('DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,listTop,listBot);', renderer)
+        self.assertIn('int bn = g_hasLiveFrame ? g_liveBarN : 0;', renderer)
 
     def test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off(self):
         self._run('position')
@@ -8300,6 +8323,14 @@ class LightingAlivePolicyTests(unittest.TestCase):
         for forbidden in ('File.', 'Directory.', 'HttpClient', 'WebClient', 'Camera.', 'Start(', 'AudioCap',
                           'Thread.', 'Task.', 'DateTime', 'Process.', 'Train(', 'Master =', 'Speed ='):
             self.assertNotIn(forbidden, policy)
+
+    def test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners(self):
+        self._run('head-range')
+        replay = (ROOT / 'tests/native/lighting_head_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('RangeAndControl();', replay)
+
+    def test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose(self):
+        self._run('head-controller')
 
     def test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance(self):
         self._run('head-steering')
@@ -8881,9 +8912,10 @@ class LightingColourLibraryTests(unittest.TestCase):
         self.assertIn('DrawAlivePosition(mem,px,W,H,positionLane', ui)
         self.assertIn('int bn = g_hasLiveFrame ? g_liveBarN : 0;', ui)
         self.assertIn('if (bn > 0) SmoothRingTrack(', ui)
-        self.assertIn('L"Live lighting"', ui)
+        self.assertIn('DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,listTop,listBot);', ui)
+        self.assertIn('L"Palette preview"', ui)
         self.assertIn('L"Keyboard - %d zones"', ui)
-        self.assertIn('L"Bar - %d lamps / loop view"', ui)
+        self.assertIn('L"Bar - %d lamps / mirrored loop"', ui)
         card_h = int(re.search(r'int hCard1 = S\((\d+), dpi\)', ui).group(1))
         bar_label = re.search(r'RECT barLabel=\{[^;]+;', ui).group(0)
         bar_y = [int(n) for n in re.findall(r'c1.top\+S\((\d+),dpi\)', bar_label)]
@@ -8950,7 +8982,15 @@ class LightingOutputBalanceTests(unittest.TestCase):
         # Whitespace only: GCC diagnoses multiple C# if statements on one line.
         solid = '\n'.join(re.sub(r'; +if', ';\n' + re.match(r' *', line).group(0) + 'if', line)
                           for line in solid.splitlines())
-        (folder / 'lighting_balance_output_subject.h').write_text(output + '\n' + solid, encoding='ascii')
+        extra = ''
+        for signature in ('  static int PreviewByte(', '  void CommitPreview(', '  void WritePreviewColours(',
+                          '  public void SetOne(', '  public void Blank('):
+            a = cls.engine.index(signature)
+            extra += cls.engine[a:cls.engine.index('\n  }\n', a) + 5] + '\n'
+        extra = extra.replace('public void ', 'static void ').replace('  void ', '  static void ')
+        extra = extra.replace('byte[] buffer', 'unsigned char *buffer').replace('ref int w', 'int &w').replace('(byte)', '(unsigned char)')
+        extra = extra.replace('Double.IsNaN', 'std::isnan')
+        (folder / 'lighting_balance_output_subject.h').write_text(output + '\n' + solid + '\n' + extra, encoding='ascii')
         cls.exe = folder / 'balance'
         built = subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
                                 str(ROOT / 'tests/native/lighting_balance_harness.cpp'), '-o', str(cls.exe)],
@@ -8962,6 +9002,9 @@ class LightingOutputBalanceTests(unittest.TestCase):
         result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting output balance passed', result.stdout)
+
+    def test_intended_preview_keeps_white_and_palette_hues_with_zero_or_independent_calibration_and_handles_raw_blank_static(self):
+        self._run('preview')
 
     def test_identity_output_keeps_pure_white_neutral_and_exact_existing_brightness_curve(self):
         self._run('identity')

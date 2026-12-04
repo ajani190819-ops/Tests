@@ -28,6 +28,9 @@ void UnlockHid(pthread_mutex_t **guard) { CHECK(!pthread_mutex_unlock(*guard)); 
 static double Fr[16], Fg[16], Fb[16], Er[16], Eg[16], Eb[16];
 static double *fr=Fr, *fg=Fg, *fb=Fb, *er=Er, *eg=Eg, *eb=Eb;
 static double *frPrev, *fgPrev, *fbPrev;
+static double previewR[16],previewG[16],previewB[16];
+static int shownR[16],shownG[16],shownB[16];
+static const char *hexPairs="0123456789abcdef";
 static double Now, targetsAt;
 static bool lampDitherTrace[16];
 static int Pr[16], Pg[16], Pb[16], *pr=Pr, *pg=Pg, *pb=Pb, *nr, *ng, *nb2;
@@ -66,6 +69,7 @@ static void Fixture(int mode,int scale,bool interleaved) {
     memset(reports,0,sizeof(reports));memset(Fr,0,sizeof(Fr));memset(Fg,0,sizeof(Fg));memset(Fb,0,sizeof(Fb));
     for(int i=0;i<LampCount;i++) {
         pr[i]=pg[i]=pb[i]=-1;
+        previewR[i]=previewG[i]=previewB[i]=0;shownR[i]=shownG[i]=shownB[i]=0;
         er[i]=fmod(i*0.6180339887498949,1.0)-0.5;
         eg[i]=fmod(i*0.6180339887498949+0.3333,1.0)-0.5;
         eb[i]=fmod(i*0.6180339887498949+0.6667,1.0)-0.5;
@@ -285,9 +289,40 @@ static void TestRateClock(void) {
     Fill(9.31,3,1);ClearIO(0);Push(false);CheckRounded();
     for(int i=0;i<LampCount;i++) CHECK(!lampDitherTrace[i]);
 }
+static void CheckPreview(const char *expected) {
+    byte bytes[16*6+2];memset(bytes,0xcc,sizeof(bytes));int w=1;
+    WritePreviewColours(bytes,&w);CHECK(w==1+LampCount*6&&bytes[0]==0xcc&&bytes[w]==0xcc);
+    for(int i=0;i<LampCount;i++) CHECK(!memcmp(bytes+1+i*6,expected,6));
+}
+static void TestPreviewTransaction(void) {
+    for(int mode=-1;mode<=1;mode++) for(int scale=63;scale<=255;scale+=192) {
+        Fixture(mode,scale,false);MaxG=127;MaxB=255;
+        for(int i=0;i<LampCount;i++) {previewR[i]=255;previewG[i]=255;previewB[i]=255;}
+        Fill(255,0,127.5);ClearIO(2);Push(false);CheckPreview("000000");
+        ClearIO(0);Push(false);CheckPreview("ffffff");CHECK(writes==2);
+        Fill(0,0,0);for(int i=0;i<LampCount;i++) {previewR[i]=12.4;previewG[i]=80.5;previewB[i]=250.2;}
+        ClearIO(1);Push(false);CheckPreview("ffffff"); // partial packet cannot claim new intent
+        ClearIO(0);Push(false);CheckPreview("0c51fa");
+        // Same wire codes behind zero RGB gains: intent must still advance.
+        for(int i=0;i<LampCount;i++) {previewR[i]=255;previewG[i]=120;previewB[i]=0;}
+        ClearIO(0);Push(false);CHECK(writes==0);CheckPreview("ff7800");
+        for(int i=0;i<LampCount;i++) {previewR[i]=0;previewG[i]=0;previewB[i]=0;}
+        ClearIO(0);Push(false);CheckPreview("000000");
+        CHECK(PreviewByte(NAN)==0&&PreviewByte(-INFINITY)==0&&PreviewByte(INFINITY)==255);
+        CHECK(PreviewByte(-1)==0&&PreviewByte(256)==255&&PreviewByte(127.5)==128);
+        for(int i=0;i<LampCount;i++) {previewR[i]=3+i;previewG[i]=50+i;previewB[i]=150+i;}
+        ClearIO(0);Push(false);CHECK(writes==0);
+        byte encoded[16*6];int w=0;WritePreviewColours(encoded,&w);CHECK(w==16*6);
+        for(int i=0;i<LampCount;i++) {
+            char expected[32];int length=snprintf(expected,sizeof(expected),"%02x%02x%02x",3+i,50+i,150+i);CHECK(length==6);
+            CHECK(!memcmp(encoded+i*6,expected,6));
+        }
+    }
+}
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
-    if(!strcmp(scenario,"steady")) TestSteady();
+    if(!strcmp(scenario,"preview-transaction")) TestPreviewTransaction();
+    else if(!strcmp(scenario,"steady")) TestSteady();
     else if(!strcmp(scenario,"modes")) TestModes();
     else if(!strcmp(scenario,"held-black")) TestHeldBlack();
     else if(!strcmp(scenario,"neutral")) TestNeutral();

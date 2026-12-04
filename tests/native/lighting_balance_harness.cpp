@@ -11,6 +11,9 @@ struct Zone {int N=2;int Idx[2]={0,1};double Brightness=1,Master=1;OutputBalance
 static int LampCount=2,seeds;
 static double R[4],G[4],B[4],er[4],eg[4],eb[4],*fr=R,*fg=G,*fb=B,RoomFactor=1;
 static Zone key,bar,*Groups[2]={&key,&bar};
+static double previewR[4],previewG[4],previewB[4];
+static int shownR[4],shownG[4],shownB[4];
+static const char *hexPairs="0123456789abcdef";
 static double Brightness=1,nextFrameAt;
 static int pushes,previews;
 static void Push(bool force) {CHECK(force);pushes++;}
@@ -74,9 +77,27 @@ static void SolidOutput(void) {
     CHECK(R[0]==255&&G[0]==0&&B[0]==128&&R[1]==255*0.93&&G[1]==0&&B[1]==128*0.75);
     CHECK(pushes==4&&previews==4);
 }
+static void Preview(void) {
+    Zone z;unsigned char bytes[32];
+    for(int r:{0,33,100}) for(int g:{0,57,100}) for(int b:{0,84,100}) {
+        OutputBalance point(r,g,b);z.Balance=&point;
+        for(double br:{0.0,0.1,0.5,1.0}) {
+            z.Master=br;RGB(z,255,255,255);CommitPreview();
+            CHECK(previewR[0]==previewG[0]&&previewG[0]==previewB[0]);
+            CHECK(shownR[0]==shownG[0]&&shownG[0]==shownB[0]);
+            CHECK(std::abs(R[0]-previewR[0]*r/100.0)<1e-12&&std::abs(G[0]-previewG[0]*g/100.0)<1e-12&&std::abs(B[0]-previewB[0]*b/100.0)<1e-12);
+            int w=0;WritePreviewColours(bytes,w);CHECK(w==12&&!std::memcmp(bytes,bytes+2,2)&&!std::memcmp(bytes,bytes+4,2));
+        }
+        z.Master=1;RGB(z,31,128,250);CommitPreview();int w=0;WritePreviewColours(bytes,w);CHECK(!std::memcmp(bytes,"1f80fa",6));
+    }
+    key.Balance=bar.Balance=nullptr;Brightness=1;Solid(255,255,255);CommitPreview();
+    CHECK(shownR[0]==255&&shownG[0]==255&&shownB[0]==255);
+    SetOne(0,5,99,240);CommitPreview();CHECK(shownR[0]==5&&shownG[0]==99&&shownB[0]==240);
+    Blank();CommitPreview();for(int i=0;i<LampCount;i++) CHECK(shownR[i]==0&&shownG[i]==0&&shownB[i]==0);
+}
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
-    if(!std::strcmp(scenario,"identity")) Identity();else if(!std::strcmp(scenario,"gains")) Gains();
+    if(!std::strcmp(scenario,"preview")) Preview();else if(!std::strcmp(scenario,"identity")) Identity();else if(!std::strcmp(scenario,"gains")) Gains();
     else if(!std::strcmp(scenario,"limits")) Limits();else if(!std::strcmp(scenario,"solid")) SolidOutput();else CHECK(0);
     std::puts("Lighting output balance passed");return 0;
 }

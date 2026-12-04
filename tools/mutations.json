@@ -6412,8 +6412,8 @@
  {
   "id": "kbl-quant-10",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "if (!changed) return;",
-  "new": "if (false) return;",
+  "old": "if (!changed) {\n      // Intended colours may change",
+  "new": "if (false) {\n      // Intended colours may change",
   "label": "Write unchanged frames instead of keeping held colours quiet",
   "tests": [
    "tests.test_windows_apps.LightingColourTests.test_held_colours_and_blackout_round_once_then_skip_unchanged_writes"
@@ -11752,7 +11752,7 @@
  {
   "id": "kbl-head-48",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "Target == 7 ? 0.08 + headPosition * 0.84 : output[4]",
+  "old": "Target == 7 ? headPosition : output[4]",
   "new": "Target == 7 ? 0.5 + headPosition * 0.0 : output[4]",
   "label": "Alive face position: ignore measured rectangle in goal",
   "tests": [
@@ -11772,8 +11772,8 @@
  {
   "id": "kbl-head-50",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "Inputs.Camera && Inputs.HeadTracking,\n                        AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX",
-  "new": "Inputs.Camera && Inputs.HeadTracking,\n                        AliveHeadX",
+  "old": "Inputs.Camera && Inputs.HeadTracking,\n                        head < 0.0 ? -1.0 : swap ? 1.0 - head : head",
+  "new": "Inputs.Camera && Inputs.HeadTracking,\n                        head",
   "label": "Alive face position: ignore camera mirror and Reverse for measured face",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_head_position_steers_actual_group_goals_with_camera_mirror_reverse_front_and_rate_invariance"
@@ -14257,6 +14257,466 @@
   "label": "Preview/library/output balance: misroute native startup blue calibration",
   "tests": [
    "tests.test_windows_apps.LightingOutputBalanceTests.test_live_mailbox_shared_alive_destination_and_native_startup_preserve_per_output_balance"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "previewR[i] = r; previewG[i] = g; previewB[i] = b;",
+  "new": "previewR[i] = r; previewG[i] = 0.0; previewB[i] = b;",
+  "label": "Prism preview/tracking: drop intended green before calibration",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_intended_preview_keeps_white_and_palette_hues_with_zero_or_independent_calibration_and_handles_raw_blank_static"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "previewR[i] = previewG[i] = previewB[i] = 0.0;",
+  "new": "previewR[i] = previewG[i] = previewB[i] = 255.0;",
+  "label": "Prism preview/tracking: keep lamps lit in the zero-brightness preview",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_intended_preview_keeps_white_and_palette_hues_with_zero_or_independent_calibration_and_handles_raw_blank_static"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "shownR[i] = PreviewByte(previewR[i]);",
+  "new": "shownR[i] = PreviewByte(fr[i]);",
+  "label": "Prism preview/tracking: copy corrected R into intended frame",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "shownG[i] = PreviewByte(previewG[i]);",
+  "new": "shownG[i] = PreviewByte(fg[i]);",
+  "label": "Prism preview/tracking: copy corrected G into intended frame",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "shownB[i] = PreviewByte(previewB[i]);",
+  "new": "shownB[i] = PreviewByte(fb[i]);",
+  "label": "Prism preview/tracking: copy corrected B into intended frame",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "CommitPreview(); return;",
+  "new": "return;",
+  "label": "Prism preview/tracking: leave preview stale when zero gains hide a colour change",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    if (allOk) {\n      for (int i = 0; i < LampCount; i++) { pr[i] = nr[i]; pg[i] = ng[i]; pb[i] = nb2[i]; }\n      CommitPreview();\n    }",
+  "new": "    CommitPreview();\n    if (allOk) {\n      for (int i = 0; i < LampCount; i++) { pr[i] = nr[i]; pg[i] = ng[i]; pb[i] = nb2[i]; }\n    }",
+  "label": "Prism preview/tracking: promote intended preview after a failed/partial transaction",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    if (allOk) {\n      for (int i = 0; i < LampCount; i++) { pr[i] = nr[i]; pg[i] = ng[i]; pb[i] = nb2[i]; }\n      CommitPreview();\n    }",
+  "new": "    if (allOk) {\n      for (int i = 0; i < LampCount; i++) { pr[i] = nr[i]; pg[i] = ng[i]; pb[i] = nb2[i]; }\n    }",
+  "label": "Prism preview/tracking: never promote intended colour after a successful transfer",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "int r = shownR[i], g = shownG[i], b = shownB[i];",
+  "new": "int r = pr[i], g = pg[i], b = pb[i];",
+  "label": "Prism preview/tracking: publish hardware codes instead of intended RGB",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "int r = shownR[i], g = shownG[i], b = shownB[i];",
+  "new": "int r = shownR[i], g = shownB[i], b = shownG[i];",
+  "label": "Prism preview/tracking: swap preview blue/green",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "int r = shownR[i], g = shownG[i], b = shownB[i];",
+  "new": "int r = shownR[0], g = shownG[0], b = shownB[0];",
+  "label": "Prism preview/tracking: repeat the first lamp in every preview position",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "void WritePreviewColours(byte[] buffer, ref int w) {\n    for (int i = 0; i < LampCount; i++)",
+  "new": "void WritePreviewColours(byte[] buffer, ref int w) {\n    for (int i = 0; i < LampCount - 1; i++)",
+  "label": "Prism preview/tracking: omit the final reported lamp",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return (int)(value + 0.5);",
+  "new": "return (int)value;",
+  "label": "Prism preview/tracking: truncate fractional preview intensity",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "previewR[idx] = r; previewG[idx] = g; previewB[idx] = b;",
+  "new": "previewR[idx] = 0; previewG[idx] = 0; previewB[idx] = 0;",
+  "label": "Prism preview/tracking: forget raw zone-checker preview",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_intended_preview_keeps_white_and_palette_hues_with_zero_or_independent_calibration_and_handles_raw_blank_static"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "previewR[i]=previewG[i]=previewB[i]=0;",
+  "new": "previewR[i]=previewG[i]=previewB[i]=255;",
+  "label": "Prism preview/tracking: Blank leaves a white intended frame",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_intended_preview_keeps_white_and_palette_hues_with_zero_or_independent_calibration_and_handles_raw_blank_static"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "previewR[i]=rr; previewG[i]=gg; previewB[i]=bb;",
+  "new": "previewR[i]=0; previewG[i]=0; previewB[i]=0;",
+  "label": "Prism preview/tracking: static/leave-white fails to stage intended colour",
+  "tests": [
+   "tests.test_windows_apps.LightingOutputBalanceTests.test_intended_preview_keeps_white_and_palette_hues_with_zero_or_independent_calibration_and_handles_raw_blank_static"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (value >= 255.0) return 255;",
+  "new": "if (value >= 255.0) return 0;",
+  "label": "Prism preview/tracking: lose full-scale palette channels",
+  "tests": [
+   "tests.test_windows_apps.LightingColourTests.test_palette_preview_promotes_only_complete_or_unchanged_frames_and_encodes_without_device_gains_or_maxima"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return width == 1.0 ? 0.5 : Unit((centre - width * 0.5) / (1.0 - width));",
+  "new": "return width == 1.0 ? 0.5 : centre;",
+  "label": "Prism preview/tracking: use inset detector centres without face travel normalization",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Unit((centre - width * 0.5) / (1.0 - width))",
+  "new": "Unit(centre / (1.0 - width))",
+  "label": "Prism preview/tracking: omit the face half-width offset",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Unit((centre - width * 0.5) / (1.0 - width))",
+  "new": "Unit(centre - width * 0.5)",
+  "label": "Prism preview/tracking: omit the available-travel denominator",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return width == 1.0 ? 0.5 : Unit(",
+  "new": "return width == 1.0 ? 0.0 : Unit(",
+  "label": "Prism preview/tracking: force a full-frame face to an arbitrary edge",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Double.IsNaN(width) || Double.IsInfinity(width) || width <= 0.0 || width > 1.0",
+  "new": "false",
+  "label": "Prism preview/tracking: admit invalid face width as a position",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Double.IsNaN(centre) || Double.IsInfinity(centre) || centre < 0.0 || centre > 1.0",
+  "new": "false",
+  "label": "Prism preview/tracking: admit invalid face centre as a position",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double head = AliveMath.HeadPosition(AliveHeadX, AliveHeadW);",
+  "new": "double head = AliveMath.HeadPosition(AliveHeadX, 0.2);",
+  "label": "Prism preview/tracking: ignore actual changing face extent in shared integration",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double head = AliveMath.HeadPosition(AliveHeadX, AliveHeadW);",
+  "new": "double head = AliveHeadX;",
+  "label": "Prism preview/tracking: bypass extent normalization in the actual engine path",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "head < 0.0 ? -1.0 : swap ? 1.0 - head : head,",
+  "new": "head < 0.0 ? -1.0 : swap ? head : 1.0 - head,",
+  "label": "Prism preview/tracking: reverse the already configured camera transform a second time",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Target == 7 ? headPosition : output[4]",
+  "new": "Target == 7 ? 0.08 + headPosition * 0.84 : output[4]",
+  "label": "Prism preview/tracking: restore authored aim margins that hide tracking edge zones",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "else if (Target == 7 || Math.Abs(Delta(aim, Goal, loop)) > 0.025)",
+  "new": "else if (Math.Abs(Delta(aim, Goal, loop)) > (Target == 7 ? 0.01 : 0.025))",
+  "label": "Prism preview/tracking: restore the face-goal deadband short of edge destinations",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool face = Mode == 2 && Target == 7;",
+  "new": "bool face = false;",
+  "label": "Prism preview/tracking: bypass face PD steering and endpoint reach",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "4.0 * error - 4.0 * Velocity",
+  "new": "0.0 * error - 4.0 * Velocity",
+  "label": "Prism preview/tracking: remove proportional face following",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "4.0 * error - 4.0 * Velocity",
+  "new": "4.0 * error - 0.0 * Velocity",
+  "label": "Prism preview/tracking: remove velocity damping before arrival",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "4.0 * error - 4.0 * Velocity",
+  "new": "4.0 * error + 4.0 * Velocity",
+  "label": "Prism preview/tracking: turn damping into accelerating feedback",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double acceleration = Math.Max(-0.45, Math.Min(0.45, 4.0 * error - 4.0 * Velocity));",
+  "new": "double acceleration = 4.0 * error - 4.0 * Velocity;",
+  "label": "Prism preview/tracking: remove the face acceleration bound",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Velocity + acceleration * motionStep",
+  "new": "Velocity + acceleration",
+  "label": "Prism preview/tracking: integrate acceleration per frame instead of elapsed time",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Velocity = Math.Max(-limit, Math.Min(limit, Velocity + acceleration * motionStep));",
+  "new": "Velocity = Velocity + acceleration * motionStep;",
+  "label": "Prism preview/tracking: remove face speed saturation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (error * travel >= 0.0 && Math.Abs(travel) >= Math.Abs(error))",
+  "new": "if (false)",
+  "label": "Prism preview/tracking: cross a held destination and ring instead of stopping",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double low = face ? 0.0 : Math.Min(0.02, Position);",
+  "new": "double low = Math.Min(0.02, Position);",
+  "label": "Prism preview/tracking: reapply left inset during face tracking",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double high = face ? 1.0 : Math.Max(0.98, Position);",
+  "new": "double high = Math.Max(0.98, Position);",
+  "label": "Prism preview/tracking: reapply right inset during face tracking",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double low = face ? 0.0 : Math.Min(0.02, Position);",
+  "new": "double low = face ? 0.0 : 0.02;",
+  "label": "Prism preview/tracking: snap a revoked left-edge pose to the roaming inset",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double high = face ? 1.0 : Math.Max(0.98, Position);",
+  "new": "double high = face ? 1.0 : 0.98;",
+  "label": "Prism preview/tracking: snap a revoked right-edge pose to the roaming inset",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Velocity + acceleration * motionStep",
+  "new": "Velocity + acceleration * Step",
+  "label": "Prism preview/tracking: ignore saved motion substep in face integration",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_pd_brakes_reversals_settles_without_crossing_and_has_no_windup_or_rate_dependent_pose"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double head = AliveMath.HeadPosition(AliveHeadX, AliveHeadW);",
+  "new": "double head = 0.5 + (AliveMath.HeadPosition(AliveHeadX, AliveHeadW) - 0.5) * 0.5;",
+  "label": "Prism preview/tracking: project face position twice before the bar view",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_rectangle_edge_range_reaches_both_shared_front_bounds_at_all_rates_sizes_mirrors_and_owners"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-42",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "float dx = ringCx - ringR * (float)cos(ang);",
+  "new": "float dx = ringCx + ringR * (float)cos(ang);",
+  "label": "Prism preview/tracking: remove owner-facing horizontal preview mirror",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-43",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "float dy = ringCy + ringR * (float)sin(ang);",
+  "new": "float dy = ringCy - ringR * (float)sin(ang);",
+  "label": "Prism preview/tracking: flip preview front/back while fixing left/right",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-44",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "lamp = g_barOrder[i];",
+  "new": "lamp = kn + i;",
+  "label": "Prism preview/tracking: shuffle mapped lamp colours instead of mirroring coordinates",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input"
+  ]
+ },
+ {
+  "id": "kbl-preview-track-45",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "double frac = (double)i / (double)bn;",
+  "new": "double frac = (double)(bn - 1 - i) / (double)bn;",
+  "label": "Prism preview/tracking: reverse preview index order instead of its viewing direction",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input"
   ]
  }
 ]

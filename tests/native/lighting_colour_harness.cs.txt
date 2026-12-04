@@ -18,10 +18,11 @@ public static class LightingColourReplay {
     e.ReportPaceUs=1000;Set(e,"h",new System.IntPtr(1));
     e.CtrlOff=new byte[51];e.CtrlOff[0]=9;
     Set(e,"nbatch",2); Set(e,"bufs",new byte[][] {new byte[51],new byte[51]});
-    foreach (string name in new string[] {"fr","fg","fb","er","eg","eb"}) Set(e,name,new double[16]);
+    foreach (string name in new string[] {"fr","fg","fb","er","eg","eb","previewR","previewG","previewB"}) Set(e,name,new double[16]);
     foreach (string name in new string[] {"pr","pg","pb"}) {
       int[] a=new int[16]; for(int i=0;i<16;i++) a[i]=-1; Set(e,name,a);
     }
+    foreach(string name in new string[] {"shownR","shownG","shownB"}) Set(e,name,new int[16]);
     typeof(LampEngine).GetMethod("SeedDither",Hidden).Invoke(e,null);
     return e;
   }
@@ -334,8 +335,36 @@ public static class LightingColourReplay {
       Check(diagnostic[0]==255&&diagnostic[1]==255&&diagnostic[2]==255,"raw lamp checker is no longer raw");
     }
   }
+  static string PreviewText(LampEngine e) {
+    e.FramePath="?:synthetic-preview-only";Set(e,"nextFrameAt",-1.0);Set(e,"nextLayoutAt",System.Double.MaxValue);
+    typeof(LampEngine).GetMethod("PublishFrame",Hidden).Invoke(e,null);
+    return System.Text.Encoding.ASCII.GetString(Get<byte[]>(e,"pubBuf"),0,Get<int>(e,"pubLen"));
+  }
+  static void PalettePreview() {
+    foreach(string effect in new string[] {"static","gradient","alive"}) foreach(int scale in new int[] {63,255})
+    foreach(bool equalise in new bool[] {false,true}) {
+      LampEngine e=Fixture(1,scale,false);e.MotionTestInit(effect);e.MaxG=127;e.MaxB=255;
+      for(int z=0;z<2;z++) {e.Groups[z].Master=e.Groups[z].Brightness=1;e.Groups[z].Equalise=equalise;e.SharedTestPalette(z,255,255,255);}
+      e.MotionTestFrame(0,0);Send(e,false,2);
+      string failed=PreviewText(e);Check(failed.StartsWith("16;000000"),"failed first transaction published intended frame");
+      Send(e,false,0);string neutral=PreviewText(e).Substring(3,96);
+      for(int i=0;i<16;i++) Check(neutral.Substring(i*6,2)==neutral.Substring(i*6+2,2)&&neutral.Substring(i*6,2)==neutral.Substring(i*6+4,2),"white preview already tinted by channel maxima/dither");
+      e.Groups[0].Balance=new OutputBalance(100,0,23);e.Groups[1].Balance=new OutputBalance(0,71,0);
+      e.MotionTestFrame(0,0);Send(e,false,0);
+      Check(PreviewText(e).Substring(3,96)==neutral,"LED correction tinted palette preview");
+      e.Groups[0].Master=0;e.Groups[1].Brightness=0;e.MotionTestFrame(0,0);Send(e,false,0);
+      Check(PreviewText(e).Substring(3,96)==new string('0',96),"Off preview kept intended lamps lit");
+      for(int z=0;z<2;z++) {e.Groups[z].Master=e.Groups[z].Brightness=1;e.Groups[z].Balance=new OutputBalance(0,0,0);}
+      e.MotionTestFrame(0,0);Send(e,false,0);Check(LampEngine.ColourTestWrites==0,"zero gains wrote unchanged hardware");
+      Check(PreviewText(e).Substring(3,96)==neutral,"zero-gain unchanged transaction lost palette preview");
+      e.Brightness=1;e.Solid(31,128,250);string solid=PreviewText(e).Substring(3,96);
+      for(int i=0;i<16;i++) Check(solid.Substring(i*6,6)=="1f80fa","static/leave-white preview used calibrated or stale RGB");
+      e.SetOne(0,5,99,240);e.Flush();Check(PreviewText(e).StartsWith("16;0563f0"),"raw diagnostic preview changed");
+      e.Blank();Check(PreviewText(e).Substring(3,96)==new string('0',96),"Blank preview stale");
+    }
+  }
   public static void Run() {
-    OutputWhiteBalance();
+    PalettePreview();OutputWhiteBalance();
     RatePolicy(); GradientRates();
     Steady(); Modes(); HeldBlack(); Neutral(); Retry(); Layout(); ReportRouting(); NoWriteCost(); Transaction();
     System.Console.WriteLine("Lighting actual C# colour and rate-invariant gradient/writer regressions passed");

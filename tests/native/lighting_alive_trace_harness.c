@@ -32,6 +32,7 @@ typedef union {struct {uint32_t LowPart,HighPart;};uint64_t QuadPart;} ULARGE_IN
 #define COL_GOOD 7
 #define COL_IDLE_SLATE 8
 #define COL_CARD 9
+#define COL_BORDER 10
 #define HIT_TAB_KBD 10
 #define HIT_TAB_BAR 11
 #define RGB(r,g,b) ((COLORREF)((r)|((g)<<8)|((b)<<16)))
@@ -90,11 +91,15 @@ static void SmoothRoundRect(uint32_t *px,int W,int H,const RECT *r,float radius,
     CHECK(r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->left<=r->right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);bars++;
 }
 
-static float circleX[8],circleY[8],circleRadius[8];
-static COLORREF circleFill[8],circleBorder[8];
+static float circleX[64],circleY[64],circleRadius[64];
+static COLORREF circleFill[64],circleBorder[64];
+static int tracks;
+static void SmoothRingTrack(uint32_t *px,int W,int H,float cx,float cy,float radius,float width,COLORREF col,int top,int bottom) {
+    (void)px;(void)W;(void)H;(void)cx;(void)cy;(void)radius;(void)width;(void)col;(void)top;(void)bottom;tracks++;
+}
 static void SmoothCircle(uint32_t *px,int W,int H,float x,float y,float radius,COLORREF fill,COLORREF border,int top,int bottom) {
     (void)px;(void)W;(void)H;(void)top;(void)bottom;
-    CHECK(circles<8 && x-radius>=drawingArea.left && x+radius<=drawingArea.right &&
+    CHECK(circles<64 && x-radius>=drawingArea.left && x+radius<=drawingArea.right &&
           y-radius>=drawingArea.top && y+radius<=drawingArea.bottom);
     circleX[circles]=x;circleY[circles]=y;circleRadius[circles]=radius;
     circleFill[circles]=fill;circleBorder[circles]=border;circles++;
@@ -296,6 +301,30 @@ int main(int argc,char **argv) {
         }
         g_aliveTrace.group[1].mode=2;Draw(764,96);CHECK(HasText(L"Doing: Playing"));
 
+    } else if(!strcmp(scenario,"bar-mirror")) {
+        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250)
+        for(int n=0;n<=12;n++) for(int mapped=0;mapped<2;mapped++) {
+            circles=tracks=0;drawingArea=(RECT){0,0,S(width,dpi),S(220,dpi)};
+            float cx=S(width/2,dpi),cy=S(100,dpi),radius=S(44,dpi),dot=S(9,dpi);
+            g_barLayoutN=mapped?n:0;
+            for(int i=0;i<64;i++) g_liveCols[i]=RGB(i+1,70+i,140+i);
+            for(int i=0;i<n;i++) {g_barOrder[i]=4+n-1-i;g_barQ[i]=i/(double)n;}
+            DrawBarPreview(NULL,S(width,dpi),S(220,dpi),4,n,cx,cy,radius,dot,dpi,0,S(220,dpi));
+            CHECK(circles==n&&tracks==(n>0));
+            for(int i=0;i<n;i++) {
+                double frac=i/(double)n,angle=6.283185307179586*frac;
+                CHECK(fabs(circleX[i]-(cx-radius*sin(angle)))<0.001&&fabs(circleY[i]-(cy-radius*cos(angle)))<0.001);
+                CHECK(circleFill[i]==g_liveCols[mapped?g_barOrder[i]:4+i]);
+            }
+            if(n==12) {CHECK(circleX[3]<cx&&circleX[9]>cx&&circleY[0]<cy&&circleY[6]>cy);}
+        }
+        // Nonuniform layout changes positions, never which colour a lamp owns.
+        circles=tracks=0;drawingArea=(RECT){0,0,764,220};g_barLayoutN=4;
+        g_barQ[0]=0.0;g_barQ[1]=0.17;g_barQ[2]=0.5;g_barQ[3]=0.86;
+        g_barOrder[0]=7;g_barOrder[1]=6;g_barOrder[2]=5;g_barOrder[3]=4;
+        DrawBarPreview(NULL,764,220,4,4,382,100,44,9,96,0,220);
+        CHECK(circleFill[1]==g_liveCols[6]&&circleX[1]<382&&circleX[3]>382);
+        CHECK(g_barQ[1]==0.17&&g_barOrder[1]==6&&g_cfg.inputs.cameraMirror==0);
     } else if(!strcmp(scenario,"position")) {
         words[64]=9;Encode();PollLivePreviewFrame();
         for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {

@@ -23,6 +23,33 @@ static void AddHit(RECT r, int kind, int index) {
     }
 }
 
+/* Mirrored owner-facing loop, retaining canonical lamp IDs/positions. */
+static void DrawBarPreview(uint32_t *px,int W,int H,int kn,int bn,
+                           float ringCx,float ringCy,float ringR,float dotR,
+                           int dpi,int clipTop,int clipBottom) {
+    if (bn > 0) SmoothRingTrack(px, W, H, ringCx, ringCy, ringR, (float)S(3, dpi),
+                    COL_BORDER, clipTop, clipBottom);
+    for (int i = 0; i < bn; i++) {
+        /* Place each lamp at its established ring angle (layout.txt), so the
+           dots show the real loop order the engine's effects travel through.
+           Without the layout the ring falls back to even index order. */
+        int lamp = kn + i;
+        double frac = (double)i / (double)bn;
+        if (i < g_barLayoutN) {
+            lamp = g_barOrder[i];
+            if (lamp < 0 || lamp >= 64) lamp = kn + i;
+            frac = g_barQ[i];
+        }
+        double ang = -1.5707963267948966 + 6.283185307179586 * frac;
+        /* Owner-facing horizontal mirror ONLY. Do not reverse lamp order,
+           physical output, saved geometry or the already-mirrored camera. */
+        float dx = ringCx - ringR * (float)cos(ang);
+        float dy = ringCy + ringR * (float)sin(ang);
+        SmoothCircle(px, W, H, dx, dy, dotR,
+                     g_liveCols[lamp], COL_BORDER, clipTop, clipBottom);
+    }
+}
+
 static void DrawSuiteBtn(HDC hdc, uint32_t *px, int W, int H, HFONT font, RECT r,
                          const wchar_t *label, int style, BOOL hot, int dpi, int ct, int cb) {
     COLORREF fill = hot ? COL_SEC_HOV : COL_SEC_BTN;
@@ -220,7 +247,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     SelectObject(mem, fCard);
     SetTextColor(mem, COL_TEXT);
     RECT c1Title = { c1.left + S(64, dpi), c1.top + S(14, dpi), c1.right - S(150, dpi), c1.top + S(38, dpi) };
-    DrawTextW(mem, g_hasLiveFrame ? L"Live lighting" : L"Lighting - no fresh output", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    DrawTextW(mem, g_hasLiveFrame ? L"Palette preview" : L"Preview - no fresh frame", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     /* Status Pill on Card 1 */
     SelectObject(mem, fBadge);
@@ -238,7 +265,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
 
     /* 4-Zone Keyboard strip + 12-Zone Light Bar ring. The bar is a closed
        loop on the real machine: its last lamp sits right next to its first,
-       so the preview draws it as a ring (clockwise from the top). The old
+       so the preview draws it as an owner-facing mirrored ring (from the top). The old
        straight strip hid the seam and read the zones out of order. */
     int stripY = c1.top + S(82, dpi), stripH = S(28, dpi);
     int innerW = CW - S(32, dpi);
@@ -261,25 +288,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     float ringCy = (float)(c1.top + S(96, dpi));
     float ringR  = (float)S(44, dpi);
     float dotR   = (float)S(9, dpi);
-    if (bn > 0) SmoothRingTrack(px, W, H, ringCx, ringCy, ringR, (float)S(3, dpi),
-                    COL_BORDER, listTop, listBot);
-    for (int i = 0; i < bn; i++) {
-        /* Place each lamp at its established ring angle (layout.txt), so the
-           dots show the real loop order the engine's effects travel through.
-           Without the layout the ring falls back to even index order. */
-        int lamp = kn + i;
-        double frac = (double)i / (double)bn;
-        if (i < g_barLayoutN) {
-            lamp = g_barOrder[i];
-            if (lamp < 0 || lamp >= 64) lamp = kn + i;
-            frac = g_barQ[i];
-        }
-        double ang = -1.5707963267948966 + 6.283185307179586 * frac;
-        float dx = ringCx + ringR * (float)cos(ang);
-        float dy = ringCy + ringR * (float)sin(ang);
-        SmoothCircle(px, W, H, dx, dy, dotR,
-                     g_liveCols[lamp], COL_BORDER, listTop, listBot);
-    }
+    DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,listTop,listBot);
 
     SelectObject(mem,fSmall); SetTextColor(mem,COL_MUTED);
     wchar_t zoneLabel[80];
@@ -288,7 +297,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     else _snwprintf(zoneLabel,79,L"Keyboard - waiting");
     DrawTextW(mem,zoneLabel,-1,&keysLabel,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
     RECT barLabel={barLeft,c1.top+S(154,dpi),c1.right-S(16,dpi),c1.top+S(174,dpi)};
-    if(g_hasLiveFrame) _snwprintf(zoneLabel,79,L"Bar - %d lamps / loop view",g_liveBarN);
+    if(g_hasLiveFrame) _snwprintf(zoneLabel,79,L"Bar - %d lamps / mirrored loop",g_liveBarN);
     else _snwprintf(zoneLabel,79,L"Bar - waiting");
     DrawTextW(mem,zoneLabel,-1,&barLabel,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
     RECT positionLane={c1.left+S(16,dpi),c1.top+S(180,dpi),c1.right-S(16,dpi),c1.top+S(246,dpi)};

@@ -74,6 +74,7 @@ static void TickFixture(void) {
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
     CHECK(ComputerLoad(0.2,0,0.8,0)==0.8);
+    CHECK(HeadPosition(0.1,0.2)==0&&HeadPosition(0.9,0.2)==1&&HeadPosition(0.5,1)==0.5&&HeadPosition(NAN,0.2)==-1);
     CHECK(HeadFresh(0)&&HeadFresh(0.75)&&!HeadFresh(-0.0001)&&!HeadFresh(0.7501)&&!HeadFresh(NAN)&&!HeadFresh(INFINITY));
     if(!strcmp(scenario,"clock-front")) {
         CHECK(NightBias(23,23,7)==0&&NightBias(0,23,7)==1&&NightBias(6,23,7)==1&&NightBias(7,23,7)==0);

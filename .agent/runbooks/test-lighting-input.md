@@ -1,6 +1,80 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## LED preview, named library and output white balance (current)
+## Palette preview / face range / mirrored Bar / damped steering (current)
+
+Owner asks for palette colours independent of LED compensation, usable face
+edges reaching the Bar tracking bounds, mirrored Bar preview, and PID-style
+overshoot control. Palette/library/whole looks and camera permissions unchanged.
+
+Palette preview captures rendered RGB after effect/ordinary curve/brightness,
+before own device gains/channel maxima/dither. Separate accepted snapshot only
+promotes after complete successful or unchanged Push. Failed/partial reports
+retain the last accepted preview. Zero gains can leave HID unchanged while new
+palette colours still promote; do not divide corrected RGB by gains. White
+remains neutral onscreen under Green/Blue reductions, not a physical white-point
+claim. Static/leave-white and raw checker/Blank have explicit staging too.
+Native title says Palette preview; lamps plus Current/Destination remain.
+
+Bar preview reflects only drawn X, not Y/front/IDs/order/physical output, saved
+geometry or incoming CameraMirror. Layout angles/colour ownership stay intact;
+canonical numeric path lane is not a second left/right transform. No fresh Bar
+frame still means no invented ring lamps.
+
+Face steering maps normalized rectangle centre/width as
+(centre-width/2)/(1-width), clamped; full-width box -> centre, invalid -> absent.
+Raw selection/telemetry remains raw; existing CameraMirror applied once. Remove
+extra0.08/0.84 aim inset and face goal deadband. Shared logical face bounds0..1
+project smoothly into Bar0.25..0.75 front half; Playing still roams the ring.
+P4/D4/I0 steering uses fixed120Hz substeps, bounded0.45 acceleration + existing
+pace cap, derivative on velocity, no integral history/wind-up and no held-goal
+crossing. Reversals brake; revocation cannot snap an edge pose to roam inset.
+Other steering/model/consent/freshness/loss/interest/energy behavior stays.
+
+Optional installed checks (not a log/measurement prerequisite):
+- Use a white palette; lower output Green/Blue, including0. Preview stays white
+  while physical output changes. Normal brightness/effect animation still shows.
+- With both existing camera + face consents enabled, move a detected face box
+  to either frame edge; its width should no longer leave an extra unused range.
+  Watch Bar front endpoints and a left/right reversal/settle. CameraMirror is
+  still the input switch; the display mirror must not reverse hardware again.
+- Off/stale/pause/revoke should clear current evidence and release focus as
+  before, without teleporting the pose. Windows pixels/interaction, real face
+  accuracy/feel, physical front/order/flicker and LED white remain OPEN.
+
+Verification to date: all8 builds/full uncached checks in both dependency states,
+372 Windows-app methods;166 lighting methods/13 UBSan native compilations;
+unmodified230987-character C#5 compile/165 references + all7 CoreCLR replays.
+Actual Frame tests cover intended RGB under independent/zero calibration, mixed
+63/127/255 maxima/dither, failed/partial/unchanged transfers, Off/Blank/static/raw,
+both palette owners, multiple face sizes,5/60/144/240Hz, camera mirror, endpoint
+reach and smooth revocation. Native real drawing tests cover mapped/nonuniform
+loop colour IDs/direction at96..192DPI/644..1144 widths. PD tests exercise braking,
+arrival, reversal, jitter, velocity/acceleration caps, reset and no wind-up.
+Full1472/1472 mutations detected;0 survivors/stale/errors/skips;515-test clean
+pre/post gates. All1426 previous IDs/order/labels/routes retained,46 appended;
+3 equivalent needle ports: kbl-quant-10/kbl-head-48/kbl-head-50.
+Independent432-file byte audit +98-source restoration;1154.128s,one worker,
+no verdict cache/no source edits during sweep. Canonical registry SHA256
+`1e4f7c5cf7621c7cd81e20b28b68a1981afa8c8129568a2c80479713d2304c41`;
+98-source SHA256
+`7dbe69c5cb27fcf73ca5c4e91ebf5e11e41d65ac4e2803e6bae93f55e758433f`.
+Lighting643072bytes SHA256
+`6ac20106effb446b98a95868e25ddd006f7ae1c923bd00ecdddca98084a974c0` embeds exact
+354074-byte Aura SHA256
+`8ab8ba93964aa77cf84a648c61e929b9490b32c590089f121d6543d7e036e1ba`.
+
+Keep shared activity/Keys ownership, exactly Energy/Interest, own Off/brightness/
+calibration, library/whole-look/picker storage, saved geometry/effects, all source
+privacy/lifecycle, exact master/curve/HID lock/pacing/PinGate/single-engine and
+ASCII/C#5. Hub2.8.75 and other7 EXEs/model/trainer/shared art unchanged. Separate
+implementation then RELEASED marker commits, both build/check-gated and pushed
+together on current Arena branch; no main merge/force-push. Prove stopped before
+replacement. Exact-tip Windows CI/public readback are post-push evidence, not
+inferred from local compilation. NEXT physical/Bar checks -> Balance/Steady ->
+Tray audits -> processed preview. Icons/renumbering PAUSED; Orca PARKED;
+optimization DEFERRED; reconciliation OPEN; no additional owner-log request.
+
+## Prior LED preview, named library and output white balance (historical)
 
 Owner chose LED preview + current/destination lane, and a clearer named colour/
 palette library, not a restart-loss diagnosis. White report concerns actual LEDs

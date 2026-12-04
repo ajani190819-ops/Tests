@@ -106,10 +106,16 @@ Line numbers drift — search for the symbol names.
      Solid/leave-white also calibrate, raw zone/chase diagnostics do not.
      Link/whole-look/library do not copy gains. No palette/master rewrite, gain
      boost, measured profile or physical white/brightness-recovery claim.
-   - Native preview keeps actual RGB lamps plus selected-output Current/blue,
-     Destination/gold-ring lane; width or canonical perimeter/front inverse.
-     Off/stale/owner/flags reject, no fabricated lamp count; front not measured.
-     Windows dialog appearance and physical white/front/order/flicker remain open.
+   - Palette preview: intended RGB after effect/brightness, before white balance/
+     channel maxima/dither; staging + accepted snapshot, including zero gains.
+     Complete-success/unchanged Push promotes, failed/partial does not. HID cache
+     unchanged. Native Bar X mirrored only, no lamp/input reversal; Current/blue,
+     Destination/gold-ring lane uses width/canonical path, not measured front.
+     Off/stale/owner/flags reject; no fabricated count. Face input expands detected
+     centre travel by rectangle width, CameraMirror once, no extra aim/deadband
+     inset; front-half projection retained. Fixed120Hz P4/D4/I0, accel<=0.45,
+     existing pace cap, arrival guard and smooth edge revoke; other motion intact.
+     Windows appearance, camera feel and physical white/front/order/flicker OPEN.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.
 

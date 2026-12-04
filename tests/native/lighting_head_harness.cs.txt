@@ -228,6 +228,39 @@ public static class LightingHeadReplay {
     e.Inputs.Camera=true;e.Groups[0].Master=e.Groups[1].Master=0;e.MotionTestFrame(12,0.1);
     Check(e.AliveHeadX<0&&e.AliveHeadState==5&&!e.Groups[0].Creature.Ready,"manual Off retained head steering");
   }
+  static void RangeAndControl() {
+    foreach(double width in new double[] {0.2,0.6}) foreach(int rate in new int[] {5,240})
+    foreach(bool mirror in new bool[] {false,true}) foreach(int owner in new int[] {0,1}) foreach(int side in new int[] {0,1}) {
+      LampEngine e=new LampEngine();e.MotionTestInit("alive");e.Sys=null;
+      e.Groups[1-owner].Effect="static";e.Inputs=new AliveOptions {Computer=false,Camera=true,HeadTracking=true,CameraMirror=mirror,BarFront=125};
+      HeadWorker worker=new HeadWorker(delegate(ManualResetEvent stop) {throw new Exception("synthetic tracking must not start detector");});
+      e.Head=worker;worker.State=3;double x=side==0?width*0.5:1-width*0.5;
+      for(int i=0;i<14*rate;i++) {
+        worker.Latest=new HeadSample(x,0.4,width,0.3,RoomCamera.Clock(),1,true);e.MotionTestFrame(i/(double)rate,1.0/rate);
+      }
+      double end=(side==1)!=mirror?1:0;
+      Check(System.Math.Abs(e.Groups[0].Creature.Goal-end)<1e-5&&System.Math.Abs(e.Groups[0].Creature.Position-end)<0.002,"actual Frame face edge did not reach keyboard tracking bound");
+      Check(System.Math.Abs(e.Groups[1].Creature.Goal-(0.25+0.5*end))<1e-5&&System.Math.Abs(e.Groups[1].Creature.Position-(0.25+0.5*end))<0.001,"actual Frame face edge did not reach bar front bound");
+      Check(e.AliveHeadX==x&&e.AliveHeadW==width&&e.Inputs.CameraMirror==mirror,"steering normalization rewrote sample/consent");
+      double before=e.Groups[0].Creature.Position;e.Inputs.HeadTracking=false;e.MotionTestFrame(15,1.0/240);
+      Check(e.Groups[0].Creature.Target!=7&&System.Math.Abs(e.Groups[0].Creature.Position-before)<0.001,"revocation snapped the edge pose or retained face target");
+    }
+    MethodInfo steer=typeof(AliveAgent).GetMethod("Steer",BindingFlags.Instance|BindingFlags.NonPublic);
+    foreach(int side in new int[] {0,1}) {
+      AliveAgent a=new AliveAgent();a.Mode=2;a.Target=7;a.Position=0.5;a.Goal=side;a.Velocity=side==0?0.18:-0.18;
+      double peak=a.Position;
+      for(int i=0;i<120*12;i++) {
+        steer.Invoke(a,new object[] {1.0/120,false,0.18});
+        Check(a.Position>=0&&a.Position<=1&&System.Math.Abs(a.Velocity)<=0.18,"actual PD pose/rate limit failed");
+        peak=side==0?System.Math.Max(peak,a.Position):System.Math.Min(peak,a.Position);
+      }
+      Check(System.Math.Abs(a.Position-a.Goal)<0.0001&&System.Math.Abs(peak-0.5)<0.04,"actual PD overshot reversal/failed to settle");
+      a.Goal=1-side;for(int i=0;i<120;i++) steer.Invoke(a,new object[] {1.0/120,false,0.18});
+      Check(System.Math.Abs(a.Position-side)>0.1,"actual PD accumulated edge wind-up");
+      a.Reset();Check(a.Position==0.5&&a.Velocity==0&&a.Target==0,"PD state survived reset");
+    }
+    Console.WriteLine("Lighting actual C# face travel normalization/front endpoints/mirror/PD/revocation passed (synthetic rectangles, both owners)");
+  }
   // Probe the unmodified assembly on Windows with a blank, synthetic image.
   // Unsupported OS/API is reported, not replaced by fabricated detections.
   public static void ProbeOS(Assembly original) {
@@ -255,7 +288,7 @@ public static class LightingHeadReplay {
     Console.WriteLine("Windows built-in face API synthetic blank-image probe: "+(available?"supported / no faces":"unsupported / opt-in fallback required")+"; no camera opened");
   }
   public static void Run() {
-    PixelsAndSelection();NativeABI();WorkerLifetime();ActualFrame();
+    PixelsAndSelection();NativeABI();WorkerLifetime();ActualFrame();RangeAndControl();
     Console.WriteLine("Lighting actual C# face-position pixels/selection/WinRT ABI/worker/Frame regressions passed (synthetic only; no identity or physical capture)");
   }
 }

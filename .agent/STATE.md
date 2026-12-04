@@ -23,20 +23,18 @@ Save/M4 confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** LED preview + Current/Destination;32 named colours/palettes.
-  Neutral-default per-output RGB reductions; blue-white cause/calibration OPEN.
-  No palette/master rewrite/boost; Windows/LED OPEN.
-  Shared Tracking/Playing/Resting/Listening; Keys wins, own gains/Off,
+- **KBL-01 CURRENT:** Palette LED preview + Current/Destination;32 named entries.
+  RGB correction independent; Bar picture mirrored only. Face extent -> full
+  front bounds; damped PD/I0, smooth revoke. Physical white/calibration OPEN.
+  Keys-owned shared Tracking/Playing/Resting/Listening; own gains/Off,
   saved settings/width/front/ring/exit restore. Energy/Interest, boredom internal;
-  Meaningful change renews Interest not Energy. CPU/GPU max -> slow warm tint/
-  body/dim-only shimmer, no heat guess. Sound delays rest; spikes ignored.
-  Frozen223-param; face+Camera opt-in/2hits/750ms;
-  pause/Stopping/no-overlap. Computer ON; other inputs/room gain OFF.
-  Keep5..240/s,exact master/curve,HID lock/pacing/PinGate/single-engine,ASCII/C#5.
-  1426/1426 mutations verified.
-  **NEXT** physical/flicker/capability/
-  mapping -> Balance/Steady -> independent Tray audits -> processed preview.
-  Icons PAUSED. `test-lighting-input.md`.
+  meaningful change renews Interest not Energy. CPU/GPU max -> slow warm tint/
+  body/dim-only shimmer; no heat guess. Sound delays rest; spikes ignored.
+  Frozen223-param; face+Camera opt-in/2hits/750ms; pause/Stopping/no-overlap.
+  Computer ON; other inputs/room gain OFF. Keep5..240/s,exact master/curve,
+  HID lock/pacing/PinGate/single-engine,ASCII/C#5. 1472/1472 mutations verified.
+  **NEXT** physical/flicker/capability/mapping -> Balance/Steady -> independent
+  Tray audits -> processed preview. Icons PAUSED. `test-lighting-input.md`.
 
 ## Released / owner-reported good
 

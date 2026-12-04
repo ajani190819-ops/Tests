@@ -551,6 +551,33 @@ public sealed class AliveAgent {
     if (loop) { if (d > 0.5) d -= 1.0; else if (d < -0.5) d += 1.0; }
     return d;
   }
+  void Steer(double motionStep, bool loop, double limit) {
+    bool face = Mode == 2 && Target == 7;
+    // Leaving an edge-tracking pose must not snap back to the roam inset.
+    double low = face ? 0.0 : Math.Min(0.02, Position);
+    double high = face ? 1.0 : Math.Max(0.98, Position);
+    if (face) {
+      // Critically damped PD (P=4, D=4), derivative on measured velocity:
+      // no derivative kick from detector steps. I=0 deliberately: this pose
+      // has no static load/bias to cancel and cannot accumulate wind-up.
+      double error = Delta(Goal, Position, loop);
+      double acceleration = Math.Max(-0.45, Math.Min(0.45, 4.0 * error - 4.0 * Velocity));
+      Velocity = Math.Max(-limit, Math.Min(limit, Velocity + acceleration * motionStep));
+      double travel = Velocity * motionStep;
+      // Stop on the held destination instead of crossing it and ringing.
+      if (error * travel >= 0.0 && Math.Abs(travel) >= Math.Abs(error)) {
+        Position = Goal; Velocity = 0.0;
+      } else Position += travel;
+    } else {
+      double desired = Math.Max(-limit, Math.Min(limit, Delta(Goal, Position, loop) * 1.8));
+      Velocity = AliveMath.Follow(Velocity, desired, motionStep, 0.7);
+      Position += Velocity * motionStep;
+    }
+    if (loop) Position -= Math.Floor(Position);
+    else if (Position < low || Position > high) {
+      Position = Math.Max(low, Math.Min(high, Position)); Velocity = 0.0;
+    }
+  }
   static bool Permitted(int target, int mask) {
     return target == 1 ? (mask & 1) != 0 : target == 2 ? (mask & 6) != 0 : target >= 3 && (mask & 8) != 0;
   }
@@ -766,10 +793,10 @@ public sealed class AliveAgent {
             // Face rectangles supply only horizontal position; otherwise use
             // the original coarse-motion aim, not gaze. A perimeter attends
             // across its FRONT half instead of mapping left/right round the back.
-            double sourceAim = Target == 7 ? 0.08 + headPosition * 0.84 : output[4];
+            double sourceAim = Target == 7 ? headPosition : output[4];
             double aim = perimeter ? 0.5 + (sourceAim - 0.5) * 0.5 : sourceAim;
             if (change) Goal = aim;
-            else if (Math.Abs(Delta(aim, Goal, loop)) > (Target == 7 ? 0.01 : 0.025)) Goal = AliveMath.Follow(Goal, aim, Step * 6.0, Target == 7 ? 0.35 : 2.0);
+            else if (Target == 7 || Math.Abs(Delta(aim, Goal, loop)) > 0.025) Goal = AliveMath.Follow(Goal, aim, Step * 6.0, Target == 7 ? 0.35 : 2.0);
           } else if (Mode == 1 && (change || arrival > 0.45)) {
             // Playing is recognisable travel with short turnarounds, not
             // a random state/position choice or a long motionless lease.
@@ -800,13 +827,7 @@ public sealed class AliveAgent {
       Pace = AliveMath.Follow(Pace, AliveMath.Unit(wantPace + pressurePace), motionStep, 1.0);
       Blend = AliveMath.Follow(Blend, 0.85, motionStep, 2.0);
       double limit = (0.06 + 0.14 * Pace) * (1.0 - SleepDepth);
-      double desired = Math.Max(-limit, Math.Min(limit, Delta(Goal, Position, loop) * 1.8));
-      Velocity = AliveMath.Follow(Velocity, desired, motionStep, 0.7);
-      Position += Velocity * motionStep;
-      if (loop) Position -= Math.Floor(Position);
-      else if (Position < 0.02 || Position > 0.98) {
-        Position = Math.Max(0.02, Math.Min(0.98, Position)); Velocity = 0.0;
-      }
+      Steer(motionStep, loop, limit);
     }
     if (remainder < 0.0) remainder = 0.0;
   }
@@ -839,6 +860,14 @@ public static class AliveMath {
   public static double Follow(double value, double target, double dt, double seconds) {
     if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5) return value;
     return value + (target - value) * (1.0 - Math.Exp(-dt / seconds));
+  }
+  // A face touching the image edge still has an inset rectangle centre.
+  // Map its available travel (frame width minus face width), not 0..frame.
+  // Keep the published rectangle untouched; a full-width face has no travel.
+  public static double HeadPosition(double centre, double width) {
+    if (Double.IsNaN(centre) || Double.IsInfinity(centre) || centre < 0.0 || centre > 1.0 ||
+        Double.IsNaN(width) || Double.IsInfinity(width) || width <= 0.0 || width > 1.0) return -1.0;
+    return width == 1.0 ? 0.5 : Unit((centre - width * 0.5) / (1.0 - width));
   }
   public static bool HeadFresh(double age) { return age >= 0.0 && age <= 0.75; }
   public static bool Fresh(double age) {
@@ -1622,6 +1651,10 @@ public class LampEngine {
   byte[][] bufs;
   int nbatch;
   double[] fr, fg, fb;
+  // Intended rendered colour, BEFORE device RGB attenuation/quantisation.
+  // Promotion follows a complete successful (or unchanged) HID transaction.
+  double[] previewR, previewG, previewB;
+  int[] shownR, shownG, shownB;
   double[] heat;
   Random rnd = new Random();
 
@@ -1771,6 +1804,8 @@ public class LampEngine {
         bufs[bi] = b;
       }
       fr = new double[LampCount]; fg = new double[LampCount]; fb = new double[LampCount];
+      previewR = new double[LampCount]; previewG = new double[LampCount]; previewB = new double[LampCount];
+      shownR = new int[LampCount]; shownG = new int[LampCount]; shownB = new int[LampCount];
       er = new double[LampCount]; eg = new double[LampCount]; eb = new double[LampCount];
       SeedDither();
       pr = new int[LampCount]; pg = new int[LampCount]; pb = new int[LampCount];
@@ -1897,6 +1932,7 @@ public class LampEngine {
     if (RoomFactor != 1.0) br *= RoomFactor;
     if (br <= 0.0005) {
       fr[i] = 0.0; fg[i] = 0.0; fb[i] = 0.0;
+      previewR[i] = previewG[i] = previewB[i] = 0.0;
       // Reset to this lamp's seed, not to zero. Zeroing every lamp at once
       // re-synced them, so when the group lit again (master slider back up, or
       // an effect's black phase ending) all four keyboard lamps - which carry
@@ -1921,6 +1957,7 @@ public class LampEngine {
     if (r < 0) r = 0; else if (r > 255) r = 255;
     if (g < 0) g = 0; else if (g > 255) g = 255;
     if (b < 0) b = 0; else if (b > 255) b = 255;
+    previewR[i] = r; previewG[i] = g; previewB[i] = b;
     // Correct the physical output, AFTER the unchanged brightness curve and
     // clamping, BEFORE quantisation. Never renormalise/boost another channel.
     OutputBalance balance = gr.Balance;
@@ -2381,8 +2418,9 @@ public class LampEngine {
   // ---- live frame publishing -------------------------------------
   // The control panel used to redraw the preview by re-implementing the
   // effects in PowerShell, which only ever matched for the simplest ones.
-  // Instead we publish the real post-dither bytes - exactly what went out
-  // over USB - and let the panel just display them.
+  // Publish the actual rendered palette/effect/brightness BEFORE hardware
+  // RGB compensation and quantisation, after an accepted frame transaction.
+  // The preview is not a measurement or reconstruction of physical LED RGB.
   public string FramePath = null;      // null = don't publish
   public int    FrameHz    = 20;       // cap: the panel cannot use more
   double nextFrameAt = -1.0;
@@ -2497,6 +2535,30 @@ public class LampEngine {
     lock (pubLock) { pendingLayout = txt; }
   }
 
+  // Display RGB is independent of hardware channel gains (including zero).
+  static int PreviewByte(double value) {
+    if (Double.IsNaN(value) || value <= 0.0) return 0;
+    if (value >= 255.0) return 255;
+    return (int)(value + 0.5);
+  }
+
+  void CommitPreview() {
+    for (int i = 0; i < LampCount; i++) {
+      shownR[i] = PreviewByte(previewR[i]);
+      shownG[i] = PreviewByte(previewG[i]);
+      shownB[i] = PreviewByte(previewB[i]);
+    }
+  }
+
+  void WritePreviewColours(byte[] buffer, ref int w) {
+    for (int i = 0; i < LampCount; i++) {
+      int r = shownR[i], g = shownG[i], b = shownB[i];
+      buffer[w++] = (byte)hexPairs[(r >> 4) & 15]; buffer[w++] = (byte)hexPairs[r & 15];
+      buffer[w++] = (byte)hexPairs[(g >> 4) & 15]; buffer[w++] = (byte)hexPairs[g & 15];
+      buffer[w++] = (byte)hexPairs[(b >> 4) & 15]; buffer[w++] = (byte)hexPairs[b & 15];
+    }
+  }
+
   // Trace shares the existing latest-only, background-written preview. The
   // render thread encodes fixed bounded integers only; never opens a file.
   static int TraceUnit(double value) { return (int)(AliveMath.Unit(value) * 1000.0 + 0.5); }
@@ -2607,19 +2669,9 @@ public class LampEngine {
     int w = 0;
     string head = n.ToString() + ";";
     for (int i = 0; i < head.Length; i++) frameBuf[w++] = (byte)head[i];
-    for (int i = 0; i < n; i++) {
-      int r = pr[i], g = pg[i], b2 = pb[i];
-      if (r < 0) r = 0; if (g < 0) g = 0; if (b2 < 0) b2 = 0;
-      // pr/pg/pb are device levels (0..MaxR); scale back to 0..255 so the
-      // panel does not need to know the device's logical maximum.
-      if (MaxR > 0 && MaxR != 255) r = (r * 255) / MaxR;
-      if (MaxG > 0 && MaxG != 255) g = (g * 255) / MaxG;
-      if (MaxB > 0 && MaxB != 255) b2 = (b2 * 255) / MaxB;
-      if (r > 255) r = 255; if (g > 255) g = 255; if (b2 > 255) b2 = 255;
-      frameBuf[w++] = (byte)hexPairs[(r >> 4) & 15]; frameBuf[w++] = (byte)hexPairs[r & 15];
-      frameBuf[w++] = (byte)hexPairs[(g >> 4) & 15]; frameBuf[w++] = (byte)hexPairs[g & 15];
-      frameBuf[w++] = (byte)hexPairs[(b2 >> 4) & 15]; frameBuf[w++] = (byte)hexPairs[b2 & 15];
-    }
+    // Palette/effect/brightness are visible; hardware white balance is not.
+    // Never divide by gains: a zero-gain channel has no recoverable wire RGB.
+    WritePreviewColours(frameBuf, ref w);
     WriteAliveTrace(frameBuf, ref w);
     // Hand the bytes to the writer thread. This is a buffer copy and
     // nothing else - no file handle is opened on the render thread - so it
@@ -2778,7 +2830,10 @@ public class LampEngine {
     // qualify a later scheduler-only miss as device overload.
     WriteUs = 0;
     // Nothing moved, not even by one dithered step: skip the transfer.
-    if (!changed) return;
+    if (!changed) {
+      // Intended colours may change behind zero gains or a quantisation step.
+      CommitPreview(); return;
+    }
 
     long t0 = Stopwatch.GetTimestamp();
     bool allOk = true;
@@ -2804,6 +2859,7 @@ public class LampEngine {
     // arrives, so losing that second write strands exactly those lamps.
     if (allOk) {
       for (int i = 0; i < LampCount; i++) { pr[i] = nr[i]; pg[i] = ng[i]; pb[i] = nb2[i]; }
+      CommitPreview();
     }
 
     // One failed write is noise (a busy endpoint). A run of them means the
@@ -3185,11 +3241,12 @@ public class LampEngine {
     int permits = (Inputs.Computer ? 1 : 0) | (Inputs.Playback ? 2 : 0) | (Inputs.Microphone ? 4 : 0) | (Inputs.Camera ? 8 : 0);
     double night = Inputs.Computer && Inputs.Clock && Sys != null ? AliveMath.NightBias(Sys.LocalHour, Inputs.NightStart, Inputs.NightEnd) : 0.0;
     bool swap = Inputs.CameraMirror;
+    double head = AliveMath.HeadPosition(AliveHeadX, AliveHeadW);
     sharedAlive.Advance(dt, 1.0, false, AliveActivity, brainLoad, AliveSound,
                         swap ? brainD : brainA, swap ? brainC : brainB,
                         swap ? brainB : brainC, swap ? brainA : brainD, brainBattery,
                         night, permits, false, Inputs.Camera && Inputs.HeadTracking,
-                        AliveHeadX < 0.0 ? -1.0 : swap ? 1.0 - AliveHeadX : AliveHeadX,
+                        head < 0.0 ? -1.0 : swap ? 1.0 - head : head,
                         hearing.Rhythm, hearing.Startle, hearing.Pulse);
   }
 
@@ -3938,6 +3995,7 @@ public class LampEngine {
   public void SetOne(int idx, int r, int g, int b) {
     if (idx < 0 || idx >= LampCount) return;
     fr[idx] = r; fg[idx] = g; fb[idx] = b;
+    previewR[idx] = r; previewG[idx] = g; previewB[idx] = b;
     er[idx] = 0; eg[idx] = 0; eb[idx] = 0;
   }
 
@@ -3950,6 +4008,7 @@ public class LampEngine {
   public void Blank() {
     for (int i = 0; i < LampCount; i++) {
       fr[i]=0; fg[i]=0; fb[i]=0;
+      previewR[i]=previewG[i]=previewB[i]=0;
       er[i]=0; eg[i]=0; eb[i]=0;
     }
     Push(true);
@@ -3964,6 +4023,7 @@ public class LampEngine {
     if (rr < 0) rr = 0;     if (gg < 0) gg = 0;     if (bb < 0) bb = 0;
     for (int i = 0; i < LampCount; i++) {
       fr[i]=rr; fg[i]=gg; fb[i]=bb;
+      previewR[i]=rr; previewG[i]=gg; previewB[i]=bb;
       er[i]=0;  eg[i]=0;  eb[i]=0;
     }
     // One-shot static / leave-white use the same destination calibration.
@@ -5826,7 +5886,7 @@ foreach ($z in @($zDeck, $zBar)) { $z.Master = [double]$Master }
 # Restore BEFORE the first render frame, not only on a later theme timestamp.
 Set-StartupPreferences $eng @($zDeck, $zBar) $Smooth
 
-# The panel draws its preview from this: the real bytes the engine sends,
+# The panel draws the accepted rendered palette before hardware correction,
 # not a reproduction of the effect. Set before anything drives the device
 # so Blank()/Solid() and the very first frames are all published.
 $frameFile = Join-Path $env:LOCALAPPDATA 'KeyboardLighting\frame.txt'
