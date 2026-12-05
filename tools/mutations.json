@@ -16318,5 +16318,265 @@
   "tests": [
    "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_native_route_is_explicit_memory_only_noncapturing_and_never_flushes_lighting_preferences"
   ]
+ },
+ {
+  "id": "kbl-capture-key-00",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "return key == VK_SNAPSHOT ||",
+  "new": "return (key == VK_SNAPSHOT && modifiers != 0) ||",
+  "label": "Claim unmodified Print Screen",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-01",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "return key == VK_SNAPSHOT ||",
+  "new": "return (key == VK_SNAPSHOT && modifiers == 0) ||",
+  "label": "Claim modified Print Screen",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-02",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "return key == VK_SNAPSHOT ||",
+  "new": "return (key == VK_SNAPSHOT && 0) ||",
+  "label": "Drop the Print Screen reservation",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-03",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(key == 'S' || key == 'R')",
+  "new": "(key == 'R')",
+  "label": "Claim the image-snipping shortcut",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-04",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(key == 'S' || key == 'R')",
+  "new": "(key == 'S')",
+  "label": "Claim the video-snipping shortcut",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-05",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(modifiers & (MOD_WIN | MOD_SHIFT)) == (MOD_WIN | MOD_SHIFT)",
+  "new": "modifiers == (MOD_WIN | MOD_SHIFT)",
+  "label": "Fail reservation with extra modifiers or no-repeat",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-06",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(modifiers & (MOD_WIN | MOD_SHIFT)) == (MOD_WIN | MOD_SHIFT)",
+  "new": "(modifiers & MOD_WIN) != 0",
+  "label": "Reserve Windows S/R without Shift",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-07",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(modifiers & (MOD_WIN | MOD_SHIFT)) == (MOD_WIN | MOD_SHIFT)",
+  "new": "(modifiers & MOD_SHIFT) != 0",
+  "label": "Reserve Shift S/R without Windows",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-08",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(key == 'S' || key == 'R')",
+  "new": "(key != 'S' || key == 'R')",
+  "label": "Reserve unrelated Windows Shift keys",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-09",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "(modifiers & (MOD_WIN | MOD_SHIFT)) == (MOD_WIN | MOD_SHIFT)",
+  "new": "(modifiers & (MOD_WIN | MOD_SHIFT | MOD_CONTROL)) == (MOD_WIN | MOD_SHIFT | MOD_CONTROL)",
+  "label": "Require Control before protecting Snipping Tool",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-10",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 1, upMod, upKey)",
+  "new": "RegisterHotKey(hwnd, 1, dnMod, upKey)",
+  "label": "Use Down modifiers for custom Up binding",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-11",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 2, dnMod, dnKey)",
+  "new": "RegisterHotKey(hwnd, 2, upMod, dnKey)",
+  "label": "Use Up modifiers for custom Down binding",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-12",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "IsWindowsCaptureShortcut(upMod, upKey)",
+  "new": "IsWindowsCaptureShortcut(dnMod, dnKey)",
+  "label": "Validate the wrong binding before registering Up",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-13",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "IsWindowsCaptureShortcut(dnMod, dnKey)",
+  "new": "IsWindowsCaptureShortcut(upMod, upKey)",
+  "label": "Validate the wrong binding before registering Down",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-14",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "IsWindowsCaptureShortcut(upMod, upKey) || !RegisterHotKey(hwnd, 1, upMod, upKey)",
+  "new": "!RegisterHotKey(hwnd, 1, upMod, upKey) || IsWindowsCaptureShortcut(upMod, upKey)",
+  "label": "Register reserved Up key before checking it",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-15",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "IsWindowsCaptureShortcut(dnMod, dnKey) || !RegisterHotKey(hwnd, 2, dnMod, dnKey)",
+  "new": "!RegisterHotKey(hwnd, 2, dnMod, dnKey) || IsWindowsCaptureShortcut(dnMod, dnKey)",
+  "label": "Register reserved Down key before checking it",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-16",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, 0x74)",
+  "new": "RegisterHotKey(hwnd, 2, MOD_CONTROL | MOD_ALT, 0x74)",
+  "label": "Route Up fallback to Down action",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-17",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 2, MOD_CONTROL | MOD_ALT, 0x75)",
+  "new": "RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, 0x75)",
+  "label": "Route Down fallback to Up action",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-18",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, 0x74)",
+  "new": "RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, 0x75)",
+  "label": "Replace Up F5 fallback with F6",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-19",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 2, MOD_CONTROL | MOD_ALT, 0x75)",
+  "new": "RegisterHotKey(hwnd, 2, MOD_CONTROL | MOD_ALT, 0x74)",
+  "label": "Replace Down F6 fallback with F5",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-20",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, 0x74)",
+  "new": "RegisterHotKey(hwnd, 1, MOD_CONTROL, 0x74)",
+  "label": "Lose Alt from Up fallback",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-21",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "RegisterHotKey(hwnd, 2, MOD_CONTROL | MOD_ALT, 0x75)",
+  "new": "RegisterHotKey(hwnd, 2, MOD_ALT, 0x75)",
+  "label": "Lose Control from Down fallback",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-22",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "L\"UpMod\", MOD_CONTROL | MOD_ALT, path",
+  "new": "L\"UpMod\", MOD_SHIFT | MOD_ALT, path",
+  "label": "Change default Up modifiers",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-23",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "L\"DownKey\", 0x28, path",
+  "new": "L\"DownKey\", 0x27, path",
+  "label": "Change default Down key",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-24",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "IsWindowsCaptureShortcut(upMod, upKey) || !RegisterHotKey(hwnd, 1, upMod, upKey)",
+  "new": "IsWindowsCaptureShortcut(upMod, upKey) || RegisterHotKey(hwnd, 1, upMod, upKey)",
+  "label": "Reverse success/failure test for Up registration",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "kbl-capture-key-25",
+  "file": "keyboard-lighting/src/parts/brightness_hotkeys.c",
+  "old": "IsWindowsCaptureShortcut(dnMod, dnKey) || !RegisterHotKey(hwnd, 2, dnMod, dnKey)",
+  "new": "IsWindowsCaptureShortcut(dnMod, dnKey) || RegisterHotKey(hwnd, 2, dnMod, dnKey)",
+  "label": "Reverse success/failure test for Down registration",
+  "tests": [
+   "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
  }
 ]

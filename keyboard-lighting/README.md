@@ -2,6 +2,17 @@
 
 The executable, configuration, and strict compatibility constraints remain in Git; this page keeps the owner-facing diagnostics needed offline.
 
+## Windows capture shortcuts
+
+Prism's configurable brightness bindings leave **Print Screen**, **Win+Shift+S**
+and **Win+Shift+R** to Windows, even when an older or externally edited
+`presets.ini` requests one. Such a binding uses the existing Ctrl+Alt+F5/F6
+fallback without rewriting the file. Default Ctrl+Alt+Up/Down is unchanged.
+There is no screenshot button, capture launcher, permission or Windows-setting
+change. This prevents a possible binding conflict; it is **not a verified fix**
+for the reported normal Snipping Tool failure over suite windows or dialogs.
+That compatibility issue remains open; [scope and verification limits](../.agent/runbooks/test-windows-snipping.md).
+
 ## Separate output previews and shared Alive activity
 
 The native overview has separate **Keyboard** and **Light Bar** preview panels,

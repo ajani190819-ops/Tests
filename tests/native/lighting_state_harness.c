@@ -24,6 +24,9 @@ static int g_tab;
 #define MAX_PATH 260
 #define MOD_CONTROL 2
 #define MOD_ALT 1
+#define MOD_SHIFT 4
+#define MOD_WIN 8
+#define VK_SNAPSHOT 0x2c
 #define RGB(r,g,b) ((COLORREF)((r) | ((g)<<8) | ((b)<<16)))
 #define GetRValue(c) ((unsigned)((c)&255))
 #define GetGValue(c) ((unsigned)(((c)>>8)&255))

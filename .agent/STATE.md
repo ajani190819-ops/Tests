@@ -2,11 +2,11 @@
 
 **Active branch:** `git branch --show-current`; never hardcode.
 
-## Owner status / next
+## Owner / next
 
 Save/M4 confirmed. No additional log request.
 
-**Current focus / monitor (20 retained IDs):**
+**Focus / monitor (20 retained IDs):**
 - **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
   Wave0.0.58 default/fallback0.5/S127 cap; old0.0.53 historical, wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
   12V; PWM is not voltage conversion. Preview after Prism (native preferred/
@@ -36,8 +36,8 @@ Save/M4 confirmed. No additional log request.
   HID lock/pacing/PinGate/single-engine, ASCII/C#5.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
-  **NEXT** direction/physical/mapping -> Balance/Steady -> Tray -> processed
-  preview. Icons PAUSED.
+  **NEXT** Snipping -> direction/physical/mapping -> Balance/Steady -> Tray ->
+  processed preview. Icons PAUSED.
 
 ## Released / owner-reported good
 
@@ -47,9 +47,9 @@ Save/M4 confirmed. No additional log request.
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest
   colours. Pause/button wording recorded, not fixed or newly prioritized.
-- **APP-04:** AppReview 0.1.0; no target input/config/launch. Two Hub/Guard
-  images reviewed120DPI/use good; native fixture manual/unrun,
-  CI hook deferred; approval is not execution.
+- **APP-04:** AppReview0.1.0; no target input/config/launch. Hub/Guard120DPI
+  images/use good; fixture manual/unrun/CI deferred; approval!=execution.
+  Snipping OPEN; capture-key guard is not a fix. `test-windows-snipping.md`;
   `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
   Keep exact-point odds/attribution/cache/staging.

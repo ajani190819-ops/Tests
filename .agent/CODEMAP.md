@@ -443,12 +443,13 @@
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
 - L3  f StepMasterBrightness
-- L9  f RegisterBrightnessHotkeys
-- L27  f HelpForHit  — One-line plain-English explanation for every control, shown in the footer
-- L77  f FormatThemeBlock
-- L112  f WriteThemeJson
-- L140  f SyncLinkedZone
-- L150  f WriteHeartbeat
+- L11  f IsWindowsCaptureShortcut
+- L16  f RegisterBrightnessHotkeys
+- L34  f HelpForHit  — One-line plain-English explanation for every control, shown in the footer
+- L84  f FormatThemeBlock
+- L119  f WriteThemeJson
+- L147  f SyncLinkedZone
+- L157  f WriteHeartbeat
 
 ## keyboard-lighting/src/parts/brightness_master.c
 
@@ -1522,6 +1523,7 @@
 - L8931  f LightingColourLibraryTests
 - L9034  f LightingOutputBalanceTests
 - L9123  f LightingMicrophoneCapabilityTests
+- L9202  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

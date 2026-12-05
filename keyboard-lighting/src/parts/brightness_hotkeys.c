@@ -6,6 +6,13 @@ static void StepMasterBrightness(int dir) {
     SavePanelCfg();
 }
 
+/* Print Screen and Snipping Tool shortcuts stay Windows-owned, even when an
+   older/externally edited [Keys] section requests one. No remapping/launcher. */
+static BOOL IsWindowsCaptureShortcut(UINT modifiers, UINT key) {
+    return key == VK_SNAPSHOT ||
+           ((key == 'S' || key == 'R') && (modifiers & (MOD_WIN | MOD_SHIFT)) == (MOD_WIN | MOD_SHIFT));
+}
+
 static void RegisterBrightnessHotkeys(HWND hwnd) {
     wchar_t path[MAX_PATH];
     PresetPath(path);
@@ -13,9 +20,9 @@ static void RegisterBrightnessHotkeys(HWND hwnd) {
     UINT upKey = GetPrivateProfileIntW(L"Keys", L"UpKey", 0x26, path);
     UINT dnMod = GetPrivateProfileIntW(L"Keys", L"DownMod", MOD_CONTROL | MOD_ALT, path);
     UINT dnKey = GetPrivateProfileIntW(L"Keys", L"DownKey", 0x28, path);
-    if (!RegisterHotKey(hwnd, 1, upMod, upKey))
+    if (IsWindowsCaptureShortcut(upMod, upKey) || !RegisterHotKey(hwnd, 1, upMod, upKey))
         RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, 0x74);   /* fallback Ctrl+Alt+F5 */
-    if (!RegisterHotKey(hwnd, 2, dnMod, dnKey))
+    if (IsWindowsCaptureShortcut(dnMod, dnKey) || !RegisterHotKey(hwnd, 2, dnMod, dnKey))
         RegisterHotKey(hwnd, 2, MOD_CONTROL | MOD_ALT, 0x75);   /* fallback Ctrl+Alt+F6 */
 }
 

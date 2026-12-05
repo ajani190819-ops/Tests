@@ -136,8 +136,11 @@ product code/release. A fresh lighting log has since arrived; the separate
 receiver follow-up is tracked in [`test-lighting-input.md`](test-lighting-input.md),
 not as an AppReview change or proof that the physical hold issue is solved.
 
-The original Print Screen failure is not diagnosed by this tool or a CI fixture.
-Unsupported/blank capture results stay open evidence gaps, not app-defect claims.
+The original Print Screen/ordinary Snipping Tool failure remains undiagnosed;
+AppReview and its CI fixture do not replace that acceptance. Lighting's separate
+reserved-shortcut guard is preventive, not a foreground/modal capture fix. See
+[`test-windows-snipping.md`](test-windows-snipping.md) for scope and native-plan
+limits. Unsupported/blank capture results remain gaps, not app-defect claims.
 
 ## Local verification record — 2026-11-16
 

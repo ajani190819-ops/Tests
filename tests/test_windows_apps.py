@@ -9198,5 +9198,78 @@ class LightingMicrophoneCapabilityTests(unittest.TestCase):
         target = build[build.index('"kbl",'):build.index('"dnspilot",')]
         self.assertIn('"-lole32"', target)
 
+
+class LightingCaptureShortcutTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import tempfile
+        cls.temp = tempfile.TemporaryDirectory(prefix='lighting-capture-shortcuts-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        compiler = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+        if not compiler:
+            raise AssertionError('C compiler required for capture-shortcut regression replay')
+        hotkeys = (ROOT / 'keyboard-lighting/src/parts/brightness_hotkeys.c').read_text(encoding='ascii')
+        cls.source = hotkeys[hotkeys.index('static BOOL IsWindowsCaptureShortcut('):hotkeys.index('#include "panel_config.c"')]
+        (folder / 'lighting_capture_shortcuts_subject.h').write_text(cls.source, encoding='ascii')
+        cls.exe = folder / 'lighting-capture-shortcuts'
+        result = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                                 str(ROOT / 'tests/native/lighting_capture_shortcuts_harness.c'), '-o', str(cls.exe)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Actual screenshot-safe hotkey registration did not compile:\n' + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting capture shortcuts ' + scenario + ' passed', result.stdout)
+
+    def test_default_brightness_bindings_and_existing_safe_fallback_ids_stay_unchanged(self):
+        self._run('defaults')
+
+    def test_print_screen_with_or_without_modifiers_is_never_registered_from_either_ini_binding(self):
+        self._run('snapshot')
+
+    def test_windows_shift_s_and_r_with_extra_modifiers_and_no_repeat_are_never_claimed_by_either_binding(self):
+        self._run('snipping')
+
+    def test_all_byte_virtual_keys_modifier_subsets_and_repeat_flags_route_both_bindings_exactly(self):
+        self._run('matrix')
+
+    def test_non_capture_custom_bindings_keep_their_exact_virtual_keys_and_modifiers(self):
+        self._run('custom')
+
+    def test_conflict_failures_fall_back_once_and_reserved_bindings_never_attempt_the_original_key(self):
+        self._run('failures')
+
+    def test_registration_is_startup_only_and_never_rewrites_ini_windows_capture_policy_or_consent(self):
+        for forbidden in ('WritePrivateProfile', 'RegSet', 'RegCreate', 'WriteFile', 'ShellExecute',
+                          'SendInput', 'keybd_event', 'SetWindowDisplayAffinity', 'SetWindowsHookEx',
+                          'g_cfg.', 'SavePanelCfg', 'FlushLiveApply'):
+            self.assertNotIn(forbidden, self.source)
+        entry = (ROOT / 'keyboard-lighting/src/parts/picker_window_entry.c').read_text(encoding='ascii')
+        self.assertEqual(entry.count('RegisterBrightnessHotkeys(g_hwnd);'), 1)
+        self.assertIn('case WM_INPUT:\n        OnRawInputMsg(hwnd, lp);\n        return DefWindowProcW(hwnd, msg, wp, lp);', entry)
+        self.assertIn('InitRawInput(g_hwnd);', entry)
+
+    def test_native_app_and_shared_sources_have_no_input_hooks_other_hotkey_claims_or_capture_exclusion(self):
+        apps = ('agent-notes', 'app-review', 'audio-switcher', 'bluetooth-guard',
+                'dns-pilot', 'keyboard-lighting', 'project-hub', 'weather-radar')
+        folders = [ROOT / app / 'src' for app in apps] + [ROOT / 'shared/win32']
+        audited = 0
+        for folder in folders:
+            files = sorted(folder.rglob('*.c')) + sorted(folder.rglob('*.h'))
+            self.assertTrue(files, str(folder))
+            for path in files:
+                source = path.read_text(encoding='utf-8')
+                source = re.sub(r'/\*.*?\*/|//[^\n]*', '', source, flags=re.S)
+                self.assertNotRegex(source, r'\b(?:SetWindowsHookEx[AW]?|BlockInput|SetWindowDisplayAffinity)\s*\(', str(path))
+                self.assertNotRegex(source, r'\bRIDEV_(?:NOLEGACY|CAPTUREMOUSE)\b', str(path))
+                if path != ROOT / 'keyboard-lighting/src/parts/brightness_hotkeys.c':
+                    self.assertNotRegex(source, r'\bRegisterHotKey\s*\(', str(path))
+                audited += 1
+        self.assertGreater(audited, 75)
+
 if __name__ == "__main__":
     unittest.main()
