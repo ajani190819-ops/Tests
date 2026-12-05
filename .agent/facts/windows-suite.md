@@ -127,6 +127,13 @@ Line numbers drift — search for the symbol names.
      coexistence. Native face-only card/no Energy/Interest, optional checked
      F1=29bytes after unchanged A4; bad/stale/mismatch cannot be current.
      ASUS G615JPR-family spec says array, not usable driver direction; no radar.
+     Options/Front microphone capability: explicit one-off native worker, GET-
+     only endpoint/topology/IAudioClient mix-format/IKsControl geometry. No
+     Initialize/Start, capture, files/upload/config/consent/default-device changes.
+     Driver count/coordinates != exposed raw channels/bearing; unknown != single.
+     Max32 endpoints/64 elements, checked786-byte geometry, memory-only report;
+     10s cooperative budget/late-result discard/no query overlap until thread exit.
+     `test-microphone-capability.md`; physical capability still unverified.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.
 

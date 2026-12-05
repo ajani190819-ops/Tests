@@ -30,6 +30,8 @@ static void PollSensorStatus(void) {}
 static void FlushLiveApply(void) {saves++;}
 static void InvalidateRect(HWND hwnd,const RECT *rect,BOOL erase) {(void)hwnd;(void)rect;(void)erase;}
 static void OpenAliveMenu(HWND hwnd,RECT anchor) {(void)hwnd;(void)anchor;menus++;}
+static int microphoneProbes;
+static void OpenMicrophoneProbe(HWND hwnd) {(void)hwnd;microphoneProbes++;}
 #include "lighting_alive_controls_subject.h"
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];g_cfg.inputs=DefaultSensorCfg();RECT rc={0};
@@ -53,6 +55,11 @@ int main(int argc,char **argv) {
         HandleAliveControl(NULL,HIT_INPUT_PLAYBACK,rc);
         CHECK(!g_cfg.inputs.computer&&g_cfg.inputs.playback&&!g_cfg.inputs.microphone&&!g_cfg.inputs.camera&&prompts==before);
         int saved=saves;HandleAliveControl(NULL,HIT_INPUT_OPTIONS,rc);CHECK(menus==1&&saves==saved);
+    } else if(!strcmp(scenario,"microphone-probe")) {
+        SensorCfg before=g_cfg.inputs;HandleAliveMenu(NULL,122);
+        CHECK(microphoneProbes==1 && saves==0 && prompts==0 && !memcmp(&before,&g_cfg.inputs,sizeof(before)));
+        g_cfg.inputs.microphone=TRUE;g_cfg.inputs.camera=TRUE;before=g_cfg.inputs;
+        HandleAliveMenu(NULL,122);CHECK(microphoneProbes==2 && saves==0 && prompts==0 && !memcmp(&before,&g_cfg.inputs,sizeof(before)));
     } else if(!strcmp(scenario,"head-consent")) {
         CHECK(!g_cfg.inputs.headTracking);HandleAliveMenu(NULL,121);
         CHECK(!g_cfg.inputs.headTracking&&!g_cfg.inputs.camera&&prompts==1&&saves==0&&(flags&MB_DEFBUTTON2));

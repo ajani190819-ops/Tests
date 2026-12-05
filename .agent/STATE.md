@@ -34,9 +34,8 @@ Save/M4 confirmed. No additional log request.
   ignored. Frozen223-param; Camera+face opt-in/2hits/750ms/pause/Stopping/
   no-overlap. Computer ON; others OFF. Keep5..240/s, exact master/curve,
   HID lock/pacing/PinGate/single-engine, ASCII/C#5.
-  Face Tracking: separate pose-only effect/own palettes, Camera+face consent;
-  Hold loss/reset revocation; see Lighting README.
-  Mic: ASUS array; direction unverified; no radar yet.
+  Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
+  Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
   **NEXT** direction/physical/mapping -> Balance/Steady -> Tray -> processed
   preview. Icons PAUSED.
 

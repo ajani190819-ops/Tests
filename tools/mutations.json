@@ -15848,5 +15848,475 @@
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
   ]
+ },
+ {
+  "id": "kbl-mic-cap-00",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "MicU16(p)!=0x0100",
+  "new": "MicU16(p)!=0x0101",
+  "label": "Reject supported geometry version",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-01",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "type>2 || count<1",
+  "new": "type>3 || count<1",
+  "label": "Accept unknown geometry type",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-02",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "type>2 || count<1",
+  "new": "type>2 || count==65",
+  "label": "Accept zero physical elements",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-03",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "count>MIC_GEOMETRY_LIMIT) return 0;",
+  "new": "count>MIC_GEOMETRY_LIMIT-1) return 0;",
+  "label": "Reject valid 64-element boundary",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-04",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "if(n<MIC_GEOMETRY_HEADER+count*MIC_GEOMETRY_STRIDE) return 0;",
+  "new": "if(0) return 0;",
+  "label": "Accept truncated coordinate payload",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-05",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "((unsigned)p[1] << 8)",
+  "new": "((unsigned)p[1] << 7)",
+  "label": "Corrupt geometry little endian decoding",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-06",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "(int)v-65536",
+  "new": "(int)v-32768",
+  "label": "Corrupt signed millimetre coordinates",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-07",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "MicI16(c+2+axis*2)",
+  "new": "MicI16(c+4+axis*2)",
+  "label": "Use wrong coordinate fields",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-08",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "value.distinct=1;",
+  "new": "value.distinct=0;",
+  "label": "Lose physical baseline distinction",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-09",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "if(MicI16(c+8)<-15708 || MicI16(c+8)>15708 || MicI16(c+10)<-31416 || MicI16(c+10)>31416) return 0;",
+  "new": "if(0) return 0;",
+  "label": "Accept invalid microphone angles",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-10",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "for(unsigned i=4;i<12;i+=2) if(MicI16(p+i)<-31416 || MicI16(p+i)>31416) return 0;",
+  "new": "for(unsigned i=4;i<12;i+=2) if(0) return 0;",
+  "label": "Accept invalid array working-volume angles",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-11",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "if(MicU16(p+12)>MicU16(p+14))",
+  "new": "if(MicU16(p+12)<MicU16(p+14))",
+  "label": "Reverse frequency validity",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-12",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "if(kind>5 && (kind & 15u)!=15u)",
+  "new": "if(0)",
+  "label": "Accept unknown microphone type",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-13",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "if(need<MIC_GEOMETRY_HEADER || need>MIC_GEOMETRY_BYTES)",
+  "new": "if(need<MIC_GEOMETRY_HEADER)",
+  "label": "Remove property allocation upper bound",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_size_and_payload_queries_are_bounded_and_independently_validated"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-14",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "if(need<MIC_GEOMETRY_HEADER || need>MIC_GEOMETRY_BYTES)",
+  "new": "if(need>MIC_GEOMETRY_BYTES)",
+  "label": "Query undersized geometry payload",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_size_and_payload_queries_are_bounded_and_independently_validated"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-15",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "!query(context,bytes,need,&got) || got>need",
+  "new": "!query(context,bytes,need,&got)",
+  "label": "Trust oversized second property response",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_size_and_payload_queries_are_bounded_and_independently_validated"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-16",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "MicGeometryParse(bytes,(size_t)got,out)",
+  "new": "MicGeometryParse(bytes,(size_t)need,out)",
+  "label": "Use requested rather than returned payload length",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_size_and_payload_queries_are_bounded_and_independently_validated"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-17",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "!query(context,bytes,need,&got) || got>need",
+  "new": "(!query(context,bytes,need,&got) && 0) || got>need",
+  "label": "Ignore failed payload query",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_size_and_payload_queries_are_bounded_and_independently_validated"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-18",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "geometry->count,kind[geometry->type]",
+  "new": "channels,kind[geometry->type]",
+  "label": "Relabel shared channels as physical count",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_report_separates_geometry_shared_channels_and_unverified_direction_without_name_inference"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-19",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "isDefault?L\" [default input]\":L\"\"",
+  "new": "!isDefault?L\" [default input]\":L\"\"",
+  "label": "Invert current default endpoint marker",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_report_separates_geometry_shared_channels_and_unverified_direction_without_name_inference"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-20",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "Physical elements: unknown. No validated geometry exposed on this endpoint. This does not prove a single microphone.",
+  "new": "Physical elements: 1. No geometry means a single microphone.",
+  "label": "Invent single-mic count from absent geometry",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_report_separates_geometry_shared_channels_and_unverified_direction_without_name_inference"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-21",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "Live source direction / driver bearing: NOT VERIFIED.",
+  "new": "Live source direction / driver bearing: AVAILABLE.",
+  "label": "Invent live bearing from metadata",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_report_separates_geometry_shared_channels_and_unverified_direction_without_name_inference"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-22",
+  "file": "keyboard-lighting/src/parts/microphone_probe_model.h",
+  "old": "Independent synchronized raw channels: NOT VERIFIED (no capture).",
+  "new": "Independent synchronized raw channels: VERIFIED.",
+  "label": "Invent raw-channel independence",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_report_separates_geometry_shared_channels_and_unverified_direction_without_name_inference"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-23",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "i<MIC_ENDPOINT_LIMIT &&",
+  "new": "i<MIC_ENDPOINT_LIMIT+1 &&",
+  "label": "Overrun endpoint query bound",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-24",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "job->began>=10000",
+  "new": "job->began>=100000",
+  "label": "Ignore query time budget",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_cancel_at_every_acquisition_and_budget_expiry_discard_partial_results_and_release_owned_com"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-25",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(FAILED(init)) {",
+  "new": "if(0) {",
+  "label": "Continue after failed COM apartment initialization",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-26",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "MicProbeStopped(job) || FAILED(call)",
+  "new": "MicProbeStopped(job) || (FAILED(call) && 0)",
+  "label": "Trust failed topology COM result",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-27",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "OpenPropertyStore(device,STGM_READ,",
+  "new": "OpenPropertyStore(device,2,",
+  "label": "Open endpoint properties writable",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-28",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "GetDefaultAudioEndpoint(en,eCapture,eConsole,",
+  "new": "GetDefaultAudioEndpoint(en,eCapture,1,",
+  "label": "Mark wrong default-input role",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-29",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "EnumAudioEndpoints(en,eCapture,",
+  "new": "EnumAudioEndpoints(en,0,",
+  "label": "Probe render instead of capture endpoints",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-30",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "EnumAudioEndpoints(en,eCapture,DEVICE_STATE_ACTIVE,",
+  "new": "EnumAudioEndpoints(en,eCapture,3,",
+  "label": "Include disabled endpoints as active",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-31",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "query.pin.Property.Id=51;",
+  "new": "query.pin.Property.Id=50;",
+  "label": "Query wrong KS property",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-32",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "query.pin.Property.Flags=KSPROPERTY_TYPE_GET;",
+  "new": "query.pin.Property.Flags=2;",
+  "label": "Use a writable KS property request",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-33",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "local & 0xffffu",
+  "new": "local & 0x0fffu",
+  "label": "Mask wrong topology pin bits",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-34",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(FAILED(def->lpVtbl->GetId(def,&defaultId)))",
+  "new": "if(SUCCEEDED(def->lpVtbl->GetId(def,&defaultId)))",
+  "label": "Trust failed default endpoint identity",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-35",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "hr==HRESULT_FROM_WIN32(ERROR_MORE_DATA)",
+  "new": "hr==HRESULT_FROM_WIN32(5)",
+  "label": "Treat wrong property error as valid sizing",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-36",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "MIC_RELEASE(ks);MIC_RELEASE(adapter);",
+  "new": "MIC_RELEASE(adapter);",
+  "label": "Leak owned KS control on query exit",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-37",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(format) CoTaskMemFree(format);",
+  "new": "if(format) {}",
+  "label": "Leak shared-format allocation",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-38",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(id) CoTaskMemFree(id);\n    MIC_RELEASE(ks);",
+  "new": "if(id) {}\n    MIC_RELEASE(ks);",
+  "label": "Leak topology endpoint identity",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-39",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(MicProbeStopped(job)) {\n        MicReportBegin",
+  "new": "if(0) {\n        MicReportBegin",
+  "label": "Publish partial metadata after cancellation",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_cancel_at_every_acquisition_and_budget_expiry_discard_partial_results_and_release_owned_com"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-40",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "g_micProbe->thread,0)==WAIT_OBJECT_0",
+  "new": "g_micProbe->thread,0)!=WAIT_OBJECT_0",
+  "label": "Call worker finished before thread exit",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_jobs_survive_close_without_use_after_free_or_overlapping_query_and_reap_only_after_thread_exit"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-41",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(g_micProbe && !MicProbeFinished()) return;",
+  "new": "if(0) return;",
+  "label": "Overlap or free active metadata worker",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_jobs_survive_close_without_use_after_free_or_overlapping_query_and_reap_only_after_thread_exit"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-42",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(!g_micProbeOpen && MicProbeFinished())",
+  "new": "if(MicProbeFinished())",
+  "label": "Free report while dialog still owns it",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_jobs_survive_close_without_use_after_free_or_overlapping_query_and_reap_only_after_thread_exit"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-43",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "InterlockedExchange(&g_micProbe->cancel,1)",
+  "new": "InterlockedExchange(&g_micProbe->cancel,0)",
+  "label": "Lose Close cancellation request",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_jobs_survive_close_without_use_after_free_or_overlapping_query_and_reap_only_after_thread_exit"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-44",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "if(!job->thread) {free(job);return;}",
+  "new": "if(!job->thread) {return;}",
+  "label": "Leak job when native thread creation fails",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_jobs_survive_close_without_use_after_free_or_overlapping_query_and_reap_only_after_thread_exit"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-45",
+  "file": "keyboard-lighting/src/parts/alive_controls.c",
+  "old": "if (command == 122) { OpenMicrophoneProbe(hwnd); return; }",
+  "new": "if (command == 122) { OpenMicrophoneProbe(hwnd); FlushLiveApply(); return; }",
+  "label": "Metadata action writes lighting preferences",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_native_route_is_explicit_memory_only_noncapturing_and_never_flushes_lighting_preferences"
+  ]
+ },
+ {
+  "id": "kbl-mic-cap-46",
+  "file": "keyboard-lighting/src/parts/microphone_probe.c",
+  "old": "ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL",
+  "new": "ES_MULTILINE|ES_AUTOVSCROLL",
+  "label": "Make capability evidence editable",
+  "tests": [
+   "tests.test_windows_apps.LightingMicrophoneCapabilityTests.test_native_route_is_explicit_memory_only_noncapturing_and_never_flushes_lighting_preferences"
+  ]
  }
 ]

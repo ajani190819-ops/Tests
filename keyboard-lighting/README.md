@@ -75,6 +75,20 @@ remain optional. See [sound-direction feasibility](SOUND-DIRECTION.md): ASUS
 specifies an array, but usable Windows sound direction is not established and
 no loudness-as-direction Sound Tracking mode is offered.
 
+## Microphone direction capability (no capture)
+
+In **Face Tracking / Alive / room inputs -> Options / Front**, choose
+**Microphone direction capability...**. The background, one-off check lists
+active capture endpoints, the default input, the shared-format channel count
+and any validated driver-reported physical array geometry. It does not change
+lighting/consents/default devices or initialize/start an audio stream. Reports
+stay in memory; Close cancels/discards, and Check again takes a fresh snapshot.
+Unknown geometry is **unknown**, not proof of a single microphone. Geometry,
+endpoint names and channel counts never become a sound bearing. Direction and
+independent raw capture remain **NOT VERIFIED**; no Sound Tracking is enabled.
+Existing opted-in Alive capture is separate. See [limits and the real-direction
+requirements](SOUND-DIRECTION.md#in-app-capability-check-metadata-only).
+
 ## Named colour / palette library
 
 Below the palette, choose **Colour library...** or **Save palette...**. Enter a

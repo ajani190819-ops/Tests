@@ -7755,6 +7755,10 @@ class LightingAliveTests(unittest.TestCase):
         result = subprocess.run([str(self.controls), 'consent'], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_microphone_capability_menu_does_not_change_settings_or_grant_capture_consent(self):
+        result = subprocess.run([str(self.controls), 'microphone-probe'], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_clock_wrap_unknown_equal_hours_and_alive_front_inverse_maps_are_bounded(self):
         self._run('clock-front')
 
@@ -9114,6 +9118,85 @@ class LightingOutputBalanceTests(unittest.TestCase):
         self.assertIn('OutputWhiteBalance();', replay)
         self.assertIn('new OutputBalance(100,84,57)', replay)
 
+
+
+class LightingMicrophoneCapabilityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        import shutil
+        cls.temp = tempfile.TemporaryDirectory(prefix='lighting-microphone-probe-')
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        cc = shutil.which('cc') or shutil.which('gcc') or shutil.which('clang')
+        if not cc:
+            raise AssertionError('C compiler required for microphone capability replay')
+        cls.source = (ROOT / 'keyboard-lighting/src/parts/microphone_probe.c').read_text(encoding='ascii')
+        subject = cls.source[cls.source.index('static const GUID'):cls.source.index('enum { MIC_PROBE_TEXT=')]
+        (folder / 'lighting_microphone_probe_subject.h').write_text(subject, encoding='ascii')
+        cls.exe = folder / 'lighting-microphone-probe'
+        command = [cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
+                   '-I', str(ROOT / 'keyboard-lighting/src/parts'),
+                   str(ROOT / 'tests/native/lighting_microphone_probe_harness.c'), '-o', str(cls.exe)]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError('Production microphone metadata replay did not compile:\n' + result.stderr)
+
+    def _run(self, scenario):
+        result = subprocess.run([str(self.exe), scenario], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Lighting microphone probe ' + scenario + ' passed', result.stdout)
+
+    def test_geometry_decodes_driver_count_type_coordinates_signed_bounds_and_vendor_mics(self):
+        self._run('geometry')
+
+    def test_malformed_truncated_oversized_unknown_geometry_never_overwrites_good_data(self):
+        self._run('invalid')
+
+    def test_size_and_payload_queries_are_bounded_and_independently_validated(self):
+        self._run('query')
+
+    def test_report_separates_geometry_shared_channels_and_unverified_direction_without_name_inference(self):
+        self._run('report')
+
+    def test_actual_com_discovery_queries_get_only_capture_default_console_geometry_and_releases_every_failure(self):
+        self._run('platform')
+
+    def test_cancel_at_every_acquisition_and_budget_expiry_discard_partial_results_and_release_owned_com(self):
+        self._run('cancellation')
+
+    def test_jobs_survive_close_without_use_after_free_or_overlapping_query_and_reap_only_after_thread_exit(self):
+        self._run('lifecycle')
+
+    def test_native_route_is_explicit_memory_only_noncapturing_and_never_flushes_lighting_preferences(self):
+        controls = (ROOT / 'keyboard-lighting/src/parts/alive_controls.c').read_text(encoding='ascii')
+        self.assertIn('IDM_SENSOR_BASE + 122, L"Microphone direction capability...', controls)
+        self.assertIn('if (command == 122) { OpenMicrophoneProbe(hwnd); return; }', controls)
+        for forbidden in ('->Initialize(', '->Start(', '->GetBuffer(', '->SetValue(', 'KSPROPERTY_TYPE_SET',
+                          'WriteAtomicUtf8(', 'WriteFile(', 'CreateFile', 'ShellExecute', 'WinHttp',
+                          'g_cfg.', 'FlushLiveApply(', 'SetDefault', 'waveIn', 'TerminateThread', 'PostMessage'):
+            self.assertNotIn(forbidden, self.source)
+        self.assertIn('eCapture,eConsole', self.source)
+        self.assertIn('STGM_READ', self.source)
+        self.assertIn('GetMixFormat', self.source)
+        self.assertIn('query.pin.Property.Id=51;', self.source)
+        self.assertIn('query.pin.Property.Flags=KSPROPERTY_TYPE_GET;', self.source)
+        self.assertIn('local & 0xffffu', self.source)
+        self.assertIn('GetTopologyObjects', self.source)  # MinGW SDK spelling
+        self.assertIn('GetTopologyObject(part', self.source)  # stock SDK spelling
+        entry = (ROOT / 'keyboard-lighting/src/parts/picker_window_entry.c').read_text(encoding='ascii')
+        self.assertIn('ReapMicrophoneProbe();', entry)
+        self.assertIn('CancelMicrophoneProbe();', entry)
+        self.assertNotIn('StartMicrophoneProbe(', entry)
+        self.assertNotIn('OpenMicrophoneProbe(', entry)
+        self.assertIn('Close cannot cancel a', self.source)
+        self.assertIn('MicProbeFinished()', self.source)
+        self.assertIn('ES_READONLY', self.source)
+        self.assertIn('BS_OWNERDRAW', self.source)
+        self.assertIn('ColourDialogDraw(hwnd,NULL,', self.source)
+        build = (ROOT / 'tools/build_windows.py').read_text(encoding='utf-8')
+        target = build[build.index('"kbl",'):build.index('"dnspilot",')]
+        self.assertIn('"-lole32"', target)
 
 if __name__ == "__main__":
     unittest.main()

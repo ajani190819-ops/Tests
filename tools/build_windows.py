@@ -180,7 +180,7 @@ def main() -> int:
             ROOT / "keyboard-lighting" / "src" / "keyboard_lighting.c",
             ROOT / "keyboard-lighting" / "KeyboardLighting.exe",
             ["-luser32", "-lgdi32", "-lshell32", "-ladvapi32",
-             "-lcomctl32", "-lcomdlg32", "-lwinhttp"],
+             "-lole32", "-lcomctl32", "-lcomdlg32", "-lwinhttp"],
         ),
         (
             "dnspilot",

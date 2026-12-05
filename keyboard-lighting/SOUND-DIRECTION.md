@@ -15,6 +15,43 @@ and driver/DSP direction support have **not been measured on the owner's
 laptop**. The development sandbox is not that Windows laptop. An endpoint
 called "Microphone Array" is not enough to fill in those unknowns.
 
+## In-app capability check (metadata only)
+
+In the **Face Tracking / Alive / room inputs** card choose **Options / Front ->
+Microphone direction capability...**. This explicit, one-off check runs on a
+background worker and keeps its report only in memory. **Check again** takes a
+new snapshot; closing the window discards it. There is no startup/background
+monitoring, log collection or upload.
+
+The check lists active capture endpoints separately, marks the current
+**eConsole default input** used by Alive, and reports:
+
+- The shared audio-engine format's channel count/rate, when available. This
+  is not a count of physical elements or proof of raw independent channels.
+- The driver's physical count, array type and coordinates **only** when its
+  endpoint topology exposes a validated microphone-array geometry property.
+  Missing/unsupported/malformed geometry means **unknown**, not single-mic.
+  Displayed element numbers are not raw capture-channel mappings.
+- **Independent synchronized raw channels: NOT VERIFIED** and **live source
+  direction / driver bearing: NOT VERIFIED**. Metadata never enables a radar.
+
+Only read-only property/topology/format queries are made; the check never
+initializes or starts an audio stream, records samples, switches the default
+input, changes device properties, grants microphone/camera consent or changes
+lighting settings. Any already opted-in Alive capture is separate and is not
+stopped or reconfigured by the check. No elevation, driver or SDK install is
+needed on the laptop. An external headset can be the default while the built-in
+array appears separately; endpoints are never combined into a fake array.
+
+Bounds: at most32 active endpoints,64 geometry entries, checked two-call size/
+payload responses, a bounded report and a10-second cooperative query budget.
+A blocked OS/driver COM call cannot be interrupted instantly. The UI remains
+responsive; Close requests cancellation, partial results are discarded, and
+no replacement worker overlaps the old one before its thread actually exits.
+This snapshot is not physical verification of count, raw-channel independence,
+geometry accuracy or usable direction on the owner's laptop. No result needs
+to be sent back and fresh logs remain optional.
+
 ## What would make a real auditory radar possible
 
 Either of these would need to be established on the actual capture path:

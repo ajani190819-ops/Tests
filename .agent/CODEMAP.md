@@ -427,8 +427,8 @@
 - L64  f ConfirmAliveInput
 - L77  f ConfirmHeadTracking
 - L90  f OpenAliveMenu
-- L138  f HandleAliveMenu
-- L174  f HandleAliveControl
+- L139  f HandleAliveMenu
+- L176  f HandleAliveControl
 
 ## keyboard-lighting/src/parts/alive_inspector.c
 
@@ -551,6 +551,19 @@
 - L672  f WriteHoldDiagnostics
 - globals: g_keyRing (L22), g_keyRingHead (L23), g_hidRing (L25), g_hidRingHead (L26), g_scanBound (L27), g_scanVk (L28), g_hidCode (L29), g_hidDevice (L30), g_signalSource (L32), g_scanArmed (L33), g_hidDown (L34), g_holdOn (L35), g_hidRelSeen (L36), g_sigAt (L37), g_scanNext (L38), g_gestureAt (L39), g_customAt (L40), g_customAwaitRaw (L41), g_learnCand (L42), g_learnN (L43), g_learnHid (L44), g_learnHidN (L45), g_seenTok (L46), g_pendingLearnAt (L47), g_pendingLearnUntil (L48), g_holdInputDiag (L63), g_holdDiagAt (L64)
 
+## keyboard-lighting/src/parts/microphone_probe.c
+
+- L23  f MicProbeStopped  — platform acquisition begin: exercised with synthetic COM objects in tests
+- L30  f MicProbeProperty
+- L40  f MicProbeGeometry
+- L73  f MicProbeEndpoint
+- L135  f MicProbeFinished
+- L138  f ReapMicrophoneProbe
+- L141  f CancelMicrophoneProbe
+- L142  f StartMicrophoneProbe
+- L203  f OpenMicrophoneProbe
+- globals: g_micProbe (L19), g_micProbeOpen (L20)
+
 ## keyboard-lighting/src/parts/mouse_drag_menus.c
 
 - L5  f ApplySliderDrag  — ============================================================================
@@ -602,7 +615,7 @@
 - L257  f ApplyHubLightingToggle
 - L263  f ApplyHubExit
 - L270  f ShowTrayContextMenu
-- L586  f InitKblPaths
+- L588  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
@@ -1501,13 +1514,14 @@
 - L7384  f LightingUpdateUiTests
 - L7444  f LightingCadenceTests
 - L7552  f LightingAliveTests
-- L7937  f LightingAliveTraceTests
-- L8072  f LightingAlivePolicyTests
-- L8502  f LightingPlaybackTests
-- L8642  f LightingDeviceReleaseTests
-- L8747  f LightingHeadTrackingTests
-- L8927  f LightingColourLibraryTests
-- L9030  f LightingOutputBalanceTests
+- L7941  f LightingAliveTraceTests
+- L8076  f LightingAlivePolicyTests
+- L8506  f LightingPlaybackTests
+- L8646  f LightingDeviceReleaseTests
+- L8751  f LightingHeadTrackingTests
+- L8931  f LightingColourLibraryTests
+- L9034  f LightingOutputBalanceTests
+- L9123  f LightingMicrophoneCapabilityTests
 
 ## tests/wave_cases.py
 

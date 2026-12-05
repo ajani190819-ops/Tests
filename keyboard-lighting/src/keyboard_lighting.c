@@ -454,6 +454,7 @@ static void InitDefaultCfg(void) {
 #include "parts/ui_renderer.c"
 #include "parts/emblem.c"
 #include "parts/colour_library.c"
+#include "parts/microphone_probe.c"
 #include "parts/mouse_drag_menus.c"
 #include "parts/window_activation.c"
 #include "parts/alive_controls.c"

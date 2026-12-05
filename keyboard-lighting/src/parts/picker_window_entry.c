@@ -517,6 +517,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 InvalidateRect(hwnd, NULL, FALSE);
             }
         } else if (wp == 2) {
+            ReapMicrophoneProbe();
             WriteHoldDiagnostics(FALSE);
             KeyboardTraySync();
             ApplyHubLightingToggle();
@@ -565,6 +566,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        CancelMicrophoneProbe();
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
         KillTimer(hwnd, 3);

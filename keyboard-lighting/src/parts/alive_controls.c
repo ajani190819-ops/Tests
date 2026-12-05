@@ -93,6 +93,7 @@ static void OpenAliveMenu(HWND hwnd, RECT anchor) {
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.headTracking ? MF_CHECKED : 0), IDM_SENSOR_BASE + 121,
                 L"Face/head position for Alive / Face Tracking (separate opt-in; not recognition)");
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.cameraMirror ? MF_CHECKED : 0), IDM_SENSOR_BASE, L"Mirror camera left/right (selfie view)");
+    AppendMenuW(menu, MF_STRING, IDM_SENSOR_BASE + 122, L"Microphone direction capability... (metadata only; no capture)");
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.clock ? MF_CHECKED : 0), IDM_SENSOR_BASE + 40, L"Use local clock for sleep preference (Computer must be on)");
     HMENU start = CreatePopupMenu(), end = CreatePopupMenu(), front = CreatePopupMenu();
     for (int n = 0; n < 24; n++) {
@@ -136,6 +137,7 @@ static void OpenAliveMenu(HWND hwnd, RECT anchor) {
 }
 
 static void HandleAliveMenu(HWND hwnd, int command) {
+    if (command == 122) { OpenMicrophoneProbe(hwnd); return; }
     SensorCfg *s = &g_cfg.inputs;
     if (command == 0) s->cameraMirror = !s->cameraMirror;
     else if (command >= 10 && command < 16) s->floor = kRoomFloors[command - 10];
