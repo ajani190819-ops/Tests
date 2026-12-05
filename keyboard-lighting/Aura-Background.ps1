@@ -25,7 +25,7 @@ param(
     [ValidateSet('wave','rainbow','breathe','comet','pulse','scanner','fire',
                  'gradient','static','off',
                  'spectrum','vumeter','beat','pulsebass',
-                 'ambient','cycle','strobe','stars','ripple','aurora','alive',
+                 'ambient','cycle','strobe','stars','ripple','aurora','alive','facetrack',
                  'battery','cpu','clock',
                  'zonetest')]
     [string]$Effect = 'gradient',
@@ -580,6 +580,21 @@ public sealed class AliveAgent {
     else if (Position < low || Position > high) {
       Position = Math.Max(low, Math.Min(high, Position)); Velocity = 0.0;
     }
+  }
+  // Pose-only entry for the independent Face Tracking effect. No Predict,
+  // attention, energy, clock, sleep, hearing or procedural animation executes.
+  public void FollowFaceOnly(double dt, bool permitted, double head) {
+    if (!permitted) { Reset(); return; }
+    if (Double.IsNaN(head) || Double.IsInfinity(head) || head < 0.0 || head > 1.0) {
+      Goal = Position; Velocity = remainder = 0.0; return; // hold, never roam
+    }
+    Mode = 2; Target = 7; Goal = head; Ready = true;
+    if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5) return;
+    remainder+=dt;
+    while (remainder + 0.0000000001 >= Step) {
+      remainder -= Step; Steer(Step, false, 0.20);
+    }
+    if (remainder < 0.0) remainder = 0.0;
   }
   static bool Permitted(int target, int mask) {
     return target == 1 ? (mask & 1) != 0 : target == 2 ? (mask & 6) != 0 : target >= 3 && (mask & 8) != 0;
@@ -1691,6 +1706,8 @@ public class LampEngine {
   public double RoomFactor = 1.0;
   double aliveEnergy = 0.15, roomLight = 0.0, roomTarget = 1.0;
   readonly AliveAgent sharedAlive = new AliveAgent();
+  readonly AliveAgent faceFollow = new AliveAgent(); // pose-only; never calls Advance
+  bool faceTracked = false;
   readonly AliveHearing hearing = new AliveHearing();
   double rawAliveSound = 0.0, rawAliveBeat = 0.0, brainIdle = 60.0, aliveRemainder = 0.0;
   bool aliveSoundFresh = false;
@@ -1716,7 +1733,7 @@ public class LampEngine {
       Zone gr = Groups[z];
       if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0) lit = true;
     }
-    if (FindAliveSource() < 0 || !lit || HeadPaused) { AliveHeadState = 5; return; }
+    if ((FindAliveSource() < 0 && FaceTrackingMask() == 0) || !lit || HeadPaused) { AliveHeadState = 5; return; }
     if (worker == null || worker.Closing) { AliveHeadState = 4; return; }
     AliveHeadState = worker.State;
     HeadSample head = worker.Latest;
@@ -2514,7 +2531,7 @@ public class LampEngine {
       Zone original = Groups[gi];
       if (original == null || original.N == 0) continue;
       Zone gr = aliveSource != null && original.Enabled && original.Master > 0.0 && original.Brightness > 0.0
-                ? SharedAliveView(original, gi) : original;
+                ? SharedAliveView(original, gi) : original.Effect == "facetrack" ? FaceTrackingView(original, gi) : original;
       // Order this group's lamps by where they physically are.
       int[] ord = new int[gr.N];
       for (int i = 0; i < gr.N; i++) ord[i] = i;
@@ -2660,6 +2677,21 @@ public class LampEngine {
     TraceHex(buffer, ref w, check);buffer[w++] = 10;
   }
 
+  void WriteFaceTrace(byte[] buffer, ref int w) {
+    int selected = FaceTrackingMask();
+    if (selected == 0) return;
+    bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;
+    bool ready = permitted && faceFollow.Ready;
+    buffer[w++] = 10; buffer[w++] = (byte)'F'; buffer[w++] = (byte)'1'; buffer[w++] = (byte)':';
+    int check = 0;
+    TraceWord(buffer, ref w, ref check, permitted ? selected : 0);
+    TraceWord(buffer, ref w, ref check, ready ? 1 : 0);
+    TraceWord(buffer, ref w, ref check, ready && faceTracked ? 1 : 0);
+    TraceWord(buffer, ref w, ref check, ready ? TraceUnit(faceFollow.Position) : 0);
+    TraceWord(buffer, ref w, ref check, ready ? TraceUnit(faceFollow.Goal) : 0);
+    TraceHex(buffer, ref w, check);buffer[w++] = 10;
+  }
+
   void PublishFrame() {
     if (FramePath == null) return;
     if (Now < nextFrameAt) return;
@@ -2679,7 +2711,7 @@ public class LampEngine {
 
     int n = LampCount;
     // "<count>;" then 6 hex chars per lamp, in device lamp order.
-    int need = 12 + n * 6 + 553;
+    int need = 12 + n * 6 + 553 + 29;
     if (frameBuf == null || frameBuf.Length < need) frameBuf = new byte[need];
     int w = 0;
     string head = n.ToString() + ";";
@@ -2688,6 +2720,7 @@ public class LampEngine {
     // Never divide by gains: a zero-gain channel has no recoverable wire RGB.
     WritePreviewColours(frameBuf, ref w);
     WriteAliveTrace(frameBuf, ref w);
+    WriteFaceTrace(frameBuf, ref w);
     // Hand the bytes to the writer thread. This is a buffer copy and
     // nothing else - no file handle is opened on the render thread - so it
     // cannot be delayed by the disk or by a scanner. If the previous frame
@@ -3237,6 +3270,42 @@ public class LampEngine {
     }
   }
 
+  int FaceTrackingMask() {
+    int mask = 0;
+    for (int z = 0; z < Groups.Length && z < 2; z++) {
+      Zone gr = Groups[z];
+      if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == "facetrack") mask |= 1 << z;
+    }
+    return mask;
+  }
+
+  void AdvanceFaceTracking(double dt) {
+    bool permitted = aliveSource == null && FaceTrackingMask() != 0 &&
+                     Inputs.Camera && Inputs.HeadTracking && !HeadPaused;
+    double facePosition=AliveMath.HeadPosition(AliveHeadX,AliveHeadW);
+    faceTracked = permitted && AliveHeadState == 3 && facePosition >= 0.0;
+    faceFollow.FollowFaceOnly(dt, permitted, !faceTracked ? -1.0 : Inputs.CameraMirror ? 1.0 - facePosition : facePosition);
+  }
+
+  Zone FaceTrackingView(Zone original, int z) {
+    if (aliveViews.Length != Groups.Length) aliveViews = new Zone[Groups.Length];
+    if (aliveViews[z] == null) aliveViews[z] = new Zone();
+    Zone view = aliveViews[z];
+    view.Name=original.Name;view.Idx=original.Idx;
+    view.Pos = original.Name == "bar" ? original.PosLoop : original.PosAcross;
+    if (view.Pos == null) view.Pos=original.Pos;
+    view.Enabled=original.Enabled;view.Master = original.Master;view.Balance = original.Balance;view.Brightness = original.Brightness;
+    view.Effect="facetrack";view.Speed=1.0;view.Reverse = false;view.Mirror = false;view.Loop = original.Name == "bar";
+    // Unlike Alive, Face Tracking never takes over the peer's palette/effect.
+    view.Equalise=original.Equalise;view.SoftBlend=original.SoftBlend;
+    view.PalR=original.PalR;view.PalG=original.PalG;view.PalB=original.PalB;view.PalW=original.PalW;
+    view.plR=original.plR;view.plG=original.plG;view.plB=original.plB;view.palGain=original.palGain;
+    view.oldR=original.oldR;view.oldG=original.oldG;view.oldB=original.oldB;
+    view.oldGain=original.oldGain;view.oldW=original.oldW;view.oldCount=original.oldCount;
+    view.XfadeLeft=original.XfadeLeft;view.XfadeTotal=original.XfadeTotal;
+    return view;
+  }
+
   // One selected enabled Alive group links both enabled outputs. Settings
   // remain untouched. Keys win the shared palette when both select Alive.
   int FindAliveSource() {
@@ -3362,6 +3431,7 @@ public class LampEngine {
 
     }
     AdvanceAlive(dt);
+    AdvanceFaceTracking(dt);
     for (int z = 0; z < Groups.Length; z++) {
       Zone gr = Groups[z];
       if (!gr.Enabled) { BlankGroup(gr); continue; }
@@ -3370,7 +3440,11 @@ public class LampEngine {
       gr.Phase += (FixedStep ? NominalDt : dt) * gr.Speed;
       if (aliveSource != null && gr.Master > 0.0 && gr.Brightness > 0.0)
         RenderGroup(SharedAliveView(gr, z), aliveClock, dt);
-      else { gr.Creature.Reset(); RenderGroup(gr, gr.Phase, dt); }
+      else {
+        gr.Creature.Reset();
+        if (gr.Effect == "facetrack") RenderGroup(FaceTrackingView(gr, z), gr.Phase, dt);
+        else RenderGroup(gr, gr.Phase, dt);
+      }
     }
   }
 
@@ -3452,6 +3526,21 @@ public class LampEngine {
 
   void RenderGroup(Zone gr, double t, double dt) {
     switch (gr.Effect) {
+          case "facetrack": {
+            // A steady localized palette, moved ONLY by a fresh opted-in face.
+            // No time/speed conveyor, CPU, microphone, movement or Alive state.
+            double center = gr.Name == "bar" ? 0.25 + faceFollow.Position * 0.5 : faceFollow.Position;
+            for (int i = 0; i < gr.N; i++) {
+              double u = AlivePosOf(gr, i, Inputs.BarFront);
+              double distance = Gap(gr,u,center) / 0.16;
+              double pool = faceFollow.Ready ? Math.Exp(-0.5 * distance * distance) : 0.0;
+              double r, g, b, rr, gg, bb;
+              GroupPal(gr, (u - center) * 0.65, out r, out g, out b);
+              Fade(r, g, b, 0.03 + 0.97 * pool, out rr, out gg, out bb);
+              SetZoneG(gr, i, rr, gg, bb);
+            }
+            break;
+          }
           case "alive": {
             // Organic motion still runs with every input off. Keep its
             // redistribution MULTIPLICATIVE: the same-phase input contrast
@@ -6500,10 +6589,13 @@ function Sync-AliveSources {
     if ($now -lt $script:NextSensorPoll) { return }
     $script:NextSensorPoll = $now.AddMilliseconds(250)
     $options = $eng.Inputs
-    $lit = $false; $alive = $false; $audio = $false; $screen = $false
+    $lit = $false; $alive = $false; $face = $false; $audio = $false; $screen = $false
     foreach ($z in $eng.Groups) {
         if ($z.Enabled -and $z.Effect -eq 'alive') { $alive = $true }
-        if ($z.Enabled -and $z.Master -gt 0 -and $z.Brightness -gt 0) { $lit = $true }
+        if ($z.Enabled -and $z.Master -gt 0 -and $z.Brightness -gt 0) {
+            $lit = $true
+            if ($z.Effect -eq 'facetrack' -and $options.HeadTracking) { $face = $true }
+        }
     }
     if (-not $alive) {
         foreach ($z in $eng.Groups) {
@@ -6522,16 +6614,16 @@ function Sync-AliveSources {
         $eng.Sys.Gpu.SetDemand($gpuWanted)
     }
     $allowed = $false
-    if ($lit -and (($options.Camera -and ($alive -or $options.AutoBrightness)) -or ($alive -and ($options.Microphone -or $options.Playback)))) {
+    if ($lit -and (($options.Camera -and ($alive -or $face -or $options.AutoBrightness)) -or ($alive -and ($options.Microphone -or $options.Playback)))) {
         try { $allowed = -not [AuraPowerWatch]::SensorsPaused -and [SensorSession]::Allowed() } catch { }
     }
-    $demand = [AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)
+    $demand = [AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,($options.AutoBrightness -or $face),$options.Microphone,$options.Playback)
     $wantCamera = ($demand -band 1) -ne 0
     $wantMicrophone = ($demand -band 2) -ne 0
     if ($wantCamera -and -not $script:CameraWanted) { $script:NextCameraTry = [DateTime]::MinValue }
     if ($wantMicrophone -and -not $script:MicrophoneWanted) { $script:NextMicrophoneTry = [DateTime]::MinValue }
     $script:CameraWanted = $wantCamera; $script:MicrophoneWanted = $wantMicrophone
-    $wantHead = $wantCamera -and $alive -and $options.HeadTracking
+    $wantHead = $wantCamera -and ($alive -or $face) -and $options.HeadTracking
     $eng.HeadPaused = -not $wantHead
     $headSourceStopped = -not $script:RoomCamera -or $script:RoomCamera.Stopped -or $script:RoomCamera.Status -eq 'stopping'
     if ($script:HeadTracker -and (-not $wantHead -or $headSourceStopped -or $script:HeadTracker.Stopped)) {
@@ -6582,7 +6674,7 @@ function Sync-AliveSources {
     if ($now -lt $script:NextSensorStatus) { return }
     $script:NextSensorStatus = $now.AddMilliseconds(250)
     $cameraState = 0; $micState = 0; $light = -1
-    if ($options.Camera -and $lit -and ($alive -or $options.AutoBrightness)) {
+    if ($options.Camera -and $lit -and ($alive -or $face -or $options.AutoBrightness)) {
         $cameraState = if ($allowed) { 4 } else { 5 }
         if ($script:RoomCamera) {
             switch ($script:RoomCamera.Status) {

@@ -405,20 +405,20 @@
 
 ## keyboard-lighting/src/keyboard_lighting.c
 
-- L274  f GetWinDpi
-- L289  f S
-- L291  f ApplyModernWindowFrame
-- L309  f FileExistsW
-- L314  f EnsureDirTree
-- L329  f CheckIsAdmin
-- L341  f ReadFileUtf8
-- L357  f WriteAtomicUtf8
-- L374  f ParseHexColor
-- L383  f FormatHexColor
-- L387  f FindEffectIndex
-- L397  f CurGroup
-- L401  f InitDefaultCfg
-- globals: g_hwnd (L202), g_appIcon (L203), g_nid (L204), g_trayVisible (L205), g_showEvent (L206), g_engineProc (L207), g_enginePid (L208), g_isAdmin (L209), g_autostart (L210), g_wantOff (L211), g_quitting (L212), g_trayHinted (L213), g_downloading (L214), g_cfg (L216), g_tab (L217), g_hits (L218), g_hitCount (L219), g_hoverIdx (L220), g_dragKind (L221), g_dragIdx (L222), g_dragRect (L223), g_scrollY (L224), g_contentH (L225), g_applyPending (L226), g_applyAtTick (L227), g_liveCols (L230), g_liveKbdN (L231), g_liveBarN (L232), g_hasLiveFrame (L233), g_lastFrameTick (L234), g_toastText (L237), g_toastAt (L238), g_lastFnPoll (L239), g_exePath (L242), g_exeDir (L243), g_cfgDir (L244), g_panelPath (L245), g_themePath (L246), g_livePath (L247), g_framePath (L248), g_layoutPath (L249), g_sensorPath (L250), g_sensorText (L251), g_sensorLight (L252), g_sensorCamera (L253), g_sensorActivity (L254), g_aliveTrace (L255), g_aliveTraceLive (L256), g_lockPath (L258), g_showPath (L259), g_engPidPath (L260), g_stopPath (L261), g_brightUpPath (L262), g_brightDownPath (L263), g_holdModePath (L264), g_hubTogglePath (L265), g_hubExitPath (L266), g_engineScript (L267), g_zonesBat (L268), g_statusText (L269)
+- L277  f GetWinDpi
+- L292  f S
+- L294  f ApplyModernWindowFrame
+- L312  f FileExistsW
+- L317  f EnsureDirTree
+- L332  f CheckIsAdmin
+- L344  f ReadFileUtf8
+- L360  f WriteAtomicUtf8
+- L377  f ParseHexColor
+- L386  f FormatHexColor
+- L390  f FindEffectIndex
+- L400  f CurGroup
+- L404  f InitDefaultCfg
+- globals: g_hwnd (L203), g_appIcon (L204), g_nid (L205), g_trayVisible (L206), g_showEvent (L207), g_engineProc (L208), g_enginePid (L209), g_isAdmin (L210), g_autostart (L211), g_wantOff (L212), g_quitting (L213), g_trayHinted (L214), g_downloading (L215), g_cfg (L217), g_tab (L218), g_hits (L219), g_hitCount (L220), g_hoverIdx (L221), g_dragKind (L222), g_dragIdx (L223), g_dragRect (L224), g_scrollY (L225), g_contentH (L226), g_applyPending (L227), g_applyAtTick (L228), g_liveCols (L231), g_liveKbdN (L232), g_liveBarN (L233), g_hasLiveFrame (L234), g_lastFrameTick (L235), g_toastText (L238), g_toastAt (L239), g_lastFnPoll (L240), g_exePath (L243), g_exeDir (L244), g_cfgDir (L245), g_panelPath (L246), g_themePath (L247), g_livePath (L248), g_framePath (L249), g_layoutPath (L250), g_sensorPath (L251), g_sensorText (L252), g_sensorLight (L253), g_sensorCamera (L254), g_sensorActivity (L255), g_aliveTrace (L256), g_aliveTraceLive (L257), g_faceTrace (L258), g_faceTraceLive (L259), g_lockPath (L261), g_showPath (L262), g_engPidPath (L263), g_stopPath (L264), g_brightUpPath (L265), g_brightDownPath (L266), g_holdModePath (L267), g_hubTogglePath (L268), g_hubExitPath (L269), g_engineScript (L270), g_zonesBat (L271), g_statusText (L272)
 
 ## keyboard-lighting/src/parts/alive_controls.c
 
@@ -436,8 +436,9 @@
 - L8  f AliveTraceBar
 - L27  f AliveBarPosition  — Inverse of the Alive-only sampling map; drawing is never lamp calibration.
 - L39  f AlivePositionCurrent
-- L50  f DrawAlivePosition
-- L84  f DrawAliveInspector
+- L50  f FacePositionCurrent
+- L59  f DrawAlivePosition
+- L97  f DrawAliveInspector
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
@@ -1497,16 +1498,16 @@
 - L7085  f LightingColourTests
 - L7218  f LightingReportTests
 - L7305  f LightingMotionTests
-- L7383  f LightingUpdateUiTests
-- L7443  f LightingCadenceTests
-- L7551  f LightingAliveTests
-- L7936  f LightingAliveTraceTests
-- L8068  f LightingAlivePolicyTests
-- L8455  f LightingPlaybackTests
-- L8595  f LightingDeviceReleaseTests
-- L8700  f LightingHeadTrackingTests
-- L8878  f LightingColourLibraryTests
-- L8981  f LightingOutputBalanceTests
+- L7384  f LightingUpdateUiTests
+- L7444  f LightingCadenceTests
+- L7552  f LightingAliveTests
+- L7937  f LightingAliveTraceTests
+- L8072  f LightingAlivePolicyTests
+- L8502  f LightingPlaybackTests
+- L8642  f LightingDeviceReleaseTests
+- L8747  f LightingHeadTrackingTests
+- L8927  f LightingColourLibraryTests
+- L9030  f LightingOutputBalanceTests
 
 ## tests/wave_cases.py
 

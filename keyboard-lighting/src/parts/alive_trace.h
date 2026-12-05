@@ -88,4 +88,22 @@ static int ParseAliveTrace(const char *text, size_t length, AliveTrace *out) {
     *out = trace; /* all-or-nothing: partial/corrupt snapshots never become live */
     return 1;
 }
+/* Optional independent pose extension. No Alive scores or inferred mood.
+   F1: mask, ready, tracked, current, goal; separate checked numeric record. */
+#define FACE_TRACE_LENGTH 29
+typedef struct {int mask, ready, tracked, position, goal;} FaceTrace;
+static inline int ParseFaceTrace(const char *text, size_t length, FaceTrace *out) {
+    if (!text || length != FACE_TRACE_LENGTH || memcmp(text,"\nF1:",4) || text[length-1]!='\n') return 0;
+    int word[5];unsigned check=0;
+    for(int i=0;i<5;i++) {
+        word[i]=AliveReadWord(text+4+i*4);
+        if(word[i]<0) return 0;
+        check=(check*31u+(unsigned)word[i])&65535u;
+    }
+    if(AliveReadWord(text+24)!=(int)check || word[0]>3 || word[1]>1 || word[2]>1 || word[3]>1000 || word[4]>1000 ||
+       (!word[0] && (word[1] || word[2] || word[3] || word[4])) ||
+       (!word[1] && (word[2] || word[3] || word[4])) || (!word[2] && word[1] && word[3]!=word[4])) return 0;
+    FaceTrace trace={word[0],word[1],word[2],word[3],word[4]};
+    *out=trace;return 1;
+}
 #endif

@@ -37,6 +37,44 @@ back. Bounded, damped **PD control** brakes before arrival and suppresses target
 overshoot; the integral term is deliberately zero to avoid wind-up. No new
 consent, gain knobs, saved palette changes or automatic hardware profile.
 
+## Face Tracking only (separate effect)
+
+Choose **Face Tracking** in the Keyboard and/or Bar effect selector. In the
+**Face Tracking / Alive / room inputs** card, enable **Camera**, then use
+**Options / Front -> Face/head position for Alive / Face Tracking** and confirm
+the separate face-position opt-in. Choosing an effect does not enable either
+permission. For face-only, make sure **neither** effect selector is set to
+Alive: an enabled Alive selector still links the outputs under the existing
+shared-Alive rule. An unrelated peer effect otherwise keeps running independently.
+
+This mode moves one steady, localized palette with the damped horizontal
+face-follow controller. It does not run Alive roaming, Playing/Listening,
+Energy/Interest, sleep, CPU reactions, microphone reactions or a timed colour
+conveyor. Both selected outputs follow the same pose but keep their **own
+palettes, white balance, manual brightness and Off**. Saved speed, phase,
+Reverse/Mirror/Loop and effects are not rewritten. The existing separate room
+brightness option remains separate; leave it off for no ambient dimming.
+
+The shared information panel becomes **Face Tracking only**, showing both
+Current (blue) / Destination (gold ring) lanes and Following / Holding / Waiting
+status, not Alive gauges. A detected face at either frame edge reaches the
+tracking endpoint. Camera Mirror sets direction once; the Bar follows its
+configured front half, and the Bar picture's X mirror remains display-only.
+
+Missing, occluded or stale detections hold the last position **still**, without
+roaming. Before the first usable face there is only a steady low palette glow,
+not an invented face target. Camera/face opt-out, session pause, no lit selected
+output or leaving the mode clears its transient pose. No identity, gaze,
+head-rotation, recording, upload or face history is added. Existing two-hit,
+750ms freshness, cancellation/Stopping and no-overlapping-camera rules remain.
+Native previews reject stale, corrupt or mismatched pose data.
+
+Synthetic controller/render/preview and C# replay checks are not proof of real
+Windows camera accuracy, feel, appearance or physical alignment. Fresh logs
+remain optional. See [sound-direction feasibility](SOUND-DIRECTION.md): ASUS
+specifies an array, but usable Windows sound direction is not established and
+no loudness-as-direction Sound Tracking mode is offered.
+
 ## Named colour / palette library
 
 Below the palette, choose **Colour library...** or **Save palette...**. Enter a

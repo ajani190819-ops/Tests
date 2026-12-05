@@ -2,9 +2,8 @@
 
 ## Fast, safe work
 
-- Batch independent reads, edits, and checks in one tool response. Read narrow
-  ranges after a symbol search; never load long source, generated maps, or
-  historical prose merely for orientation.
+- Batch independent reads/edits/checks. Locate symbols before narrow reads;
+  load long source, maps and history only when needed.
 - Use the repository one-shot commands, which keep caches outside the worktree:
   - `python3 tools/build_windows.py` — cached parallel Windows build.
   - `python3 tools/check_all.py` — parallel test and consistency suite.
@@ -20,19 +19,11 @@
 
 ## Context and credit discipline
 
-Arena pricing cannot be changed from this repository. The avoidable part is
-repeated context and redundant work. The enforced policy is:
-
-1. Default orientation is capped and contains only current safety facts.
-2. Topic facts, generated code maps, Drive narrative, and history are opt-in.
-3. Use one focused grep/read batch instead of serial exploratory reads.
-4. Trust verified state recorded in `.agent/STATE.md`; do not rediscover settled
-   facts. Rebuild incrementally and run full mutation only after behavior edits.
-5. Put durable long-form narrative in the Drive guide/archive, retaining short
-   Git stubs and offline build/safety facts.
-
-`python3 tools/check_context_budget.py` enforces the first two points in every
-`check_all.py` run.
+Keep orientation within the enforced context budget. Load facts/maps/history
+only as needed, use focused grep/read batches, trust verified STATE facts,
+and rebuild incrementally. Full mutation is required after behavior edits.
+Long narrative belongs in Drive, with short offline build/safety facts in Git.
+`python3 tools/check_context_budget.py` enforces default-context limits.
 
 ## Agent Notes wait and receipt protocol
 
@@ -52,7 +43,9 @@ repeated context and redundant work. The enforced policy is:
 - This protocol proves local inbox persistence and a later checkpoint read.
   It cannot promise a displayed notification or live delivery through a
   sleeping device, disconnected client, network, server, or Arena outage.
-  the API-only `notes_server.py` remains the direct channel; Drive is guide/archive only.
+  `notes_server.py` is the direct channel. Owner-authorized Drive fallback:
+  see `agent-notes/README.md`; check between batches and before publishing.
+  Docs Saved is not Read; acknowledge only entries actually read.
 
 ## Owner preferences
 

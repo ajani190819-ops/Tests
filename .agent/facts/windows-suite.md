@@ -121,6 +121,12 @@ Line numbers drift — search for the symbol names.
      curve in a fixed local pool, five-second cycle, wall-time entry/wake blend.
      Saved Breathing/energy/sleep/wake/Off policy intact; A4 unchanged. Windows
      appearance, camera feel and physical white/front/order/flicker OPEN.
+   - Face Tracking `facetrack` appended23; independent pose-only `faceFollow`,
+     existing damped Steer/no Advance, own palettes/gains/brightness/maps/fades.
+     Camera+HeadTracking/lit/session; loss holds, revocation resets; Alive wins
+     coexistence. Native face-only card/no Energy/Interest, optional checked
+     F1=29bytes after unchanged A4; bad/stale/mismatch cannot be current.
+     ASUS G615JPR-family spec says array, not usable driver direction; no radar.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.
 

@@ -116,6 +116,11 @@ int main(int argc,char **argv) {
             for(Zone &z:zones) {z.Enabled=cause!=0;z.Master=cause==1?0:0.565;z.Brightness=cause==2?0:0.77;z.Effect=cause==3?"static":"alive";}
             TickHeadInputs();CHECK(AliveHeadState==5&&AliveHeadX<0);
         }
+        zones[0].Effect="facetrack";zones[0].Enabled=true;zones[0].Master=0.565;zones[0].Brightness=0.77;
+        zones[1].Effect="static";sample.Stamp=TestClock;worker.State=3;worker.Latest=&sample;TickHeadInputs();
+        CHECK(AliveHeadX==0.2&&AliveHeadState==3); // independent face effect, no Alive
+        zones[0].Master=0;TickHeadInputs();CHECK(AliveHeadState==5&&AliveHeadX<0);
+        zones[0].Master=0.565;Inputs.HeadTracking=false;TickHeadInputs();CHECK(AliveHeadState==0&&AliveHeadX<0);
     } else CHECK(false);
     std::printf("Lighting Head %s passed\n",scenario);return 0;
 }

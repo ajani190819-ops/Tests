@@ -38,7 +38,8 @@ struct ZoneList {
     Zone *&operator[](int i) {return item[i];}
 };
 static ZoneList Groups,aliveViews;
-static AliveAgent sharedAlive;
+static AliveAgent sharedAlive,faceFollow;
+static bool faceTracked=false,HeadPaused=false;
 static AliveHearing hearing;
 static Zone *aliveSource=nullptr;
 static int aliveSourceIndex=-1;
@@ -57,7 +58,7 @@ static double aliveEnergy=0.15,roomLight=0,motionA=0,motionB=0,motionC=0,motionD
 static int AliveKeysMode=-1,AliveBarMode=-1,AliveMood=0;
 static bool FixedStep=false;
 static double NominalDt=1.0/60;
-static double TestGlow[12],TestPalette[12],LastPalette,GroupGlow[2][12];
+static double TestGlow[12],TestPalette[12],LastPalette,GroupGlow[2][12],GroupPalette[2][12];
 static double TestColour[3]={1,1,1},LastColour[3],TestRGB[12][3];
 static const char *RenderedEffect[2];static int *RenderedPalette[2];
 static double RenderedTime[2],RenderedMaster[2],RenderedBrightness[2];
@@ -69,7 +70,7 @@ static void RecordView(const Zone &gr,double t) {
 }
 static void GroupPal(const Zone &gr,double f,double *r,double *g,double *b) {(void)gr;LastPalette=f;*r=TestColour[0];*g=TestColour[1];*b=TestColour[2];}
 static void Fade(double r,double g,double b,double w,double *rr,double *gg,double *bb) {LastColour[0]=r;LastColour[1]=g;LastColour[2]=b;*rr=*gg=*bb=w;}
-static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);std::copy(LastColour,LastColour+3,TestRGB[slot]);TestGlow[slot]=r;TestPalette[slot]=LastPalette;GroupGlow[!std::strcmp(gr.Name,"bar")][slot]=r*gr.Master*gr.Brightness;}
+static void SetZoneG(const Zone &gr,int slot,double r,double g,double b) {(void)gr;CHECK(r==g&&g==b);std::copy(LastColour,LastColour+3,TestRGB[slot]);TestGlow[slot]=r;TestPalette[slot]=LastPalette;GroupPalette[!std::strcmp(gr.Name,"bar")][slot]=LastPalette;GroupGlow[!std::strcmp(gr.Name,"bar")][slot]=r*gr.Master*gr.Brightness;}
 static Zone inactive;
 static void BlankGroup(const Zone &gr) {for(int i=0;i<gr.N;i++) {GroupGlow[!std::strcmp(gr.Name,"bar")][i]=0;if(&gr!=&inactive) TestGlow[i]=0;}}
 static double Now=0,OverlayUntil=0;
@@ -81,7 +82,7 @@ static void DrawCpu(const Zone *gr) {BlankGroup(*gr);}
 #include "lighting_alive_policy_render_subject.h"
 // A fresh Zone below denotes an independent engine fixture. Pair tests call
 // AdvanceAlive once per frame, exactly as production Frame does.
-static void ResetShared() {sharedAlive.Reset();hearing.Reset();aliveClock=aliveRemainder=0;aliveSource=nullptr;aliveSourceIndex=-1;}
+static void ResetShared() {sharedAlive.Reset();faceFollow.Reset();faceTracked=false;HeadPaused=false;hearing.Reset();aliveClock=aliveRemainder=0;aliveSource=nullptr;aliveSourceIndex=-1;}
 static void StepPair(Zone &key,Zone &bar,double dt) {
     Groups[0]=&key;Groups[1]=&bar;AliveKeysMode=AliveBarMode=-1;
     RenderedEffect[0]=RenderedEffect[1]=nullptr;
@@ -125,6 +126,131 @@ static void Advance(AliveAgent &agent,int rate,double seconds,double activity=0,
 }
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
+    if(!std::strcmp(scenario,"face-only-motion")) {
+        double reference=-1;
+        for(int rate:{5,60,144,240}) {
+            AliveAgent face;
+            for(int i=0;i<rate*8;i++) {
+                face.FollowFaceOnly(1.0/rate,true,0.0);
+                CHECK(face.Ready&&face.Position>=0&&face.Position<=0.5&&std::abs(face.Velocity)<=0.2);
+                CHECK(face.Interest==0&&face.SleepStage==0&&face.Engagement==0&&face.Feature(0)==0&&face.Action(0)==0);
+            }
+            CHECK(face.Goal==0&&face.Position<0.0001);
+            for(int i=0;i<rate*3;i++) face.FollowFaceOnly(1.0/rate,true,1.0);
+            CHECK(face.Position>0.45&&face.Position<0.65);
+            if(reference<0) reference=face.Position;else CHECK(std::abs(reference-face.Position)<1e-11);
+            double held=face.Position;
+            face.FollowFaceOnly(1,true,-1);CHECK(face.Position==held&&face.Goal==held&&face.Velocity==0);
+            for(double bad:{(double)NAN,(double)INFINITY,-2.0,1.001}) face.FollowFaceOnly(1,true,bad);
+            CHECK(face.Position==held&&face.Goal==held);
+            for(double dt:{0.0,-0.1,1.501,(double)INFINITY,(double)NAN}) face.FollowFaceOnly(dt,true,1);
+            CHECK(face.Position==held);
+            face.FollowFaceOnly(0,false,1);CHECK(!face.Ready&&face.Position==0.5&&face.Goal==0.5&&face.Velocity==0);
+        }
+        std::printf("Lighting Alive policy %s passed\n",scenario);return 0;
+    }
+    if(!std::strcmp(scenario,"face-only-encode")) {
+        Zone key=ShapeZone(),bar=ShapeZone(8);key.Effect="facetrack";bar.Effect="static";
+        ResetShared();Groups[0]=&key;Groups[1]=&bar;Inputs.Camera=Inputs.HeadTracking=true;
+        Inputs.CameraMirror=false;AliveHeadState=3;AliveHeadX=0.9;AliveHeadW=0.2;
+        for(int i=0;i<120;i++) StepPair(key,bar,1.0/120);
+        unsigned char bytes[64];int length=0;WriteFaceTrace(bytes,length);FaceTrace p;
+        CHECK(ParseFaceTrace((const char*)bytes,length,&p)&&p.mask==1&&p.ready&&p.tracked);
+        CHECK(p.position>550&&p.position<750&&p.goal==1000);
+        CHECK(p.position==(int)(faceFollow.Position*1000+0.5));
+        for(int cause=0;cause<5;cause++) {
+            Inputs.Camera=cause!=0;Inputs.HeadTracking=cause!=1;HeadPaused=cause==2;OverlayMode=cause==3;
+            aliveSource=cause==4?&bar:nullptr;length=0;WriteFaceTrace(bytes,length);
+            CHECK(ParseFaceTrace((const char*)bytes,length,&p)&&!p.mask&&!p.ready&&!p.tracked&&!p.position&&!p.goal);
+        }
+        aliveSource=nullptr;Inputs.Camera=Inputs.HeadTracking=true;HeadPaused=false;OverlayMode=0;
+        AliveHeadX=-1;AliveHeadState=8;AdvanceFaceTracking(0.1);length=0;WriteFaceTrace(bytes,length);
+        CHECK(ParseFaceTrace((const char*)bytes,length,&p)&&p.ready&&!p.tracked&&p.position==p.goal);
+        key.Enabled=false;length=0;WriteFaceTrace(bytes,length);CHECK(length==0);
+        std::printf("Lighting Alive policy %s passed\n",scenario);return 0;
+    }
+    if(!std::strcmp(scenario,"face-only-view")) {
+        static int r[2][1]={{255},{11}},g[2][1]={{1},{22}},b[2][1]={{2},{233}};
+        static double across[12]={0,0.3,0.7,1},loop[12]={0,0.2,0.6,0.8};
+        static double pal[2][12]={{0.1},{0.9}};int balance[2]={40,70};
+        ResetShared();Zone key=ShapeZone(),bar=ShapeZone();bar.Name="bar";Groups[0]=&key;Groups[1]=&bar;
+        for(int z=0;z<2;z++) {
+            Zone &gr=*Groups[z];gr.Enabled=z==1;gr.Effect="facetrack";gr.Master=0.3+z*0.4;gr.Brightness=0.21+z*0.23;
+            gr.Balance=&balance[z];gr.Speed=z?5:0.1;gr.Reverse=gr.Mirror=true;gr.Loop=false;
+            gr.Equalise=!z;gr.SoftBlend=z;gr.PosAcross=across;gr.PosLoop=loop;
+            gr.PalR=r[z];gr.PalG=g[z];gr.PalB=b[z];
+            gr.PalW=gr.plR=gr.plG=gr.plB=gr.palGain=pal[z];
+            gr.oldR=gr.oldG=gr.oldB=gr.oldGain=gr.oldW=pal[1-z];gr.oldCount=1;
+            gr.XfadeLeft=0.23+z*0.1;gr.XfadeTotal=0.8;
+            Zone &v=FaceTrackingView(gr,z);
+            CHECK(v.Enabled==gr.Enabled&&v.Master==gr.Master&&v.Brightness==gr.Brightness&&v.Balance==gr.Balance);
+            CHECK(v.Equalise==gr.Equalise&&v.SoftBlend==gr.SoftBlend&&v.Speed==1&&!v.Reverse&&!v.Mirror&&v.Loop==(z==1));
+            CHECK(v.PalR==r[z]&&v.PalG==g[z]&&v.PalB==b[z]&&v.PalW==pal[z]);
+            CHECK(v.plR==pal[z]&&v.plG==pal[z]&&v.plB==pal[z]&&v.palGain==pal[z]);
+            CHECK(v.oldR==pal[1-z]&&v.oldG==pal[1-z]&&v.oldB==pal[1-z]&&v.oldGain==pal[1-z]&&v.oldW==pal[1-z]&&v.oldCount==1);
+            CHECK(v.XfadeLeft==gr.XfadeLeft&&v.XfadeTotal==gr.XfadeTotal);
+            for(int i=0;i<4;i++) CHECK(v.Pos[i]==(z?loop[i]:across[i]));
+            gr.PosAcross=gr.PosLoop=nullptr;Zone &fallback=FaceTrackingView(gr,z);
+            for(int i=0;i<gr.N;i++) CHECK(fallback.Pos[i]==gr.Pos[i]);
+            CHECK(gr.Reverse&&gr.Mirror&&!gr.Loop&&gr.Speed==(z?5:0.1));
+        }
+        std::printf("Lighting Alive policy %s passed\n",scenario);return 0;
+    }
+    if(!std::strcmp(scenario,"face-only-frame")) {
+        static int keyPal[1]={200},barPal[1]={20};
+        static double across[12]={0,0.333,0.666,1},loop[12]={0,0.125,0.25,0.375,0.5,0.625,0.75,0.875};
+        double reference=-1;
+        for(int rate:{5,60,144,240}) for(bool mirror:{false,true}) for(int selected:{0,1,2}) {
+            ResetShared();Zone key=ShapeZone(),bar=ShapeZone(8);bar.Name="bar";
+            key.Effect=selected==1?"static":"facetrack";bar.Effect=selected==0?"static":"facetrack";
+            key.PosAcross=across;bar.PosLoop=loop;key.PalR=keyPal;bar.PalR=barPal;
+            key.Reverse=key.Mirror=true;bar.Reverse=bar.Mirror=true;
+            key.Speed=0.1;bar.Speed=5;bar.Master=0.371;bar.Brightness=0.42;
+            Inputs.HeadTracking=Inputs.Camera=true;Inputs.CameraMirror=mirror;Inputs.BarFront=125;
+            AliveHeadState=3;AliveHeadX=0.1;AliveHeadW=0.2;
+            for(int i=0;i<rate*12;i++) StepPair(key,bar,1.0/rate);
+            double edge=mirror?1:0;
+            CHECK(aliveSource==nullptr&&!sharedAlive.Ready&&!key.Creature.Ready&&!bar.Creature.Ready);
+            CHECK(faceFollow.Ready&&std::abs(faceFollow.Position-edge)<1e-6&&faceFollow.Goal==edge);
+            unsigned char bytes[128]={};int length=0;WriteFaceTrace(bytes,length);FaceTrace decoded;
+            CHECK(length==FACE_TRACE_LENGTH&&ParseFaceTrace((const char*)bytes,length,&decoded));
+            CHECK(decoded.mask==(selected==0?1:selected==1?2:3)&&decoded.ready&&decoded.tracked&&decoded.goal==edge*1000);
+            if(!mirror) {if(reference<0) reference=faceFollow.Position;else CHECK(std::abs(reference-faceFollow.Position)<1e-11);}
+            CHECK(key.PalR==keyPal&&bar.PalR==barPal&&RenderedPalette[0]==keyPal&&RenderedPalette[1]==barPal);
+            int tracked=selected==0?0:1;
+            CHECK(!RenderedMirror[tracked]&&!RenderedReverse[tracked]&&RenderedLoop[tracked]==(tracked==1));
+            CHECK(RenderedMaster[0]==key.Master&&RenderedMaster[1]==bar.Master&&RenderedBrightness[1]==0.42);
+            CHECK(key.Reverse&&key.Mirror&&bar.Reverse&&bar.Mirror&&key.Speed==0.1&&bar.Speed==5&&!bar.Loop);
+            for(int z=0;z<2;z++) {
+                Zone &gr=z?bar:key;if(std::strcmp(gr.Effect,"facetrack")) continue;
+                double center=z?0.25+faceFollow.Position*0.5:faceFollow.Position;
+                for(int i=0;i<gr.N;i++) {
+                    double u=z?loop[i]-0.125+0.5:across[i];if(z&&u>=1) u-=1;
+                    double distance=u-center;if(z&&distance>0.5) distance-=1;if(z&&distance< -0.5) distance+=1;
+                    double pool=std::exp(-0.5*(distance/0.16)*(distance/0.16));
+                    CHECK(std::abs(GroupGlow[z][i]-(0.03+0.97*pool)*gr.Master*gr.Brightness)<1e-12);
+                    CHECK(std::abs(GroupPalette[z][i]-(u-center)*0.65)<1e-12);
+                }
+            }
+            double before=faceFollow.Position;AliveHeadState=8;AliveHeadX=mirror?0.1:0.9;
+            StepPair(key,bar,0.2);CHECK(faceFollow.Position==before&&faceFollow.Goal==before&&!faceTracked);
+            AliveHeadX=-1;StepPair(key,bar,1);CHECK(faceFollow.Position==before&&faceFollow.Goal==before&&!faceTracked);
+            double quiet[12];std::copy(GroupGlow[tracked],GroupGlow[tracked]+8,quiet);
+            Inputs.Computer=Inputs.Microphone=Inputs.Playback=true;TestSound=TestBeat=1;brainLoad=1;AliveMovement=1;
+            for(int i=0;i<100;i++) StepPair(key,bar,1);
+            for(int i=0;i<(tracked?8:4);i++) CHECK(GroupGlow[tracked][i]==quiet[i]);
+            Inputs.HeadTracking=false;StepPair(key,bar,0);CHECK(!faceFollow.Ready&&!faceTracked);
+            Inputs.HeadTracking=true;Inputs.Camera=false;StepPair(key,bar,0);CHECK(!faceFollow.Ready);
+            Inputs.Camera=true;HeadPaused=true;StepPair(key,bar,0);CHECK(!faceFollow.Ready);
+            HeadPaused=false;key.Master=bar.Master=0;StepPair(key,bar,0);CHECK(!faceFollow.Ready&&FaceTrackingMask()==0);
+            key.Master=bar.Master=0.565;key.Brightness=bar.Brightness=0;StepPair(key,bar,0);CHECK(!faceFollow.Ready&&FaceTrackingMask()==0);
+            key.Brightness=bar.Brightness=1;key.Enabled=bar.Enabled=false;StepPair(key,bar,0);CHECK(!faceFollow.Ready&&FaceTrackingMask()==0);
+            key.Enabled=bar.Enabled=true;key.Effect="facetrack";bar.Effect="alive";StepPair(key,bar,0.1);
+            CHECK(aliveSource==&bar&&!faceFollow.Ready&&!std::strcmp(key.Effect,"facetrack")&&RenderedPalette[0]==barPal);
+        }
+        std::printf("Lighting Alive policy %s passed\n",scenario);return 0;
+    }
+
     if(!std::strcmp(scenario,"policy")) {
         const double cases[][10]={
             {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,1,0.4},

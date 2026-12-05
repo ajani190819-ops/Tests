@@ -205,6 +205,7 @@ static void PollLivePreviewFrame(void) {
     PollLayoutTxt();
     DWORD len = 0;
     g_aliveTraceLive = FALSE;
+    g_faceTraceLive = FALSE;
     WIN32_FILE_ATTRIBUTE_DATA attrs;FILETIME current;ULARGE_INTEGER a={0},b={0};
     BOOL fresh = FALSE;
     if (!g_wantOff && IsEngineAlive() && GetFileAttributesExW(g_framePath, GetFileExInfoStandard, &attrs)) {
@@ -225,7 +226,16 @@ static void PollLivePreviewFrame(void) {
                     g_liveCols[i] = ParseHexColor(cbuf, RGB(34, 39, 52));
                 }
                 size_t offset = (size_t)(hex - txt) + (size_t)n * 6;
-                if (offset <= len) g_aliveTraceLive = ParseAliveTrace(txt + offset, len - offset, &g_aliveTrace);
+                if (offset <= len) {
+                    size_t tail=len-offset;
+                    if(tail==ALIVE_TRACE_LENGTH || tail==ALIVE_TRACE_LENGTH+FACE_TRACE_LENGTH) {
+                        g_aliveTraceLive=ParseAliveTrace(txt+offset,ALIVE_TRACE_LENGTH,&g_aliveTrace);
+                        if(g_aliveTraceLive && tail>ALIVE_TRACE_LENGTH) {
+                            g_faceTraceLive=ParseFaceTrace(txt+offset+ALIVE_TRACE_LENGTH,tail-ALIVE_TRACE_LENGTH,&g_faceTrace);
+                            if(!g_faceTraceLive) g_aliveTraceLive=FALSE;
+                        }
+                    }
+                }
                 int requestedMask = (g_cfg.inputs.computer ? 1 : 0) | (g_cfg.inputs.playback ? 2 : 0) |
                                     (g_cfg.inputs.microphone ? 4 : 0) | (g_cfg.inputs.camera ? 8 : 0);
                 if (g_aliveTraceLive && g_aliveTrace.mask != requestedMask) g_aliveTraceLive = FALSE;
@@ -240,6 +250,8 @@ static void PollLivePreviewFrame(void) {
                     g_aliveTrace.headState = 8;
                     g_aliveTrace.headX = g_aliveTrace.headY = g_aliveTrace.headW = g_aliveTrace.headH = 0;
                 }
+                if(!g_aliveTraceLive || g_aliveTrace.owner || !g_cfg.inputs.camera || !g_cfg.inputs.headTracking ||
+                   (g_faceTraceLive && g_faceTrace.tracked && g_aliveTrace.headState!=3)) g_faceTraceLive=FALSE;
                 g_liveKbdN = (n >= 4) ? 4 : n;
                 g_liveBarN = (n > 4) ? (n - 4) : 0;
                 g_hasLiveFrame = TRUE;
@@ -268,7 +280,8 @@ static void PollLivePreviewFrame(void) {
                 if (g_barOrder[k] == z) { u = g_barQ[k]; break; }
             }
         }
-        if (g_wantOff || !g->on || !strcmp(kEffects[g->effectIdx].token, "alive")) {
+        if (g_wantOff || !g->on || !strcmp(kEffects[g->effectIdx].token, "alive") ||
+            !strcmp(kEffects[g->effectIdx].token, "facetrack")) {
             g_liveCols[z] = RGB(24, 28, 38);
             continue;
         }

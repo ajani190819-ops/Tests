@@ -509,7 +509,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     SmoothRoundRect(px, W, H, &c5, (float)S(14, dpi), COL_CARD, COL_BORDER, listTop, listBot);
     SelectObject(mem, fCard); SetTextColor(mem, COL_TEXT);
     RECT sTitle = {c5.left + S(16, dpi), c5.top + S(10, dpi), c5.right - S(16, dpi), c5.top + S(34, dpi)};
-    DrawTextW(mem, L"Alive inputs & room brightness", -1, &sTitle, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    DrawTextW(mem, L"Face Tracking / Alive / room inputs", -1, &sTitle, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     int sensorW = (CW - S(48, dpi)) / 3;
     struct { int kind; const wchar_t *label; int on; } sensors[] = {
         {HIT_INPUT_COMPUTER, L"Computer", g_cfg.inputs.computer},
@@ -531,7 +531,7 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     RECT sHint = {c5.left + S(16, dpi), c5.top + S(122, dpi), c5.right - S(16, dpi), c5.top + S(146, dpi)};
     DrawTextW(mem, L"Darker room = brighter lights. Limits are % of master; manual Off always wins.", -1, &sHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     RECT sMeterHint = {c5.left + S(16, dpi), c5.top + S(148, dpi), c5.right - S(16, dpi), c5.top + S(168, dpi)};
-    DrawTextW(mem, L"Live response (relative, not CPU %, volume or lux). Select Alive to use these inputs.",
+    DrawTextW(mem, L"Live response (relative, not CPU %, volume or lux). Face Tracking uses face position only.",
               -1, &sMeterHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
     /* Draw from the newest preview snapshot, not the 600ms lifecycle poll. */
     g_sensorActivity = g_cfg.inputs.computer ? (g_aliveTraceLive ? g_aliveTrace.live[0] : -1) : 0;

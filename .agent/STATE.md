@@ -23,19 +23,22 @@ Save/M4 confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** Keys/Bar colour panels; shared Alive below:
+- **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination lanes.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
   effect intact.32-entry library; pre-gain RGB/own correction, X-only Bar
   mirror. Full face/front bounds, damped PD/I0/revoke.
   Physical white/front/order/flicker OPEN. One Keys-owned creature; own gains/
-  Off, saved effects/palette/geometry restore. Internal boredom; meaningful
-  change renews Interest, not Energy. Built-in CPU/GPU max -> slow warm body/
-  tint/dim-only shimmer; no heat guess. Sound delays rest, spikes ignored. Frozen223-param; face+Camera opt-in/2hits/750ms; pause/Stopping/
-  no-overlap. Computer ON; other inputs/room gain OFF. Keep5..240/s, exact
-  master/curve, HID lock/pacing/PinGate/single-engine, ASCII/C#5.
-  `test-lighting-input.md`. **NEXT** physical/capability/mapping -> Balance/
-  Steady -> Tray audits -> processed preview. Icons PAUSED.
+  Off; saved settings restore. Interest renews, not Energy; boredom internal.
+  CPU/GPU -> slow warmth, no heat guess. Sustained sound delays rest; spikes
+  ignored. Frozen223-param; Camera+face opt-in/2hits/750ms/pause/Stopping/
+  no-overlap. Computer ON; others OFF. Keep5..240/s, exact master/curve,
+  HID lock/pacing/PinGate/single-engine, ASCII/C#5.
+  Face Tracking: separate pose-only effect/own palettes, Camera+face consent;
+  Hold loss/reset revocation; see Lighting README.
+  Mic: ASUS array; direction unverified; no radar yet.
+  **NEXT** direction/physical/mapping -> Balance/Steady -> Tray -> processed
+  preview. Icons PAUSED.
 
 ## Released / owner-reported good
 
@@ -69,8 +72,8 @@ Save/M4 confirmed. No additional log request.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: Saved=flush; Read=later checkpoint. Opt-in sound/user-opened/no startup.
-  Keep receipt/wait protocol.
+- Notes: Saved=flush; Read=checkpoint. Drive fallback: `agent-notes/README.md`.
+  Opt-in sound/user-opened/no startup; keep receipts/wait protocol.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;

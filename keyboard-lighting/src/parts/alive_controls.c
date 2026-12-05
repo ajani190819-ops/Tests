@@ -63,7 +63,7 @@ update_tip:
 
 static BOOL ConfirmAliveInput(HWND hwnd, BOOL camera) {
     return MessageBoxW(hwnd,
-        camera ? L"Enable the first Windows camera for Alive and optional room brightness?\n\n"
+        camera ? L"Enable the first Windows camera for Alive, Face Tracking and optional room brightness?\n\n"
                  L"Prism estimates brightness and coarse left/right movement locally. No video is saved or uploaded. "
                  L"The camera/indicator may remain on while the feature is in use, including in the tray. "
                  L"Capture pauses when locked, lights are off, or the input is unused. Windows privacy settings always apply."
@@ -76,11 +76,11 @@ static BOOL ConfirmAliveInput(HWND hwnd, BOOL camera) {
 
 static BOOL ConfirmHeadTracking(HWND hwnd) {
     return MessageBoxW(hwnd,
-        L"Enable local face/head POSITION for Alive?\n\n"
-        L"Windows detects face rectangles in the same opted-in camera frames. Alive may follow horizontal position. "
+        L"Enable local face/head POSITION for Alive / Face Tracking?\n\n"
+        L"Windows detects face rectangles in the same opted-in camera frames. The selected effect may follow horizontal position. "
         L"This is not identity recognition, gaze or head rotation. No images, face templates or history are saved or uploaded. "
-        L"It needs two consistent detections; missing or unsupported detection falls back to the existing inputs. "
-        L"It runs only while Camera and a lit Alive group are enabled, including in the tray. "
+        L"It needs two consistent detections; missing detection holds Face Tracking still; Alive keeps its other inputs. "
+        L"It runs only while Camera and a lit Alive or Face Tracking group are enabled, including in the tray. "
         L"Camera Off, lock or unused input stops analysis. Windows privacy settings still apply.",
         L"Prism - optional face position", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES;
 }
@@ -91,7 +91,7 @@ static void OpenAliveMenu(HWND hwnd, RECT anchor) {
     PollSensorStatus();
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.headTracking ? MF_CHECKED : 0), IDM_SENSOR_BASE + 121,
-                L"Face/head position for Alive (separate opt-in; not recognition)");
+                L"Face/head position for Alive / Face Tracking (separate opt-in; not recognition)");
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.cameraMirror ? MF_CHECKED : 0), IDM_SENSOR_BASE, L"Mirror camera left/right (selfie view)");
     AppendMenuW(menu, MF_STRING | (g_cfg.inputs.clock ? MF_CHECKED : 0), IDM_SENSOR_BASE + 40, L"Use local clock for sleep preference (Computer must be on)");
     HMENU start = CreatePopupMenu(), end = CreatePopupMenu(), front = CreatePopupMenu();

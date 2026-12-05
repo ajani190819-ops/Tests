@@ -49,9 +49,11 @@ static struct {
     int masterBrightness;
     struct {int computer,playback,microphone,camera,clock,nightStart,nightEnd,barFront,headTracking,cameraMirror;} inputs;
 } g_cfg;
-static const struct {const char *token;int usesPalette;} kEffects[]={{"alive",1},{"rainbow",0},{"gradient",1}};
+static const struct {const char *token;int usesPalette;} kEffects[]={{"alive",1},{"rainbow",0},{"gradient",1},{"facetrack",1}};
 static BOOL g_wantOff,engineAlive=TRUE,g_hasLiveFrame,g_aliveTraceLive;
 static AliveTrace g_aliveTrace;
+static FaceTrace g_faceTrace;
+static BOOL g_faceTraceLive;
 static int g_liveKbdN,g_liveBarN,g_tab;
 static int g_barLayoutN,g_barOrder[12];
 static double g_barQ[12];
@@ -149,6 +151,76 @@ static void Position(int width,int dpi) {
 }
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];Fixture();
+    if(!strcmp(scenario,"face-only")) {
+        for(int z=0;z<2;z++) {int k=8+56*z;words[k]=words[k+1]=words[k+2]=words[k+51]=0;}
+        words[129]=words[134]=words[135]=0;
+        g_cfg.inputs.camera=g_cfg.inputs.headTracking=1;words[0]=9;words[120]=1;
+        g_cfg.kbd.effectIdx=g_cfg.bar.effectIdx=3;Encode();
+        int values[5]={3,1,0,250,250};char face[FACE_TRACE_LENGTH+1];
+        memcpy(face,"\nF1:",4);unsigned sum=0;
+        for(int i=0;i<5;i++) {snprintf(face+4+i*4,5,"%04x",values[i]);sum=(sum*31u+(unsigned)values[i])&65535u;}
+        snprintf(face+24,5,"%04x",sum);face[28]='\n';face[29]=0;
+        char validFace[FACE_TRACE_LENGTH+1];memcpy(validFace,face,sizeof(face));
+        strncat(frame,face,sizeof(frame)-strlen(frame)-1);PollLivePreviewFrame();
+        CHECK(g_aliveTraceLive&&g_faceTraceLive&&FacePositionCurrent(0)&&FacePositionCurrent(1));
+        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
+            Draw(width,dpi);CHECK(HasText(L"Face Tracking only")&&HasText(L"Holding last position")&&circles==4&&bars==2);
+            CHECK(HasText(L"Keyboard width: Current (blue) 25%")&&HasText(L"Bar path: Current (blue) 38%"));
+            CHECK(!HasText(L"Energy:")&&!HasText(L"Interest:")&&!HasText(L"Doing: Playing"));
+        }
+        g_faceTrace.tracked=1;g_faceTrace.goal=900;Draw(764,96);
+        CHECK(HasText(L"Following face position only")&&HasText(L"Keyboard width: Current (blue) 25%")&&HasText(L"Destination (gold ring) 90%"));
+        g_faceTrace.goal=250;g_faceTrace.tracked=0;
+        FaceTrace sentinel={9,8,7,6,5},parsed=sentinel;
+        for(int at=0;at<FACE_TRACE_LENGTH;at++) {
+            char broken[FACE_TRACE_LENGTH+1];memcpy(broken,face,sizeof(face));broken[at]=broken[at]=='a'?'z':'a';
+            CHECK(!ParseFaceTrace(broken,FACE_TRACE_LENGTH,&parsed)&&!memcmp(&parsed,&sentinel,sizeof(parsed)));
+        }
+        CHECK(!ParseFaceTrace(face,FACE_TRACE_LENGTH-1,&parsed));
+        char extraFace[FACE_TRACE_LENGTH+2];memcpy(extraFace,validFace,sizeof(validFace));
+        extraFace[FACE_TRACE_LENGTH]='\n';extraFace[FACE_TRACE_LENGTH+1]=0;
+        CHECK(!ParseFaceTrace(extraFace,FACE_TRACE_LENGTH+1,&parsed));
+        const int invalid[][5]={{4,1,0,250,250},{1,2,0,250,250},{1,1,2,250,250},{1,1,1,1001,250},
+                               {1,1,1,250,1001},{0,1,0,250,250},{1,0,1,0,0},{1,0,0,1,0},{1,1,0,250,300}};
+        for(unsigned k=0;k<sizeof(invalid)/sizeof(invalid[0]);k++) {
+            sum=0;for(int i=0;i<5;i++) {snprintf(face+4+i*4,5,"%04x",invalid[k][i]);sum=(sum*31u+(unsigned)invalid[k][i])&65535u;}
+            snprintf(face+24,5,"%04x",sum);face[28]='\n';CHECK(!ParseFaceTrace(face,FACE_TRACE_LENGTH,&parsed));
+        }
+        CHECK(!ParseFaceTrace(NULL,FACE_TRACE_LENGTH,&parsed));
+        // Read the optional record through the real async preview splitter,
+        // not just the standalone parser. Restore the valid fixture each time.
+        Encode();strcat(frame,validFace);frame[strlen(frame)-3]='z';PollLivePreviewFrame();
+        CHECK(!g_faceTraceLive&&!g_aliveTraceLive);
+        Encode();PollLivePreviewFrame();CHECK(g_aliveTraceLive&&!g_faceTraceLive); // legacy A4
+        Encode();strcat(frame,validFace);strcat(frame,"x");PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_faceTraceLive);
+        Encode();strcat(frame,validFace);g_cfg.inputs.cameraMirror=1;PollLivePreviewFrame();CHECK(!g_faceTraceLive);g_cfg.inputs.cameraMirror=0;
+        words[129]=1;Encode();strcat(frame,validFace);PollLivePreviewFrame();CHECK(g_aliveTraceLive&&!g_faceTraceLive);words[129]=0;
+        Encode();strcat(frame,validFace);PollLivePreviewFrame();CHECK(g_faceTraceLive);
+        g_aliveTraceLive=FALSE;Draw(764,96);CHECK(!circles);g_aliveTraceLive=TRUE;
+        g_faceTraceLive=FALSE;Draw(764,96);CHECK(!circles);g_faceTraceLive=TRUE;
+        g_aliveTrace.owner=1;CHECK(!FacePositionCurrent(1));g_aliveTrace.owner=0;
+        g_faceTrace.ready=0;Draw(764,96);CHECK(!circles);g_faceTrace.ready=1;
+        g_faceTrace.mask=1;Draw(764,96);CHECK(circles==2);g_faceTrace.mask=3;
+        g_cfg.kbd.brightness=0;Draw(764,96);CHECK(circles==2);g_cfg.kbd.brightness=100;
+        g_cfg.kbd.effectIdx=2;Draw(764,96);CHECK(circles==2);g_cfg.kbd.effectIdx=3;
+        g_cfg.inputs.headTracking=0;Draw(764,96);CHECK(circles==0&&HasText(L"Enable Camera + face position"));g_cfg.inputs.headTracking=1;
+        g_cfg.inputs.camera=0;Draw(764,96);CHECK(circles==0);g_cfg.inputs.camera=1;
+        g_cfg.masterBrightness=0;Draw(764,96);CHECK(circles==0);g_cfg.masterBrightness=100;
+        g_cfg.bar.on=0;Draw(764,96);CHECK(circles==2);g_cfg.bar.on=1;
+        g_cfg.kbd.effectIdx=0;Draw(764,96);CHECK(circles==0&&!HasText(L"Face Tracking only")&&!FacePositionCurrent(1));g_cfg.kbd.effectIdx=3;
+        g_wantOff=TRUE;Draw(764,96);CHECK(circles==0);g_wantOff=FALSE;
+        fileAt=clockAt-5000001;PollLivePreviewFrame();Draw(764,96);CHECK(!g_faceTraceLive&&circles==0&&g_liveCols[0]==RGB(24,28,38)&&g_liveCols[4]==RGB(24,28,38));
+        // A tracked F1 must also satisfy A4 face age including file latency.
+        fileAt=clockAt;words[122]=3;words[123]=500;words[124]=500;words[125]=200;words[126]=200;words[127]=1;words[128]=700;
+        values[2]=1;sum=0;memcpy(face,"\nF1:",4);
+        for(int i=0;i<5;i++) {snprintf(face+4+i*4,5,"%04x",values[i]);sum=(sum*31u+(unsigned)values[i])&65535u;}
+        snprintf(face+24,5,"%04x",sum);face[28]='\n';face[29]=0;
+        Encode();strcat(frame,face);PollLivePreviewFrame();CHECK(g_faceTraceLive&&g_faceTrace.tracked);
+        clockAt+=500001;PollLivePreviewFrame();CHECK(g_aliveTraceLive&&!g_faceTraceLive&&g_aliveTrace.headState==8);
+        fileAt=clockAt;words[122]=2;words[123]=words[124]=words[125]=words[126]=0;
+        Encode();strcat(frame,face);PollLivePreviewFrame();CHECK(!g_faceTraceLive);
+        printf("Lighting Alive trace %s passed\n",scenario);return 0;
+    }
     if(!strcmp(scenario,"parser")) {
         AliveTrace parsed;CHECK(ParseAliveTrace(trace,strlen(trace),&parsed));
         CHECK(parsed.mask==1&&parsed.live[0]==621&&parsed.live[1]==541&&parsed.live[2]==426);

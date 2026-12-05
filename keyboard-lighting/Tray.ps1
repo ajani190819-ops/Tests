@@ -302,6 +302,7 @@ $Effects = [ordered]@{
     'CPU meter'            = 'cpu'
     'Clock'                = 'clock'
     'Alive'                = 'alive'
+    'Face Tracking'        = 'facetrack'
 }
 
 # Effects that choose their own colours, so the swatches do not apply.
@@ -535,7 +536,7 @@ function Get-AliveStatus {
 
 function Open-AliveSettings {
     $dialog = New-Object System.Windows.Forms.Form
-    $dialog.Text = 'Prism - Alive inputs and room brightness'
+    $dialog.Text = 'Prism - Face Tracking / Alive / room inputs'
     $dialog.ClientSize = New-Object System.Drawing.Size(460,660)
     $dialog.AutoScroll = $true
     $dialog.FormBorderStyle = 'FixedDialog'; $dialog.MaximizeBox = $false; $dialog.MinimizeBox = $false
@@ -575,7 +576,7 @@ function Open-AliveSettings {
         $st = $sender.FindForm().Tag
         if (-not $sender.Checked) { return }
         $answer = [System.Windows.Forms.MessageBox]::Show($sender.FindForm(),
-            'Use the local Windows face detector in the same opted-in camera frames? Alive follows horizontal face/head position, not identity, gaze or head rotation. No images, face templates or history are saved/uploaded. Unsupported or missing detections fall back to the existing inputs. It runs only with a lit Alive group; Camera Off or lock stops analysis.',
+            'Use the local Windows face detector in the same opted-in camera frames? Alive or Face Tracking follows horizontal face/head position, not identity, gaze or head rotation. No images, face templates or history are saved/uploaded. Missing detections hold Face Tracking still; Alive keeps its other inputs. It runs only with a lit Alive or Face Tracking group; Camera Off or lock stops analysis.',
             'Optional face position','YesNo','Question','Button2')
         if ($answer -ne 'Yes') { $sender.Checked = $false; return }
         if (-not $st.Boxes.Camera.Checked) {
@@ -638,7 +639,7 @@ function Open-AliveSettings {
             $cam=[Math]::Max(0,[Math]::Min(6,[int]$value.CameraState)); $mic=[Math]::Max(0,[Math]::Min(6,[int]$value.MicState))
             $dialog.Tag.Status.Text=(('Camera: {0} | Mic: {1} | Room output: {2:0}% of master | Face: {6}' + "`r`n" +
                 'Live response: Computer {3:0}% | Sound {4:0}% | Movement {5:0}%' + "`r`n" +
-                'Relative signals, not CPU %, volume or lux. Select Alive to use these inputs.') -f
+                'Relative Alive signals, not CPU %, volume or lux. Face Tracking uses face position only.') -f
                 $states[$cam],$states[$mic],([int]$value.Factor/10.0),([int]$value.Activity/10.0),
                 ([int]$value.Sound/10.0),([int]$value.Movement/10.0),$headStates[[int]$value.HeadState])
         } catch { $dialog.Tag.Status.Text='Inputs idle / status unavailable. No recordings or uploads.' }
@@ -1422,7 +1423,7 @@ $y += 26 + 14
 
 # Global sensor controls are deliberately separate from per-zone palettes.
 $btnInputs = New-Object KbLight.FlatBtn
-$btnInputs.Text = 'Alive / room inputs...'
+$btnInputs.Text = 'Face / Alive / room inputs...'
 $btnInputs.Location = New-Object System.Drawing.Point($M,$y)
 $btnInputs.Size = New-Object System.Drawing.Size($CW,32)
 $btnInputs.Font = $fontBd

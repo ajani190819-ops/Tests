@@ -27,6 +27,10 @@ static void AdvanceAlive(double dt) {
     for(int z=0;z<GroupCount;z++) {CHECK(strcmp(Groups[z]->Effect,"alive"));CreatureReset(&Groups[z]->Creature);}
 }
 static Zone *SharedAliveView(Zone *gr,int z) {(void)z;CHECK(false);return gr;}
+// Rainbow-only fixture: fail closed if a Face Tracking renderer is reached.
+// The policy fixture and C# replay execute its real controller/view/shader.
+static void AdvanceFaceTracking(double dt) {(void)dt;}
+static Zone *FaceTrackingView(Zone *gr,int z) {(void)z;CHECK(false);return gr;}
 static void ApplyLive(void) { }
 static void TickInputs(double dt) { (void)dt; }
 static void TickHeadInputs(void) {}

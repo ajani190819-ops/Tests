@@ -7822,8 +7822,8 @@
  {
   "id": "kbl-alive-43",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)",
-  "new": "[AliveMath]::Demand($true,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)",
+  "old": "[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,($options.AutoBrightness -or $face),$options.Microphone,$options.Playback)",
+  "new": "[AliveMath]::Demand($true,$lit,$alive,$options.Camera,($options.AutoBrightness -or $face),$options.Microphone,$options.Playback)",
   "label": "Bypass the session gate at the real source manager call",
   "tests": [
    "tests.test_windows_apps.LightingAliveTests.test_camera_mic_and_playback_cannot_silently_substitute_for_each_other"
@@ -10322,8 +10322,8 @@
  {
   "id": "kbl-trace-36",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "int p=g->position,goal=g->goal;",
-  "new": "int p=g->goal,goal=g->goal;",
+  "old": "int p=face?g_faceTrace.position:g->position,goal=face?g_faceTrace.goal:g->goal;",
+  "new": "int p=face?g_faceTrace.position:g->goal,goal=face?g_faceTrace.goal:g->goal;",
   "label": "Alive inspector: Draw the destination as if already reached",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -11612,8 +11612,8 @@
  {
   "id": "kbl-head-34",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "if (FindAliveSource() < 0 || !lit || HeadPaused) { AliveHeadState = 5; return; }",
-  "new": "if (FindAliveSource() < 0 || !lit) { AliveHeadState = 5; return; }",
+  "old": "if ((FindAliveSource() < 0 && FaceTrackingMask() == 0) || !lit || HeadPaused) { AliveHeadState = 5; return; }",
+  "new": "if ((FindAliveSource() < 0 && FaceTrackingMask() == 0) || !lit) { AliveHeadState = 5; return; }",
   "label": "Alive face position: bypass session pause in head frame path",
   "tests": [
    "tests.test_windows_apps.LightingHeadTrackingTests.test_actual_frame_head_inputs_require_both_consents_freshness_lit_alive_and_never_invent_missing_position"
@@ -12112,7 +12112,7 @@
  {
   "id": "kbl-head-84",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "$wantHead = $wantCamera -and $alive -and $options.HeadTracking",
+  "old": "$wantHead = $wantCamera -and ($alive -or $face) -and $options.HeadTracking",
   "new": "$wantHead = $wantCamera -and $options.HeadTracking",
   "label": "Alive face position: run face analysis for room-only camera use",
   "tests": [
@@ -12882,8 +12882,8 @@
  {
   "id": "kbl-linked-61",
   "file": "keyboard-lighting/Aura-Background.ps1",
-  "old": "? SharedAliveView(original, gi) : original;",
-  "new": "? original : original;",
+  "old": "? SharedAliveView(original, gi) : original.Effect == \"facetrack\" ? FaceTrackingView(original, gi) : original;",
+  "new": "? original : original.Effect == \"facetrack\" ? FaceTrackingView(original, gi) : original;",
   "label": "Shared Alive: publish saved preview map instead of renderer map",
   "tests": [
    "tests.test_windows_apps.LightingAlivePolicyTests.test_linked_preview_publishes_the_same_canonical_geometry_without_rewriting_saved_maps"
@@ -15177,6 +15177,676 @@
   "label": "Separate panels / sleep: overlap both output current/destination lanes",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-face-only-00",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "public void FollowFaceOnly(double dt, bool permitted, double head) {\n    if (!permitted) { Reset(); return; }",
+  "new": "public void FollowFaceOnly(double dt, bool permitted, double head) {\n    if (!permitted) { return; }",
+  "label": "Independent Face Tracking: retain the private pose after revocation",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-01",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Goal = Position; Velocity = remainder = 0.0; return; // hold, never roam",
+  "new": "Goal = Position; remainder = 0.0; return; // hold, never roam",
+  "label": "Independent Face Tracking: retain motion on a lost face",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-02",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Mode = 2; Target = 7; Goal = head; Ready = true;",
+  "new": "Mode = 2; Target = 7; Goal = 0.5; Ready = true;",
+  "label": "Independent Face Tracking: replace the detected target with the centre",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-03",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    remainder+=dt;",
+  "new": "    remainder+=dt*0.5;",
+  "label": "Independent Face Tracking: make face pose time depend on an authored speed",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-04",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "remainder -= Step; Steer(Step, false, 0.20);",
+  "new": "remainder -= Step; Steer(dt, false, 0.20);",
+  "label": "Independent Face Tracking: integrate each fixed step using the whole frame duration",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-05",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Mode = 2; Target = 7; Goal = head; Ready = true;\n    if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 1.5) return;",
+  "new": "Mode = 2; Target = 7; Goal = head; Ready = true;\n    if (Double.IsNaN(dt) || Double.IsInfinity(dt) || dt <= 0.0 || dt > 15.0) return;",
+  "label": "Independent Face Tracking: catch up through an unbounded suspended interval",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-06",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Mode = 2; Target = 7; Goal = head; Ready = true;",
+  "new": "Mode = 2; Target = 7; Goal = head; Ready = true; Interest = 1.0;",
+  "label": "Independent Face Tracking: inject Alive interest into the standalone pose",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence"
+  ]
+ },
+ {
+  "id": "kbl-face-only-07",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"facetrack\")",
+  "new": "if (gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"facetrack\")",
+  "label": "Independent Face Tracking: admit an Off face selector as capture demand",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-08",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"facetrack\")",
+  "new": "if (gr.Enabled && gr.Brightness > 0.0 && gr.Effect == \"facetrack\")",
+  "label": "Independent Face Tracking: retain face use at manual master zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-09",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (gr.Enabled && gr.Master > 0.0 && gr.Brightness > 0.0 && gr.Effect == \"facetrack\")",
+  "new": "if (gr.Enabled && gr.Master > 0.0 && gr.Effect == \"facetrack\")",
+  "label": "Independent Face Tracking: retain face use at output brightness zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-10",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool permitted = aliveSource == null && FaceTrackingMask() != 0 &&",
+  "new": "bool permitted = FaceTrackingMask() != 0 &&",
+  "label": "Independent Face Tracking: run independent face steering beneath shared Alive",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-11",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Inputs.Camera && Inputs.HeadTracking && !HeadPaused;",
+  "new": "Inputs.HeadTracking && !HeadPaused;",
+  "label": "Independent Face Tracking: follow without camera consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-12",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Inputs.Camera && Inputs.HeadTracking && !HeadPaused;",
+  "new": "Inputs.Camera && !HeadPaused;",
+  "label": "Independent Face Tracking: follow without separate face consent",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-13",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "Inputs.Camera && Inputs.HeadTracking && !HeadPaused;",
+  "new": "Inputs.Camera && Inputs.HeadTracking;",
+  "label": "Independent Face Tracking: ignore the session/head pause",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-14",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "faceTracked = permitted && AliveHeadState == 3 && facePosition >= 0.0;",
+  "new": "faceTracked = permitted && facePosition >= 0.0;",
+  "label": "Independent Face Tracking: accept coordinates from a stale detection state",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-15",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double facePosition=AliveMath.HeadPosition(AliveHeadX,AliveHeadW);",
+  "new": "double facePosition=AliveHeadX;",
+  "label": "Independent Face Tracking: lose reachable frame edges by ignoring face width",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-16",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "!faceTracked ? -1.0 : Inputs.CameraMirror ? 1.0 - facePosition : facePosition",
+  "new": "!faceTracked ? -1.0 : facePosition",
+  "label": "Independent Face Tracking: ignore the selected camera direction",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-17",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Enabled=original.Enabled;view.Master = original.Master;",
+  "new": "view.Enabled=true;view.Master = original.Master;",
+  "label": "Independent Face Tracking: raise an explicitly disabled view",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-18",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Master = original.Master;",
+  "new": "view.Master = 1.0;",
+  "label": "Independent Face Tracking: replace the manual master in the face view",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-19",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Brightness = original.Brightness;",
+  "new": "view.Brightness = 1.0;",
+  "label": "Independent Face Tracking: replace the output brightness in the face view",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-20",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Balance = original.Balance;",
+  "new": "view.Balance = null;",
+  "label": "Independent Face Tracking: drop per-output white balance",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-21",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Reverse = false;view.Mirror = false;",
+  "new": "view.Reverse = true;view.Mirror = true;",
+  "label": "Independent Face Tracking: apply saved transforms on top of camera mirror",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-22",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Loop = original.Name == \"bar\";",
+  "new": "view.Loop = false;",
+  "label": "Independent Face Tracking: flatten the face-tracking Bar loop",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-23",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.Pos = original.Name == \"bar\" ? original.PosLoop : original.PosAcross;",
+  "new": "view.Pos = original.Name == \"bar\" ? original.PosAcross : original.PosLoop;",
+  "label": "Independent Face Tracking: swap the across/loop sampling maps",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (view.Pos == null) view.Pos=original.Pos;\n    view.Enabled=original.Enabled;view.Master =",
+  "new": "if (view.Pos == null) view.Pos=original.PosLoop;\n    view.Enabled=original.Enabled;view.Master =",
+  "label": "Independent Face Tracking: lose a valid legacy fallback map",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.PalR=original.PalR;view.PalG=original.PalG;view.PalB=original.PalB;view.PalW=original.PalW;",
+  "new": "view.PalR=original.PalG;view.PalG=original.PalG;view.PalB=original.PalB;view.PalW=original.PalW;",
+  "label": "Independent Face Tracking: lose the selected output red palette",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.plR=original.plR;view.plG=original.plG;view.plB=original.plB;view.palGain=original.palGain;",
+  "new": "view.plR=original.oldR;view.plG=original.plG;view.plB=original.plB;view.palGain=original.palGain;",
+  "label": "Independent Face Tracking: render the outgoing palette as the current palette",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.oldGain=original.oldGain;view.oldW=original.oldW;view.oldCount=original.oldCount;",
+  "new": "view.oldGain=original.oldGain;view.oldW=original.oldW;view.oldCount=0;",
+  "label": "Independent Face Tracking: discard an in-progress palette changeover",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "view.XfadeLeft=original.XfadeLeft;view.XfadeTotal=original.XfadeTotal;",
+  "new": "view.XfadeLeft=0.0;view.XfadeTotal=original.XfadeTotal;",
+  "label": "Independent Face Tracking: snap face palettes instead of retaining the fade",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking"
+  ]
+ },
+ {
+  "id": "kbl-face-only-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double center = gr.Name == \"bar\" ? 0.25 + faceFollow.Position * 0.5 : faceFollow.Position;",
+  "new": "double center = gr.Name == \"bar\" ? faceFollow.Position : faceFollow.Position;",
+  "label": "Independent Face Tracking: send face Tracking around the full Bar ring",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double distance = Gap(gr,u,center) / 0.16;",
+  "new": "double distance = Gap(gr,u,center) / 0.5;",
+  "label": "Independent Face Tracking: replace a local face pool with a whole-output wash",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double pool = faceFollow.Ready ? Math.Exp(-0.5 * distance * distance) : 0.0;",
+  "new": "double pool = faceFollow.Ready ? 1.0 : 0.0;",
+  "label": "Independent Face Tracking: erase the localized position shape",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "GroupPal(gr, (u - center) * 0.65, out r, out g, out b);",
+  "new": "GroupPal(gr, (u - center) * 0.65 + t * 0.1, out r, out g, out b);",
+  "label": "Independent Face Tracking: add autonomous palette travel to face-only",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded"
+  ]
+ },
+ {
+  "id": "kbl-face-only-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "WriteFaceTrace(frameBuf, ref w);",
+  "new": "// WriteFaceTrace(frameBuf, ref w) omitted",
+  "label": "Independent Face Tracking: omit the independent pose from native preview",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_source_selection_view_and_shader_are_not_an_alive_alias"
+  ]
+ },
+ {
+  "id": "kbl-face-only-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (selected == 0) return;",
+  "new": "if (selected == 0) { }",
+  "label": "Independent Face Tracking: publish a pose record for an unused effect",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "new": "bool permitted = Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "label": "Independent Face Tracking: publish face pose beneath an Alive owner",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "new": "bool permitted = aliveSource == null && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "label": "Independent Face Tracking: publish face pose after camera opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "new": "bool permitted = aliveSource == null && Inputs.Camera && !HeadPaused && OverlayMode == 0;",
+  "label": "Independent Face Tracking: publish face pose after face opt-out",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "new": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && OverlayMode == 0;",
+  "label": "Independent Face Tracking: publish a face pose during session pause",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused && OverlayMode == 0;",
+  "new": "bool permitted = aliveSource == null && Inputs.Camera && Inputs.HeadTracking && !HeadPaused;",
+  "label": "Independent Face Tracking: publish face markers while an overlay owns output",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceWord(buffer, ref w, ref check, ready ? TraceUnit(faceFollow.Position) : 0);",
+  "new": "TraceWord(buffer, ref w, ref check, ready ? TraceUnit(faceFollow.Goal) : 0);",
+  "label": "Independent Face Tracking: claim the face destination has already been reached",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "TraceWord(buffer, ref w, ref check, ready ? TraceUnit(faceFollow.Goal) : 0);",
+  "new": "TraceWord(buffer, ref w, ref check, ready ? TraceUnit(faceFollow.Position) : 0);",
+  "label": "Independent Face Tracking: hide the pending destination from face telemetry",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal"
+  ]
+ },
+ {
+  "id": "kbl-face-only-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if ($z.Effect -eq 'facetrack' -and $options.HeadTracking) { $face = $true }",
+  "new": "if ($z.Effect -eq 'facetrack') { $face = $true }",
+  "label": "Independent Face Tracking: demand camera from the effect without separate face permission",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_source_selection_view_and_shader_are_not_an_alive_alias"
+  ]
+ },
+ {
+  "id": "kbl-face-only-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "$wantHead = $wantCamera -and ($alive -or $face) -and $options.HeadTracking",
+  "new": "$wantHead = $wantCamera -and $alive -and $options.HeadTracking",
+  "label": "Independent Face Tracking: forget standalone face-analysis demand",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_face_only_source_selection_view_and_shader_are_not_an_alive_alias"
+  ]
+ },
+ {
+  "id": "kbl-face-only-44",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "length != FACE_TRACE_LENGTH",
+  "new": "length < FACE_TRACE_LENGTH",
+  "label": "Independent Face Tracking: accept trailing bytes after a face record",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-45",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "AliveReadWord(text+24)!=(int)check",
+  "new": "AliveReadWord(text+24)<0",
+  "label": "Independent Face Tracking: accept a valid-hex but wrong checksum",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-46",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "word[0]>3",
+  "new": "0",
+  "label": "Independent Face Tracking: accept invalid output masks",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-47",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "word[1]>1",
+  "new": "0",
+  "label": "Independent Face Tracking: accept invalid ready values",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-48",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "word[2]>1",
+  "new": "0",
+  "label": "Independent Face Tracking: accept invalid tracked values",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-49",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "word[3]>1000",
+  "new": "0",
+  "label": "Independent Face Tracking: accept out-of-range current position",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-50",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "word[4]>1000",
+  "new": "0",
+  "label": "Independent Face Tracking: accept out-of-range destination",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-51",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "(!word[0] && (word[1] || word[2] || word[3] || word[4]))",
+  "new": "(0 && (word[1] || word[2] || word[3] || word[4]))",
+  "label": "Independent Face Tracking: accept private pose fields with no selected output",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-52",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "(!word[1] && (word[2] || word[3] || word[4]))",
+  "new": "(0 && (word[2] || word[3] || word[4]))",
+  "label": "Independent Face Tracking: accept pose fields before the first ready face",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-53",
+  "file": "keyboard-lighting/src/parts/alive_trace.h",
+  "old": "(!word[2] && word[1] && word[3]!=word[4])",
+  "new": "(0 && word[1] && word[3]!=word[4])",
+  "label": "Independent Face Tracking: claim held tracking still has a moving destination",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-54",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "if(!g_aliveTraceLive || g_aliveTrace.owner || !g_cfg.inputs.camera || !g_cfg.inputs.headTracking ||",
+  "new": "if(!g_aliveTraceLive || !g_cfg.inputs.camera || !g_cfg.inputs.headTracking ||",
+  "label": "Independent Face Tracking: accept independent pose attached to an Alive owner",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-55",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "(g_faceTraceLive && g_faceTrace.tracked && g_aliveTrace.headState!=3)",
+  "new": "(g_faceTraceLive && 0 && g_aliveTrace.headState!=3)",
+  "label": "Independent Face Tracking: draw tracked face pose after A4 capture age expires",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-56",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "if(!g_faceTraceLive) g_aliveTraceLive=FALSE;",
+  "new": "if(!g_faceTraceLive) { }",
+  "label": "Independent Face Tracking: partially accept an invalid attached face extension",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-57",
+  "file": "keyboard-lighting/src/parts/brightness_osd.c",
+  "old": "!strcmp(kEffects[g->effectIdx].token, \"facetrack\")) {",
+  "new": "0) {",
+  "label": "Independent Face Tracking: animate guessed palette colours without a current face engine",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-58",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "return !g_wantOff && !alive && g_faceTraceLive && g_aliveTraceLive && !g_aliveTrace.owner &&",
+  "new": "return !g_wantOff && (!alive || alive) && g_faceTraceLive && g_aliveTraceLive && !g_aliveTrace.owner &&",
+  "label": "Independent Face Tracking: show a face-only lane while Alive is selected",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-59",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "return !g_wantOff && !alive && g_faceTraceLive && g_aliveTraceLive && !g_aliveTrace.owner &&",
+  "new": "return !g_wantOff && !alive && g_aliveTraceLive && !g_aliveTrace.owner &&",
+  "label": "Independent Face Tracking: reuse the previous face record when F1 is absent",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-60",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "return !g_wantOff && !alive && g_faceTraceLive && g_aliveTraceLive && !g_aliveTrace.owner &&",
+  "new": "return !g_wantOff && !alive && g_faceTraceLive && !g_aliveTrace.owner &&",
+  "label": "Independent Face Tracking: accept face pose without matching A4 settings",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-61",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "(g_faceTrace.mask&(1<<output)) && g_faceTrace.ready",
+  "new": "g_faceTrace.ready",
+  "label": "Independent Face Tracking: show the pose on an output absent from the record",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-62",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "(g_faceTrace.mask&(1<<output)) && g_faceTrace.ready",
+  "new": "(g_faceTrace.mask&(1<<output))",
+  "label": "Independent Face Tracking: invent a position before any valid face",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-63",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "int p=face?g_faceTrace.position:g->position,goal=face?g_faceTrace.goal:g->goal;",
+  "new": "int p=face?g_faceTrace.goal:g->position,goal=face?g_faceTrace.goal:g->goal;",
+  "label": "Independent Face Tracking: draw the face destination as already reached",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-64",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "if(face && output==1) { p=250+p/2;goal=250+goal/2; }",
+  "new": "if(face && output==1) { p=p;goal=goal; }",
+  "label": "Independent Face Tracking: publish full-ring rather than front-half face coordinates",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-65",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "DrawAlivePosition(dc, px, W, H, keysLane, font, 0, dpi, clipTop, clipBottom);",
+  "new": "DrawAlivePosition(dc, px, W, H, keysLane, font, 1, dpi, clipTop, clipBottom);",
+  "label": "Independent Face Tracking: draw the Bar lane twice in face-only card",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
+  ]
+ },
+ {
+  "id": "kbl-face-only-66",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "DrawAlivePosition(dc, px, W, H, barLane, font, 1, dpi, clipTop, clipBottom);",
+  "new": "DrawAlivePosition(dc, px, W, H, barLane, font, 0, dpi, clipTop, clipBottom);",
+  "label": "Independent Face Tracking: draw Keyboard width instead of the Bar face lane",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission"
   ]
  }
 ]

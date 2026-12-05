@@ -47,17 +47,30 @@ static BOOL AlivePositionCurrent(int output) {
            cfg->brightness>0 && g_cfg.masterBrightness>0;
 }
 
+static BOOL FacePositionCurrent(int output) {
+    const GroupCfg *cfg=output?&g_cfg.bar:&g_cfg.kbd;
+    BOOL alive=(g_cfg.kbd.on && !strcmp(kEffects[g_cfg.kbd.effectIdx].token,"alive")) ||
+               (g_cfg.bar.on && !strcmp(kEffects[g_cfg.bar.effectIdx].token,"alive"));
+    return !g_wantOff && !alive && g_faceTraceLive && g_aliveTraceLive && !g_aliveTrace.owner &&
+           g_cfg.inputs.camera && g_cfg.inputs.headTracking && (g_faceTrace.mask&(1<<output)) && g_faceTrace.ready &&
+           cfg->on && !strcmp(kEffects[cfg->effectIdx].token,"facetrack") && cfg->brightness>0 && g_cfg.masterBrightness>0;
+}
+
 static void DrawAlivePosition(HDC dc,uint32_t *px,int W,int H,RECT area,
                               HFONT font,int output,int dpi,int clipTop,int clipBottom) {
     SelectObject(dc,font);
     RECT caption={area.left,area.top,area.right,area.top+S(20,dpi)};
-    if (!AlivePositionCurrent(output)) {
-        AliveTraceText(dc,caption,output?L"Bar path: no current Alive position (Off / stale).":
-                                         L"Keyboard width: no current Alive position (Off / stale).",COL_MUTED);
+    BOOL face=FacePositionCurrent(output);
+    if (!AlivePositionCurrent(output) && !face) {
+        const GroupCfg *cfg=output?&g_cfg.bar:&g_cfg.kbd;
+        BOOL selected=!strcmp(kEffects[cfg->effectIdx].token,"facetrack");
+        AliveTraceText(dc,caption,selected ? (output?L"Bar path: no current Face Tracking position.":L"Keyboard width: no current Face Tracking position.") :
+            (output?L"Bar path: no current Alive position (Off / stale).":L"Keyboard width: no current Alive position (Off / stale)."),COL_MUTED);
         return; /* Off, stale or a previous owner never leaves moving markers. */
     }
     const AliveGroupTrace *g=&g_aliveTrace.group[output];
-    int p=g->position,goal=g->goal;
+    int p=face?g_faceTrace.position:g->position,goal=face?g_faceTrace.goal:g->goal;
+    if(face && output==1) { p=250+p/2;goal=250+goal/2; }
     if(output==1) {
         p=AliveBarPosition(p,g_aliveTrace.barFront,TRUE);
         goal=AliveBarPosition(goal,g_aliveTrace.barFront,TRUE);
@@ -86,10 +99,30 @@ static void DrawAliveInspector(HDC dc,uint32_t *px,int W,int H,RECT area,
     int left=area.left,right=area.right,y=area.top;
     SelectObject(dc,titleFont);
     RECT title={left,y,right,y+S(24,dpi)};
-    AliveTraceText(dc,title,L"Alive activity",COL_TEXT);
+    BOOL selectedAlive=(g_cfg.kbd.on && !strcmp(kEffects[g_cfg.kbd.effectIdx].token,"alive")) ||
+                       (g_cfg.bar.on && !strcmp(kEffects[g_cfg.bar.effectIdx].token,"alive"));
+    BOOL faceOnly=!selectedAlive && ((g_cfg.kbd.on && !strcmp(kEffects[g_cfg.kbd.effectIdx].token,"facetrack")) ||
+                                    (g_cfg.bar.on && !strcmp(kEffects[g_cfg.bar.effectIdx].token,"facetrack")));
+    AliveTraceText(dc,title,faceOnly?L"Face Tracking only":L"Alive activity",COL_TEXT);
     SelectObject(dc,font);
     int output=AlivePositionCurrent(0)?0:AlivePositionCurrent(1)?1:-1;
     RECT subtitle={left,y+S(28,dpi),right,y+S(50,dpi)};
+    if(output<0 && faceOnly) {
+        BOOL current=FacePositionCurrent(0) || FacePositionCurrent(1);
+        AliveTraceText(dc,subtitle,!g_cfg.inputs.camera || !g_cfg.inputs.headTracking ?
+            L"Enable Camera + face position in Inputs (separate opt-in)." : !current ?
+            L"Waiting for a fresh face / engine. No invented movement." : g_faceTrace.tracked ?
+            L"Following face position only (not identity or gaze)." : L"Holding last position - no fresh face.",COL_TELEMETRY);
+        RECT note={left,y+S(54,dpi),right,y+S(80,dpi)};
+        AliveTraceText(dc,note,L"Own output palettes. No roaming, sleep, Energy / Interest or sound reaction.",COL_MUTED);
+        RECT keysLane={left,y+S(122,dpi),right,y+S(188,dpi)};
+        RECT barLane={left,y+S(194,dpi), right,y+S(260,dpi)};
+        DrawAlivePosition(dc, px, W, H, keysLane, font, 0, dpi, clipTop, clipBottom);
+        DrawAlivePosition(dc, px, W, H, barLane, font, 1, dpi, clipTop, clipBottom);
+        RECT limits={left,y+S(264,dpi),right,y+S(288,dpi)};
+        AliveTraceText(dc,limits,L"Camera Mirror sets direction once. Bar follows across the front half.",COL_MUTED);
+        return;
+    }
     if(output<0) {
         AliveTraceText(dc,subtitle,L"No current Alive activity.",COL_MUTED);
         RECT note={left,y+S(54,dpi),right,y+S(80,dpi)};
@@ -139,5 +172,7 @@ static void DrawAliveInspector(HDC dc,uint32_t *px,int W,int H,RECT area,
     RECT reason={left,y+S(264,dpi),right,y+S(285,dpi)};
     AliveTraceText(dc,reason,line,COL_TELEMETRY);
     RECT note={left,y+S(288,dpi),right,y+S(309,dpi)};
-    AliveTraceText(dc,note,L"Animation state, not human emotion. Off/brightness limits stay in control.",COL_MUTED);
+    BOOL peerFace=!strcmp(kEffects[g_cfg.kbd.effectIdx].token,"facetrack") || !strcmp(kEffects[g_cfg.bar.effectIdx].token,"facetrack");
+    AliveTraceText(dc,note,peerFace?L"Alive links both outputs. Choose non-Alive on both selectors for face-only.":
+        L"Animation state, not human emotion. Off/brightness limits stay in control.",COL_MUTED);
 }

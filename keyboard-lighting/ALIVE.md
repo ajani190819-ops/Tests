@@ -112,7 +112,7 @@ permission. Other activities retain their existing steering.
 Detection runs on a separate below-normal worker. The capture callback makes
 an aspect-preserving Gray8 copy no larger than 320x240, drops superseded work,
 and never waits for detection. Used/pending pixel buffers are cleared. A face
-position is current only while both consents, lit Alive, session and capture
+position is current only while both consents, lit Alive or Face Tracking, session and capture
 remain valid, and its capture age is at most 750ms. No face/searching, first
 sighting/acquiring, tracked, stale, unavailable, paused and stopping are distinct
 states, alongside Off/opening. Unsupported/failed detection stays unavailable
@@ -126,6 +126,22 @@ stalled call can retain a **Stopping** owner, never an overlapping replacement.
 Real Windows API availability, face accuracy/lighting/occlusion, camera driver
 sharing, performance and physical alignment still require platform/device
 acceptance. Synthetic rectangles and a blank-image OS probe cannot prove them.
+
+## Independent Face Tracking
+
+The effect selector also offers **Face Tracking** (`facetrack`, appended after
+Alive without changing prior indices). It reuses only the fixed-step damped
+pose controller, not the Alive policy, Energy/Interest, sleep or autonomy. Its
+steady local palette holds on detection loss, clears on revocation and retains
+each output's own palette/brightness/white balance. The peer's unrelated effect
+is not linked. Existing Alive still takes precedence if selected on either
+enabled output; change both selectors away from Alive for face-only operation.
+
+The native shared panel then has face-only status and both position lanes,
+without Alive gauges. Optional checked F1 pose telemetry follows the unchanged
+553-byte A4 record; no new sensor/history stream. Settings, age, owner, consent,
+Off and session gates remain authoritative. See [setup and behavior](README.md#face-tracking-only-separate-effect).
+Sound-only direction is [conditional, not a loudness proxy](SOUND-DIRECTION.md).
 
 ## Four activities and two gauges
 

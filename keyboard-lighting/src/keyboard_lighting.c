@@ -122,7 +122,8 @@ static const EffectDef kEffects[] = {
     { "Battery meter",       "battery",   "Shows charge level from green (full) to red",          0 },
     { "CPU meter",           "cpu",       "Reacts to live processor load",                        0 },
     { "Clock",               "clock",     "Shifts palette gently with the time of day",            0 },
-    { "Alive",               "alive",     "Living glow: activity, optional camera and sound",       1 }
+    { "Alive",               "alive",     "Living glow: activity, optional camera and sound",       1 },
+    { "Face Tracking",       "facetrack", "Face position only; enable Camera + face position in Inputs", 1 }
 };
 #define EFFECT_COUNT ((int)(sizeof(kEffects) / sizeof(kEffects[0])))
 
@@ -254,6 +255,8 @@ static int              g_sensorCamera = 0, g_sensorMic = 0;
 static int              g_sensorActivity = -1, g_sensorSound = -1, g_sensorMovement = -1;
 static AliveTrace        g_aliveTrace;
 static BOOL              g_aliveTraceLive = FALSE;
+static FaceTrace         g_faceTrace;
+static BOOL              g_faceTraceLive = FALSE;
 
 static wchar_t          g_lockPath[MAX_PATH];
 static wchar_t          g_showPath[MAX_PATH];

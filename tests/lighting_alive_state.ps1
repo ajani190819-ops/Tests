@@ -194,6 +194,22 @@ try {
     $script:TestSessionAllowed=$false;Poll-TestInputs
     Check-Alive ($eng.HeadPaused -and $null -eq $script:HeadTracker -and $null -eq $eng.Camera) 'lock did not stop face analysis and capture'
     $script:TestSessionAllowed=$true;$eng.Inputs.HeadTracking=$false;Poll-TestInputs
+    # Independent Face Tracking uses the same one camera/face lease, but never
+    # microphone, playback or GPU merely because those Alive options are on.
+    Stop-AliveSources
+    $z0.Effect='facetrack';$z1.Effect='gradient';$z0.Enabled=$z1.Enabled=$true
+    $z0.Master=$z1.Master=0.565;$z0.Brightness=$z1.Brightness=1
+    $eng.Inputs.Camera=$eng.Inputs.HeadTracking=$eng.Inputs.Microphone=$eng.Inputs.Playback=$true
+    $eng.Inputs.AutoBrightness=$false
+    $beforeCameraCount=$script:CameraStarts;$beforeMicCount=$script:MicStarts;$beforeHeadCount=$script:HeadStarts
+    Poll-TestInputs
+    Check-Alive ($script:CameraStarts -eq ($beforeCameraCount+1) -and $script:HeadStarts -eq ($beforeHeadCount+1)) 'face-only failed to demand camera/face'
+    Check-Alive ($script:MicStarts -eq $beforeMicCount -and -not $script:AudioDemand -and -not $eng.HeadPaused) 'face-only demanded Alive sound or paused its own face'
+    $z0.Master=0;Poll-TestInputs
+    Check-Alive ($null -eq $eng.Camera -and $null -eq $eng.Head -and $eng.HeadPaused) 'unlit face-only selector acquired camera through a lit unrelated peer'
+    $z0.Master=0.565;$eng.Inputs.HeadTracking=$false;Poll-TestInputs
+    Check-Alive ($null -eq $eng.Camera -and $null -eq $eng.Head) 'face-only pattern enabled camera without face permission'
+    $z0.Effect='alive';$eng.Inputs.HeadTracking=$false
     # Unavailable/denied devices retry slowly, with no substitute source.
     Stop-AliveSources;$script:FailCamera=$script:FailMicrophone=$true
     $script:CameraWanted=$script:MicrophoneWanted=$false

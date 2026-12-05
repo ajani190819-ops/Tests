@@ -7348,6 +7348,7 @@ class LightingMotionTests(unittest.TestCase):
         # block; bridge the unused agent calls as we already do TickInputs.
         # AlivePolicyTests/stock C# execute real neural inference/steering.
         subject = subject.replace('gr->Effect == "alive"', '!strcmp(gr->Effect, "alive")')
+        subject = subject.replace('gr->Effect == "facetrack"', '!strcmp(gr->Effect, "facetrack")')
         subject = subject.replace('gr->Creature.Reset()', 'CreatureReset(&gr->Creature)')
         subject = subject.replace('gr->Creature.Advance(', 'CreatureAdvance(&gr->Creature, ')
         subject = subject.replace('AliveMath.NightBias(', 'TestNightBias(').replace('Sys.LocalHour', 'Sys->LocalHour')
@@ -7779,7 +7780,7 @@ class LightingAliveTests(unittest.TestCase):
         tokens = re.findall(r'\{\s*"[^"]+",\s*"([^"]+)"', effects)
         self.assertEqual(tokens, ['gradient','rainbow','wave','comet','scanner','breathe','pulse','fire','static',
                                   'cycle','strobe','stars','ripple','aurora','spectrum','vumeter','beat','pulsebass',
-                                  'ambient','battery','cpu','clock','alive'])
+                                  'ambient','battery','cpu','clock','alive','facetrack'])
         self.assertIn('case "alive": {', self.engine)
         def ident(name):
             return int(re.search(r'#define\s+' + name + r'\s+(\d+)', root).group(1))
@@ -7843,7 +7844,7 @@ class LightingAliveTests(unittest.TestCase):
             for method in re.findall(r'(?m)^  ([^/\n]*\bint \w+\([^\n]*)', block):
                 self.assertTrue(method.startswith('[PreserveSig]'), name + ' lost HRESULT ABI')
         sync = aura.split('function Sync-AliveSources {', 1)[1].split('function Stop-AliveSources', 1)[0]
-        self.assertIn('[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,$options.AutoBrightness,$options.Microphone,$options.Playback)', sync)
+        self.assertIn('[AliveMath]::Demand($allowed,$lit,$alive,$options.Camera,($options.AutoBrightness -or $face),$options.Microphone,$options.Playback)', sync)
         self.assertIn('$script:NextCameraTry = $now.AddSeconds(10)', sync)
         self.assertIn('$script:NextMicrophoneTry = $now.AddSeconds(10)', sync)
         self.assertIn("$eng.Camera = $null\n        if ($script:RoomCamera.Status -ne 'stopping') { $script:RoomCamera.Stop() }", sync)
@@ -7935,6 +7936,9 @@ class LightingAliveTests(unittest.TestCase):
 
 class LightingAliveTraceTests(unittest.TestCase):
     """Real native trace/preview/drawing, synthetic files, clock and GDI calls."""
+    def test_face_only_optional_pose_extension_drives_both_actual_lanes_without_alive_meters_or_stale_permission(self):
+        self._run('face-only')
+
     @classmethod
     def setUpClass(cls):
         import shutil
@@ -8096,8 +8100,11 @@ class LightingAlivePolicyTests(unittest.TestCase):
         (folder / 'lighting_alive_policy_subject.h').write_text(source, encoding='ascii')
         # Execute the actual shared controller/view helpers. Only C# reference,
         # allocation and member syntax is adapted, not policy or frame decisions.
-        group = engine.split('  int FindAliveSource() {', 1)[1].split('  void Frame(double t)', 1)[0]
-        group = '  int FindAliveSource() {' + group
+        group = engine.split('  int FaceTrackingMask() {', 1)[1].split('  void Frame(double t)', 1)[0]
+        group = '  int FaceTrackingMask() {' + group
+        group = group.replace('  int FaceTrackingMask(', '  static int FaceTrackingMask(')
+        group = group.replace('  void AdvanceFaceTracking(', '  static void AdvanceFaceTracking(')
+        group = group.replace('  Zone FaceTrackingView(Zone original,', '  static Zone &FaceTrackingView(Zone &original,')
         group = group.replace('  int FindAliveSource(', '  static int FindAliveSource(')
         group = group.replace('  void AdvanceAlive(', '  static void AdvanceAlive(')
         group = group.replace('  void StepAlive(', '  static void StepAlive(')
@@ -8111,14 +8118,16 @@ class LightingAlivePolicyTests(unittest.TestCase):
         group = group.replace('aliveSource.', 'aliveSource->').replace('Sys.LocalHour', 'Sys->LocalHour')
         group = group.replace('null', 'nullptr').replace('AliveMath.', 'AliveMath::')
         group = group.replace('Double.IsNaN', 'std::isnan').replace('Double.IsInfinity', 'std::isinf')
-        for obj, member, text in [('gr','Effect','alive'),('gr','Name','bar'),('original','Name','bar')]:
+        for obj, member, text in [('gr','Effect','alive'),('gr','Effect','facetrack'),('gr','Name','bar'),('original','Name','bar')]:
             group = group.replace(obj+'.'+member+' == "'+text+'"', '!std::strcmp('+obj+'.'+member+', "'+text+'")')
         geometry = ''
         for name in ('Gap', 'PosOf', 'AlivePosOf', 'AliveBody'):
             geometry += re.search(r'  static double ' + name + r'\(.*?\n  \}', engine, re.S).group(0) + '\n'
         shader = engine.split('case "alive": {', 1)[1].split('case "gradient":', 1)[0]
         shader = shader[:shader.rfind('break;')].rstrip()
-        render = geometry + 'static void RenderGroup(Zone &gr, double t, double dt) {\n(void)dt;RecordView(gr,t);\n' + shader + '\n}\n'
+        face_shader = engine.split('case "facetrack": {',1)[1].split('case "alive":',1)[0]
+        face_shader = face_shader[:face_shader.rfind('break;')].rstrip()
+        render = geometry + 'static void RenderGroup(Zone &gr, double t, double dt) {\n(void)dt;RecordView(gr,t);\nif(!std::strcmp(gr.Effect,"facetrack")) {\n' + face_shader + '\n} else {\n' + shader + '\n}\n}\n'
         render = re.sub(r'out (\w+)', r'&\1', render)
         for old, new in [('AliveMath.', 'AliveMath::'), ('Math.Sin', 'std::sin'), ('Math.Floor', 'std::floor'),
                          ('Math.Exp', 'std::exp'), ('Math.Abs', 'std::abs'), ('Math.Max', 'std::max'),
@@ -8128,6 +8137,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
         frame = re.search(r'  void Frame\(double t, double dt\) \{.*?\n  \}', engine, re.S).group(0)
         frame = frame.replace('  void Frame(', '  static void Frame(')
         frame = frame.replace('Zone gr = Groups[z];', 'Zone &gr = *Groups[z];').replace('null', 'nullptr')
+        frame = frame.replace('gr.Effect == "facetrack"','!std::strcmp(gr.Effect,"facetrack")')
         (folder / 'lighting_alive_policy_render_subject.h').write_text(group + render + frame, encoding='ascii')
 
         trace = engine.split('  static int TraceUnit(', 1)[1].split('  void PublishFrame() {', 1)[0]
@@ -8143,7 +8153,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
                          ('gr.', 'gr->'), ('agent.', 'agent->')]:
             trace = trace.replace(old, new)
         trace = trace.replace('gr->Name == "bar"', '!std::strcmp(gr->Name, "bar")')
-        trace = re.sub(r'\bnull\b', 'nullptr', trace).replace('  void WriteAliveTrace(', '  static void WriteAliveTrace(')
+        trace = re.sub(r'\bnull\b', 'nullptr', trace).replace('  void WriteAliveTrace(', '  static void WriteAliveTrace(').replace('  void WriteFaceTrace(', '  static void WriteFaceTrace(')
         (folder / 'lighting_alive_policy_trace_subject.h').write_text(trace, encoding='ascii')
         activity = re.search(r'  public void PollActivity\(\) \{.*?\n  \}', engine, re.S).group(0)
         activity = activity.replace('public void', 'void').replace('LASTINPUT input = new LASTINPUT();', 'LASTINPUT input = {};')
@@ -8194,6 +8204,43 @@ class LightingAlivePolicyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Lighting Alive policy ' + scenario + ' passed', result.stdout)
         return result.stdout
+
+    def test_face_only_pose_reuses_damping_without_policy_sleep_windup_or_rate_dependence(self):
+        self._run('face-only-motion')
+
+    def test_face_only_actual_frame_is_independent_steady_palette_owned_and_permission_bounded(self):
+        self._run('face-only-frame')
+
+    def test_face_only_actual_encoder_masks_consent_overlay_hidden_alive_and_distinguishes_current_from_goal(self):
+        self._run('face-only-encode')
+
+    def test_face_only_view_retains_output_palette_maps_crossfade_and_white_balance_without_linking(self):
+        self._run('face-only-view')
+
+    def test_face_only_source_selection_view_and_shader_are_not_an_alive_alias(self):
+        source=(ROOT/'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        self.assertIn("'facetrack'",source.split('[ValidateSet(',1)[1].split(')]',1)[0])
+        native=(ROOT/'keyboard-lighting/src/keyboard_lighting.c').read_text(encoding='ascii')
+        effects=native.split('kEffects[] = {',1)[1].split('};',1)[0]
+        self.assertEqual(re.findall(r'"([a-z]+)"',effects)[-2:],['alive','facetrack'])
+        self.assertIn("'Face Tracking'        = 'facetrack'",(ROOT/'keyboard-lighting/Tray.ps1').read_text(encoding='ascii'))
+        sync=source.split('function Sync-AliveSources {',1)[1].split('function Stop-AliveSources',1)[0]
+        for guard in ("if ($z.Effect -eq 'facetrack' -and $options.HeadTracking) { $face = $true }",
+                      '$wantHead = $wantCamera -and ($alive -or $face) -and $options.HeadTracking',
+                      '($options.AutoBrightness -or $face)',
+                      '($options.Camera -and ($alive -or $face -or $options.AutoBrightness))',
+                      'if ($options.Camera -and $lit -and ($alive -or $face -or $options.AutoBrightness))'):
+            self.assertIn(guard,sync)
+        self.assertIn("if ($z.Enabled -and $z.Master -gt 0 -and $z.Brightness -gt 0) {\n            $lit = $true\n            if ($z.Effect -eq 'facetrack' -and $options.HeadTracking) { $face = $true }",sync)
+        pose=source.split('  public void FollowFaceOnly(',1)[1].split('  static bool Permitted',1)[0]
+        for forbidden in ('Predict(','.Advance(', 'hearing.', 'Sys.', 'Energy =', 'Math.Sin('):
+            self.assertNotIn(forbidden,pose)
+        self.assertIn('Steer(Step, false, 0.20)',pose)
+        shader=source.split('case "facetrack":',1)[1].split('case "alive":',1)[0]
+        for forbidden in ('aliveEnergy','Creature.','Math.Sin','AliveSound','motionA',' gr.Dir',' t *'):
+            self.assertNotIn(forbidden,shader)
+        self.assertIn('WriteFaceTrace(frameBuf, ref w);',source)
+        self.assertIn('FaceTrackingView(original, gi) : original',source)
 
     def test_meaningful_change_renews_interest_without_recharging_energy_or_defeating_a_stronger_new_source(self):
         self._run('interest-renewal')
@@ -8730,7 +8777,8 @@ class LightingHeadTrackingTests(unittest.TestCase):
         # Finally remains unconditional RAII cleanup, including an exception.
         pixels = pixels.replace('    try {', '    WipeRow wipe{row}; {')
         pixels = pixels.replace('} finally { Array.Clear(row,0,(int)row.size()); }', '}')
-        inputs = re.search(r'  int FindAliveSource\(\) \{.*?\n  \}',e,re.S).group(0).replace('  int FindAliveSource(', 'static int FindAliveSource(') + '\n'
+        inputs = re.search(r'  int FaceTrackingMask\(\) \{.*?\n  \}',e,re.S).group(0).replace('  int FaceTrackingMask(', 'static int FaceTrackingMask(') + '\n'
+        inputs += re.search(r'  int FindAliveSource\(\) \{.*?\n  \}',e,re.S).group(0).replace('  int FindAliveSource(', 'static int FindAliveSource(') + '\n'
         inputs += 'static void TickHeadInputs() {' + e.split('  void TickHeadInputs() {', 1)[1].split('\n  }', 1)[0] + '\n}\n'
         inputs = inputs.replace('AliveOptions opt = Inputs;', 'auto opt = Inputs;').replace('Groups.Length', '2')
         for name in ('HeadWorker worker', 'HeadSample head', 'Zone gr'):
@@ -8738,6 +8786,7 @@ class LightingHeadTrackingTests(unittest.TestCase):
         for name in ('worker', 'head', 'gr'):
             inputs = inputs.replace(name + '.', name + '->')
         inputs = inputs.replace('gr->Effect == "alive"', '!std::strcmp(gr->Effect, "alive")')
+        inputs = inputs.replace('gr->Effect == "facetrack"', '!std::strcmp(gr->Effect, "facetrack")')
         inputs = inputs.replace('RoomCamera.Clock()', 'TestClock').replace('AliveMath.', 'AliveMath::')
         for name, text in [('pixels', pixels), ('selection', selection), ('inputs', inputs)]:
             for a, b in [('public ', ''), ('Double.IsNaN', 'std::isnan'), ('Double.IsInfinity', 'std::isinf'),
@@ -8850,7 +8899,7 @@ class LightingHeadTrackingTests(unittest.TestCase):
 
     def test_source_supervisor_demands_head_only_with_camera_alive_and_retains_stopping_owner_without_overlap(self):
         sync = self.engine.split('function Sync-AliveSources {', 1)[1].split('function Apply-LiveTheme {', 1)[0]
-        for guard in ('$wantHead = $wantCamera -and $alive -and $options.HeadTracking',
+        for guard in ('$wantHead = $wantCamera -and ($alive -or $face) -and $options.HeadTracking',
                       'if ($script:HeadTracker -and (-not $wantHead -or $headSourceStopped -or $script:HeadTracker.Stopped))',
                       '$script:RoomCamera.Tracker = $null', '$script:HeadTracker.Stop()',
                       'if ($script:HeadTracker.Stopped) { $script:HeadTracker = $null; $eng.Head = $null }',
