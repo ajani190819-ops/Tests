@@ -80,6 +80,17 @@ python3 tools/mutate.py
 The full mutation run needs the normal development dependencies (including
 NumPy for the frozen-policy validation), not a cached detection verdict.
 
+## Stock Windows fixture follow-up
+
+The first published-tip CI run (`47485299505`) compiled the C# and parsed the
+PowerShell, then found retained synthetic camera retry bookkeeping between the
+preceding Alive fixture and the new face-only fixture. Resetting that fixture's
+wanted/deadline state after its explicit full stop makes it an independent
+engine fixture, not a simulated live effect switch. All positive camera/head
+start and negative sound/consent/unlit-peer assertions are retained. Production
+engine/binary bytes and the full mutation proof above are unchanged; use the
+subsequent exact-tip CI result for stock Windows acceptance of the adapters.
+
 ## Notes and directional audio
 
 The absent receiver/stale sandbox discovery were identified separately from

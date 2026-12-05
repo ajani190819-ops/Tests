@@ -197,6 +197,11 @@ try {
     # Independent Face Tracking uses the same one camera/face lease, but never
     # microphone, playback or GPU merely because those Alive options are on.
     Stop-AliveSources
+    # A full stop is an engine-exit path, not a live effect transition. Start
+    # this independent fixture with fresh retry bookkeeping; the preceding
+    # Alive scenario deliberately left the camera wanted with a 10s deadline.
+    $script:CameraWanted=$script:MicrophoneWanted=$false
+    $script:NextCameraTry=$script:NextMicrophoneTry=[DateTime]::MinValue
     $z0.Effect='facetrack';$z1.Effect='gradient';$z0.Enabled=$z1.Enabled=$true
     $z0.Master=$z1.Master=0.565;$z0.Brightness=$z1.Brightness=1
     $eng.Inputs.Camera=$eng.Inputs.HeadTracking=$eng.Inputs.Microphone=$eng.Inputs.Playback=$true
