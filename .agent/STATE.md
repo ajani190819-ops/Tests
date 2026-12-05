@@ -2,7 +2,7 @@
 
 **Active branch:** `git branch --show-current`; never hardcode.
 
-## Current owner status / next work
+## Owner status / next
 
 Save/M4 confirmed. No additional log request.
 
@@ -23,18 +23,19 @@ Save/M4 confirmed. No additional log request.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
   not a security-policy diagnosis/change approval.
-- **KBL-01 CURRENT:** Palette LED preview + Current/Destination;32 named entries.
-  RGB correction independent; Bar picture mirrored only. Face extent -> full
-  front bounds; damped PD/I0, smooth revoke. Physical white/calibration OPEN.
-  Keys-owned shared Tracking/Playing/Resting/Listening; own gains/Off,
-  saved settings/width/front/ring/exit restore. Energy/Interest, boredom internal;
-  meaningful change renews Interest not Energy. CPU/GPU max -> slow warm tint/
-  body/dim-only shimmer; no heat guess. Sound delays rest; spikes ignored.
-  Frozen223-param; face+Camera opt-in/2hits/750ms; pause/Stopping/no-overlap.
-  Computer ON; other inputs/room gain OFF. Keep5..240/s,exact master/curve,
-  HID lock/pacing/PinGate/single-engine,ASCII/C#5. 1472/1472 mutations verified.
-  **NEXT** physical/flicker/capability/mapping -> Balance/Steady -> independent
-  Tray audits -> processed preview. Icons PAUSED. `test-lighting-input.md`.
+- **KBL-01 CURRENT:** Keys/Bar colour panels; shared Alive below:
+  Doing/State/Energy/Interest/Why + both Current/Destination lanes.
+  Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
+  effect intact.32-entry library; pre-gain RGB/own correction, X-only Bar
+  mirror. Full face/front bounds, damped PD/I0/revoke.
+  Physical white/front/order/flicker OPEN. One Keys-owned creature; own gains/
+  Off, saved effects/palette/geometry restore. Internal boredom; meaningful
+  change renews Interest, not Energy. Built-in CPU/GPU max -> slow warm body/
+  tint/dim-only shimmer; no heat guess. Sound delays rest, spikes ignored. Frozen223-param; face+Camera opt-in/2hits/750ms; pause/Stopping/
+  no-overlap. Computer ON; other inputs/room gain OFF. Keep5..240/s, exact
+  master/curve, HID lock/pacing/PinGate/single-engine, ASCII/C#5.
+  `test-lighting-input.md`. **NEXT** physical/capability/mapping -> Balance/
+  Steady -> Tray audits -> processed preview. Icons PAUSED.
 
 ## Released / owner-reported good
 
@@ -62,7 +63,7 @@ Save/M4 confirmed. No additional log request.
 - **PLAN-01:** retain20 IDs/APP-05; missing-request reconciliation OPEN.
   **PLAN-02:**8.14x optimization shipped; caches/workers DEFERRED, no benchmark ask.
 
-## Retained safety / delivery facts
+## Safety / delivery
 
 - Guard Windows225/no-UAC history is no malware/false-positive/resolution verdict.
   Do not retry blocked launch, Allow/Restore,

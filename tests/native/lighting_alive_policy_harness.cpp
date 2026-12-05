@@ -482,6 +482,74 @@ int main(int argc,char **argv) {
         }
         AliveAgent adapted;Advance(adapted,60,45,0,0,0.7);CHECK(adapted.habit[2]>0.8);
         adapted.Reset();for(int i=0;i<7;i++) CHECK(adapted.habit[i]==0&&adapted.baseline[i]==0&&adapted.sleepBackground[i]==0);
+    } else if(!std::strcmp(scenario,"sleep-hold")) {
+        for(int rate:{5,60,144,240}) for(bool loop:{false,true}) for(double position:{0.0,0.23,0.98}) {
+            AliveAgent a;a.Ready=true;a.Position=position;a.Goal=0.9;a.Velocity=0.15;
+            a.Mode=2;a.Target=7;a.FrontFocus=0.9;a.Energy=0.2;a.Night=1;
+            a.BeginSleep();CHECK(a.Position==position&&a.Goal==position&&a.Velocity==0&&a.SleepStage==1);
+            double previous=0;
+            for(int i=0;i<rate*65;i++) {
+                a.Advance(1.0/rate,1,loop,0,0,0,0,0,0,0,0,1);
+                CHECK(a.Position==position&&a.Goal==position&&a.Velocity==0&&a.FrontFocus==0.9);
+                CHECK(a.SleepBlend>=previous&&a.SleepBlend<=1&&a.SleepBlend-previous<=0.1);previous=a.SleepBlend;
+            }
+            CHECK(a.SleepStage==3&&a.SleepBlend>0.999999&&a.Energy>0.2&&a.Energy<0.4);
+            AliveAgent bar;bar.CopyFrom(a,true);CHECK(bar.SleepBlend==a.SleepBlend);
+            CHECK(std::abs(bar.Position-(0.5+(position-0.5)*0.55))<1e-12);
+            double before=a.SleepBlend;a.Advance(900,1,loop,0,0,0,0,0,0,0,0,1);CHECK(a.SleepBlend==before);
+            a.Wake(9);Advance(a,rate,4,0,0,0,0,0,0,0,0,1,loop,1);
+            CHECK(a.SleepStage==4&&a.SleepBlend<0.14&&a.SleepBlend>0.13&&a.FrontFocus<0.01);
+            a.Reset();CHECK(a.SleepBlend==0&&a.SleepOffset==0&&a.SleepStage==0&&a.Velocity==0);
+        }
+        // The entry/wake crossfade is wall-time even at extreme saved speeds.
+        for(int rate:{5,60,144,240}) for(double speed:{0.1,8.0}) {
+            AliveAgent a;a.Energy=0.2;a.Night=1;a.BeginSleep();
+            for(int i=0;i<rate*2;i++)a.Advance(1.0/rate,speed,false,0,0,0,0,0,0,0,0,1);
+            double entered=1-std::exp(-1.0);CHECK(std::abs(a.SleepBlend-entered)<1e-12);
+            a.Wake(9);
+            for(int i=0;i<rate*2;i++)a.Advance(1.0/rate,speed,false,0,0,0,0,0,0,0,0,1);
+            CHECK(std::abs(a.SleepBlend-entered*std::exp(-1.0))<1e-12);
+        }
+        // Actual shared Frame, both palette owners, wildly different saved geometry.
+        for(int owner=0;owner<2;owner++) for(int rate:{5,240}) {
+            ResetShared();Zone keys=ShapeZone(4),bar=ShapeZone(12);bar.Name="bar";
+            keys.Effect=owner==0?"alive":"rainbow";bar.Effect=owner==1?"alive":"gradient";
+            keys.Speed=8;bar.Speed=0.1;keys.Reverse=keys.Loop=bar.Mirror=true;
+            Inputs.Computer=true;Inputs.Clock=true;Inputs.Camera=Inputs.Playback=Inputs.Microphone=false;TestSys.LocalHour=1;
+            StepPair(keys,bar,0.2);sharedAlive.Position=0.23;sharedAlive.Goal=0.9;sharedAlive.Velocity=0.15;
+            sharedAlive.FrontFocus=0.9;sharedAlive.Energy=0.2;sharedAlive.Night=1;sharedAlive.BeginSleep();
+            for(int i=0;i<rate*65;i++) StepPair(keys,bar,1.0/rate);
+            CHECK(keys.Creature.SleepStage==3&&bar.Creature.SleepStage==3&&keys.Creature.SleepBlend>0.999999);
+            CHECK(std::abs(keys.Creature.Position-0.23)<1e-12&&std::abs(bar.Creature.Position-0.3515)<1e-12);
+            CHECK(keys.Creature.SleepBlend==bar.Creature.SleepBlend&&keys.Speed==8&&bar.Speed==0.1&&keys.Reverse&&keys.Loop&&bar.Mirror);
+            keys.Master=bar.Master=0;StepPair(keys,bar,0);CHECK(!sharedAlive.Ready&&keys.Creature.SleepBlend==0&&bar.Creature.SleepBlend==0);
+        }
+    } else if(!std::strcmp(scenario,"sleep-breathe")) {
+        for(double t=-10;t<10;t+=0.03125) {
+            double w=(1+std::sin(t*1.6*3.14159265358979323846))/2;
+            CHECK(std::abs(AliveMath::Breathe(t)-(0.02+0.98*w*w))<1e-15);
+            CHECK(AliveMath::Breathe(t)>=0.02&&AliveMath::Breathe(t)<=1);
+        }
+        for(bool loop:{false,true}) for(bool reverse:{false,true}) for(bool mirror:{false,true}) {
+            Zone gr=ShapeZone(12);gr.Loop=loop;gr.Reverse=reverse;gr.Mirror=mirror;
+            gr.Creature.Ready=true;gr.Creature.Position=0.4;gr.Creature.SleepDepth=0.92;gr.Creature.SleepBlend=1;
+            double bright[12],dim[12],palette[12];RenderGroup(gr,1.25,0);
+            std::memcpy(bright,TestGlow,sizeof(bright));std::memcpy(palette,TestPalette,sizeof(palette));
+            RenderGroup(gr,3.75,0);std::memcpy(dim,TestGlow,sizeof(dim));
+            double center=reverse?0.6:0.4;
+            for(int i=0;i<12;i++) {
+                double u=PosOf(gr,i),d=Gap(gr,u,center)/0.16;
+                double local=std::exp(-0.5*d*d)*(1-0.55*0.92);
+                CHECK(std::abs(bright[i]-local)<1e-12&&std::abs(dim[i]-0.02*local)<1e-12);
+                CHECK(TestPalette[i]==palette[i]&&bright[i]<=1&&dim[i]>=0);
+            }
+            gr.Creature.Split=0.9;gr.Creature.Pace=1;gr.Creature.ComputerPressure=1;
+            RenderGroup(gr,6.25,0);for(int i=0;i<12;i++) CHECK(std::abs(TestGlow[i]-bright[i])<1e-12);
+            gr.Creature.ComputerPressure=0;gr.Creature.SleepBlend=0;RenderGroup(gr,1.25,0);double awake[12];std::memcpy(awake,TestGlow,sizeof(awake));
+            gr.Creature.SleepBlend=0.5;RenderGroup(gr,1.25,0);
+            for(int i=0;i<12;i++) CHECK(std::abs(TestGlow[i]-(awake[i]+bright[i])*0.5)<1e-12);
+            CHECK(gr.Creature.Position==0.4&&gr.Creature.Goal==0.5); // drawing is read-only
+        }
     } else if(!std::strcmp(scenario,"front-colour")) {
         Inputs.CameraMirror=false;Inputs.BarFront=125;
         for(bool loop:{false,true}) for(bool reverse:{false,true}) for(bool mirror:{false,true}) {

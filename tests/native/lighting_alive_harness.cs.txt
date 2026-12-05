@@ -492,6 +492,47 @@ public static class LightingAliveReplay {
     foreach(double value in night.MotionTestColours()) Check(value==0,"sleep automation defeated manual zero");
     System.Console.WriteLine("Alive actual Frame: day awake/night deep sleep, clock masks, recovery, trace and immediate Off pass (synthetic)");
   }
+  static void SleepBreathing() {
+    // Run actual Frame, shared projection, linear-light Fade and output stages.
+    // No devices, input capture, settings files or extra telemetry fields.
+    foreach(int owner in new int[] {0,1}) foreach(int rate in new int[] {5,240}) {
+      LampEngine e=Fixture("gradient");e.Groups[owner].Effect="alive";
+      e.Inputs=new AliveOptions {Computer=true,Clock=true};e.Sys.Cpu=0;e.Sys.IdleSeconds=60;e.Sys.LocalHour=1;
+      e.SharedTestPalette(0,192,192,192);e.SharedTestPalette(1,192,192,192);
+      e.MotionTestFrame(0.2,0.2);
+      AliveAgent shared=(AliveAgent)typeof(LampEngine).GetField("sharedAlive",Hidden).GetValue(e);
+      shared.Position=0.23;shared.Goal=0.9;shared.Velocity=0.15;shared.FrontFocus=0.9;shared.Energy=0.2;shared.Night=1;
+      typeof(AliveAgent).GetMethod("BeginSleep",Hidden).Invoke(shared,null);
+      Check(shared.Goal==0.23&&shared.Velocity==0,"sleep retained old destination/velocity");
+      for(int i=0;i<rate*65;i++) {
+        e.MotionTestFrame(0.2+(i+1)/(double)rate,1.0/rate);
+        Check(System.Math.Abs(e.Groups[0].Creature.Position-0.23)<1e-12&&
+              System.Math.Abs(e.Groups[1].Creature.Position-0.3515)<1e-12,"sleep moved the held keyboard/Bar pose");
+      }
+      Check(shared.SleepStage==3&&shared.SleepBlend>0.999999&&shared.FrontFocus==0.9,"deep rest/local fade or projection lost");
+      Check(e.Groups[0].Creature.SleepBlend==e.Groups[1].Creature.SleepBlend,"output sleep phases split");
+      double low=double.MaxValue,high=0;int[] peakIndex=new int[] {-1,-1};
+      for(int i=0;i<rate*5;i++) {
+        e.MotionTestFrame(65.2+(i+1)/(double)rate,1.0/rate);double[] rgb=e.MotionTestColours();double sum=0;
+        for(int z=0;z<2;z++) {
+          int begin=z==0?0:4,end=z==0?4:16,best=begin;
+          for(int lamp=begin;lamp<end;lamp++) {sum+=rgb[lamp*3];if(rgb[lamp*3]>rgb[best*3])best=lamp;}
+          if(peakIndex[z]<0)peakIndex[z]=best;else Check(peakIndex[z]==best,"breathing pool moved between lamps");
+        }
+        low=System.Math.Min(low,sum);high=System.Math.Max(high,sum);
+      }
+      Check(low>0&&high>low*3,"sleep is static dimming, not recognizable localized breathing");
+      Check(e.Groups[0].Speed==0.5&&e.Groups[1].Speed==1.75&&e.Groups[1].Reverse&&e.Groups[1].Mirror&&e.Groups[1].Loop,
+            "rest rewrote saved output settings");
+      typeof(AliveAgent).GetMethod("Wake",Hidden).Invoke(shared,new object[] {9});
+      for(int i=0;i<rate*4;i++)e.MotionTestFrame(70.2+(i+1)/(double)rate,1.0/rate);
+      Check(shared.SleepBlend>0.13&&shared.SleepBlend<0.14,"wake did not fade out of breathing");
+      foreach(Zone gr in e.Groups)gr.Master=0;e.MotionTestFrame(74.2,0);
+      Check(shared.SleepBlend==0&&e.Groups[0].Creature.SleepBlend==0&&e.Groups[1].Creature.SleepBlend==0,"Off retained sleep rendering state");
+      foreach(double value in e.MotionTestColours())Check(value==0,"sleep breathed through manual zero");
+    }
+    System.Console.WriteLine("Alive actual Frame sleep holds both poses/projection, breathes locally, fades on wake, preserves settings and obeys Off (synthetic)");
+  }
   static void HeadPalette() {
     LampEngine e=Fixture("alive");e.Inputs=new AliveOptions {Computer=false,BarFront=125};e.Sys=null;foreach(Zone gr in e.Groups) gr.Equalise=false;e.MotionTestHeadPalette();
     Zone bar=e.Groups[1];bar.Reverse=bar.Mirror=false;bar.Loop=true;
@@ -654,7 +695,7 @@ public static class LightingAliveReplay {
     }
   }
   public static void Run() {
-    LightingComputerReplay.Run();DefaultsAndAbi();SharedRuntime();SharedLayout();HearingRuntime();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();ActivitySampling();TraceTelemetry();BehaviourSupervisor();HeadPalette();MicrophoneWorker();CameraBuffers();
+    LightingComputerReplay.Run();DefaultsAndAbi();SharedRuntime();SharedLayout();HearingRuntime();RatesAndMaster();IndependentAutomation();SourceIsolation();ResponseContrast();OrganicMotion();NeuralControl();ActivitySampling();TraceTelemetry();BehaviourSupervisor();HeadPalette();SleepBreathing();MicrophoneWorker();CameraBuffers();
     System.Console.WriteLine("Lighting actual C# Alive/room/COM-buffer regressions passed (synthetic sources, no hardware)");
   }
 }

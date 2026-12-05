@@ -437,7 +437,7 @@
 - L27  f AliveBarPosition  — Inverse of the Alive-only sampling map; drawing is never lamp calibration.
 - L39  f AlivePositionCurrent
 - L50  f DrawAlivePosition
-- L83  f DrawAliveInspector
+- L84  f DrawAliveInspector
 
 ## keyboard-lighting/src/parts/brightness_hotkeys.c
 
@@ -488,15 +488,17 @@
 - L13  f ReleaseKeyboardLightingEmblem
 - L17  f AddHit
 - L27  f DrawBarPreview  — Mirrored owner-facing loop, retaining canonical lamp IDs/positions.
-- L53  f DrawSuiteBtn
-- L66  f DrawPillSwitch
-- L91  f DrawSmoothSlider
-- L126  f RenderKblWindow
-- L228  S CARD 1: Live ROG Strix G16 Preview + Master Brightness
-- L317  S CARD 2: Zone Tabs + Effect Picker
-- L371  S CARD 3: Interactive Colour Swatches + Band Width Bars
-- L459  S CARD 4: Speed, Zone Brightness & Motion Switches
-- L520  S CARD 5: explicit input permissions and independent room dimming
+- L56  f LightingOverviewLayout
+- L66  f DrawOutputPreviews
+- L108  f DrawSuiteBtn
+- L121  f DrawPillSwitch
+- L146  f DrawSmoothSlider
+- L181  f RenderKblWindow
+- L284  S OVERVIEW: Keyboard / Light Bar, then one shared Alive panel
+- L304  S CARD 2: Zone Tabs + Effect Picker
+- L358  S CARD 3: Interactive Colour Swatches + Band Width Bars
+- L446  S CARD 4: Speed, Zone Brightness & Motion Switches
+- L507  S CARD 5: explicit input permissions and independent room dimming
 - globals: g_keyboardLightingEmblem (L2)
 
 ## keyboard-lighting/src/parts/engine_bootstrap.c
@@ -1499,12 +1501,12 @@
 - L7443  f LightingCadenceTests
 - L7551  f LightingAliveTests
 - L7936  f LightingAliveTraceTests
-- L8047  f LightingAlivePolicyTests
-- L8421  f LightingPlaybackTests
-- L8561  f LightingDeviceReleaseTests
-- L8666  f LightingHeadTrackingTests
-- L8844  f LightingColourLibraryTests
-- L8953  f LightingOutputBalanceTests
+- L8068  f LightingAlivePolicyTests
+- L8455  f LightingPlaybackTests
+- L8595  f LightingDeviceReleaseTests
+- L8700  f LightingHeadTrackingTests
+- L8878  f LightingColourLibraryTests
+- L8981  f LightingOutputBalanceTests
 
 ## tests/wave_cases.py
 

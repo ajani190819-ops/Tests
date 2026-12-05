@@ -23,6 +23,7 @@ typedef union {struct {uint32_t LowPart,HighPart;};uint64_t QuadPart;} ULARGE_IN
 #define DT_SINGLELINE 2
 #define DT_END_ELLIPSIS 4
 #define DT_NOPREFIX 8
+#define DT_CENTER 16
 #define COL_TEXT 1
 #define COL_PILL_MUTED 2
 #define COL_MUTED 3
@@ -51,7 +52,7 @@ static struct {
 static const struct {const char *token;int usesPalette;} kEffects[]={{"alive",1},{"rainbow",0},{"gradient",1}};
 static BOOL g_wantOff,engineAlive=TRUE,g_hasLiveFrame,g_aliveTraceLive;
 static AliveTrace g_aliveTrace;
-static int g_liveKbdN,g_liveBarN,g_hitCount,g_tab,g_hoverIdx=-1;
+static int g_liveKbdN,g_liveBarN,g_tab;
 static int g_barLayoutN,g_barOrder[12];
 static double g_barQ[12];
 static COLORREF g_liveCols[64];
@@ -60,7 +61,6 @@ static const wchar_t g_framePath[]=L"synthetic";
 static const char *disk;
 static int reads;
 static int S(int n,int dpi) {return n*dpi/96;}
-static GroupCfg *CurGroup(void) {return g_tab==0?&g_cfg.kbd:&g_cfg.bar;}
 static BOOL IsEngineAlive(void) {return engineAlive;}
 static uint64_t GetTickCount64(void) {return clockAt/10000;}
 static void PollLayoutTxt(void) {}
@@ -77,18 +77,19 @@ static COLORREF ParseHexColor(const char *text,COLORREF fallback) {
     unsigned n=0;if(sscanf(text,"#%6x",&n)!=1) return fallback;
     return RGB((n>>16)&255,(n>>8)&255,n&255);
 }
-static wchar_t labels[64][224];static int texts,bars,circles,hits[2];
+static wchar_t labels[64][224];static int texts,bars,circles;
+static RECT textRect[64],barRect[128];static COLORREF barFill[128];
 static RECT drawingArea;
 static void SelectObject(HDC dc,HFONT font) {(void)dc;(void)font;}
 static void SetTextColor(HDC dc,COLORREF col) {(void)dc;(void)col;}
 static void DrawTextW(HDC dc,const wchar_t *text,int n,RECT *r,int flags) {
     (void)dc;(void)n;(void)flags;
     CHECK(texts<64&&r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);
-    wcsncpy(labels[texts++],text,223);
+    textRect[texts]=*r;wcsncpy(labels[texts++],text,223);
 }
 static void SmoothRoundRect(uint32_t *px,int W,int H,const RECT *r,float radius,COLORREF fill,COLORREF border,int top,int bottom) {
-    (void)px;(void)W;(void)H;(void)radius;(void)fill;(void)border;(void)top;(void)bottom;
-    CHECK(r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->left<=r->right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);bars++;
+    (void)px;(void)W;(void)H;(void)radius;(void)border;(void)top;(void)bottom;
+    CHECK(r->left>=drawingArea.left&&r->right<=drawingArea.right&&r->left<=r->right&&r->top>=drawingArea.top&&r->bottom<=drawingArea.bottom);CHECK(bars<128);barRect[bars]=*r;barFill[bars++]=fill;
 }
 
 static float circleX[64],circleY[64],circleRadius[64];
@@ -103,10 +104,6 @@ static void SmoothCircle(uint32_t *px,int W,int H,float x,float y,float radius,C
           y-radius>=drawingArea.top && y+radius<=drawingArea.bottom);
     circleX[circles]=x;circleY[circles]=y;circleRadius[circles]=radius;
     circleFill[circles]=fill;circleBorder[circles]=border;circles++;
-}
-static void AddHit(RECT r,int kind,int index) {(void)r;(void)index;CHECK(g_hitCount<2);hits[g_hitCount++]=kind;}
-static void DrawSuiteBtn(HDC dc,uint32_t *px,int W,int H,HFONT f,RECT r,const wchar_t *s,int style,BOOL hot,int dpi,int top,int bottom) {
-    (void)dc;(void)px;(void)W;(void)H;(void)f;(void)r;(void)s;(void)style;(void)hot;(void)dpi;(void)top;(void)bottom;
 }
 #include "lighting_alive_trace_subject.h"
 static char frame[1024],trace[ALIVE_TRACE_LENGTH+1];static int words[ALIVE_TRACE_WORDS];
@@ -141,15 +138,14 @@ static void Fixture(void) {
 }
 static int HasText(const wchar_t *s) {for(int i=0;i<texts;i++) if(wcsstr(labels[i],s)) return 1;return 0;}
 static void Draw(int width,int dpi) {
-    texts=bars=circles=g_hitCount=0;memset(labels,0,sizeof(labels));
-    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+306,dpi)};
-    DrawAliveInspector(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,0,0,dpi,0,S(700,dpi));
-    CHECK(g_hitCount==2&&hits[0]==HIT_TAB_KBD&&hits[1]==HIT_TAB_BAR);
+    texts=bars=circles=0;memset(labels,0,sizeof(labels));
+    drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+310,dpi)};
+    DrawAliveInspector(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,0,dpi,0,S(700,dpi));
 }
 static void Position(int width,int dpi) {
     texts=bars=circles=0;memset(labels,0,sizeof(labels));
     drawingArea=(RECT){S(16,dpi),S(12,dpi),S(width-16,dpi),S(12+66,dpi)};
-    DrawAlivePosition(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,dpi,0,S(700,dpi));
+    DrawAlivePosition(0,NULL,S(width,dpi),S(700,dpi),drawingArea,0,g_tab,dpi,0,S(700,dpi));
 }
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];Fixture();
@@ -232,7 +228,7 @@ int main(int argc,char **argv) {
         words[120]=0;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));words[120]=1;
         words[0]=1;Encode();CHECK(!ParseAliveTrace(trace,strlen(trace),&parsed));
     } else if(!strcmp(scenario,"head-freshness")) {
-        words[0]=9;g_cfg.inputs.camera=g_cfg.inputs.headTracking=1;
+        words[0]=9;words[51]=0;g_cfg.inputs.camera=g_cfg.inputs.headTracking=1;
         words[120]=1;words[122]=3;words[123]=200;words[124]=400;words[125]=200;words[126]=300;words[127]=1;words[128]=250;Encode();
         PollLivePreviewFrame();CHECK(g_aliveTraceLive&&g_aliveTrace.headState==3);
         g_cfg.inputs.headTracking=0;PollLivePreviewFrame();CHECK(!g_aliveTraceLive);g_cfg.inputs.headTracking=1;
@@ -258,35 +254,51 @@ int main(int argc,char **argv) {
         engineAlive=TRUE;disk=NULL;PollLivePreviewFrame();CHECK(!g_aliveTraceLive&&!g_hasLiveFrame);
         fileAt=clockAt;disk="4;123456abcdef555555000000";PollLivePreviewFrame();CHECK(g_hasLiveFrame&&!g_aliveTraceLive);
         Encode();frame[strlen(frame)-2]='x';PollLivePreviewFrame();CHECK(!g_aliveTraceLive);
-    } else if(!strcmp(scenario,"drawing")) {
+    } else if(!strcmp(scenario,"drawing") || !strcmp(scenario,"shared-panel")) {
         words[51]=words[107]=0;words[64]=9;Encode();PollLivePreviewFrame();
-        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) {
-            Draw(width,dpi);CHECK(texts==10&&circles==0&&bars==4);
-            CHECK(HasText(L"Doing: Tracking")&&HasText(L"Energy: 78%")&&HasText(L"Interest: 63%")&&!HasText(L"Boredom:")&&!HasText(L"Engagement:"));
-            CHECK(HasText(L"Shared")||HasText(L"shared"));
-            CHECK(!HasText(L"Network winner")&&!HasText(L"H01")&&!HasText(L"probabilities"));
-            CHECK(HasText(L"Why:")&&HasText(L"Head: 25%")&&HasText(L"not human emotion"));
+        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250) for(int tab=0;tab<2;tab++) {
+            g_tab=tab;Draw(width,dpi);CHECK(texts==11&&circles==4&&bars==6);
+            CHECK(HasText(L"Doing: Tracking")&&HasText(L"State: Awake")&&HasText(L"Energy: 78%")&&HasText(L"Interest: 63%"));
+            CHECK(!HasText(L"Boredom:")&&!HasText(L"Engagement:")&&!HasText(L"Network winner")&&!HasText(L"H01")&&!HasText(L"probabilities"));
+            CHECK(HasText(L"shared")&&HasText(L"Why:")&&HasText(L"not human emotion"));
+            CHECK(HasText(L"Keyboard width: Current (blue) 25%")&&HasText(L"Bar path: Current (blue) 75%")&&HasText(L"Destination (gold ring) 90%"));
+            CHECK(textRect[3].right<textRect[4].left); // independent side-by-side gauges
+            // Correct labels alone do not prove that Interest's bar uses its
+            // own checked value rather than drawing a second Energy meter.
+            CHECK(barRect[1].right==barRect[0].left+(barRect[0].right-barRect[0].left)*780/1000);
+            CHECK(barRect[3].right==barRect[2].left+(barRect[2].right-barRect[2].left)*631/1000);
+            CHECK(textRect[5].top>textRect[4].bottom&&textRect[7].top>textRect[6].bottom);
         }
-        g_tab=1;Draw(764,96);CHECK(HasText(L"Doing: Listening - gentle sway")&&HasText(L"Head: 75%"));
-        /* Separate saved effects/speed/Reverse/Mirror/Loop do not split Alive. */
+        // Saved non-Alive effects and the selected settings tab cannot split it.
         g_cfg.bar.effectIdx=1;g_cfg.bar.speed=80;g_cfg.bar.mirror=g_cfg.bar.reverse=1;
-        Draw(764,96);CHECK(bars==4&&HasText(L"Doing: Listening"));
-        g_cfg.bar.on=0;Draw(764,96);CHECK(bars==0&&HasText(L"No current Alive activity"));g_cfg.bar.on=1;
-        g_aliveTraceLive=FALSE;Draw(764,96);CHECK(bars==0&&HasText(L"stale data stays blank"));g_aliveTraceLive=TRUE;
-        g_aliveTrace.group[1].flags|=4;Draw(764,96);CHECK(bars==0);g_aliveTrace.group[1].flags&=~4;
-        g_cfg.masterBrightness=0;Draw(764,96);CHECK(bars==0);g_cfg.masterBrightness=100;
+        Draw(764,96);CHECK(bars==6&&HasText(L"Doing: Tracking"));
+        // A muted selector still owns the palette while its lit peer shows state.
+        g_cfg.kbd.brightness=0;g_aliveTrace.group[1].energy=510;
+        Draw(764,96);CHECK(bars==5&&circles==2&&HasText(L"Doing: Listening - gentle sway")&&HasText(L"Energy: 51%"));
+        CHECK(HasText(L"Keyboard width: no current")&&HasText(L"Bar path: Current (blue) 75%"));
+        g_cfg.kbd.brightness=100;g_cfg.bar.on=0;
+        Draw(764,96);CHECK(bars==5&&circles==2&&HasText(L"Bar path: no current"));
+        g_cfg.kbd.brightness=0;Draw(764,96);CHECK(bars==0&&circles==0&&HasText(L"No current Alive activity"));
+        g_cfg.kbd.brightness=100;g_cfg.bar.on=1;
+        g_aliveTraceLive=FALSE;Draw(764,96);CHECK(bars==0&&circles==0&&HasText(L"stale data stays blank"));g_aliveTraceLive=TRUE;
+        g_wantOff=TRUE;Draw(764,96);CHECK(bars==0&&circles==0);g_wantOff=FALSE;
+        g_aliveTrace.group[1].flags|=4;Draw(764,96);CHECK(bars==5&&circles==2&&HasText(L"Bar path: no current"));g_aliveTrace.group[1].flags&=~4;
+        g_cfg.masterBrightness=0;Draw(764,96);CHECK(bars==0&&circles==0);g_cfg.masterBrightness=100;
         g_cfg.kbd.effectIdx=1;Draw(764,96);CHECK(bars==0);
-        g_cfg.bar.effectIdx=0;g_aliveTrace.owner=2;Draw(764,96);CHECK(bars==4&&HasText(L"palette: Bar"));
+        g_cfg.bar.effectIdx=0;g_aliveTrace.owner=2;Draw(764,96);CHECK(bars==6&&HasText(L"palette: Bar"));
         g_aliveTrace.owner=1;Draw(764,96);CHECK(bars==0); // previous owner snapshot is not current
     } else if(!strcmp(scenario,"behaviour-drawing")) {
-        PollLivePreviewFrame();
+        words[64]=9;Encode();PollLivePreviewFrame();
+        const wchar_t *stageNames[]={L"State: Awake",L"State: Drowsy",L"State: Light sleep",L"State: Deep sleep",L"State: Waking"};
         for(int stage=0;stage<5;stage++) for(int reason=0;reason<=13;reason++) {
             g_aliveTrace.group[0].stage=stage;g_aliveTrace.group[0].reason=reason;g_aliveTrace.group[0].event=reason;
-            Draw(644,96);CHECK(texts==10&&circles==0&&bars==4&&HasText(L"Energy: 78%"));
+            Draw(644,96);CHECK(texts==11&&circles==4&&bars==6&&HasText(L"Energy: 78%"));
             CHECK(HasText(L"Interest: 63%")&&!HasText(L"Boredom:")&&!HasText(L"Engagement:"));
-            CHECK(HasText(L"Sound gate:")&&HasText(L"Background / brief spikes are filtered"));
-            CHECK(HasText(L"keyboard width")&&HasText(L"Animation state, not human emotion"));
+            CHECK(HasText(L"Keyboard width")&&HasText(L"Animation state, not human emotion"));
+            CHECK(HasText(stageNames[stage]));
             if(stage) CHECK(HasText(L"Doing: Resting"));
+            if(stage>=1&&stage<=3) CHECK(HasText(L"breathing in place"));
+            if(stage==4) CHECK(HasText(L"easing back to activity")&&!HasText(L"breathing in place"));
             if(reason==11) CHECK(HasText(L"Why: input switched Off"));
             if(reason==13) CHECK(HasText(L"Why: strong new signal"));
         }
@@ -294,13 +306,63 @@ int main(int argc,char **argv) {
             int q=AliveBarPosition(u,front,loop);CHECK(q>=0&&q<=1000);
             if(u==500) CHECK(q==front);
         }
-        g_tab=1;g_aliveTrace.group[1].flags=9;g_aliveTrace.group[1].stage=0;g_aliveTrace.barFront=125;
+        g_cfg.kbd.brightness=0;g_tab=1;g_aliveTrace.group[1].stage=0;g_aliveTrace.barFront=125;
         for(int style=0;style<3;style++) {
-            g_aliveTrace.listeningStyle=style;Draw(764,96);CHECK(HasText(L"Head: 38% of bar path"));
+            g_aliveTrace.listeningStyle=style;Draw(764,96);CHECK(HasText(L"Bar path: Current (blue) 38%"));
             CHECK(HasText(style==0?L"gentle sway":style==1?L"rhythm following":L"startled recoil"));
         }
         g_aliveTrace.group[1].mode=2;Draw(764,96);CHECK(HasText(L"Doing: Playing"));
-
+    } else if(!strcmp(scenario,"overview")) {
+        words[51]=words[107]=0;words[64]=9;Encode();
+        CHECK(ParseAliveTrace(trace,strlen(trace),&g_aliveTrace));g_aliveTraceLive=TRUE;
+        g_hasLiveFrame=TRUE;g_liveKbdN=4;g_liveBarN=12;
+        for(int i=0;i<64;i++) g_liveCols[i]=RGB(i+1,70+i,140+i);
+        g_barLayoutN=12;
+        for(int i=0;i<12;i++) {g_barOrder[i]=15-i;g_barQ[i]=i/12.0;}
+        for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250)
+        for(int scroll=0;scroll<=700;scroll+=175) for(int tab=0;tab<2;tab++) {
+            g_tab=tab;texts=bars=circles=tracks=0;
+            drawingArea=(RECT){S(28,dpi),-S(scroll,dpi),S(width-28,dpi),S(800-scroll,dpi)};
+            LightingOverview v=LightingOverviewLayout(drawingArea.left,drawingArea.top,drawingArea.right,dpi);
+            CHECK(v.keyboard.left==drawingArea.left&&v.bar.right==drawingArea.right);
+            CHECK(v.keyboard.right+S(12,dpi)==v.bar.left&&v.keyboard.top==v.bar.top&&v.keyboard.bottom==v.bar.bottom);
+            CHECK(v.activity.top>=v.keyboard.bottom+S(12,dpi)&&v.activity.left==drawingArea.left&&v.activity.right==drawingArea.right);
+            CHECK(v.master.top>=v.activity.bottom+S(12,dpi)&&v.master.bottom<=drawingArea.bottom);
+            CHECK(v.activity.bottom-v.activity.top>=S(334,dpi));
+            DrawOutputPreviews(0,NULL,S(width,dpi),S(800,dpi),v,0,0,dpi,0,S(600,dpi));
+            CHECK(texts==6&&bars==6&&circles==12&&tracks==1);
+            CHECK(!wcscmp(labels[0],L"Keyboard")&&!wcscmp(labels[3],L"Light Bar"));
+            CHECK(textRect[0].left>=v.keyboard.left&&textRect[0].right<=v.keyboard.right);
+            CHECK(textRect[3].left>=v.bar.left&&textRect[3].right<=v.bar.right);
+            CHECK(HasText(L"Palette preview (before RGB correction)"));
+            CHECK(HasText(L"Keyboard - 4 zones")&&HasText(L"Bar - 12 lamps / mirrored loop"));
+            for(int i=0;i<4;i++) CHECK(barFill[i+1]==g_liveCols[i]);
+            for(int i=0;i<12;i++) {
+                CHECK(circleFill[i]==g_liveCols[15-i]);
+                CHECK(circleX[i]-circleRadius[i]>=v.bar.left&&circleX[i]+circleRadius[i]<=v.bar.right);
+                CHECK(circleY[i]-circleRadius[i]>textRect[4].bottom&&circleY[i]+circleRadius[i]<textRect[5].top);
+            }
+            CHECK(barRect[1].top>textRect[1].bottom&&barRect[4].bottom<textRect[2].top);
+            // The production RenderKblWindow caller must put the shared card
+            // and all inspector rows BELOW both lamp images at every scroll.
+            texts=bars=circles=tracks=0;
+            DrawOverviewSubject(0,NULL,S(width,dpi),S(800,dpi),drawingArea.left,drawingArea.top,
+                                drawingArea.right-drawingArea.left,0,0,dpi,0,S(600,dpi));
+            CHECK(texts==17&&bars==13&&circles==16&&tracks==1);
+            CHECK(!memcmp(&barRect[6],&v.activity,sizeof(RECT)));
+            CHECK(textRect[6].top>=v.activity.top&&textRect[16].bottom<=v.activity.bottom);
+            CHECK(textRect[6].top>v.keyboard.bottom&&HasText(L"Doing: Tracking"));
+        }
+        drawingArea=(RECT){0,0,764,800};LightingOverview v=LightingOverviewLayout(0,0,764,96);
+        g_hasLiveFrame=FALSE;texts=bars=circles=tracks=0;
+        DrawOutputPreviews(0,NULL,764,800,v,0,0,96,0,600);CHECK(circles==0&&tracks==0&&bars==2&&HasText(L"No fresh lamp colours"));
+        g_hasLiveFrame=TRUE;
+        for(int off=0;off<4;off++) {
+            g_wantOff=off==0;g_cfg.masterBrightness=off==1?0:100;g_cfg.bar.on=off!=2;g_cfg.bar.brightness=off==3?0:100;
+            texts=bars=circles=tracks=0;DrawOutputPreviews(0,NULL,764,800,v,0,0,96,0,600);
+            CHECK(circles==0&&tracks==0&&HasText(L"Lights Off"));
+            CHECK(bars==(off<=1?2:6));
+        }
     } else if(!strcmp(scenario,"bar-mirror")) {
         for(int dpi=96;dpi<=192;dpi+=24) for(int width=644;width<=1144;width+=250)
         for(int n=0;n<=12;n++) for(int mapped=0;mapped<2;mapped++) {

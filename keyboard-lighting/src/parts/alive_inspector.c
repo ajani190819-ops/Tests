@@ -36,34 +36,35 @@ static int AliveBarPosition(int u, int front, BOOL loop) {
 
 /* A coordinate lane, not a reconstruction of lamp output or a measured
    physical front. The same checked trace feeds the activity card below. */
-static BOOL AlivePositionCurrent(void) {
-    const GroupCfg *cfg=CurGroup();
-    const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==1?1:0];
+static BOOL AlivePositionCurrent(int output) {
+    const GroupCfg *cfg=output?&g_cfg.bar:&g_cfg.kbd;
+    const AliveGroupTrace *g=&g_aliveTrace.group[output];
     int owner=g_cfg.kbd.on && !strcmp(kEffects[g_cfg.kbd.effectIdx].token,"alive") ? 1 :
               g_cfg.bar.on && !strcmp(kEffects[g_cfg.bar.effectIdx].token,"alive") ? 2 : 0;
-    int expected=g_tab==1?8:0;
+    int expected=output?8:0;
     return !g_wantOff && g_aliveTraceLive && owner && g_aliveTrace.owner==owner &&
            (g->flags&1) && (g->flags&14)==expected && cfg->on &&
            cfg->brightness>0 && g_cfg.masterBrightness>0;
 }
 
 static void DrawAlivePosition(HDC dc,uint32_t *px,int W,int H,RECT area,
-                              HFONT font,int dpi,int clipTop,int clipBottom) {
+                              HFONT font,int output,int dpi,int clipTop,int clipBottom) {
     SelectObject(dc,font);
     RECT caption={area.left,area.top,area.right,area.top+S(20,dpi)};
-    if (!AlivePositionCurrent()) {
-        AliveTraceText(dc,caption,L"Position / destination: no current Alive activity for this output.",COL_MUTED);
+    if (!AlivePositionCurrent(output)) {
+        AliveTraceText(dc,caption,output?L"Bar path: no current Alive position (Off / stale).":
+                                         L"Keyboard width: no current Alive position (Off / stale).",COL_MUTED);
         return; /* Off, stale or a previous owner never leaves moving markers. */
     }
-    const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==1?1:0];
+    const AliveGroupTrace *g=&g_aliveTrace.group[output];
     int p=g->position,goal=g->goal;
-    if(g_tab==1) {
+    if(output==1) {
         p=AliveBarPosition(p,g_aliveTrace.barFront,TRUE);
         goal=AliveBarPosition(goal,g_aliveTrace.barFront,TRUE);
     }
     wchar_t line[224];
     _snwprintf(line,223,L"%s: Current (blue) %d%%  |  Destination (gold ring) %d%%",
-        g_tab==1?L"Bar path":L"Keyboard width",(p+5)/10,(goal+5)/10);
+        output==1?L"Bar path":L"Keyboard width",(p+5)/10,(goal+5)/10);
     AliveTraceText(dc,caption,line,COL_TEXT);
     RECT track={area.left+S(9,dpi),area.top+S(31,dpi),area.right-S(9,dpi),area.top+S(35,dpi)};
     SmoothRoundRect(px,W,H,&track,2.0f,COL_IDLE_SLATE,COL_IDLE_SLATE,clipTop,clipBottom);
@@ -73,40 +74,30 @@ static void DrawAlivePosition(HDC dc,uint32_t *px,int W,int H,RECT area,
     SmoothCircle(px,W,H,gx,cy,(float)S(8,dpi),COL_CARD,COL_WARN,clipTop,clipBottom);
     SmoothCircle(px,W,H,cx,cy,(float)S(4,dpi),COL_ACCENT,COL_ACCENT,clipTop,clipBottom);
     RECT legend={area.left,area.top+S(46,dpi),area.right,area.top+S(66,dpi)};
-    if(g_tab==1) _snwprintf(line,223,L"Loop seam: 0 = 100%%. Front anchor: %d%% (not measured).",(g_aliveTrace.barFront+5)/10);
+    if(output==1) _snwprintf(line,223,L"Loop seam: 0 = 100%%. Front anchor: %d%% (not measured).",(g_aliveTrace.barFront+5)/10);
     else _snwprintf(line,223,L"Left 0%% / centre 50%% / right 100%%. Animation centre, not individual lamps.");
     AliveTraceText(dc,legend,line,COL_MUTED);
 }
 
-/* The default view is the creature, not the network's internal activations.
-   Both gauges come from the same checked live decision snapshot. */
-static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
-                                HFONT titleFont, HFONT font, HFONT buttonFont,
-                                int dpi, int clipTop, int clipBottom) {
+/* One checked shared decision, not the selected settings tab and never the
+   network's internal activations. Both output lanes remain independently gated. */
+static void DrawAliveInspector(HDC dc,uint32_t *px,int W,int H,RECT area,
+                                HFONT titleFont,HFONT font,int dpi,int clipTop,int clipBottom) {
     int left=area.left,right=area.right,y=area.top;
     SelectObject(dc,titleFont);
-    RECT title={left,y,right-S(142,dpi),y+S(24,dpi)};
+    RECT title={left,y,right,y+S(24,dpi)};
     AliveTraceText(dc,title,L"Alive activity",COL_TEXT);
-    for(int z=0;z<2;z++) {
-        RECT tab={right-S(136-70*z,dpi),y,right-S(72-70*z,dpi),y+S(24,dpi)};
-        int hit=g_hitCount;AddHit(tab,z==0?HIT_TAB_KBD:HIT_TAB_BAR,0);
-        DrawSuiteBtn(dc,px,W,H,buttonFont,tab,z==0?L"Keys":L"Bar",g_tab==z?1:0,g_hoverIdx==hit,dpi,clipTop,clipBottom);
-    }
     SelectObject(dc,font);
-    const GroupCfg *cfg=CurGroup();
-    const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==0?0:1];
-    int owner=g_cfg.kbd.on && !strcmp(kEffects[g_cfg.kbd.effectIdx].token,"alive") ? 1 :
-              g_cfg.bar.on && !strcmp(kEffects[g_cfg.bar.effectIdx].token,"alive") ? 2 : 0;
-    int expected=g_tab==1?8:0;
-    BOOL active=g_aliveTraceLive && owner && g_aliveTrace.owner==owner && (g->flags&1) &&
-                (g->flags&14)==expected && cfg->on && cfg->brightness>0 && g_cfg.masterBrightness>0;
+    int output=AlivePositionCurrent(0)?0:AlivePositionCurrent(1)?1:-1;
     RECT subtitle={left,y+S(28,dpi),right,y+S(50,dpi)};
-    if(!active) {
-        AliveTraceText(dc,subtitle,L"No current Alive activity for this output.",COL_MUTED);
+    if(output<0) {
+        AliveTraceText(dc,subtitle,L"No current Alive activity.",COL_MUTED);
         RECT note={left,y+S(54,dpi),right,y+S(80,dpi)};
         AliveTraceText(dc,note,L"Select Alive on either enabled output. Off / stale data stays blank.",COL_MUTED);
         return;
     }
+    const AliveGroupTrace *g=&g_aliveTrace.group[output];
+    int owner=g_aliveTrace.owner;
     const wchar_t *modes[]={L"Off",L"Resting",L"Playing",L"Tracking",L"Listening"};
     const wchar_t *listening[]={L"gentle sway",L"rhythm following",L"startled recoil"};
     wchar_t line[224];
@@ -114,40 +105,39 @@ static void DrawAliveInspector(HDC dc, uint32_t *px, int W, int H, RECT area,
         _snwprintf(line,223,L"Doing: Listening - %s | Shared palette: %s",listening[g_aliveTrace.listeningStyle],owner==1?L"Keys":L"Bar");
     else _snwprintf(line,223,L"Doing: %s | One shared creature / palette: %s",g->stage?L"Resting":modes[g->mode],owner==1?L"Keys":L"Bar");
     AliveTraceText(dc,subtitle,line,COL_TELEMETRY);
+    const wchar_t *stages[]={L"Awake",L"Drowsy - breathing in place",L"Light sleep - breathing in place",
+                             L"Deep sleep - breathing in place",L"Waking - easing back to activity"};
+    const wchar_t *headStates[]={L"Off",L"opening",L"searching",L"tracked",L"unavailable",L"paused",L"stopping",L"acquiring",L"stale"};
+    if(!g->stage && g->target==7 && g_aliveTrace.headState==3)
+        _snwprintf(line,223,L"State: Awake | Tracking face position: x %d%% (age %dms), not identity or gaze.",(g_aliveTrace.headX+5)/10,g_aliveTrace.headAge);
+    else if(!g->stage)
+        _snwprintf(line,223,L"State: Awake | Camera target: %s | Focus: %s",headStates[g_aliveTrace.headState],
+            g->target>=3&&g->target<=6?L"camera movement":g->target==2?L"sound (not directional)":L"none");
+    else _snwprintf(line,223,L"State: %s",stages[g->stage]);
+    RECT state={left,y+S(52,dpi),right,y+S(74,dpi)};
+    AliveTraceText(dc,state,line,COL_TELEMETRY);
     const wchar_t *names[]={L"Energy",L"Interest"};
     int values[]={g->energy,g_aliveTrace.engagement};
+    int meterWidth=(right-left-S(16,dpi))/2;
     for(int i=0;i<2;i++) {
-        int row=y+S(56+i*42,dpi);
-        RECT label={left,row,right,row+S(20,dpi)};
+        int x=left+i*(meterWidth+S(16,dpi)),row=y+S(80,dpi);
+        RECT label={x,row,x+meterWidth,row+S(20,dpi)};
         _snwprintf(line,223,L"%s: %d%%",names[i],(values[i]+5)/10);
         AliveTraceText(dc,label,line,COL_TEXT);
-        RECT meter={left,row+S(24,dpi),right,row+S(32,dpi)};
+        RECT meter={x,row+S(24,dpi),x+meterWidth,row+S(32,dpi)};
         AliveTraceBar(px,W,H,meter,values[i],FALSE,clipTop,clipBottom);
     }
+    RECT keysLane={left,y+S(122,dpi),right,y+S(188,dpi)};
+    RECT barLane={left,y+S(194,dpi),right,y+S(260,dpi)};
+    DrawAlivePosition(dc,px,W,H,keysLane,font,0,dpi,clipTop,clipBottom);
+    DrawAlivePosition(dc,px,W,H,barLane,font,1,dpi,clipTop,clipBottom);
     const wchar_t *reasons[]={L"starting",L"current inputs suit this action",L"staying with the current activity",
         L"interest faded / time to change",L"brief target loss",L"target lost",L"low animation energy",
         L"quiet night / lower energy",L"recovering energy",L"meaningful signal interrupted rest",
         L"energy recovered",L"input switched Off",L"settling after interruption",L"strong new signal"};
     _snwprintf(line,223,L"Why: %s",reasons[g->reason]);
-    RECT reason={left,y+S(186,dpi),right,y+S(207,dpi)};
+    RECT reason={left,y+S(264,dpi),right,y+S(285,dpi)};
     AliveTraceText(dc,reason,line,COL_TELEMETRY);
-    _snwprintf(line,223,L"Sound gate: %d%% | Rhythm cue: %d%%. Background / brief spikes are filtered.",
-        (g_aliveTrace.soundLevel+5)/10,(g_aliveTrace.rhythm+5)/10);
-    RECT interestNote={left,y+S(142,dpi),right,y+S(174,dpi)};
-    AliveTraceText(dc,interestNote,L"Interest = stimulation minus repetition. Energy = capacity to keep going.",COL_MUTED);
-    RECT audio={left,y+S(210,dpi),right,y+S(231,dpi)};
-    AliveTraceText(dc,audio,line,COL_MUTED);
-    const wchar_t *headStates[]={L"Off",L"opening",L"searching",L"tracked",L"unavailable",L"paused",L"stopping",L"acquiring",L"stale"};
-    if(g->target==7 && g_aliveTrace.headState==3)
-        _snwprintf(line,223,L"Tracking face position: x %d%% (age %dms), not identity or gaze.",(g_aliveTrace.headX+5)/10,g_aliveTrace.headAge);
-    else _snwprintf(line,223,L"Camera target: %s | Focus: %s",headStates[g_aliveTrace.headState],
-        g->target>=3&&g->target<=6?L"camera movement":g->target==2?L"sound (not directional)":L"none");
-    RECT head={left,y+S(234,dpi),right,y+S(255,dpi)};
-    AliveTraceText(dc,head,line,COL_TELEMETRY);
-    int position=g_tab==1?AliveBarPosition(g->position,g_aliveTrace.barFront,TRUE):g->position;
-    _snwprintf(line,223,L"Head: %d%% of %s. Keyboard centre and bar front are mapped separately.",(position+5)/10,g_tab==1?L"bar path":L"keyboard width");
-    RECT geometry={left,y+S(258,dpi),right,y+S(279,dpi)};
-    AliveTraceText(dc,geometry,line,COL_MUTED);
-    RECT note={left,y+S(282,dpi),right,y+S(303,dpi)};
+    RECT note={left,y+S(288,dpi),right,y+S(309,dpi)};
     AliveTraceText(dc,note,L"Animation state, not human emotion. Off/brightness limits stay in control.",COL_MUTED);
 }

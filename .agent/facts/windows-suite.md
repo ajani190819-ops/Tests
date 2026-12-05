@@ -115,7 +115,12 @@ Line numbers drift — search for the symbol names.
      centre travel by rectangle width, CameraMirror once, no extra aim/deadband
      inset; front-half projection retained. Fixed120Hz P4/D4/I0, accel<=0.45,
      existing pace cap, arrival guard and smooth edge revoke; other motion intact.
-     Windows appearance, camera feel and physical white/front/order/flicker OPEN.
+     Separate Keyboard/Light Bar colour panels, one shared activity card below:
+     Doing/State/Energy/Interest/Why and both Current/Destination lanes, independent
+     of settings tab. Resting holds entry pose/Bar projection; existing Breathing
+     curve in a fixed local pool, five-second cycle, wall-time entry/wake blend.
+     Saved Breathing/energy/sleep/wake/Off policy intact; A4 unchanged. Windows
+     appearance, camera feel and physical white/front/order/flicker OPEN.
    - Crash-isolation discipline: one app-C change per commit; `0edce0a` is the pure baseline.
 4. **UI & Branding (`docs/UI_STYLE_GUIDE.md`):** Soft Slate (`#181B24`), Tri-Spoke Core (never the old compass). Native header emblems float on transparency. Per-app icons retain approved slate-medallion family art with transparent outer margins. Undahang's approved `icon-undahang-wave-v1.png` master is read-only during regeneration; Infill art stays unchanged.
 

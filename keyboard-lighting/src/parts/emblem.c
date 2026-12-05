@@ -50,6 +50,61 @@ static void DrawBarPreview(uint32_t *px,int W,int H,int kn,int bn,
     }
 }
 
+/* The first two panels are output colours; the third is shared Alive state.
+   Pure geometry is exercised with the same DPI/width/scroll values as paint. */
+typedef struct { RECT keyboard, bar, activity, master; } LightingOverview;
+static LightingOverview LightingOverviewLayout(int left,int top,int right,int dpi) {
+    int gap=S(12,dpi),middle=left+(right-left-gap)/2;
+    LightingOverview v;
+    v.keyboard=(RECT){left,top,middle,top+S(184,dpi)};
+    v.bar=(RECT){middle+gap,top,right,v.keyboard.bottom};
+    v.activity=(RECT){left,v.keyboard.bottom+gap,right,v.keyboard.bottom+gap+S(334,dpi)};
+    v.master=(RECT){left,v.activity.bottom+gap,right,v.activity.bottom+gap+S(68,dpi)};
+    return v;
+}
+
+static void DrawOutputPreviews(HDC dc,uint32_t *px,int W,int H,LightingOverview v,
+                                HFONT titleFont,HFONT font,int dpi,int clipTop,int clipBottom) {
+    int kn = g_hasLiveFrame ? g_liveKbdN : 0;
+    int bn = g_hasLiveFrame ? g_liveBarN : 0;
+    for(int output=0;output<2;output++) {
+        RECT panel=output?v.bar:v.keyboard;
+        const GroupCfg *cfg=output?&g_cfg.bar:&g_cfg.kbd;
+        BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;
+        SmoothRoundRect(px,W,H,&panel,(float)S(14,dpi),COL_CARD,COL_BORDER,clipTop,clipBottom);
+        SelectObject(dc,titleFont);SetTextColor(dc,COL_TEXT);
+        RECT title={panel.left+S(16,dpi),panel.top+S(10,dpi),panel.right-S(16,dpi),panel.top+S(34,dpi)};
+        DrawTextW(dc,output?L"Light Bar":L"Keyboard",-1,&title,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+        SelectObject(dc,font);SetTextColor(dc,COL_MUTED);
+        RECT subtitle={title.left,panel.top+S(36,dpi),title.right,panel.top+S(54,dpi)};
+        DrawTextW(dc,L"Palette preview (before RGB correction)",-1,&subtitle,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
+        if(!off && g_hasLiveFrame && (output?bn:kn)>0) {
+            if(output) {
+                float ringCx=(float)((panel.left+panel.right)/2),ringCy=(float)(panel.top+S(102,dpi));
+                float ringR=(float)S(38,dpi),dotR=(float)S(8,dpi);
+                DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,clipTop,clipBottom);
+            } else for(int i=0;i<kn;i++) {
+                int width=panel.right-panel.left-S(32,dpi);
+                int x0=panel.left+S(16,dpi)+width*i/kn;
+                int x1=panel.left+S(16,dpi)+width*(i+1)/kn-S(3,dpi);
+                RECT lamp={x0,panel.top+S(86,dpi),x1,panel.top+S(116,dpi)};
+                SmoothRoundRect(px,W,H,&lamp,(float)S(6,dpi),g_liveCols[i],COL_BORDER,clipTop,clipBottom);
+            }
+        } else {
+            RECT empty={title.left,panel.top+S(72,dpi),title.right,panel.top+S(132,dpi)};
+            DrawTextW(dc,off?L"Lights Off":L"Waiting for a fresh frame",-1,&empty,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
+        }
+        wchar_t text[96];
+        if(off) _snwprintf(text,95,L"Off / manual brightness limits");
+        else if(!g_hasLiveFrame) _snwprintf(text,95,L"No fresh lamp colours");
+        else if(output) _snwprintf(text,95,L"Bar - %d lamps / mirrored loop",bn);
+        else _snwprintf(text,95,L"Keyboard - %d zones",kn);
+        RECT caption={title.left,panel.top+S(154,dpi),title.right,panel.top+S(176,dpi)};
+        SetTextColor(dc,COL_MUTED);
+        DrawTextW(dc,text,-1,&caption,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
+    }
+}
+
 static void DrawSuiteBtn(HDC hdc, uint32_t *px, int W, int H, HFONT font, RECT r,
                          const wchar_t *label, int style, BOOL hot, int dpi, int ct, int cb) {
     COLORREF fill = hot ? COL_SEC_HOV : COL_SEC_BTN;
@@ -209,10 +264,12 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listTop = headerH + S(12, dpi);
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
-    int hCard1 = S(304, dpi), hCard2 = S(118, dpi), hCard3 = S(158, dpi), hCard4 = S(226, dpi);
+    LightingOverview overview=LightingOverviewLayout(M,0,M+CW,dpi);
+    int hOverview=overview.master.bottom;
+    int hCard2 = S(118, dpi), hCard3 = S(158, dpi), hCard4 = S(226, dpi);
     int hBalance = S(136,dpi);
-    int hCard5 = S(568, dpi);
-    g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + hCard5 + hBalance + gap * 5 + S(16, dpi);
+    int hCard5 = S(252, dpi);
+    g_contentH = hOverview + hCard2 + hCard3 + hCard4 + hCard5 + hBalance + gap * 5 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
     if (g_scrollY > maxSc) g_scrollY = maxSc;
@@ -223,96 +280,26 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
 
     int y = listTop - g_scrollY;
     GroupCfg *cg = CurGroup();
-    BOOL alive = IsEngineAlive();
 
-    /* ---- CARD 1: Live ROG Strix G16 Preview + Master Brightness ---- */
-    RECT c1 = { M, y, M + CW, y + hCard1 };
-    SmoothRoundRect(px, W, H, &c1, (float)S(14, dpi), COL_CARD, COL_BORDER, listTop, listBot);
+    /* ---- OVERVIEW: Keyboard / Light Bar, then one shared Alive panel ---- */
+    overview=LightingOverviewLayout(M,y,M+CW,dpi);
+    DrawOutputPreviews(mem,px,W,H,overview,fCard,fSmall,dpi,listTop,listBot);
+    SmoothRoundRect(px,W,H,&overview.activity,(float)S(14,dpi),COL_CARD,COL_BORDER,listTop,listBot);
+    RECT inspector={overview.activity.left+S(16,dpi),overview.activity.top+S(12,dpi),
+                    overview.activity.right-S(16,dpi),overview.activity.bottom-S(12,dpi)};
+    DrawAliveInspector(mem,px,W,H,inspector,fCard,fSmall,dpi,listTop,listBot);
 
-    COLORREF stCol = g_wantOff ? COL_IDLE_SLATE : (alive ? COL_GOOD : COL_WARN);
-    COLORREF stBg  = g_wantOff ? COL_PILL_MUTED : (alive ? COL_GOOD_BG : COL_WARN_BG);
-    const wchar_t *stTxt = g_wantOff ? L"Lights Off" : (alive ? (g_hasLiveFrame ? L"Engine Active" : L"Waiting for live data") : L"Preview Ready");
-
-    RECT bar1 = { c1.left + S(1, dpi), c1.top + S(16, dpi), c1.left + S(5, dpi), c1.bottom - S(16, dpi) };
-    SmoothRoundRect(px, W, H, &bar1, (float)S(2, dpi), stCol, stCol, listTop, listBot);
-
-    int icoSz = S(38, dpi);
-    HICON hAppIco = (HICON)LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(RES_ICON_APP),
-                                      IMAGE_ICON, icoSz, icoSz, LR_DEFAULTCOLOR);
-    if (hAppIco) {
-        DrawIconEx(mem, c1.left + S(16, dpi), c1.top + S(12, dpi), hAppIco, icoSz, icoSz, 0, NULL, DI_NORMAL);
-        DestroyIcon(hAppIco);
-    }
-
-    SelectObject(mem, fCard);
-    SetTextColor(mem, COL_TEXT);
-    RECT c1Title = { c1.left + S(64, dpi), c1.top + S(14, dpi), c1.right - S(150, dpi), c1.top + S(38, dpi) };
-    DrawTextW(mem, g_hasLiveFrame ? L"Palette preview" : L"Preview - no fresh frame", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-
-    /* Status Pill on Card 1 */
-    SelectObject(mem, fBadge);
-    SIZE bsz = {0, 0};
-    GetTextExtentPoint32W(mem, stTxt, (int)wcslen(stTxt), &bsz);
-    int pillW = bsz.cx + S(26, dpi), pillH = S(22, dpi);
-    RECT pill1 = { c1.right - S(16, dpi) - pillW, c1.top + S(12, dpi), c1.right - S(16, dpi), c1.top + S(12, dpi) + pillH };
-    SmoothRoundRect(px, W, H, &pill1, (float)pillH * 0.5f, stBg, stBg, listTop, listBot);
-    int d6 = S(6, dpi);
-    RECT pDot = { pill1.left + S(9, dpi), pill1.top + (pillH - d6)/2, pill1.left + S(9, dpi) + d6, pill1.top + (pillH - d6)/2 + d6 };
-    SmoothRoundRect(px, W, H, &pDot, (float)d6 * 0.5f, stCol, stCol, listTop, listBot);
-    RECT pTxt = { pill1.left + S(18, dpi), pill1.top, pill1.right - S(6, dpi), pill1.bottom };
-    SetTextColor(mem, stCol);
-    DrawTextW(mem, stTxt, -1, &pTxt, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-
-    /* 4-Zone Keyboard strip + 12-Zone Light Bar ring. The bar is a closed
-       loop on the real machine: its last lamp sits right next to its first,
-       so the preview draws it as an owner-facing mirrored ring (from the top). The old
-       straight strip hid the seam and read the zones out of order. */
-    int stripY = c1.top + S(82, dpi), stripH = S(28, dpi);
-    int innerW = CW - S(32, dpi);
-    int splitGap = S(12, dpi);
-    int kbdStripW = (innerW - splitGap) * 32 / 100;
-    int barStripW = innerW - splitGap - kbdStripW;
-    int cellGap = S(3, dpi);
-
-    int kn = g_liveKbdN > 0 ? g_liveKbdN : 4;
-    for (int i = 0; i < kn; i++) {
-        int x0 = c1.left + S(16, dpi) + (kbdStripW * i) / kn;
-        int x1 = c1.left + S(16, dpi) + (kbdStripW * (i + 1)) / kn - cellGap;
-        RECT zr = { x0, stripY, x1, stripY + stripH };
-        SmoothRoundRect(px, W, H, &zr, (float)S(6, dpi), g_liveCols[i], COL_BORDER, listTop, listBot);
-    }
-
-    int bn = g_hasLiveFrame ? g_liveBarN : 0;
-    int barLeft = c1.left + S(16, dpi) + kbdStripW + splitGap;
-    float ringCx = (float)(barLeft + barStripW / 2);
-    float ringCy = (float)(c1.top + S(96, dpi));
-    float ringR  = (float)S(44, dpi);
-    float dotR   = (float)S(9, dpi);
-    DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,listTop,listBot);
-
-    SelectObject(mem,fSmall); SetTextColor(mem,COL_MUTED);
-    wchar_t zoneLabel[80];
-    RECT keysLabel={c1.left+S(16,dpi),c1.top+S(46,dpi),c1.left+S(16,dpi)+kbdStripW,c1.top+S(66,dpi)};
-    if(g_hasLiveFrame) _snwprintf(zoneLabel,79,L"Keyboard - %d zones",g_liveKbdN);
-    else _snwprintf(zoneLabel,79,L"Keyboard - waiting");
-    DrawTextW(mem,zoneLabel,-1,&keysLabel,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
-    RECT barLabel={barLeft,c1.top+S(154,dpi),c1.right-S(16,dpi),c1.top+S(174,dpi)};
-    if(g_hasLiveFrame) _snwprintf(zoneLabel,79,L"Bar - %d lamps / mirrored loop",g_liveBarN);
-    else _snwprintf(zoneLabel,79,L"Bar - waiting");
-    DrawTextW(mem,zoneLabel,-1,&barLabel,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
-    RECT positionLane={c1.left+S(16,dpi),c1.top+S(180,dpi),c1.right-S(16,dpi),c1.top+S(246,dpi)};
-    DrawAlivePosition(mem,px,W,H,positionLane,fSmall,dpi,listTop,listBot);
-
-    /* Master Brightness Slider */
+    /* Shared manual brightness is a control, not part of either lamp image. */
+    SmoothRoundRect(px,W,H,&overview.master,(float)S(14,dpi),COL_CARD,COL_BORDER,listTop,listBot);
     wchar_t mbVal[16];
-    _snwprintf(mbVal, 15, L"%d%%", g_cfg.masterBrightness);
-    RECT slMaster = { c1.left + S(16, dpi), c1.top + S(268, dpi), c1.right - S(16, dpi), c1.top + S(292, dpi) };
-    int iMas = g_hitCount; AddHit(slMaster, HIT_SLIDER_MASTER, 0);
-    DrawSmoothSlider(mem, px, W, H, fBadge, fBadge, slMaster, L"Master Brightness (Fn F2 / F3)", mbVal,
-                     (double)g_cfg.masterBrightness / 100.0,
-                     g_hoverIdx == iMas || g_dragKind == HIT_SLIDER_MASTER, dpi, listTop, listBot);
-
-    y += hCard1 + gap;
+    _snwprintf(mbVal,15,L"%d%%",g_cfg.masterBrightness);
+    RECT slMaster={overview.master.left+S(16,dpi),overview.master.top+S(30,dpi),
+                   overview.master.right-S(16,dpi),overview.master.top+S(54,dpi)};
+    int iMas=g_hitCount;AddHit(slMaster,HIT_SLIDER_MASTER,0);
+    DrawSmoothSlider(mem,px,W,H,fBadge,fBadge,slMaster,L"Master Brightness - both outputs (Fn F2 / F3)",mbVal,
+                     (double)g_cfg.masterBrightness/100.0,
+                     g_hoverIdx==iMas || g_dragKind==HIT_SLIDER_MASTER,dpi,listTop,listBot);
+    y=overview.master.bottom+gap;
 
     /* ---- CARD 2: Zone Tabs + Effect Picker ---- */
     RECT c2 = { M, y, M + CW, y + hCard2 };
@@ -566,8 +553,6 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     RECT sStatus = {c5.left + S(16, dpi), c5.top + S(198, dpi), c5.right - S(16, dpi), c5.top + S(238, dpi)};
     SetTextColor(mem, g_sensorCamera == 3 || g_sensorMic == 3 ? COL_WARN : COL_TELEMETRY);
     DrawTextW(mem, g_sensorText, -1, &sStatus, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
-    RECT inspector = {c5.left + S(16,dpi),c5.top + S(252,dpi),c5.right - S(16,dpi),c5.bottom - S(10,dpi)};
-    DrawAliveInspector(mem,px,W,H,inspector,fCard,fSmall,fBtn,dpi,listTop,listBot);
 
     RestoreDC(mem, saved);
 

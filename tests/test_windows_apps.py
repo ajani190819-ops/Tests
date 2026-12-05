@@ -7570,7 +7570,7 @@ class LightingAliveTests(unittest.TestCase):
         source = source[:source.rfind('}')].replace('public static ', 'static ')
         source = 'static double Unit(double x);\n' + source
         for old, new in [('Double.IsNaN', 'isnan'), ('Double.IsInfinity', 'isinf'), ('Math.Min', 'fmin'),
-                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt'), ('Math.Floor', 'floor'), ('Math.Sin', 'sin')]:
+                         ('Math.Max', 'fmax'), ('Math.Abs', 'fabs'), ('Math.Exp', 'exp'), ('Math.Sqrt', 'sqrt'), ('Math.Floor', 'floor'), ('Math.Sin', 'sin'), ('Math.PI', '3.14159265358979323846')]:
             source = source.replace(old, new)
         (folder / 'lighting_alive_subject.h').write_text(source, encoding='ascii')
         tick = re.search(r'  void TickInputs\(double dt\) \{.*?\n  \}', cls.engine, re.S).group(0)
@@ -7952,7 +7952,15 @@ class LightingAliveTraceTests(unittest.TestCase):
         drawing = drawing.replace('_snwprintf', 'swprintf').replace('%s', '%ls')
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
         start = renderer.index('static void DrawBarPreview(')
-        drawing += renderer[start:renderer.index('\n}\n', start) + 3]
+        drawing += renderer[start:renderer.index('static void DrawSuiteBtn(', start)]
+        drawing = drawing.replace('_snwprintf', 'swprintf').replace('%s', '%ls')
+        # Execute the actual paint caller's placement, not only its independent
+        # helpers: a correct helper can still be sent the wrong panel rectangle.
+        start = renderer.index('    overview=LightingOverviewLayout(M,y,M+CW,dpi);')
+        caller = renderer[start:renderer.index('    /* Shared manual brightness', start)]
+        drawing += ('\nstatic void DrawOverviewSubject(HDC mem,uint32_t *px,int W,int H,int M,int y,int CW,'
+                    'HFONT fCard,HFONT fSmall,int dpi,int listTop,int listBot) {\n'
+                    '    LightingOverview overview;\n' + caller + '    (void)inspector;\n}\n')
         (folder / 'lighting_alive_trace_subject.h').write_text(preview + drawing, encoding='ascii')
         cls.exe = folder / 'alive-trace'
         result = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', str(folder),
@@ -7970,8 +7978,21 @@ class LightingAliveTraceTests(unittest.TestCase):
     def test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input(self):
         self._run('bar-mirror')
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
-        self.assertIn('DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,listTop,listBot);', renderer)
+        self.assertIn('DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,clipTop,clipBottom);', renderer)
         self.assertIn('int bn = g_hasLiveFrame ? g_liveBarN : 0;', renderer)
+
+    def test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state(self):
+        self._run('overview')
+        ui = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
+        self.assertIn('DrawOutputPreviews(mem,px,W,H,overview,fCard,fSmall,dpi,listTop,listBot);', ui)
+        self.assertLess(ui.index('DrawOutputPreviews(mem,'), ui.index('DrawAliveInspector(mem,'))
+        self.assertLess(ui.index('DrawAliveInspector(mem,'), ui.index('/* ---- CARD 2:'))
+        self.assertEqual(ui.count('DrawAliveInspector(mem,'), 1)
+        self.assertIn('overview.master.bottom+gap', ui)
+        self.assertIn('hOverview + hCard2 + hCard3 + hCard4 + hCard5 + hBalance + gap * 5', ui)
+
+    def test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab(self):
+        self._run('shared-panel')
 
     def test_live_position_lane_draws_current_and_goal_with_checked_output_geometry_and_blank_stale_off(self):
         self._run('position')
@@ -8009,7 +8030,7 @@ class LightingAliveTraceTests(unittest.TestCase):
         renderer = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
         for field, index in [('Activity', 0), ('Sound', 1), ('Movement', 2)]:
             self.assertRegex(renderer, 'g_sensor' + field + r' = .*g_aliveTrace.live\[' + str(index) + r'\]')
-        self.assertIn('hCard5 = S(568, dpi)', renderer)
+        self.assertIn('hCard5 = S(252, dpi)', renderer)
         self.assertIn('DrawAliveInspector(', renderer)
         engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
         publish = engine.split('  void PublishFrame() {', 1)[1].split('  void Push()', 1)[0]
@@ -8069,7 +8090,7 @@ class LightingAlivePolicyTests(unittest.TestCase):
                          ('Double.IsNaN', 'std::isnan'), ('Double.IsInfinity', 'std::isinf'),
                          ('Math.Min', 'std::min'), ('Math.Max', 'std::max'), ('Math.Abs', 'std::abs'),
                          ('Math.Exp', 'std::exp'), ('Math.Sqrt', 'std::sqrt'), ('Math.Tanh', 'std::tanh'),
-                         ('Math.Floor', 'std::floor'), ('Math.Sin', 'std::sin')]:
+                         ('Math.Floor', 'std::floor'), ('Math.Sin', 'std::sin'), ('Math.PI', '3.14159265358979323846')]:
             source = source.replace(old, new)
         source = re.sub(r'(?m)^}$', '};', source)
         (folder / 'lighting_alive_policy_subject.h').write_text(source, encoding='ascii')
@@ -8382,6 +8403,19 @@ class LightingAlivePolicyTests(unittest.TestCase):
 
     def test_permission_revocation_forgets_focus_immediately_and_off_reset_clears_all_behaviour_memory(self):
         self._run('revoke-memory')
+
+    def test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy(self):
+        self._run('sleep-hold')
+
+    def test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost(self):
+        self._run('sleep-breathe')
+        engine = (ROOT / 'keyboard-lighting/Aura-Background.ps1').read_text(encoding='ascii')
+        breathe = engine.split('case "breathe": {', 1)[1].split('case "pulse": {', 1)[0]
+        self.assertIn('double w = AliveMath.Breathe(t);', breathe)
+        replay = (ROOT / 'tests/native/lighting_alive_harness.cs.txt').read_text(encoding='ascii')
+        self.assertIn('SleepBreathing();', replay)
+        self.assertIn('static void SleepBreathing()', replay)
+        self.assertIn('actual Frame sleep holds both poses/projection', replay)
 
     def test_first_palette_colour_is_head_anchored_and_alive_only_front_mapping_respects_perimeter_and_flags(self):
         self._run('front-colour')
@@ -8909,25 +8943,19 @@ class LightingColourLibraryTests(unittest.TestCase):
 
     def test_live_preview_keeps_colour_output_and_position_goal_without_overlaps_or_invented_bar_lamps(self):
         ui = (ROOT / 'keyboard-lighting/src/parts/emblem.c').read_text(encoding='ascii')
-        self.assertIn('DrawAlivePosition(mem,px,W,H,positionLane', ui)
+        inspector = (ROOT / 'keyboard-lighting/src/parts/alive_inspector.c').read_text(encoding='ascii')
+        self.assertIn('int kn = g_hasLiveFrame ? g_liveKbdN : 0;', ui)
         self.assertIn('int bn = g_hasLiveFrame ? g_liveBarN : 0;', ui)
         self.assertIn('if (bn > 0) SmoothRingTrack(', ui)
-        self.assertIn('DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,listTop,listBot);', ui)
-        self.assertIn('L"Palette preview"', ui)
+        self.assertIn('DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,clipTop,clipBottom);', ui)
+        self.assertIn('L"Palette preview (before RGB correction)"', ui)
         self.assertIn('L"Keyboard - %d zones"', ui)
         self.assertIn('L"Bar - %d lamps / mirrored loop"', ui)
-        card_h = int(re.search(r'int hCard1 = S\((\d+), dpi\)', ui).group(1))
-        bar_label = re.search(r'RECT barLabel=\{[^;]+;', ui).group(0)
-        bar_y = [int(n) for n in re.findall(r'c1.top\+S\((\d+),dpi\)', bar_label)]
-        self.assertGreaterEqual(bar_y[0], 96 + 44 + 9 + 4)  # ring dots do not cross label
-        position = re.search(r'RECT positionLane=\{[^;]+;', ui).group(0)
-        lane = [int(n) for n in re.findall(r'c1.top\+S\((\d+),dpi\)', position)]
-        master = re.search(r'RECT slMaster = \{[^;]+;', ui).group(0)
-        master_y = [int(n) for n in re.findall(r'c1.top \+ S\((\d+), dpi\)', master)]
-        self.assertGreaterEqual(lane[0], bar_y[1] + 4)
-        self.assertEqual(lane[1] - lane[0], 66)
-        self.assertGreaterEqual(master_y[0] - 19, lane[1] + 2)  # slider label above its hit box
-        self.assertGreaterEqual(card_h, master_y[1] + 8)
+        self.assertIn('DrawAlivePosition(dc,px,W,H,keysLane,font,0,dpi,clipTop,clipBottom);', inspector)
+        self.assertIn('DrawAlivePosition(dc,px,W,H,barLane,font,1,dpi,clipTop,clipBottom);', inspector)
+        self.assertIn('v.activity=(RECT){left,v.keyboard.bottom+gap,right,', ui)
+        self.assertIn('v.master=(RECT){left,v.activity.bottom+gap,right,', ui)
+        self.assertNotIn('g_tab', inspector)
 
     def test_native_library_actions_are_visible_and_separate_new_update_rename_delete_and_apply(self):
         ui = (ROOT / 'keyboard-lighting/src/parts/colour_library.c').read_text(encoding='ascii')

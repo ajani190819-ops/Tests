@@ -9,7 +9,7 @@ static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s line %d: %s\n",scenario,__LINE__,#c);exit(1); } } while(0)
 #include "lighting_alive_subject.h"
 typedef struct {bool Computer,Playback,Microphone,Camera,AutoBrightness,CameraMirror;int Floor,Ceiling,Dark,Bright,BarFront;} AliveOptions;
-typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset,SoundPulse,SoundRhythm,ComputerPressure;int Mode;} AliveAgent;
+typedef struct {bool Ready;double Position,Split,Blend,SleepDepth,SleepOffset,SleepBlend,SoundPulse,SoundRhythm,ComputerPressure;int Mode;} AliveAgent;
 typedef struct {bool Enabled;double Master,Brightness;const char *Effect,*Name;
     int N;double Pos[12];bool Loop,Mirror;double Dir;AliveAgent Creature;
 } Zone;

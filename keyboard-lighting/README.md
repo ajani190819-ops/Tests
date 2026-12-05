@@ -2,9 +2,16 @@
 
 The executable, configuration, and strict compatibility constraints remain in Git; this page keeps the owner-facing diagnostics needed offline.
 
-## LED preview and current / destination
+## Separate output previews and shared Alive activity
 
-The native **Palette preview** shows the engine's intended rendered colours,
+The native overview has separate **Keyboard** and **Light Bar** preview panels,
+with one **Alive activity** panel underneath. That shared panel shows **Doing**,
+**State**, **Energy / Interest**, **Why**, and both outputs' **Current (blue)** /
+**Destination (gold ring)** lanes. Changing the Keyboard/Bar settings tab does
+not hide the peer's position or create another creature. The manual master is
+below the shared information; input permissions remain in their own controls.
+
+Each **Palette preview** shows the engine's intended rendered colours,
 **before LED white-balance correction**. White stays white onscreen when you
 reduce output Green/Blue, even to zero. Effect animation and ordinary brightness
 still appear; hardware channel maxima and dithering do not tint this display.
@@ -14,12 +21,13 @@ colours, including when zero calibration gains hide a change from the LEDs.
 
 The Bar loop is **horizontally mirrored for the owner's view**. This changes
 only the picture, not lamp IDs, physical direction, saved geometry or Camera
-Mirror. Under the lamps is a separate **Current (blue)** / **Destination (gold
-ring)** lane for the selected Alive output. Keyboard coordinates run left to
-right; the bar lane shows canonical loop-path progress (0 = 100 percent), not a
-second left/right camera transform. Its configured front is shown explicitly,
-not claimed as measured alignment. Off, stale or mismatched activity blanks the
-markers. The Energy / Interest card remains; diagnostics do not replace lamps.
+Mirror. The two labelled position lanes are in the shared panel below, not
+packed into either lamp image. Keyboard coordinates run left to right; the bar
+lane shows canonical loop-path progress (0 = 100 percent), not a second left/right
+camera transform. Its configured front is shown explicitly, not claimed as
+measured alignment. Off, zero manual brightness, stale or mismatched activity
+blanks that output's markers. Unavailable colours do not invent lamp counts.
+Real LED-colour previews remain alongside the position information.
 
 For separately permitted **face tracking**, a detected face rectangle touching
 either camera-frame edge now aims at the corresponding tracking endpoint.
@@ -107,8 +115,17 @@ Playing explores the full ring. Saved effects/settings resume when Alive is
 left. Each output keeps its own Master/Brightness/Off; no sensor is enabled by
 choosing the effect.
 
-The native **Alive activity** card concisely shows **Energy / Interest**, the action and a short reason, instead of the neural-diagnostic
-wall. Listening uses gentle sway, measured regular-pulse rhythm and a restrained
+While drowsy or sleeping, the creature **holds its current position and breathes
+there** instead of continuing to roam or breathing across the entire output.
+The existing Breathing curve is slowed to a five-second cycle in a local light
+pool, blending smoothly in and back out on waking. The Bar's front projection
+also stays fixed while asleep. Saved effects/palettes and the standalone
+Breathing pattern are not replaced or changed.
+
+The native **Alive activity** card shows the action, awake/drowsy/light-sleep/
+deep-sleep/waking state and a short reason, rather than a neural-diagnostic wall.
+These are authored animation states, not measured human moods. Listening uses
+gentle sway, measured regular-pulse rhythm and a restrained
 new loud-event recoil, not semantic music/emotion recognition. **Noise keeps it
 awake:** meaningful sustained sound can delay/interrupt recovery; ordinary
 background and brief spikes are filtered.

@@ -492,6 +492,7 @@ public sealed class AliveAgent {
   public int ListeningStyle = 0; // gentle / rhythmic / startled, not an emotion detector
   public double SleepDepth = 0.0, Night = 0.0, CommitLeft = 0.0, SleepLeft = 0.0;
   public double TargetAge = 0.0, EventAge = 0.0, SleepOffset = 0.0;
+  public double SleepBlend = 0.0; // fade to a local, stationary breathing pool
   public int Candidate = 0, BehaviourCandidate = 0, SleepStage = 0, Reason = 0, LastEvent = 0;
   public int Target = 0, SampleMask = -1; // none / computer / sound / Move A..D / detected face position
   double remainder = 0.0, age = 0.0, dwell = 0.0, arrival = 0.0, awakeAge = 0.0;
@@ -514,6 +515,7 @@ public sealed class AliveAgent {
     Energy = 0.78; Interest = Habituation = Novelty = SleepDepth = Night = 0.0;
     ComputerPressure = Boredom = Engagement = SoundRhythm = Startle = SoundPulse = 0.0; ListeningStyle = 0;
     CommitLeft = SleepLeft = TargetAge = EventAge = SleepOffset = focusStrength = 0.0;
+    SleepBlend = 0.0;
     remainder = age = dwell = arrival = awakeAge = stageAge = wakeEvidence = attentionCooldown = 0.0;
     ticks = 0; seed = 190819; Candidate = BehaviourCandidate = SleepStage = Reason = LastEvent = Target = 0;
     SampleMask = -1; previousMask = 15; deepPlanned = false;
@@ -535,6 +537,7 @@ public sealed class AliveAgent {
     ComputerPressure=other.ComputerPressure;Boredom=other.Boredom;Engagement=other.Engagement;SoundRhythm=other.SoundRhythm;Startle=other.Startle;SoundPulse=other.SoundPulse;ListeningStyle=other.ListeningStyle;
     SleepDepth=other.SleepDepth;Night=other.Night;CommitLeft=other.CommitLeft;SleepLeft=other.SleepLeft;
     TargetAge=other.TargetAge;EventAge=other.EventAge;SleepOffset=other.SleepOffset;
+    SleepBlend=other.SleepBlend;
     SleepStage=other.SleepStage;Reason=other.Reason;LastEvent=other.LastEvent;Target=other.Target;
     SampleMask=other.SampleMask;SampleHead=other.SampleHead;
     for(int i=0;i<10;i++) sampled[i]=other.sampled[i];
@@ -607,6 +610,9 @@ public sealed class AliveAgent {
   void BeginSleep() {
     Enter(0, Night > 0.5 ? 7 : 6, 0);
     SleepStage = 1; stageAge = wakeEvidence = 0.0;
+    // Enter already holds Goal at Position. Cancel leftover travel, without
+    // moving the pose: sleep breathes HERE, not towards the old destination.
+    Velocity = 0.0;
     deepPlanned = Night > 0.5 || Energy < 0.22;
     SleepLeft = 120.0 + 300.0 * Night + 60.0 * (1.0 - Energy) + 60.0 * RandomUnit();
     CommitLeft = 2.0;
@@ -743,6 +749,7 @@ public sealed class AliveAgent {
       double depth = SleepStage == 1 ? 0.25 : SleepStage == 2 ? 0.6 : SleepStage == 3 ? 0.92 : 0.0;
       SleepDepth = AliveMath.Follow(SleepDepth, depth, Step, SleepStage == 3 ? 10.0 : 4.0);
       SleepOffset += motionStep * SleepDepth;
+      SleepBlend = AliveMath.Follow(SleepBlend, SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0, Step, 2.0);
       double distance = Math.Abs(Delta(Goal, Position, loop));
       arrival = distance < 0.035 ? arrival + motionStep : 0.0;
       if (ticks++ % 6 == 0) {
@@ -818,7 +825,10 @@ public sealed class AliveAgent {
       }
       // A mode change cannot teleport the bar between full-ring Playing and
       // front-half Tracking. This projection blend belongs to the shared brain.
-      FrontFocus = AliveMath.Follow(FrontFocus, Mode == 2 ? 1.0 : 0.0, Step, 0.65);
+      // Retain the Bar projection while asleep, too; otherwise the same
+      // held logical pose would slide from the front half onto the full ring.
+      if (SleepStage == 0 || SleepStage == 4)
+        FrontFocus = AliveMath.Follow(FrontFocus, Mode == 2 ? 1.0 : 0.0, Step, 0.65);
       // Offset the requested pose, never accumulate pressure into the held
       // inference targets between their 20 Hz updates.
       double pressureSplit = SleepStage == 0 ? ComputerPressure * 0.12 : 0.0;
@@ -842,6 +852,11 @@ public class AliveOptions {
 }
 
 public static class AliveMath {
+  // The existing Breathing effect curve, also used more slowly during sleep.
+  public static double Breathe(double time) {
+    double w = (1.0 + Math.Sin(time * 1.6 * Math.PI)) / 2.0;
+    return 0.02 + 0.98 * w * w;
+  }
   // CPU and GPU are concurrent loads, not additive percentages or a heat estimate.
   public static double ComputerLoad(double cpu, double cpuAge, double gpu, double gpuAge) {
     double c = cpuAge >= 0.0 && cpuAge <= 3.0 ? Unit(cpu) : 0.0;
@@ -3471,6 +3486,16 @@ public class LampEngine {
               // Small, continuous dim-only shimmer, not random full-bright flashes.
               response *= AliveMath.PressureShimmer(gr.Creature.ComputerPressure, t, u);
               double glow = response * (0.5 + 0.5 * body) * (1.0 - 0.55 * gr.Creature.SleepDepth);
+              if (gr.Creature.Ready && gr.Creature.SleepBlend > 0.0) {
+                double center = gr.Dir < 0.0 ? 1.0 - gr.Creature.Position : gr.Creature.Position;
+                double distance = Gap(gr, u, center) / 0.16;
+                double pool = Math.Exp(-0.5 * distance * distance);
+                // Same sine-squared breathing curve, slowed to a five-second
+                // cycle and localized at the held pose. No colour conveyor,
+                // moving background, gain boost or effect/palette rewrite.
+                double resting = AliveMath.Breathe(t * 0.25) * pool * (1.0 - 0.55 * gr.Creature.SleepDepth);
+                glow += gr.Creature.SleepBlend * (resting - glow);
+              }
               double rr, gg, bb;
               Fade(r, g, b, glow, out rr, out gg, out bb);
               SetZoneG(gr, i, rr, gg, bb);
@@ -3587,8 +3612,7 @@ public class LampEngine {
             break;
           }
           case "breathe": {
-            double w = (1.0 + Math.Sin(t * 1.6 * Math.PI)) / 2.0;
-            w = 0.02 + 0.98 * w * w;
+            double w = AliveMath.Breathe(t);
             // Advance through the palette as it breathes, so every colour
             // you picked gets its turn rather than only the first.
             double br2, bg2, bb2;

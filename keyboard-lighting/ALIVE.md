@@ -138,9 +138,13 @@ acceptance. Synthetic rectangles and a blank-image OS probe cannot prove them.
   sensors and explores the full keyboard/perimeter rather than mostly
   sitting at the centre or waiting for input.
 - **Resting** settles low/exhausted animation energy into drowsy, light/deep
-  rest and recovery, then wakes. Quiet allows recovery. Meaningful sustained
-  sound can keep a tired creature awake or interrupt rest; no energy floor
-  or free-energy grant is added to conceal exhaustion.
+  rest and recovery, then wakes. The current pose and Bar front projection
+  stay fixed: a local pool breathes there using the existing Breathing curve,
+  slowed to a five-second cycle, rather than roaming or washing the whole
+  output. Entry and wake blend smoothly; saved standalone Breathing is intact.
+  Quiet allows recovery. Meaningful sustained sound can keep a tired creature
+  awake or interrupt rest; no energy floor or free-energy grant is added to
+  conceal exhaustion.
 - **Listening** holds a nondirectional focus with gentle sway for steady
   sound, more rhythmic movement/colour for regularly timed pulses, and a
   restrained recoil for a new sustained very-loud event. The startle changes
@@ -156,10 +160,14 @@ Playing also grows familiar across turnarounds instead of resetting boredom
 at each destination. Exhausted Energy needs rest; low Interest needs a change.
 
 Boredom/habituation stay internal, not a second overlapping visible gauge.
-Both gauges come from one checked runtime snapshot. A short reason and sound,
-rhythm, face/focus and geometry lines replace internal neural activations.
-Keys/Bar buttons select the view/editing tab, not a second creature. Off,
-stopped, stale, mismatched-owner or invalid snapshots stay unavailable.
+Both gauges come from one checked runtime snapshot. One shared **Alive activity**
+panel below separate Keyboard and Light Bar colour previews shows Doing, State,
+Energy / Interest, both Current/Destination lanes and Why. Awake state explains
+face position/age, coarse camera movement or nondirectional sound when relevant;
+sleep state explicitly says breathing in place. These are authored animation
+states, not human emotion. The Keyboard/Bar settings tabs still edit saved
+output choices, not a second creature; both coordinate lanes remain visible.
+Off, stopped, stale, mismatched-owner or invalid snapshots stay unavailable.
 
 ## Computer arousal: load, not heat or emotion
 
@@ -206,8 +214,10 @@ The keyboard view uses its **width**, with the middle corresponding to the
 creature centre. The bar view uses the laptop **perimeter**: Tracking smoothly
 narrows its aim toward the front half nearest the user/palm rest; Playing can
 traverse the whole ring. A 0.65-second front-focus smoothing constant avoids a
-teleport between these mappings. Bar front alignment rotates only Alive's
-sampling on the existing lamp order. The published preview layout is the
+teleport between these mappings. Drowsy/light/deep rest holds that projection
+at its entry value, so a stationary logical pose cannot slide around the Bar
+when Tracking ends. The normal projection transition resumes on waking.
+Bar front alignment rotates only Alive's sampling on the existing lamp order. The published preview layout is the
 canonical map actually rendered; leaving Alive restores the saved map.
 Camera Mirror still flips incoming camera positions. Physical seam/start lamp,
 bar count/order and left/right alignment are not certified by software tests.
@@ -260,6 +270,14 @@ not become harmless just because it was present at sleep entry. A louder event
 can interrupt deep rest without manufacturing energy. This is animation design,
 not a human sleep model or a request to suspend Windows.
 
+At sleep entry the old destination becomes the current pose and velocity clears.
+A fixed-width local envelope, using the loop's shortest distance where needed,
+reuses the original sine-squared Breathing curve with its nonzero trough. A
+shared two-second time constant fades the rendering into that pool and back to
+awake output; it uses wall time, not saved speed. It adds no gain and preserves
+palette ownership and each output's brightness/Off/calibration. Reset/manual
+zero clears the blend. No extra A4 fields or persistent history are added.
+
 Perception/hearing use 20Hz decisions with shared **120Hz wall-time substeps**.
 Saved speed does not advance sleep, hearing or activity differently per output.
 Catch-up uses the latest fresh summary, never invented samples, and is bounded
@@ -293,22 +311,30 @@ four named actions, while the native card presents only Energy / Interest.
 At low render/device rates, snapshots are necessarily less frequent; these
 intervals are not an LED-latency promise.
 
-### LED preview plus current / destination
+### Separate output previews and shared activity
 
-The native **Palette preview** retains keyboard/bar lamps with the intended
-pre-calibration RGB above. Reducing physical Blue/Green does not make onscreen
+The native overview keeps separate **Keyboard** and **Light Bar** panels for
+lamps with the intended pre-calibration RGB above. The third, full-width
+**Alive activity** panel underneath contains action/state, exactly Energy /
+Interest, both labelled Current/Destination lanes and a short reason. It does
+not follow the selected settings tab. Manual master and input-consent controls
+remain separate; the former duplicate lower inspector is removed. Reducing physical Blue/Green does not make onscreen
 white pink. The Bar loop is horizontally mirrored for the owner by reflecting
 only drawn X coordinates; Y/front, canonical lamp IDs/order, configured front,
 saved output geometry and the already-applied Camera Mirror are not reversed.
-Its separate selected-output lane labels **Current (blue)** and **Destination
-(gold ring)**. The smaller filled marker remains visible inside the larger
+Each output's lane labels **Current (blue)** and **Destination (gold ring)**. The smaller filled marker remains visible inside the larger
 outline when both positions coincide. Keyboard coordinates use width; bar
 coordinates invert the same canonical ring/front sampling map used by shared
 Alive, with 0 = 100 percent at the seam. The front value is configured, not
 measured hardware alignment. Saved Reverse/Mirror/Loop do not alter these
 shared-Alive coordinates; Camera Mirror still affects incoming position.
 Stop, Off, zero manual brightness, stale trace, wrong owner or wrong shared
-geometry blanks the lane instead of leaving an old moving target.
+geometry blanks that output's lane instead of leaving an old moving target.
+Each colour panel independently honours its output's On/brightness and the
+shared manual Off/master. Missing fresh colours show waiting, never guessed
+lamps. Native layout tests record the actual overview paint caller as well as
+its helpers at multiple widths, DPI values, scroll offsets and both tabs; this
+is not a substitute for installed Windows text/pixel/interaction acceptance.
 
 The separate [colour/palette library and output RGB calibration](README.md#named-colour--palette-library)
 keep authored RGB, widths, effects and per-output device balance distinct. Shared

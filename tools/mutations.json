@@ -10292,8 +10292,8 @@
  {
   "id": "kbl-trace-33",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "const AliveGroupTrace *g=&g_aliveTrace.group[g_tab==0?0:1];",
-  "new": "const AliveGroupTrace *g=&g_aliveTrace.group[0];",
+  "old": "const AliveGroupTrace *g=&g_aliveTrace.group[output];\n    int owner=g_aliveTrace.owner;",
+  "new": "const AliveGroupTrace *g=&g_aliveTrace.group[0];\n    int owner=g_aliveTrace.owner;",
   "label": "Alive inspector: Show Keys state for both inspector tabs",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -10302,8 +10302,8 @@
  {
   "id": "kbl-trace-34",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "BOOL active=g_aliveTraceLive && owner",
-  "new": "BOOL active=owner",
+  "old": "return !g_wantOff && g_aliveTraceLive && owner",
+  "new": "return !g_wantOff && owner",
   "label": "Alive inspector: Draw frozen network activity as live",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -10322,8 +10322,8 @@
  {
   "id": "kbl-trace-36",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "int position=g_tab==1?AliveBarPosition(g->position,g_aliveTrace.barFront,TRUE):g->position;",
-  "new": "int position=g_tab==1?AliveBarPosition(g->goal,g_aliveTrace.barFront,TRUE):g->goal;",
+  "old": "int p=g->position,goal=g->goal;",
+  "new": "int p=g->goal,goal=g->goal;",
   "label": "Alive inspector: Draw the destination as if already reached",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -13082,8 +13082,8 @@
  {
   "id": "kbl-linked-81",
   "file": "keyboard-lighting/src/parts/alive_inspector.c",
-  "old": "&& cfg->on && cfg->brightness>0",
-  "new": "&& cfg->brightness>0",
+  "old": "&& cfg->on &&\n           cfg->brightness>0",
+  "new": "&&\n           cfg->brightness>0",
   "label": "Shared Alive: show activity for an Off output",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_inspector_draws_real_signed_features_states_actions_and_both_group_poses_without_fake_activity"
@@ -14072,8 +14072,8 @@
  {
   "id": "kbl-library-white-40",
   "file": "keyboard-lighting/src/parts/emblem.c",
-  "old": "c1.top+S(180,dpi),c1.right-S(16,dpi),c1.top+S(246,dpi)",
-  "new": "c1.top+S(136,dpi),c1.right-S(16,dpi),c1.top+S(202,dpi)",
+  "old": "v.activity=(RECT){left,v.keyboard.bottom+gap,right,v.keyboard.bottom+gap+S(334,dpi)};",
+  "new": "v.activity=(RECT){left,v.keyboard.bottom-S(44,dpi),right,v.keyboard.bottom-S(44,dpi)+S(334,dpi)};",
   "label": "Preview/library/output balance: overlap new position lane with LED preview",
   "tests": [
    "tests.test_windows_apps.LightingColourLibraryTests.test_live_preview_keeps_colour_output_and_position_goal_without_overlaps_or_invented_bar_lamps"
@@ -14717,6 +14717,466 @@
   "label": "Prism preview/tracking: reverse preview index order instead of its viewing direction",
   "tests": [
    "tests.test_windows_apps.LightingAliveTraceTests.test_bar_loop_is_horizontally_mirrored_without_reversing_lamp_colours_layout_front_or_camera_input"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-00",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "middle+gap,top,right,v.keyboard.bottom",
+  "new": "middle-gap,top,right,v.keyboard.bottom",
+  "label": "Separate panels / sleep: overlap the two output panels",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-01",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "v.keyboard.bottom+gap,right,v.keyboard.bottom+gap+S(334,dpi)",
+  "new": "v.keyboard.bottom-S(12,dpi),right,v.keyboard.bottom-S(12,dpi)+S(334,dpi)",
+  "label": "Separate panels / sleep: overlap shared activity and lamp previews",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-02",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "v.master=(RECT){left,v.activity.bottom+gap,right,v.activity.bottom+gap+S(68,dpi)};",
+  "new": "v.master=(RECT){left,v.activity.bottom-S(12,dpi),right,v.activity.bottom-S(12,dpi)+S(68,dpi)};",
+  "label": "Separate panels / sleep: overlap manual master with activity",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-03",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "RECT panel=output?v.bar:v.keyboard;",
+  "new": "RECT panel=output?v.keyboard:v.bar;",
+  "label": "Separate panels / sleep: put keyboard lamps in the Bar panel",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-04",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "const GroupCfg *cfg=output?&g_cfg.bar:&g_cfg.kbd;",
+  "new": "const GroupCfg *cfg=&g_cfg.kbd;",
+  "label": "Separate panels / sleep: use Keyboard On/brightness for both previews",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-05",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;",
+  "new": "BOOL off=!cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;",
+  "label": "Separate panels / sleep: retain lamp preview after explicit Lights Off",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-06",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;",
+  "new": "BOOL off=g_wantOff || cfg->brightness<=0 || g_cfg.masterBrightness<=0;",
+  "label": "Separate panels / sleep: ignore the Bar output Off switch",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-07",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;",
+  "new": "BOOL off=g_wantOff || !cfg->on || g_cfg.masterBrightness<=0;",
+  "label": "Separate panels / sleep: show lamps at per-output manual zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-08",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;",
+  "new": "BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0;",
+  "label": "Separate panels / sleep: show lamps at master zero",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-09",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "(float)S(6,dpi),g_liveCols[i],COL_BORDER",
+  "new": "(float)S(6,dpi),g_liveCols[kn+i],COL_BORDER",
+  "label": "Separate panels / sleep: paint keyboard zones with Bar colours",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-10",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "output?L\"Light Bar\":L\"Keyboard\"",
+  "new": "output?L\"Keyboard\":L\"Light Bar\"",
+  "label": "Separate panels / sleep: swap the two panel titles",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-11",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "DrawOutputPreviews(mem,px,W,H,overview,fCard,fSmall,dpi,listTop,listBot);",
+  "new": "DrawOutputPreviews(mem,px,W,H,overview,fCard,fSmall,dpi,0,H);",
+  "label": "Separate panels / sleep: discard the scroll/footer clipping bounds at the preview call",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-12",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "S(38,dpi),dotR=(float)S(8,dpi)",
+  "new": "S(48,dpi),dotR=(float)S(8,dpi)",
+  "label": "Separate panels / sleep: let Bar dots cross preview captions",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-13",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "DrawAliveInspector(mem,px,W,H,inspector,fCard,fSmall,dpi,listTop,listBot);",
+  "new": "DrawAliveInspector(mem,px,W,H,overview.keyboard,fCard,fSmall,dpi,listTop,listBot);",
+  "label": "Separate panels / sleep: pack shared state back into the Keyboard image",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_separate_keyboard_and_bar_panels_use_real_colours_counts_and_mirrored_layout_above_shared_state"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-14",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "int output=AlivePositionCurrent(0)?0:AlivePositionCurrent(1)?1:-1;",
+  "new": "int output=AlivePositionCurrent(0)?0:-1;",
+  "label": "Separate panels / sleep: hide shared state when only the peer is lit",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-15",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "int output=AlivePositionCurrent(0)?0:AlivePositionCurrent(1)?1:-1;",
+  "new": "int output=AlivePositionCurrent(g_tab)?g_tab:-1;",
+  "label": "Separate panels / sleep: bind shared state to the settings tab instead of a lit output",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-16",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "DrawAlivePosition(dc,px,W,H,keysLane,font,0,dpi,clipTop,clipBottom);",
+  "new": "DrawAlivePosition(dc,px,W,H,keysLane,font,1,dpi,clipTop,clipBottom);",
+  "label": "Separate panels / sleep: show the Bar lane twice",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-17",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "DrawAlivePosition(dc,px,W,H,barLane,font,1,dpi,clipTop,clipBottom);",
+  "new": "DrawAlivePosition(dc,px,W,H,barLane,font,0,dpi,clipTop,clipBottom);",
+  "label": "Separate panels / sleep: show Keyboard width for both output lanes",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-18",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "else _snwprintf(line,223,L\"State: %s\",stages[g->stage]);",
+  "new": "else _snwprintf(line,223,L\"State: %s\",stages[0]);",
+  "label": "Separate panels / sleep: label every sleeping state Awake",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-19",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "L\"Deep sleep - breathing in place\"",
+  "new": "L\"Light sleep - breathing in place\"",
+  "label": "Separate panels / sleep: hide the actual deep-sleep stage",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-20",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "L\"Waking - easing back to activity\"",
+  "new": "L\"Deep sleep - breathing in place\"",
+  "label": "Separate panels / sleep: label waking as continued deep sleep",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_supervisor_trace_draws_real_sleep_interest_energy_hold_and_interrupt_reasons"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-21",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "left+i*(meterWidth+S(16,dpi)),row=y+S(80,dpi)",
+  "new": "left,row=y+S(80,dpi)",
+  "label": "Separate panels / sleep: draw the two gauges on top of each other",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-22",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "AliveTraceBar(px,W,H,meter,values[i],FALSE",
+  "new": "AliveTraceBar(px,W,H,meter,values[0],FALSE",
+  "label": "Separate panels / sleep: draw Energy twice while labelling Interest separately",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-23",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "int expected=output?8:0;",
+  "new": "int expected=0;",
+  "label": "Separate panels / sleep: accept only Keyboard geometry for both coordinate lanes",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-24",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    Velocity = 0.0;\n    deepPlanned",
+  "new": "    Velocity = Velocity;\n    deepPlanned",
+  "label": "Separate panels / sleep: carry awake motion into the held sleep pose",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-25",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "if (SleepStage == 0 || SleepStage == 4)\n        FrontFocus",
+  "new": "if (true)\n        FrontFocus",
+  "label": "Separate panels / sleep: let the Bar front projection slide while asleep",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-26",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0, Step, 2.0",
+  "new": "SleepStage >= 1 && SleepStage <= 3 ? 0.0 : 0.0, Step, 2.0",
+  "label": "Separate panels / sleep: never fade into the localized breathing pool",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-27",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0, Step, 2.0",
+  "new": "SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 1.0, Step, 2.0",
+  "label": "Separate panels / sleep: keep sleep breathing after wake",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-28",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0, Step, 2.0",
+  "new": "SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0, motionStep, 2.0",
+  "label": "Separate panels / sleep: advance sleep crossfade by authored speed instead of wall time",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-29",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SleepBlend=other.SleepBlend;",
+  "new": "SleepBlend=0.0;",
+  "label": "Separate panels / sleep: drop sleep breathing in copied output views",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-30",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "    SleepBlend = 0.0;",
+  "new": "    SleepBlend = SleepBlend;",
+  "label": "Separate panels / sleep: retain sleep rendering state after manual Off/reset",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-31",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "SleepBlend = AliveMath.Follow(SleepBlend, SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0, Step, 2.0);",
+  "new": "SleepBlend = SleepStage >= 1 && SleepStage <= 3 ? 1.0 : 0.0;",
+  "label": "Separate panels / sleep: snap instead of fading into and out of breathing",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_holds_the_entry_pose_and_bar_front_projection_across_rates_and_resets_without_new_energy"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-32",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "AliveMath.Breathe(t * 0.25) * pool",
+  "new": "AliveMath.Breathe(t) * pool",
+  "label": "Separate panels / sleep: speed sleeping breaths back to the normal fast effect",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-33",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double distance = Gap(gr, u, center) / 0.16;",
+  "new": "double distance = Gap(gr, u, center) / 0.5;",
+  "label": "Separate panels / sleep: wash the whole output instead of breathing locally",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-34",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double pool = Math.Exp(-0.5 * distance * distance);",
+  "new": "double pool = Math.Exp(-0.5 * distance * distance) * 0.0 + 1.0;",
+  "label": "Separate panels / sleep: replace the held pool with a uniform breath",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-35",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double distance = Gap(gr, u, center) / 0.16;",
+  "new": "double distance = Gap(gr, u, 0.5) / 0.16;",
+  "label": "Separate panels / sleep: breathe at the centre instead of the held position",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-36",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double distance = Gap(gr, u, center) / 0.16;",
+  "new": "double distance = Gap(gr, u, center + 0.1 * Math.Sin(t)) / 0.16;",
+  "label": "Separate panels / sleep: roam the breathing pool while asleep",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-37",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double distance = Gap(gr, u, center) / 0.16;",
+  "new": "double distance = Math.Abs(u - center) / 0.16;",
+  "label": "Separate panels / sleep: lose shortest-path sleeping shape at the loop seam",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-38",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "glow += gr.Creature.SleepBlend * (resting - glow);",
+  "new": "glow = resting;",
+  "label": "Separate panels / sleep: ignore the transition blend and pop directly to sleep output",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-39",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "glow += gr.Creature.SleepBlend * (resting - glow);",
+  "new": "glow += gr.Creature.SleepBlend * resting;",
+  "label": "Separate panels / sleep: add sleeping light on top of the awake glow",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-40",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return 0.02 + 0.98 * w * w;",
+  "new": "return 0.0 + 1.0 * w * w;",
+  "label": "Separate panels / sleep: turn a smooth sleeping trough into complete blackout",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-41",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "return 0.02 + 0.98 * w * w;",
+  "new": "return 0.02 + 0.98 * w;",
+  "label": "Separate panels / sleep: replace the established sine-squared Breathing curve",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-42",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double resting = AliveMath.Breathe(t * 0.25) * pool * (1.0 - 0.55 * gr.Creature.SleepDepth);",
+  "new": "double resting = AliveMath.Breathe(t * 0.25) * pool;",
+  "label": "Separate panels / sleep: drop sleep-depth dimming from the local breath",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-43",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double resting = AliveMath.Breathe(t * 0.25) * pool * (1.0 - 0.55 * gr.Creature.SleepDepth);",
+  "new": "double resting = 0.3 * pool * (1.0 - 0.55 * gr.Creature.SleepDepth);",
+  "label": "Separate panels / sleep: leave the sleeping pool at a static dim level",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-44",
+  "file": "keyboard-lighting/Aura-Background.ps1",
+  "old": "double w = AliveMath.Breathe(t);",
+  "new": "double w = 1.0;",
+  "label": "Separate panels / sleep: accidentally remove the original non-Alive Breathing effect",
+  "tests": [
+   "tests.test_windows_apps.LightingAlivePolicyTests.test_sleep_uses_the_existing_breath_curve_at_a_local_fixed_pool_and_fades_without_gain_boost"
+  ]
+ },
+ {
+  "id": "kbl-panels-rest-45",
+  "file": "keyboard-lighting/src/parts/alive_inspector.c",
+  "old": "y+S(194,dpi),right,y+S(260,dpi)",
+  "new": "y+S(122,dpi),right,y+S(188,dpi)",
+  "label": "Separate panels / sleep: overlap both output current/destination lanes",
+  "tests": [
+   "tests.test_windows_apps.LightingAliveTraceTests.test_shared_action_state_energy_interest_and_both_position_lanes_do_not_follow_the_settings_tab"
   ]
  }
 ]

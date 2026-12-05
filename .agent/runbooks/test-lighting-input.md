@@ -1,6 +1,97 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
-## Palette preview / face range / mirrored Bar / damped steering (current)
+## Separate output panels / shared Alive / sleeping breath (current)
+
+Owner asks for separate Keyboard and Light Bar preview panels, then a third
+shared Alive panel below with Current/Destination, current action, energy,
+state and interest. Sleeping should visibly perform Breathing at its current
+position, not continue roaming or breathe across the whole output.
+
+Native overview now has distinct Keyboard/Light Bar intended-colour panels,
+then one shared activity card: Doing, State, exactly Energy / Interest, both
+labelled Current/blue and Destination/gold-ring paths, and Why. The settings
+tab no longer selects or hides shared state. Awake context distinguishes fresh
+face position/age, coarse camera movement and nondirectional sound; sleeping
+states explicitly say breathing in place. These are authored animation states,
+not human moods. Input-consent controls remain separate; the old lower duplicate
+inspector is removed. Master stays below the shared card. Real accepted colours,
+per-output Off/manual limits, no guessed lamps and X-only Bar mirroring remain.
+
+Drowsy/light/deep rest holds the entry pose/goal, clears velocity, and retains
+the entry Bar front projection. The existing sine-squared Breathing curve with
+nonzero trough is slowed to five seconds in a fixed local Gaussian pool; shortest
+loop distance preserves the seam. A shared two-second wall-time constant blends
+entry/wake without gain boost. Saved standalone Breathing/effects/palettes/speed/
+phase/Reverse/Mirror/Loop remain unchanged, as do energy drain/recovery, sleep
+thresholds/clock/depth and meaningful-sound wake policy. Reset/manual0 clears
+the blend; both output views copy it. A4 stays136words/553bytes. No new permissions,
+recordings, runtime learning, heat estimate or guessed device calibration.
+
+Optional installed use (not a log, reset, measurement or diagnosis prerequisite):
+- Both colour panels remain visible above shared state when changing settings
+  tabs. Both position lanes stay labelled; coincident markers remain distinct.
+- A muted/Off output blanks its own lane/lamps, not the lit peer's shared state.
+  Stop/stale/owner/geometry rejection must not leave old animated markers.
+- Drowsy/light/deep rest should hold its location and breathe locally; wake
+  eases back out. Ordinary effects and the saved Breathing pattern stay intact.
+- Windows normal/high DPI, scrolling/text/interaction, physical LED breathing,
+  white/front/order/flicker and real camera/GPU/driver feel remain OPEN.
+
+Verified software: all8 Windows cross-build targets and full uncached repository
+checks in both dependency states.376 Windows-app methods pass.208 lighting-related
+methods (including native input/controller checks) pass with14 native compilations
+under UBSan;0 failures/errors/skips. Actual overview paint placement plus drawing
+helpers cover96..192DPI/644..1144 widths/scroll0..700/both tabs, own RGB/counts,
+correct panel titles, independent Energy/Interest fills, peer-only state and
+Off/stale/owner/geometry rejection. These record native drawing calls, not Windows
+pixels/font metrics or physical LEDs.
+
+Unmodified232489-character production C# compiles with explicit C#5 syntax/
+165 references; all7 actual supplemental CoreCLR replays pass, including the
+new actual Frame sleep episode for both owners at5/240Hz. It holds Keys0.23/
+Bar0.3515/projection0.9 through65s rest, samples a5s stationary pulse, checks
+nonzero trough/>3x summed RGB contrast, smooth4s wake, saved settings and manual0.
+Portable actual controller/shader tests add5/60/144/240Hz, loop/seam/reverse/mirror,
+entry positions0/0.23/0.98, wall-time blends at speed0.1/8, invalid gaps/reset,
+locality/palette/pressure and preserved standalone Breathing. CoreCLR uses only
+synthetic OS/COM/HID/time boundaries (Linux COM release forwards the same fake
+IUnknown slot); this is NOT local stock Framework/PowerShell5.1 or hardware proof.
+Stock Windows CI/public readback are separate post-push gates; their exact-tip
+receipts belong in the Drive Guide, not inferred from supplemental local runs.
+
+Full1518/1518 registered mutations detected;0 survivors/stale/errors/skips;
+519-test clean pre/post gates. All1472 previous IDs/order/labels/routes retained,
+46 appended kbl-panels-rest cases;5 equivalent needle ports: kbl-trace-33/34/36,
+kbl-linked-81 and kbl-library-white-40. A preliminary51-case sweep exposed three
+missing drawing assertions (swapped titles, real paint caller placement and
+Interest fill); runtime coverage was added, not mutations removed/weakened.
+Independent432-file byte audit plus98-source restoration;1462.531s report/
+1462.711s wall,one worker/no verdict cache/no source edits during sweep.
+Raw registry SHA256
+`0de3e6bd8e8766ca9c192fe65fdb7a195b9528452920c51816a3949eb6330a2f`;
+canonical registry SHA256
+`5bb1a5449fc76af119466a4d28435824b2e48407392fd9cf78a293f2a5cb88cd`;
+98-source SHA256
+`fc5994f43d55fb5bb6251715753e7439f21ddd20f6a0ea9c8e4872706e6e9128`.
+Lighting643072bytes SHA256
+`2183f4cd93de1291dfc5416d6f6a714a53bbe20d805989b635e6124713719e43` embeds exact
+355576-byte Aura SHA256
+`0532088bd4de45672c0a90abe3271a82a3785bf3dc42a1e6bbafd9adf2b7febe`. Other7 EXEs/frozen model/trainer/
+shared emblem/icons/protected patches match the baseline. Temporary compiler/
+replay tooling and detailed reports remain outside Git, not product dependencies.
+
+Preserve Keys palette ownership/one creature, own gains/Off/manual master/curve,
+pre-correction palette preview including zero gains, full reachable face range,
+front-half Tracking/full-ring Playing, bounded face PD/revocation,32-entry library,
+source consent/freshness/pause/Stopping/non-overlap, Save/working M4, HID monitor/
+pacing/PinGate/single-engine, ASCII/C#5 and prove-stopped replacement. Hub2.8.75,
+other7 EXEs/model/trainer/Tri-Spoke/art unchanged. NEXT physical/flicker/capability/
+lamp order/Bar mapping -> Balance/Steady -> independent Tray audits -> processed
+preview (native preferred/separate acceptable). Icons/renumbering PAUSED; Orca
+PARKED; optimization DEFERRED; missing-request reconciliation OPEN. No additional
+owner-log request or owner-diagnosis gate. Prior release records below are history.
+
+## Prior palette preview / face range / mirrored Bar / damped steering (historical)
 
 Owner asks for palette colours independent of LED compensation, usable face
 edges reaching the Bar tracking bounds, mirrored Bar preview, and PID-style
