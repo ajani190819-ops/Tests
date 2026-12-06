@@ -4,7 +4,7 @@
 
 ## Owner / next
 
-Save/M4 confirmed. No additional log request. NEXT Notes -> Print Screen.
+Save/M4 confirmed. No additional log request. NEXT physical PrintScreen.
 
 **Focus / monitor (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -36,8 +36,8 @@ Save/M4 confirmed. No additional log request. NEXT Notes -> Print Screen.
   HID lock/pacing/PinGate/single-engine, ASCII/C#5.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
-  After Notes: Snipping -> direction/physical/mapping -> Balance/Steady -> Tray
-  -> processed preview. Icons PAUSED.
+  Next: Snipping -> direction/physical/mapping -> Balance/Steady -> Tray
+  -> processed preview. Icons PAUSED; Notes icon held.
 
 ## Released / owner-reported good
 
@@ -71,7 +71,7 @@ Save/M4 confirmed. No additional log request. NEXT Notes -> Print Screen.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: live synthetic Saved/Read; PC pairing/16 queued OPEN.
+- Notes: owner paired; 16 queued notes Saved/Read verified.
   Editable I/O/atomic queue+receipts/Saved!=Read; `agent-notes/README.md`.
   User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use

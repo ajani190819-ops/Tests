@@ -71,7 +71,7 @@ operator-only change to that exact device, never a global settings workaround.
   then have the owner update ONCE and supply the code. Only actual queued-note
   persistence plus a later real checkpoint Read closes delivery acceptance.
 
-## Verified hosted cutover evidence (owner acceptance remains open)
+## Service-only cutover evidence (before owner pairing)
 
 - Independent public health returned exact `ok`; generic status was valid.
   All seven deployed RPC body hashes match `schema.sql`; five private tables
@@ -97,10 +97,29 @@ operator-only change to that exact device, never a global settings workaround.
   byte-identical source restoration. The 31 new entries retain all1753 prior
   registry IDs/order. Neither test-verdict nor compiler-artifact caches were used.
 
-These are service/software checks, not proof of delivery from the owner's PC.
-The last owner evidence remains health403/16 queued. Preserve the entire local
-profile. After the verified branch release, update Notes once and approve ONLY
-its displayed code supplied by the owner; do not ask for another test note,
-password, key, Supabase install or fresh logs. Saved/actual Read of those queued
-owner notes still closes acceptance. Physical Windows desktop/NTFS/power loss
-and PrintScreen/hardware behavior remain separate acceptance work.
+At that stage owner delivery was still open, with health403/16 queued as the
+last owner evidence. The real owner connection was subsequently verified below.
+
+## Owner connection: original queued batch Saved and actually Read
+
+The owner supplied the displayed pairing code in Arena. Approval was scoped to
+that exact code and returned true for one active device. Its16 original queued
+notes reached private durable storage with16 distinct original retry keys.
+The agent imported the earlier hosted receipt snapshot, created and actually
+read the local inbox checkpoint, marked16 local receipts Read, then acknowledged
+precisely those16 remote receipts. Exact-device database readback confirmed
+16 Saved,16 Read and0 unread in the accepted batch.
+
+This closes initial owner note delivery/actual-read acceptance, not a guarantee
+of future availability. PC outbox cleanup, on-screen receipt badge refresh,
+Windows filesystem/power loss and physical hardware behavior were not directly
+observed. No queue reset, manual resend, extra test note, key/password retrieval,
+Supabase installation or further app update was needed. Keep active-work
+checkpoints, private snapshots outside the checkout, and all outage/Free limits.
+No note bodies, device/pairing secrets, retry keys or receipt IDs belong in
+public records. The older Notes icon-style report is held under PAUSED icon
+work, not implemented or treated as permission to resume it.
+
+Next is the physical PrintScreen/ordinary Snipping Tool issue. This is an
+acceptance-documentation update only: no source, binary or release-marker
+change and no additional app update for the owner.
