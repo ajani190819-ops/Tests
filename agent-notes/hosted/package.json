@@ -1,0 +1,7 @@
+{
+  "name": "tests-agent-notes-sql-fixture",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Test-only in-memory PostgreSQL; not a Windows app dependency",
+  "dependencies": { "@electric-sql/pglite": "0.6.1" }
+}

@@ -123,7 +123,9 @@ static DWORD WINAPI StatusPollThread(LPVOID parameter) {
         url[383] = L'\0';
         if (HttpGetText(url, body, sizeof(body), result, NOTES_STAGE_STATUS) > 0) {
             int waiting = NotesWaitingReply(body, id8, sizeof(id8));
-            if (waiting >= 0) {
+            int paired = NotesHostedBase(result->link) ? NotesPairReply(body, result->pairCode, sizeof(result->pairCode)) : 1;
+            if (waiting >= 0 && paired >= 0) {
+                result->paired = paired;
                 result->statusOk = 1;
                 result->waiting = waiting;
                 if (waiting) MultiByteToWideChar(CP_UTF8, 0, id8, -1, result->waitId, NOTES_ID_CAP);
@@ -174,6 +176,7 @@ static void StartStatusPoll(void) {
     result->notifyWindow = g_hwnd;
     result->stopEvent = g_networkStop;
     wcscpy(result->link, g_link);
+    wcscpy(result->deviceKey, g_deviceKey);
     wcscpy(result->outboxDir, g_outboxDir);
     wcscpy(result->receiptDir, g_receiptDir);
     NotesReadHubBranch(result->branch, 64);
@@ -237,7 +240,7 @@ static void HandleStatusPoll(StatusPollResult *result) {
         if (result->sent > 0) {
             g_lastOk = 1;
             _snwprintf(g_status, 256,
-                       L"Saved %d note(s) in the agent inbox; %d queued. Read is a separate checkpoint.",
+                       L"Saved %d note(s) at the receiver; %d queued. Read is a separate checkpoint.",
                        result->sent, left);
         } else if (result->localFailed) {
             g_lastOk = 0;
@@ -281,6 +284,11 @@ static void HandleStatusPoll(StatusPollResult *result) {
            through an outage. Persisted SeenWait still prevents duplicate alerts. */
         g_activeWait[0] = L'\0';
         PublishHubWaitRelay(L"");
+    }
+    if (NotesHostedBase(result->link) && result->statusOk && !result->paired && result->pairCode[0]) {
+        wcsncpy(g_connectionDetail, L"One-time connection approval needed. Your notes stay queued.", 255);
+        _snwprintf(g_status, 256, L"Send pairing code %hs to this Arena chat. No password or API key is needed.", result->pairCode);
+        g_lastOk = 0;
     }
     UpdateAgentNotesTrayTip();
     g_status[255] = L'\0';

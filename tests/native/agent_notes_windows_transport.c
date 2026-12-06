@@ -123,7 +123,29 @@ static int PublicProbe(const wchar_t *branch) {
     return discovered && status ? 0 : 2;
 }
 
+/* Explicit pre-cutover GET-only probe of the pinned hosted receiver. */
+static int HostedPublicProbe(void) {
+    StatusPollResult job;
+    ZeroMemory(&job, sizeof(job));
+    job.startedAt = GetTickCount64();
+    int health = HealthOk(NOTES_HOSTED_BASE, &job), status = 0;
+    NotesConnectionIssue issue = job.discoveryIssue;
+    if (health) {
+        char body[256], id[NOTES_ID_CAP];
+        status = FixtureGet(NOTES_HOSTED_BASE, L"/status", body, sizeof(body), &job, NOTES_STAGE_STATUS) > 0 &&
+                 NotesWaitingReply(body, id, sizeof(id)) >= 0;
+        if (!status && !job.requestIssue.kind) NotesRequestFailed(&job, NOTES_ISSUE_REPLY, 0);
+        issue = job.requestIssue;
+    }
+    printf("{\"schema\":\"tests.agent-notes-hosted-probe.v1\",\"native_windows\":true,\"read_only\":true,"
+           "\"health_verified\":%s,\"status_verified\":%s,\"stage\":%u,\"kind\":%u,\"code\":%u,"
+           "\"owner_acceptance\":false}\n", health ? "true" : "false", status ? "true" : "false",
+           issue.stage, issue.kind, issue.code);
+    return health && status ? 0 : 2;
+}
+
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 2 && !wcscmp(argv[1], L"--hosted-probe")) return HostedPublicProbe();
     if (argc == 3 && !wcscmp(argv[1], L"--fixture")) return Fixture(argv[2]);
     if (argc == 3 && !wcscmp(argv[1], L"--probe")) return PublicProbe(argv[2]);
     fputs("Usage: notes-windows --fixture loopback-origin | --probe public-branch\n", stderr);

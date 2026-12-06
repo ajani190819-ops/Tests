@@ -31,7 +31,7 @@ RECEIPT_RE = re.compile(r"^r_[A-Za-z0-9_-]{16,80}$")
 WAIT_RE = re.compile(r"^w_[A-Za-z0-9_-]{16,80}$")
 CHECKPOINT_RE = re.compile(r"^c_[A-Za-z0-9_-]{16,80}$")
 MARKER_RE = re.compile(
-    r"<!-- AgentNotes key=([A-Za-z0-9_-]{8,80}) receipt=(r_[A-Za-z0-9_-]{16,80}) -->"
+    r"^<!-- AgentNotes key=([A-Za-z0-9_-]{8,80}) receipt=(r_[A-Za-z0-9_-]{16,80}) -->$", re.MULTILINE
 )
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 

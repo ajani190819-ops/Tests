@@ -13,6 +13,7 @@
 #define NOTES_BATCH_MAX 8
 #define NOTES_RECEIPT_POLL_MAX 4
 #define NOTES_WORK_BUDGET_MS 30000ULL
+#define NOTES_HOSTED_BASE L"https://ckwxwjorkqlrkiwmfkcp.supabase.co/functions/v1/agent-notes"
 
 static int NotesIdChar(unsigned c) {
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
@@ -35,6 +36,25 @@ static int NotesReceiptValidW(const wchar_t *id) {
     for (size_t i = 2; i < n; i++)
         if (!NotesIdChar((unsigned)id[i])) return 0;
     return 1;
+}
+
+/* The device credential is pinned to this exact HTTPS service and API paths.
+   It is never sent to GitHub discovery, old session hosts or redirect targets. */
+static int NotesHostedBase(const wchar_t *link) {
+    return link && !wcscmp(link, NOTES_HOSTED_BASE);
+}
+static int NotesDeviceKeyValid(const wchar_t *key) {
+    if (!key || wcslen(key) != 66 || key[0] != L'd' || key[1] != L'_') return 0;
+    for (int i = 2; i < 66; i++)
+        if (!((key[i] >= L'0' && key[i] <= L'9') || (key[i] >= L'a' && key[i] <= L'f'))) return 0;
+    return 1;
+}
+static int NotesHostedCredentialUrl(const wchar_t *url) {
+    size_t n = wcslen(NOTES_HOSTED_BASE);
+    if (!url || wcsncmp(url, NOTES_HOSTED_BASE, n)) return 0;
+    const wchar_t *path = url + n;
+    if (!wcscmp(path, L"/status")) return 1;
+    return !wcsncmp(path, L"/receipt/", 9) && NotesReceiptValidW(path + 9);
 }
 
 static int NotesTextHasContent(const wchar_t *text) {
@@ -170,6 +190,21 @@ static int NotesWaitingReply(const char *json, char *waitId, int cap) {
     if (type != NOTES_JSON_TRUE || !JsonStringField(json, "wait_id", waitId, cap) ||
         !NotesIdValid(waitId, "w_")) return -1;
     return 1;
+}
+
+/* Pending codes are display-only, not device secrets. Invalid replies cannot
+   authorize a post, even when an unrelated waiting field looks valid. */
+static int NotesPairReply(const char *json, char *code, int cap) {
+    char unused[2];
+    int type = NotesJsonField(json, "paired", unused, sizeof(unused));
+    if (!code || cap < 13) return -1;
+    code[0] = '\0';
+    if (NotesJsonField(json, "pair_code", code, cap) != NOTES_JSON_STRING) return -1;
+    if (type == NOTES_JSON_TRUE) return code[0] ? -1 : 1;
+    if (type != NOTES_JSON_FALSE || strlen(code) != 12) return -1;
+    for (int i = 0; i < 12; i++)
+        if (!((code[i] >= '0' && code[i] <= '9') || (code[i] >= 'A' && code[i] <= 'F'))) return -1;
+    return 0;
 }
 
 static int NotesHealthReplyOk(const char *text) {

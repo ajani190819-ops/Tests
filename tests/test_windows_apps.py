@@ -3998,7 +3998,7 @@ class SuiteFolderInstallTests(unittest.TestCase):
         self.assertNotIn("g_hist", re.sub(r"/\*.*?\*/", "", delivery, flags=re.S),
                          "the bounded activity view may not own outbox deletion permission")
         link = (ROOT / ".agent/AGENT_LINK.txt").read_text(encoding="utf-8").strip()
-        self.assertRegex(link, r"^https://8765-[a-z0-9]+\.e2b\.app$")
+        self.assertEqual(link, "https://ckwxwjorkqlrkiwmfkcp.supabase.co/functions/v1/agent-notes")
         rules = (ROOT / ".agent/rules/execution.md").read_text(encoding="utf-8")
         for needle in ("AGENT_LINK.txt", "INBOX.md", "notes_server.py"):
             self.assertIn(needle, rules)

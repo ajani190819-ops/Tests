@@ -1,10 +1,9 @@
 /* AgentNotes - quick notes from the owner straight to the agent workspace.
  *
- * No Google middleman: this suite app POSTs notes directly to the active
- * session's notes server. While the receiver is unavailable, notes stay in
- * %LOCALAPPDATA%\AgentNotes\outbox and retry automatically. A successful
- * receiver write produces a durable inbox receipt; the agent later marks that
- * receipt read only after its required INBOX checkpoint.
+ * Notes use a discovered receiver: a paired hosted inbox, or the legacy
+ * session bridge. Unavailable/unapproved receivers leave the durable outbox
+ * on this PC. Saved means receiver persistence, not an agent read; Read needs
+ * a later real inbox checkpoint and explicit acknowledgement.
  *
  * Agent Notes also watches the same session while it is running. When the
  * agent publishes a generic waiting-for-input state, a notification-area
@@ -109,6 +108,7 @@ static NOTIFYICONDATAW g_nid;
 static int       g_trayVisible = 0;  /* Hub owns the one suite icon when present */
 
 static wchar_t   g_link[256] = L"";
+static wchar_t   g_deviceKey[80] = L""; /* user-profile capability; never diagnostics */
 static wchar_t   g_cfgDir[MAX_PATH] = L"";
 static wchar_t   g_cfgPath[MAX_PATH] = L"";
 static wchar_t   g_histPath[MAX_PATH] = L"";

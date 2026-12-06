@@ -71,7 +71,7 @@ Save/M4 confirmed. No additional log request. NEXT Notes -> Print Screen.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: OS proxy/staged errors; owner delivery still OPEN.
+- Notes: live synthetic Saved/Read; PC pairing/16 queued OPEN.
   Editable I/O/atomic queue+receipts/Saved!=Read; `agent-notes/README.md`.
   User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use

@@ -45,6 +45,7 @@ typedef unsigned short INTERNET_PORT;
 #define WAIT_OBJECT_0 0u
 #define WAIT_TIMEOUT 258u
 #define ERROR_ALREADY_EXISTS 183u
+#define ERROR_FILE_NOT_FOUND 2u
 #define EVENT_MODIFY_STATE 2u
 #define WM_NOTES_STATUS 0x801eu
 #define WM_COMMAND 0x111u
@@ -153,7 +154,7 @@ static int addFile(const wchar_t *path,const void *bytes,DWORD length,int dir,in
     files[i].size=length;return i;
 }
 static DWORD GetFileAttributesW(const wchar_t *path) {
-    int i=fileIndex(path);return i<0?INVALID_FILE_ATTRIBUTES:(files[i].dir?FILE_ATTRIBUTE_DIRECTORY:FILE_ATTRIBUTE_NORMAL);
+    int i=fileIndex(path);if(i<0){lastError=ERROR_FILE_NOT_FOUND;return INVALID_FILE_ATTRIBUTES;}return files[i].dir?FILE_ATTRIBUTE_DIRECTORY:FILE_ATTRIBUTE_NORMAL;
 }
 static BOOL CreateDirectoryW(const wchar_t *path,void *sa) {
     CHECK(!sa);int i=fileIndex(path);
@@ -307,6 +308,7 @@ static BOOL WritePrivateProfileStringW(const wchar_t *s,const wchar_t *k,const w
 }
 
 static HWND g_hwnd=(HWND)(intptr_t)1,g_hNote=(HWND)(intptr_t)2;
+static wchar_t g_deviceKey[80];
 static wchar_t g_link[256],g_cfgDir[MAX_PATH],g_cfgPath[MAX_PATH],g_histPath[MAX_PATH],g_outboxDir[MAX_PATH],g_receiptDir[MAX_PATH];
 static wchar_t g_status[256],g_seenWait[80],g_activeWait[80];
 static int g_storageReady,g_sessionOnline,g_lastOk=-1,g_sending,g_noteHint,g_quitting,g_waitSound;
@@ -399,6 +401,8 @@ static char postReplyOverride[1024],statusReply[256]="{\"waiting\":false,\"wait_
 static char discoveryReply[512]="https://live.e2b.app\n";
 static wchar_t lastPostKey[80];
 static wchar_t lastUrl[384];
+static unsigned deviceHeaders,redirectBlocks;
+static wchar_t lastDeviceHeader[128],lastRequestPath[384];
 static BOOL transportFailed(void){lastError=transportError;return FALSE;}
 static HINTERNET newHttp(int kind){CHECK(httpCount<4096);HINTERNET h=&http[httpCount++];memset(h,0,sizeof(*h));h->kind=kind;httpOpen++;return h;}
 static BOOL WinHttpCrackUrl(const wchar_t *url,DWORD length,DWORD flags,URL_COMPONENTS *uc){
@@ -430,13 +434,20 @@ static HINTERNET WinHttpOpenRequest(HINTERNET c,const wchar_t *method,const wcha
 }
 static BOOL WinHttpSetOption(HINTERNET h,DWORD option,void *value,DWORD sz){
     CHECK(h&&!h->closed&&option==WINHTTP_OPTION_REDIRECT_POLICY&&sz==sizeof(DWORD)&&*(DWORD*)value==WINHTTP_OPTION_REDIRECT_POLICY_NEVER);
-    return failRedirect?transportFailed():TRUE;
+    redirectBlocks++;return failRedirect?transportFailed():TRUE;
 }
 static BOOL WinHttpSendRequest(HINTERNET h,const wchar_t *headers,DWORD headerLength,LPVOID body,DWORD length,DWORD total,uintptr_t context){
     CHECK(phaseWorker&&h&&!h->closed&&h->kind==3&&!context);tick+=requestAdvance;h->code=200;
+    wcscpy(lastRequestPath,h->path);lastDeviceHeader[0]=0;
+    const wchar_t *device=headers?wcsstr(headers,L"X-Agent-Device-Key: "):NULL;
+    if(device){deviceHeaders++;wcscpy(lastDeviceHeader,device+20);CHECK(!wcscmp(h->host,L"ckwxwjorkqlrkiwmfkcp.supabase.co"));if(!wcscmp(h->method,L"POST"))CHECK(!wcscmp(h->path,L"/functions/v1/agent-notes/note"));}
+    const wchar_t *route=h->path;
+    const wchar_t *mount=L"/functions/v1/agent-notes";
+    if(!wcsncmp(route,mount,wcslen(mount)))route+=wcslen(mount);
     if(!wcscmp(h->method,L"POST")){
         postCalls++;CHECK(headers&&headerLength==(DWORD)-1L&&length==total&&body&&length<=64000);
-        const wchar_t *key=wcsstr(headers,L"X-Agent-Note-Key: ");CHECK(key);key+=18;wcscpy(lastPostKey,key);
+        const wchar_t *keyStart=wcsstr(headers,L"X-Agent-Note-Key: ");CHECK(keyStart);keyStart+=18;
+        wchar_t key[80];size_t keyLength=wcscspn(keyStart,L"\r\n");CHECK(keyLength<80);wcsncpy(key,keyStart,keyLength);key[keyLength]=0;wcscpy(lastPostKey,key);
         if(failSend&&(!failHttpPath[0]||wcsstr(h->path,failHttpPath)))return transportFailed();
         if(forcedPostCode){h->code=(unsigned)forcedPostCode;strcpy(h->reply,"{\"error\":\"synthetic rejection\"}");}
         else{
@@ -446,13 +457,13 @@ static BOOL WinHttpSendRequest(HINTERNET h,const wchar_t *headers,DWORD headerLe
             if(postReplyOverride[0])strcpy(h->reply,postReplyOverride);
         }
     }else{
-        getCalls++;CHECK(!headers&&!headerLength&&!body&&!length&&!total);
+        getCalls++;CHECK(((!headers&&!headerLength)||(device&&headerLength==(DWORD)-1L))&&!body&&!length&&!total);
         if(failSend&&(!failHttpPath[0]||wcsstr(h->path,failHttpPath)))return transportFailed();
-        if(!wcscmp(h->path,L"/health")){healthCalls++;strcpy(h->reply,healthReply);if(forcedHealthCode)h->code=(unsigned)forcedHealthCode;}
-        else if(!wcscmp(h->path,L"/status")){statusCalls++;strcpy(h->reply,statusReply);if(forcedStatusCode)h->code=(unsigned)forcedStatusCode;}
-        else if(!wcsncmp(h->path,L"/receipt/",9)){
+        if(!wcscmp(route,L"/health")){healthCalls++;strcpy(h->reply,healthReply);if(forcedHealthCode)h->code=(unsigned)forcedHealthCode;}
+        else if(!wcscmp(route,L"/status")){statusCalls++;strcpy(h->reply,statusReply);if(forcedStatusCode)h->code=(unsigned)forcedStatusCode;}
+        else if(!wcsncmp(route,L"/receipt/",9)){
             receiptCalls++;
-            char id[80];CHECK(WideCharToMultiByte(CP_UTF8,0,h->path+9,-1,id,sizeof(id),NULL,NULL)>0);
+            char id[80];CHECK(WideCharToMultiByte(CP_UTF8,0,route+9,-1,id,sizeof(id),NULL,NULL)>0);
             int i;for(i=0;i<remoteCount;i++)if(!strcmp(remoteNotes[i].receipt,id))break;
             if(i==remoteCount){h->code=404;strcpy(h->reply,"{\"error\":\"not found\"}");}
             else snprintf(h->reply,sizeof(h->reply),"{\"receipt_id\":\"%s\",\"state\":\"%s\",\"read_at\":null}",id,remoteNotes[i].read?"read":"saved");

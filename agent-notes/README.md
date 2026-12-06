@@ -11,9 +11,11 @@ local save succeeds. A local write error leaves the text in place.
 
 - **Queued:** the immutable local outbox still owns the note. Network failure,
   an unavailable session, a short reply, or an invalid receipt does not delete
-  it. Retry is automatic while the owner-launched app is running.
-- **Saved:** the API bridge persisted the complete note to its live
-  `.agent/INBOX.md` and returned a validated opaque receipt. The client flushes
+  it. Retry is automatic while the owner-launched app is running. An unapproved
+  hosted connection also keeps every note queued locally.
+- **Saved:** the paired hosted receiver committed the complete note to its
+  private database, or the legacy bridge flushed its live `.agent/INBOX.md`,
+  and returned a validated opaque receipt. The client flushes
   an independent per-note receipt before removing the outbox source. Saved is
   **not** proof that the agent has read it.
 - **Read:** the agent took a receipt snapshot before a required inbox checkpoint,
@@ -34,9 +36,23 @@ cannot replace an existing note or its interrupted staging file. Do not clear
 these folders to resolve a delivery problem. A second starting/hung/windowless
 instance is not allowed to open another writer. The composer accepts 4,000
 UTF-16 code units; older queue files up to the receiver's 64,000-byte limit are
-sent whole, never shortened to fit.
+sent whole, never shortened to fit. `connection.key` is a random per-install
+capability saved completely before use under the user's LocalAppData permissions.
+It is not a database/service key. An unreadable/corrupt existing key is preserved,
+not silently replaced. Never post that file or reset local storage as a fix.
 
 ## Session discovery, retries and fallback
+
+The hosted service needs one-time device approval: the app shows a 12-character
+pairing code in its status line. Send that code in the Arena conversation; the
+agent approves that specific pending connection through the enabled Supabase
+connector. No URL, password, database key or Supabase software installation is
+needed on the PC. Codes expire after 20 minutes; the running app can obtain a
+new code without changing queued notes. Pairing survives app restarts unless
+revoked; it does not prove any note was Saved or Read. Device capabilities are
+sent only to the exact pinned HTTPS service/status/note/receipt paths, never
+GitHub discovery, old session hosts or redirects. The service has no public
+inbox listing, approval or Read-ack endpoint.
 
 The app automatically discovers `.agent/AGENT_LINK.txt` on the Hub-selected
 branch about once a minute, validates a replacement receiver's health, and
@@ -86,10 +102,22 @@ standard Windows visual alert once. Sound is a persistent, opt-in tray option,
 default **off**. No custom audio engine, Run key, sign-in task or service is
 created. Windows notification policy/Focus Assist may suppress an alert.
 
-At task start the agent reuses a healthy port 8765 receiver, or starts
+The published hosted receiver is separate from Arena's session preview.
+Its private database, explicit agent checkpoint import/ack, generic four-hour
+waiting-state lease and test/deployment procedure are documented in
+[the hosted receiver runbook](../.agent/runbooks/test-agent-notes-hosted.md).
+An agent must import an unread snapshot, take/read/ack the local checkpoint,
+then acknowledge only those earlier remote receipts. Receiving a database row
+or returning HTTP 200 is never an automatic Read. The agent is not woken by this
+service; active-work checks and Arena chat are still necessary. Supabase Free
+plan pausing, quotas or outages can delay delivery; no always-on guarantee or
+paid upgrade is implied. Original client queues and durable proofs remain the
+recovery source. Old Saved proofs are never reposted just because receivers change.
+
+For the legacy session bridge only, the agent reuses a healthy port 8765 receiver, or starts
 `python3 -u tools/notes_server.py 8765` with the background process tool. It
 checks `/health`, refreshes `.agent/AGENT_LINK.txt` from the actual
-`E2B_SANDBOX_ID`, and publishes that file under the normal verified-commit
+`E2B_SANDBOX_ID` only for a legacy link (never overwrite a hosted link), and publishes that file under the normal verified-commit
 rules. The receiver stages and flushes a complete inbox replacement under a
 cross-process lock before returning Saved. Its persistent lock file is not an
 "already running" flag: OS ownership releases after a receiver dies. Do not
@@ -111,8 +139,11 @@ performs only public discovery/health/status GETs, never note POSTs. The Notes
 CI gate/probe follows the same boundary. A passing remote native fixture or
 public probe is still not delivery acceptance on the owner's PC.
 
-Local health, synthetic fault replays and a Saved/Read round trip are **not**
-owner-device/public-network delivery or native Windows acceptance. Sleeping or
+The hosted service passed a synthetic live HTTPS Saved/Read round trip,
+including unapproved refusal, stable-key retry, conflict rejection and revoked
+receipt refusal. The agent actually read and acknowledged the earlier test
+checkpoint. Temporary operator-only test resources were removed. This does
+**not** prove delivery from the owner's PC or native Windows acceptance. Sleeping or
 disconnected devices, a closed app, network/server outages and an ended Arena
 session can delay delivery and reading. No unattended-service guarantee is made.
 Maintainer checks and the remaining Windows acceptance plan are in

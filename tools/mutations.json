@@ -17528,5 +17528,315 @@
   "tests": [
    "tests.test_agent_notes.AgentNotesWindowsKitTests.test_output_is_new_absolute_and_outside_the_repository"
   ]
+ },
+ {
+  "id": "notes-host-paired-post",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "(!job->paired || !NotesDeviceKeyValid(job->deviceKey)",
+  "new": "(0 || !NotesDeviceKeyValid(job->deviceKey)",
+  "label": "Hosted Notes: send the existing queue before device approval",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_sixteen_queued_notes_stay_local_until_pairing_then_drain_with_original_keys"
+  ]
+ },
+ {
+  "id": "notes-host-credential-pin",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "NotesHostedCredentialUrl(url) && NotesDeviceKeyValid(job->deviceKey)",
+  "new": "1 && NotesDeviceKeyValid(job->deviceKey)",
+  "label": "Hosted Notes: leak a device credential to an old status host",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_hosted_credentials_are_pinned_and_redirects_or_pairing_fail_closed"
+  ]
+ },
+ {
+  "id": "notes-host-get-redirect",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "else if (credentialed && !WinHttpSetOption",
+  "new": "else if (0 && !WinHttpSetOption",
+  "label": "Hosted Notes: allow authenticated GET redirects",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_hosted_credentials_are_pinned_and_redirects_or_pairing_fail_closed"
+  ]
+ },
+ {
+  "id": "notes-host-path",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "NotesHostedBase(link) ? L\"/functions/v1/agent-notes\" : L\"\"",
+  "new": "NotesHostedBase(link) ? L\"\" : L\"\"",
+  "label": "Hosted Notes: drop the hosted note mount path",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_sixteen_queued_notes_stay_local_until_pairing_then_drain_with_original_keys"
+  ]
+ },
+ {
+  "id": "notes-host-key-durable",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "if (NotesWriteAtomic(path, key, 66, 0))",
+  "new": "if (1)",
+  "label": "Hosted Notes: use a device credential before a durable save",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_hosted_device_capability_is_durable_and_corruption_never_silently_rotates_it"
+  ]
+ },
+ {
+  "id": "notes-host-key-shape",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "wcslen(key) != 66",
+  "new": "wcslen(key) != 65",
+  "label": "Hosted Notes: reject the persisted valid capability on restart",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_hosted_device_capability_is_durable_and_corruption_never_silently_rotates_it"
+  ]
+ },
+ {
+  "id": "notes-host-pair-state",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "if (type == NOTES_JSON_TRUE) return code[0] ? -1 : 1;",
+  "new": "if (type == NOTES_JSON_TRUE) return code[0] ? -1 : 0;",
+  "label": "Hosted Notes: never recognize an approved pairing",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_hosted_credentials_are_pinned_and_redirects_or_pairing_fail_closed"
+  ]
+ },
+ {
+  "id": "notes-host-origin",
+  "file": "agent-notes/hosted/receiver.mjs",
+  "old": "if (request.headers.has('Origin'))",
+  "new": "if (false)",
+  "label": "Hosted Notes: accept browser-origin note writes",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_edge_http_boundary"
+  ]
+ },
+ {
+  "id": "notes-host-http-auth",
+  "file": "agent-notes/hosted/receiver.mjs",
+  "old": "if (!key || !DEVICE.test(key)) return false;",
+  "new": "if (!key) return false;",
+  "label": "Hosted Notes: accept malformed device capabilities",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_edge_http_boundary"
+  ]
+ },
+ {
+  "id": "notes-host-body-limit",
+  "file": "agent-notes/hosted/receiver.mjs",
+  "old": "MAX_NOTE_BYTES = 64000",
+  "new": "MAX_NOTE_BYTES = 64001",
+  "label": "Hosted Notes: raise the established note byte limit",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_edge_http_boundary"
+  ]
+ },
+ {
+  "id": "notes-host-utf8",
+  "file": "agent-notes/hosted/receiver.mjs",
+  "old": "{ fatal: true }",
+  "new": "{ fatal: false }",
+  "label": "Hosted Notes: silently replace malformed UTF-8",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_edge_http_boundary"
+  ]
+ },
+ {
+  "id": "notes-host-rpc-redirect",
+  "file": "agent-notes/hosted/receiver.mjs",
+  "old": "redirect: 'error'",
+  "new": "redirect: 'follow'",
+  "label": "Hosted Notes: forward server credentials along a redirect",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_edge_http_boundary"
+  ]
+ },
+ {
+  "id": "notes-host-error-leak",
+  "file": "agent-notes/hosted/receiver.mjs",
+  "old": "catch { return response({ error: 'receiver temporarily unavailable' }, 503); }",
+  "new": "catch (error) { return response({ error: String(error) }, 503); }",
+  "label": "Hosted Notes: publish private failure text",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_edge_http_boundary"
+  ]
+ },
+ {
+  "id": "notes-host-sql-rls",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "ALTER TABLE agent_notes_private.entries ENABLE ROW LEVEL SECURITY;",
+  "new": "ALTER TABLE agent_notes_private.entries DISABLE ROW LEVEL SECURITY;",
+  "label": "Hosted Notes: disable note table row-level security",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-approval",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "  PERFORM pg_advisory_xact_lock(61743002);\n  IF NOT EXISTS(SELECT 1 FROM agent_notes_private.devices WHERE device_hash=p_device_hash AND approved_at IS NOT NULL AND revoked_at IS NULL) THEN",
+  "new": "  PERFORM pg_advisory_xact_lock(61743002);\n  IF false THEN",
+  "label": "Hosted Notes: allow unapproved note submission",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-conflict",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "IF entry.body <> p_body THEN",
+  "new": "IF false THEN",
+  "label": "Hosted Notes: accept different bytes under an immutable note key",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-receipt-scope",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "WHERE device_hash=p_device_hash AND receipt_id=p_receipt;",
+  "new": "WHERE receipt_id=p_receipt;",
+  "label": "Hosted Notes: expose another approved device receipt",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-implicit-read",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "saved_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz,",
+  "new": "saved_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz DEFAULT now(),",
+  "label": "Hosted Notes: mark a newly saved note read without a checkpoint",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-snapshot",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "ORDER BY saved_at,receipt_id LIMIT 32",
+  "new": "ORDER BY saved_at,receipt_id LIMIT 0",
+  "label": "Hosted Notes: silently omit unread notes from the checkpoint",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-late-read",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "OR NOT p_receipts <@ captured",
+  "new": "OR false",
+  "label": "Hosted Notes: acknowledge a note outside the earlier snapshot",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-rate",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": ") >= 20 THEN",
+  "new": ") >= 200 THEN",
+  "label": "Hosted Notes: remove effective per-device backpressure",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-capacity",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "> 67108864 THEN",
+  "new": "> 671088640 THEN",
+  "label": "Hosted Notes: ignore the bounded inbox storage budget",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-pair-quota",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "budget.requests >= 64",
+  "new": "budget.requests >= 6400",
+  "label": "Hosted Notes: allow unbounded pending enrollment growth",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-code-expiry",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "AND (approved_at IS NOT NULL OR expires_at > now());",
+  "new": "AND (approved_at IS NOT NULL OR true);",
+  "label": "Hosted Notes: approve an expired pending code",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-sql-public-rpc",
+  "file": "agent-notes/hosted/schema.sql",
+  "old": "FROM PUBLIC, anon, authenticated;\nGRANT EXECUTE ON FUNCTION public.agent_notes_status",
+  "new": "FROM anon, authenticated;\nGRANT EXECUTE ON FUNCTION public.agent_notes_status",
+  "label": "Hosted Notes: leave operator functions callable by anonymous roles",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_actual_sql_schema_and_grants_in_disposable_postgresql_memory"
+  ]
+ },
+ {
+  "id": "notes-host-import-identity",
+  "file": "tools/agent_notes_hosted.py",
+  "old": "data.get(\"project_ref\") != PROJECT_REF",
+  "new": "False",
+  "label": "Hosted Notes: accept a checkpoint from the wrong project",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedImportTests.test_validate_entire_batch_before_import_and_preserve_invalid_data"
+  ]
+ },
+ {
+  "id": "notes-host-import-duplicate",
+  "file": "tools/agent_notes_hosted.py",
+  "old": "or receipt in seen or not isinstance(key, str)",
+  "new": "or False or not isinstance(key, str)",
+  "label": "Hosted Notes: accept duplicate receipts in one snapshot",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedImportTests.test_validate_entire_batch_before_import_and_preserve_invalid_data"
+  ]
+ },
+ {
+  "id": "notes-host-import-read-proof",
+  "file": "tools/agent_notes_hosted.py",
+  "old": ".get(r, {}).get(\"read_at\")",
+  "new": ".get(r, {}).get(\"saved_at\")",
+  "label": "Hosted Notes: ack a merely Saved imported note",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedImportTests.test_saved_import_never_means_read_and_retry_does_not_duplicate"
+  ]
+ },
+ {
+  "id": "notes-host-import-missing-proof",
+  "file": "tools/agent_notes_hosted.py",
+  "old": "and protocol.receipt_in_inbox(local_key(r)) == r",
+  "new": "and True",
+  "label": "Hosted Notes: ack a missing local inbox entry",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedImportTests.test_missing_local_proof_cannot_ack_and_does_not_reimport_false_saved"
+  ]
+ },
+ {
+  "id": "notes-host-marker-forgery",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "r\"^<!-- AgentNotes key=",
+  "new": "r\"<!-- AgentNotes key=",
+  "label": "Hosted Notes: recover a forged marker embedded inside note text",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedImportTests.test_note_text_cannot_forge_receiver_owned_marker"
+  ]
+ },
+ {
+  "id": "notes-host-annotation-leak",
+  "file": "tools/test_agent_notes_windows.py",
+  "old": "safe = {k: data[k] for k in (\"health_verified\", \"status_verified\", \"stage\", \"kind\", \"code\")}",
+  "new": "safe = data",
+  "label": "Hosted Notes: copy arbitrary fields into public CI annotations",
+  "tests": [
+   "tests.test_agent_notes_hosted.HostedHttpTests.test_hosted_probe_annotations_cannot_echo_credentials_urls_or_pairing_codes"
+  ]
  }
 ]

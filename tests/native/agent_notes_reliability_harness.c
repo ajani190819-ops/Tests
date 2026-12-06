@@ -477,6 +477,57 @@ static void fallback(void) {
     CHECK(!wcscmp(editor,L"This draft is not uploaded to Google by opening a link.")&&!postCalls&&!OutboxCount()&&!threadStarts);safeHandles();
 }
 
+
+static void hosted_key(void) {
+    init();LoadDeviceKey();CHECK(NotesDeviceKeyValid(g_deviceKey));
+    wchar_t original[80],path[512];wcscpy(original,g_deviceKey);CHECK(NotesPath(path,512,g_cfgDir,L"connection.key"));
+    int i=fileIndex(path);CHECK(i>=0&&files[i].size==66&&files[i].durable);
+    g_deviceKey[0]=0;LoadDeviceKey();CHECK(!wcscmp(original,g_deviceKey));
+    CHECK(DeleteFileW(path));setFault(F_FLUSH,path,1);LoadDeviceKey();CHECK(!g_deviceKey[0]&&!FileExistsW(path));
+    setFault(F_NONE,NULL,0);LoadDeviceKey();CHECK(NotesDeviceKeyValid(g_deviceKey));
+    addFile(path,"corrupt capability",18,0,1);LoadDeviceKey();CHECK(!g_deviceKey[0]);readBytes(path,"corrupt capability",18);
+    safeHandles();
+}
+static void hosted_security(void) {
+    init();LoadDeviceKey();CHECK(NotesHostedBase(NOTES_HOSTED_BASE)&&NotesOriginValid(NOTES_HOSTED_BASE));
+    CHECK(!NotesHostedBase(L"https://ckwxwjorkqlrkiwmfkcp.supabase.co/functions/v1/agent-notes.evil"));
+    CHECK(!NotesOriginValid(L"http://ckwxwjorkqlrkiwmfkcp.supabase.co/functions/v1/agent-notes"));
+    CHECK(!NotesOriginValid(L"https://evil.invalid/functions/v1/agent-notes"));
+    wchar_t url[384];_snwprintf(url,384,L"%ls/status",NOTES_HOSTED_BASE);
+    CHECK(NotesHostedCredentialUrl(url));
+    char code[16];CHECK(NotesPairReply("{\"paired\":false,\"pair_code\":\"ABCD1234EF56\"}",code,16)==0&&!strcmp(code,"ABCD1234EF56"));
+    CHECK(NotesPairReply("{\"paired\":true,\"pair_code\":\"\"}",code,16)==1);
+    const char *bad[]={"{\"paired\":true}","{\"paired\":false,\"pair_code\":\"bad\"}","{\"paired\":true,\"pair_code\":\"ABCD1234EF56\"}","{\"paired\":\"true\",\"pair_code\":\"\"}"};
+    for(unsigned i=0;i<sizeof(bad)/sizeof(*bad);i++)CHECK(NotesPairReply(bad[i],code,16)<0);
+    StatusPollResult job;memset(&job,0,sizeof(job));wcscpy(job.deviceKey,g_deviceKey);job.startedAt=tick;char body[256];
+    phaseWorker=1;CHECK(HttpGetText(url,body,sizeof(body),&job,NOTES_STAGE_STATUS)>0);phaseWorker=0;
+    CHECK(deviceHeaders==1&&redirectBlocks==1&&!wcscmp(lastDeviceHeader,g_deviceKey));
+    _snwprintf(url,384,L"%ls/health",NOTES_HOSTED_BASE);CHECK(!NotesHostedCredentialUrl(url));
+    phaseWorker=1;CHECK(HttpGetText(url,body,sizeof(body),&job,NOTES_STAGE_HEALTH)>0);phaseWorker=0;CHECK(deviceHeaders==1);
+    phaseWorker=1;HttpGetText(L"https://raw.githubusercontent.com/any/status",body,sizeof(body),&job,NOTES_STAGE_DISCOVERY);phaseWorker=0;CHECK(deviceHeaders==1);
+    phaseWorker=1;HttpGetText(L"https://old.e2b.app/status",body,sizeof(body),&job,NOTES_STAGE_STATUS);phaseWorker=0;CHECK(deviceHeaders==1);
+    _snwprintf(url,384,L"%ls/status",NOTES_HOSTED_BASE);failRedirect=1;
+    unsigned before=getCalls;phaseWorker=1;CHECK(!HttpGetText(url,body,sizeof(body),&job,NOTES_STAGE_STATUS));phaseWorker=0;
+    CHECK(getCalls==before&&job.requestIssue.kind==NOTES_ISSUE_WINDOWS);resetTransport();
+    job.paired=0;char receipt[80];phaseWorker=1;
+    CHECK(!HttpPostNote(NOTES_HOSTED_BASE,L"/note",L"n_hosted_security", "retained",8,receipt,80,&job));phaseWorker=0;
+    CHECK(!postCalls);safeHandles();
+}
+static void hosted_flow(void) {
+    init();LoadDeviceKey();wchar_t names[16][80];for(int i=0;i<16;i++)queue(L"Synthetic pending hosted note.",names[i]);
+    strcpy(discoveryReply,"https://ckwxwjorkqlrkiwmfkcp.supabase.co/functions/v1/agent-notes\n");
+    strcpy(statusReply,"{\"waiting\":false,\"wait_id\":\"\",\"paired\":false,\"pair_code\":\"ABCD1234EF56\"}");
+    wcscpy(editor,L"Keep editing while pairing.");StartStatusPoll();finishAll();
+    CHECK(!wcscmp(g_link,NOTES_HOSTED_BASE)&&OutboxCount()==16&&!postCalls);
+    CHECK(wcsstr(g_status,L"ABCD1234EF56")&&wcsstr(g_connectionDetail,L"approval"));
+    CHECK(!wcscmp(editor,L"Keep editing while pairing."));
+    strcpy(statusReply,"{\"waiting\":false,\"wait_id\":\"\",\"paired\":true,\"pair_code\":\"\"}");
+    StartStatusPoll();finishAll();CHECK(!OutboxCount()&&posts==16&&remoteCount==16);
+    CHECK(deviceHeaders>=18&&redirectBlocks>=18&&wcsstr(lastRequestPath,L"/functions/v1/agent-notes/"));
+    for(int i=0;i<16;i++){wchar_t id[80];CHECK(NotesReceiptLoad(g_receiptDir,names[i],id)&&!g_hist[i].read);}
+    CHECK(!wcscmp(editor,L"Keep editing while pairing."));safeHandles();
+}
+
 int main(int argc,char **argv) {
     CHECK(argc==2);scenario=argv[1];
     if(!strcmp(scenario,"queue-failures"))queue_failures();
@@ -506,6 +557,9 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"collisions"))collisions();
     else if(!strcmp(scenario,"corrupt-proof"))corrupt_proof();
     else if(!strcmp(scenario,"fallback"))fallback();
+    else if(!strcmp(scenario,"hosted-key"))hosted_key();
+    else if(!strcmp(scenario,"hosted-security"))hosted_security();
+    else if(!strcmp(scenario,"hosted-flow"))hosted_flow();
     else if(!strncmp(scenario,"singleton-",10))singleton();
     else CHECK(0);
     for(int i=0;i<FILES;i++)free(files[i].bytes);

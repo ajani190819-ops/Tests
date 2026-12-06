@@ -147,7 +147,7 @@ static void PaintAll(HWND hwnd) {
     DrawTextW(mem, L"Write while the agent works. Offline notes stay on this PC.", -1, &subtitle,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 
-    /* No link box or setup action: session discovery is background plumbing. */
+    /* No URL box: discovery is automatic; hosted pairing is shown in status. */
     RECT delivery = { S(17), S(98), W - S(17), S(148) };
     DrawRoundedSurface(mem, &delivery, 14, COL_CARD, COL_CARD_BD);
     COLORREF deliveryCol = g_sending ? COL_ACCENT :

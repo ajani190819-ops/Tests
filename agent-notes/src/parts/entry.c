@@ -65,6 +65,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     InitPaths();
     LoadConfig();
+    LoadDeviceKey();
     HistLoad();
     HistRefreshSaved();
 
@@ -122,7 +123,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_fontBtn = CreateFontW(-S(13), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
 
     /* One focused composer. The session endpoint is discovered and maintained
-       in the background; the owner never needs a URL field or setup action. */
+       in the background; the owner never pastes a URL. Hosted delivery needs one-time pairing. */
     LoadLibraryW(L"msftedit.dll");
     g_hNote = CreateWindowExW(0, L"RichEdit50W", L"",
                               WS_CHILD | WS_VISIBLE | WS_TABSTOP |

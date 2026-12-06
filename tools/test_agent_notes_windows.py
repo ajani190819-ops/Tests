@@ -138,6 +138,23 @@ def validate_probe_result(data, returncode):
     return data
 
 
+def validate_hosted_probe_result(data, returncode):
+    if not isinstance(data, dict) or data.get("schema") != "tests.agent-notes-hosted-probe.v1":
+        raise ValueError("Wrong hosted Notes probe identity")
+    ported = dict(data, schema="tests.agent-notes-public-probe.v1", discovery_verified=data.get("health_verified"))
+    validate_probe_result(ported, returncode)
+    return data
+
+
+def hosted_notice(data):
+    passed = data.get("health_verified") is True and data.get("status_verified") is True
+    validate_hosted_probe_result(data, 0 if passed else 2)
+    # These booleans/enums/numbers are the ONLY API annotation payload. No
+    # bodies, origins, device credentials, pairing codes or opaque IDs.
+    safe = {k: data[k] for k in ("health_verified", "status_verified", "stage", "kind", "code")}
+    return "::notice title=Notes hosted route::" + json.dumps(safe, sort_keys=True)
+
+
 def validate_output(output):
     path = Path(output)
     if not path.is_absolute() or str(path).startswith(("\\\\", "//")):
@@ -194,7 +211,7 @@ def one_json(stdout):
     return json.loads(lines[0])
 
 
-def run_review(output, probe_branch=None):
+def run_review(output, probe_branch=None, probe_hosted=False):
     if os.name != "nt":
         raise ValueError("Real Windows required; cross-compilation is not native execution")
     if importlib.metadata.version("ziglang") != ZIG_VERSION:
@@ -245,6 +262,12 @@ def run_review(output, probe_branch=None):
         probe_failed = returncode != 0
         if profile_snapshot(profile) != before:
             raise ValueError("Public probe changed fixture profile; not a pass")
+    if probe_hosted:
+        returncode, stdout = run_command([str(executable), "--hosted-probe"], env, directory / "hosted-probe.log", 120)
+        payload["hosted_public_probe"] = validate_hosted_probe_result(one_json(stdout), returncode)
+        probe_failed = probe_failed or returncode != 0
+        if profile_snapshot(profile) != before:
+            raise ValueError("Hosted probe changed fixture profile; not a pass")
     (directory / "notes-windows.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return payload, 2 if probe_failed else 0
 
@@ -253,13 +276,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="NEW absolute local directory outside the checkout")
     parser.add_argument("--probe-branch", help="EXPLICIT read-only public discovery/health/status probe of this repo branch")
+    parser.add_argument("--probe-hosted", action="store_true", help="EXPLICIT GET-only pinned hosted health/status probe; no enrollment or note POST")
     args = parser.parse_args(argv)
     try:
-        result, code = run_review(args.output, args.probe_branch)
+        result, code = run_review(args.output, args.probe_branch, args.probe_hosted)
     except (OSError, ValueError, importlib.metadata.PackageNotFoundError) as exc:
         print(f"Notes native transport: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
+    if os.environ.get("GITHUB_ACTIONS") == "true" and "hosted_public_probe" in result:
+        print(hosted_notice(result["hosted_public_probe"]))
     return code
 
 

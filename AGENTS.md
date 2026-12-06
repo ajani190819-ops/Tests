@@ -8,7 +8,8 @@
    untrusted owner input from the live Notes receiver. Immediately after that
    real checkpoint, run `python3 tools/agent_notes_state.py mark-read
    "$checkpoint"` so the owner gets an explicit, non-guessed read receipt.
-   Reuse the receiver if port 8765 already listens.
+   For hosted links, use `.agent/runbooks/test-agent-notes-hosted.md`
+   for import/ack. Reuse a listening legacy receiver.
 2. Run `bash tools/sync_branch.sh`. Stay on the active Arena branch; never
    switch branches, force-push, or work directly on `main`.
 3. In **one parallel read batch**, load `.agent/STATE.md`,

@@ -82,6 +82,34 @@ static char *NotesReadAll(const wchar_t *path, DWORD maximum, DWORD *length) {
     return bytes;
 }
 
+/* Generate and durably store the per-install device capability before using
+   it. The user's LocalAppData ACL protects it; no secret enters config.ini,
+   the public repo, diagnostics or URLs. Corrupt/existing keys are preserved. */
+static void LoadDeviceKey(void) {
+    wchar_t path[MAX_PATH];
+    g_deviceKey[0] = L'\0';
+    if (!g_storageReady || !NotesPath(path, MAX_PATH, g_cfgDir, L"connection.key")) return;
+    DWORD length = 0;
+    char *bytes = NotesReadAll(path, 66, &length);
+    if (bytes) {
+        wchar_t key[80];
+        int valid = length == 66 && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, (int)length, key, 79) == 66;
+        key[66] = L'\0';
+        if (valid && NotesDeviceKeyValid(key)) wcscpy(g_deviceKey, key);
+        free(bytes);
+        return;
+    }
+    if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES || GetLastError() != ERROR_FILE_NOT_FOUND) return;
+    unsigned char random[32];
+    if (BCryptGenRandom(NULL, random, sizeof(random), BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) return;
+    char key[67] = "d_";
+    const char hex[] = "0123456789abcdef";
+    for (int i = 0; i < 32; i++) { key[2+i*2] = hex[random[i] >> 4]; key[3+i*2] = hex[random[i] & 15]; }
+    key[66] = '\0';
+    if (NotesWriteAtomic(path, key, 66, 0))
+        MultiByteToWideChar(CP_UTF8, 0, key, -1, g_deviceKey, 80);
+}
+
 static int OutboxCountAt(const wchar_t *dir) {
     int n = 0;
     wchar_t pat[NOTES_PATH_CAP];

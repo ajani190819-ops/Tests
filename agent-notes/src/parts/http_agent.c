@@ -70,6 +70,8 @@ static int HttpPostNote(const wchar_t *link, const wchar_t *path,
     if (receiptOut && receiptCap > 0) receiptOut[0] = '\0';
     if (!link || !noteKey || !body || bodyLen <= 0 || (unsigned)bodyLen > NOTES_MAX_BYTES ||
         !receiptOut || receiptCap < 2) return NotesRequestFailed(job, NOTES_ISSUE_REPLY, 0);
+    if (NotesHostedBase(link) && (!job->paired || !NotesDeviceKeyValid(job->deviceKey) || wcscmp(path, L"/note")))
+        return NotesRequestFailed(job, NOTES_ISSUE_HTTP, 401);
     if (NotesWorkStopped(job)) return NotesRequestFailed(job, NOTES_ISSUE_STOPPED, 0);
     ZeroMemory(&uc, sizeof(uc));
     uc.dwStructSize = sizeof(uc);
@@ -82,13 +84,17 @@ static int HttpPostNote(const wchar_t *link, const wchar_t *path,
     if (!ses) return 0;
     HINTERNET con = WinHttpConnect(ses, host, uc.nPort, 0);
     if (!con) { NotesWindowsFailed(job); WinHttpCloseHandle(ses); return 0; }
-    HINTERNET req = WinHttpOpenRequest(con, L"POST", path, NULL, WINHTTP_NO_REFERER,
+    wchar_t requestPath[384];
+    _snwprintf(requestPath, 384, L"%ls%ls", NotesHostedBase(link) ? L"/functions/v1/agent-notes" : L"", path);
+    requestPath[383] = L'\0';
+    HINTERNET req = WinHttpOpenRequest(con, L"POST", requestPath, NULL, WINHTTP_NO_REFERER,
                                        WINHTTP_DEFAULT_ACCEPT_TYPES,
                                        uc.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
     if (!req) { NotesWindowsFailed(job); WinHttpCloseHandle(con); WinHttpCloseHandle(ses); return 0; }
     wchar_t headers[240];
     _snwprintf(headers, 240,
-               L"Content-Type: text/plain; charset=utf-8\r\nX-Agent-Note-Key: %ls", noteKey);
+               L"Content-Type: text/plain; charset=utf-8\r\nX-Agent-Note-Key: %ls%ls%ls", noteKey,
+               NotesHostedBase(link) ? L"\r\nX-Agent-Device-Key: " : L"", NotesHostedBase(link) ? job->deviceKey : L"");
     headers[239] = L'\0';
     int ok = 0;
     /* A redirect may not forward the note body/key to another origin. */
@@ -142,9 +148,17 @@ static int HttpGetText(const wchar_t *url, char *out, int cap, StatusPollResult 
                                        WINHTTP_DEFAULT_ACCEPT_TYPES,
                                        uc.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
     int len = 0;
+    int credentialed = (stage == NOTES_STAGE_STATUS || stage == NOTES_STAGE_RECEIPT) &&
+                        NotesHostedCredentialUrl(url) && NotesDeviceKeyValid(job->deviceKey);
+    wchar_t authHeader[128];
+    _snwprintf(authHeader, 128, L"X-Agent-Device-Key: %ls", credentialed ? job->deviceKey : L"");
+    authHeader[127] = L'\0';
+    DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
     if (!req) NotesWindowsFailed(job);
+    else if (credentialed && !WinHttpSetOption(req, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects)))
+        NotesWindowsFailed(job);
     else if (NotesWorkStopped(job)) NotesRequestFailed(job, NOTES_ISSUE_STOPPED, 0);
-    else if (!WinHttpSendRequest(req, NULL, 0, NULL, 0, 0, 0) || !WinHttpReceiveResponse(req, NULL))
+    else if (!WinHttpSendRequest(req, credentialed ? authHeader : NULL, credentialed ? (DWORD)-1L : 0, NULL, 0, 0, 0) || !WinHttpReceiveResponse(req, NULL))
         NotesWindowsFailed(job);
     else {
         DWORD code = 0, sz = sizeof(code);
@@ -163,6 +177,7 @@ static int HttpGetText(const wchar_t *url, char *out, int cap, StatusPollResult 
 #define LINK_DISCOVERY_INTERVAL_MS 60000ULL
 
 static int NotesOriginValid(const wchar_t *link) {
+    if (NotesHostedBase(link)) return 1;
     const wchar_t *host = NULL;
     if (!wcsncmp(link, L"https://", 8)) host = link + 8;
     else if (!wcsncmp(link, L"http://", 7)) host = link + 7;

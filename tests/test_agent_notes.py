@@ -479,6 +479,16 @@ class AgentNotesNativeReliabilityTests(NotesNativeCompiler):
         self.run_scenario("fallback")
 
 
+    def test_hosted_device_capability_is_durable_and_corruption_never_silently_rotates_it(self):
+        self.run_scenario("hosted-key")
+
+    def test_hosted_credentials_are_pinned_and_redirects_or_pairing_fail_closed(self):
+        self.run_scenario("hosted-security")
+
+    def test_sixteen_queued_notes_stay_local_until_pairing_then_drain_with_original_keys(self):
+        self.run_scenario("hosted-flow")
+
+
 class AgentNotesWindowsKitTests(unittest.TestCase):
     def fixture_result(self):
         return {"schema": "tests.agent-notes-windows.v1", "checks": 40, "owner_acceptance": False,

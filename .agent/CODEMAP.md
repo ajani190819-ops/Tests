@@ -736,12 +736,12 @@
 
 ## agent-notes/src/agent_notes.c
 
-- L42  f AppsUseLightTheme
-- L51  f InitPalette
+- L41  f AppsUseLightTheme
+- L50  f InitPalette
 - L128  f S
 - L135  f ApplyModernWindowFrame
 - L154  f GetWinDpi
-- globals: g_hInst (L99), g_hwnd (L100), g_hFallback (L101), g_fontUI (L102), g_bgBrush (L103), g_dpi (L104), g_fit (L105), g_hoverBtn (L106), g_showEvent (L107), g_nid (L108), g_trayVisible (L109), g_link (L111), g_cfgDir (L112), g_cfgPath (L113), g_histPath (L114), g_outboxDir (L115), g_receiptDir (L116), g_storageReady (L117), g_sessionOnline (L118), g_status (L119), g_lastOk (L120), g_sending (L121), g_noteHint (L122), g_quitting (L123), g_waitSound (L124), g_seenWait (L125), g_activeWait (L126)
+- globals: g_hInst (L98), g_hwnd (L99), g_hFallback (L100), g_fontUI (L101), g_bgBrush (L102), g_dpi (L103), g_fit (L104), g_hoverBtn (L105), g_showEvent (L106), g_nid (L107), g_trayVisible (L108), g_link (L110), g_deviceKey (L111), g_cfgDir (L112), g_cfgPath (L113), g_histPath (L114), g_outboxDir (L115), g_receiptDir (L116), g_storageReady (L117), g_sessionOnline (L118), g_status (L119), g_lastOk (L120), g_sending (L121), g_noteHint (L122), g_quitting (L123), g_waitSound (L124), g_seenWait (L125), g_activeWait (L126)
 
 ## agent-notes/src/parts/config_outbox.c
 
@@ -754,18 +754,19 @@
 - L43  f SaveConfig
 - L53  f NotesWriteAtomic
 - L70  f NotesReadAll
-- L85  f OutboxCountAt
-- L99  f OutboxCount
-- L105  f NotesReceiptLoad
-- L118  f NotesReceiptStore
-- L141  f HistSave
-- L158  f HistLoad
-- L193  f HistAdd
-- L205  f HistMarkReceiptRead
-- L219  f HistRefreshSaved
-- L239  f HistSnip
-- L251  f OutboxAdd
-- globals: g_hist (L138), g_histN (L139)
+- L88  f LoadDeviceKey
+- L113  f OutboxCountAt
+- L127  f OutboxCount
+- L133  f NotesReceiptLoad
+- L146  f NotesReceiptStore
+- L169  f HistSave
+- L186  f HistLoad
+- L221  f HistAdd
+- L233  f HistMarkReceiptRead
+- L247  f HistRefreshSaved
+- L267  f HistSnip
+- L279  f OutboxAdd
+- globals: g_hist (L166), g_histN (L167)
 
 ## agent-notes/src/parts/emblem.c
 
@@ -788,12 +789,12 @@
 - L21  f NotesHttpOpen
 - L39  f NotesHttpReadReply
 - L63  f HttpPostNote
-- L123  f HttpGetText
-- L162  S session link discovery
-- L165  f NotesOriginValid
-- L179  f HealthOk
-- L194  f NotesReadHubBranch
-- L204  f LinkDiscoveryTick
+- L129  f HttpGetText
+- L176  S session link discovery
+- L179  f NotesOriginValid
+- L194  f HealthOk
+- L209  f NotesReadHubBranch
+- L219  f LinkDiscoveryTick
 
 ## agent-notes/src/parts/outbox_delivery.c
 
@@ -826,10 +827,10 @@
 - L68  f ShowAgentWaitingAlert
 - L86  f ShowAgentNotesTrayMenu
 - L102  S UI-owned single-flight coordinator
-- L164  f StartStatusPoll
-- L206  f StartFlush
-- L213  f HandleStatusPoll
-- L292  f CollectStatusPoll
+- L166  f StartStatusPoll
+- L209  f StartFlush
+- L216  f HandleStatusPoll
+- L300  f CollectStatusPoll
 - globals: g_networkThread (L103), g_networkStop (L104), g_networkJob (L105), g_flushRequested (L106), g_receiptCursor (L107), g_discoveryAt (L108), g_discoveryBranch (L109), g_discoveryIssue (L110), g_connectionDetail (L111)
 
 ## audio-switcher/src/audio_switcher.c
@@ -1208,6 +1209,18 @@
 - L119  f build
 - L144  f main
 
+## tools/agent_notes_hosted.py
+
+- L24  f validate_snapshot
+- L48  f local_key
+- L52  f import_note
+- L73  f write_private
+- L86  f import_snapshot
+- L98  f acknowledgement_sql
+- L116  f wait_sql
+- L124  f load_bounded
+- L132  f main
+
 ## tools/agent_notes_protocol.py
 
 - L39  f utc_now
@@ -1250,13 +1263,13 @@
 
 ## tools/check_all.py
 
-- L41  f have_deps
-- L49  f wave_gcode_merkle_key
-- L71  f load_cache
-- L78  f save_cache
-- L86  f make_nodeps
-- L96  f exec_task
-- L122  f main
+- L42  f have_deps
+- L50  f wave_gcode_merkle_key
+- L72  f load_cache
+- L79  f save_cache
+- L87  f make_nodeps
+- L97  f exec_task
+- L123  f main
 
 ## tools/check_context_budget.py
 
@@ -1348,13 +1361,15 @@
 - L45  f NotesFixtureHandler
 - L106  f validate_fixture_result
 - L119  f validate_probe_result
-- L141  f validate_output
-- L159  f profile_snapshot
-- L164  f create_fixture_profile
-- L175  f run_command
-- L190  f one_json
-- L197  f run_review
-- L252  f main
+- L141  f validate_hosted_probe_result
+- L149  f hosted_notice
+- L158  f validate_output
+- L176  f profile_snapshot
+- L181  f create_fixture_profile
+- L192  f run_command
+- L207  f one_json
+- L214  f run_review
+- L275  f main
 
 ## tools/test_app_review_windows.py
 
@@ -1412,8 +1427,13 @@
 - L310  f NotesNativeCompiler
 - L337  f AgentNotesProtocolTests
 - L360  f AgentNotesNativeReliabilityTests
-- L482  f AgentNotesWindowsKitTests
-- L615  f AgentNotesArchitectureTests
+- L492  f AgentNotesWindowsKitTests
+- L625  f AgentNotesArchitectureTests
+
+## tests/test_agent_notes_hosted.py
+
+- L16  f HostedHttpTests
+- L45  f HostedImportTests
 
 ## tests/test_app_review.py
 

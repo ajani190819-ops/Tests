@@ -63,6 +63,9 @@ typedef struct {
     HANDLE stopEvent;
     wchar_t link[256];
     wchar_t branch[64];
+    wchar_t deviceKey[80];
+    char pairCode[16];
+    int paired;
     wchar_t discoveryBranch[64];
     wchar_t outboxDir[MAX_PATH];
     wchar_t receiptDir[MAX_PATH];
