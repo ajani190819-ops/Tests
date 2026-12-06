@@ -752,8 +752,8 @@
  {
   "id": "notes-discovery-00",
   "file": "agent-notes/src/parts/wait_alerts.c",
-  "old": "    if (LinkDiscoveryTick()) result->linkFound = 1;",
-  "new": "    if (!g_link[0] && LinkDiscoveryTick()) result->linkFound = 1;",
+  "old": "    if (LinkDiscoveryTick(result)) result->linkFound = 1;",
+  "new": "    if (!result->link[0] && LinkDiscoveryTick(result)) result->linkFound = 1;",
   "label": "Agent Notes stops refreshing a stale saved session link",
   "tests": [
    "tests.test_windows_apps.SuiteFolderInstallTests.test_agent_notes_discovers_the_live_session_itself"
@@ -1002,8 +1002,8 @@
  {
   "id": "notes-api-03",
   "file": "tools/agent_notes_protocol.py",
-  "old": "    with INBOX.open(\"a\", encoding=\"utf-8\") as f:\n        f.write(entry)\n        f.flush()\n        os.fsync(f.fileno())\n",
-  "new": "    with INBOX.open(\"a\", encoding=\"utf-8\") as f:\n        f.write(entry)\n        f.flush()\n",
+  "old": "            f.flush()\n            os.fsync(f.fileno())\n        os.replace(tmp, INBOX)",
+  "new": "            f.flush()\n        os.replace(tmp, INBOX)",
   "label": "Agent Notes returns a saved receipt before the inbox append is durable",
   "tests": [
    "tests.test_windows_apps.SuiteFolderInstallTests.test_agent_notes_waiting_alerts_and_two_stage_receipts"
@@ -16577,6 +16577,686 @@
   "label": "Reverse success/failure test for Down registration",
   "tests": [
    "tests.test_windows_apps.LightingCaptureShortcutTests"
+  ]
+ },
+ {
+  "id": "notes-rel-atomic-flush",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "wrote == length && FlushFileBuffers(h)",
+  "new": "wrote == length",
+  "label": "Local queue publication no longer requires a disk flush",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_failed_queue_writes_preserve_the_editor_and_success_allows_the_next_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-atomic-short-write",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "&& wrote == length &&",
+  "new": "&&",
+  "label": "A short local write is allowed to publish a truncated owner note",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_failed_queue_writes_preserve_the_editor_and_success_allows_the_next_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-atomic-through",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0)",
+  "new": "(replace ? MOVEFILE_REPLACE_EXISTING : 0)",
+  "label": "Atomic publication omits the Windows write-through request",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_history_is_atomic_flushed_utf8_and_reads_legacy_records"
+  ]
+ },
+ {
+  "id": "notes-rel-atomic-replace-collision",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "(replace ? MOVEFILE_REPLACE_EXISTING : 0)",
+  "new": "MOVEFILE_REPLACE_EXISTING",
+  "label": "A new stable note key may overwrite a previous immutable owner",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_a_note_key_collision_cannot_replace_the_existing_owner"
+  ]
+ },
+ {
+  "id": "notes-rel-atomic-temp-collision",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "replace ? CREATE_ALWAYS : CREATE_NEW",
+  "new": "CREATE_ALWAYS",
+  "label": "A new note may clobber an interrupted staged record",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_a_note_key_collision_cannot_replace_the_existing_owner"
+  ]
+ },
+ {
+  "id": "notes-rel-complete-local-read",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "!ReadFile(h, bytes, sz, &rd, NULL) || rd != sz",
+  "new": "!ReadFile(h, bytes, sz, &rd, NULL)",
+  "label": "A short disk read may be sent as the complete note",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_failed_or_short_local_reads_never_send_a_prefix"
+  ]
+ },
+ {
+  "id": "notes-rel-truncate-local-read",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "    char *bytes = sz <= maximum ? (char *)malloc((size_t)sz + 1) : NULL;",
+  "new": "    if (sz > maximum) sz = maximum;\n    char *bytes = (char *)malloc((size_t)sz + 1);",
+  "label": "Oversized old queue items are truncated before delivery",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_full_64000_bytes_send_and_oversize_empty_binary_or_bad_files_are_not_discarded"
+  ]
+ },
+ {
+  "id": "notes-rel-history-replace",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "NotesWriteAtomic(g_histPath, bytes, (DWORD)used, 1)",
+  "new": "NotesWriteAtomic(g_histPath, bytes, (DWORD)used, 0)",
+  "label": "Existing activity history cannot be updated after its first save",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_sixty_four_queued_notes_drain_without_any_recent_history"
+  ]
+ },
+ {
+  "id": "notes-rel-history-legacy-receipt",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "            NotesReceiptStore(g_receiptDir, g_hist[i].name, g_hist[i].receipt);",
+  "new": "            /* legacy saved receipts no longer migrate */",
+  "label": "An old saved history/outbox pair cannot finish offline cleanup",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_legacy_history_receipts_migrate_before_leftover_source_cleanup"
+  ]
+ },
+ {
+  "id": "notes-rel-history-corrupt-proof",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "&& !FileExistsW(proof) &&",
+  "new": "&&",
+  "label": "History migration may overwrite an existing corrupt receipt proof",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_corrupt_receipt_proof_and_original_are_preserved_without_a_new_post"
+  ]
+ },
+ {
+  "id": "notes-rel-blank-queue",
+  "file": "agent-notes/src/parts/config_outbox.c",
+  "old": "!g_storageReady || !NotesTextHasContent(text)",
+  "new": "!g_storageReady || !text",
+  "label": "Whitespace-only composer input is silently accepted into the retry queue",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_failed_queue_writes_preserve_the_editor_and_success_allows_the_next_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-history-owned-delivery",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "    int attempted = 0;",
+  "new": "    if (!g_histN) { FindClose(search); return; }\n    int attempted = 0;",
+  "label": "Recent history once again blocks orphaned durable queue items",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_sixty_four_queued_notes_drain_without_any_recent_history"
+  ]
+ },
+ {
+  "id": "notes-rel-receipt-before-delete",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "NotesReceiptStore(job->receiptDir, fd.cFileName, receipt) && DeleteFileW(path)",
+  "new": "DeleteFileW(path)",
+  "label": "The source disappears without a durable independent receiver receipt",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_each_failed_receipt_publication_keeps_the_source_and_retries_idempotently"
+  ]
+ },
+ {
+  "id": "notes-rel-receipt-restart",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "if (NotesReceiptLoad(job->receiptDir, fd.cFileName, receipt))",
+  "new": "if (0 && NotesReceiptLoad(job->receiptDir, fd.cFileName, receipt))",
+  "label": "A post-receipt/pre-delete interruption can no longer recover offline",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_restart_after_saved_before_delete_cleans_up_offline_without_reposting"
+  ]
+ },
+ {
+  "id": "notes-rel-preserve-corrupt-proof",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "if (FileExistsW(proofPath))",
+  "new": "if (0 && FileExistsW(proofPath))",
+  "label": "A corrupt sidecar is replaced after a second remote post",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_corrupt_receipt_proof_and_original_are_preserved_without_a_new_post"
+  ]
+ },
+ {
+  "id": "notes-rel-validate-utf8",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, body, (int)length, NULL, 0) <= 0",
+  "new": "0",
+  "label": "Invalid old UTF-8 files are sent as if they were valid notes",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_full_64000_bytes_send_and_oversize_empty_binary_or_bad_files_are_not_discarded"
+  ]
+ },
+ {
+  "id": "notes-rel-one-timeout",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "            break;  /* one unavailable receiver must not cost N timeouts */",
+  "new": "            continue;",
+  "label": "An unavailable receiver costs another timeout for each queued file",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_one_failed_receiver_stops_the_batch_and_429_has_bounded_backoff"
+  ]
+ },
+ {
+  "id": "notes-rel-honor-backoff",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "!job->link[0] || GetTickCount64() < job->retryNotBefore",
+  "new": "!job->link[0]",
+  "label": "Queued delivery ignores the receiver rate-limit backoff",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_one_failed_receiver_stops_the_batch_and_429_has_bounded_backoff"
+  ]
+ },
+ {
+  "id": "notes-rel-http-429-backoff",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "if (code == 429) job->retryNotBefore = GetTickCount64() + 60000ULL;",
+  "new": "if (code == 429) job->retryNotBefore = 0;",
+  "label": "HTTP 429 no longer delays subsequent retry jobs",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_one_failed_receiver_stops_the_batch_and_429_has_bounded_backoff"
+  ]
+ },
+ {
+  "id": "notes-rel-http-read-error",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "        if (!WinHttpReadData(req, dst, space, &got)) break;",
+  "new": "        if (!WinHttpReadData(req, dst, space, &got)) { out[used] = 0; return used; }",
+  "label": "A complete-looking prefix is trusted after the response read failed",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_transport_errors_malformed_or_oversize_200_replies_keep_the_same_key"
+  ]
+ },
+ {
+  "id": "notes-rel-http-nul-tail",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "if (!used || memchr(out, '\\0', (size_t)used)) break;",
+  "new": "if (!used) break;",
+  "label": "A NUL can hide trailing invalid response bytes after a receipt",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_transport_errors_malformed_or_oversize_200_replies_keep_the_same_key"
+  ]
+ },
+ {
+  "id": "notes-rel-health-body",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "> 0 && NotesHealthReplyOk(buf);",
+  "new": "> 0;",
+  "label": "HTML from a health URL can replace the last-known receiver",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_discovery_recovers_a_stale_link_but_rejects_html_and_honors_branch_changes"
+  ]
+ },
+ {
+  "id": "notes-rel-health-before-adoption",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "|| !HealthOk(candidate, job)) return 0;",
+  "new": ") return 0;",
+  "label": "Discovery adopts an address without proving its receiver health",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_discovery_recovers_a_stale_link_but_rejects_html_and_honors_branch_changes"
+  ]
+ },
+ {
+  "id": "notes-rel-branch-refresh",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "job->discoveryAt && !wcscmp(job->branch, job->discoveryBranch) &&",
+  "new": "job->discoveryAt &&",
+  "label": "A changed Hub branch remains throttled by the previous branch",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_discovery_recovers_a_stale_link_but_rejects_html_and_honors_branch_changes"
+  ]
+ },
+ {
+  "id": "notes-rel-saved-link-snapshot",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    wcscpy(result->link, g_link);",
+  "new": "    result->link[0] = 0;",
+  "label": "Without a Hub branch, the saved live endpoint is never polled",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_discovery_recovers_a_stale_link_but_rejects_html_and_honors_branch_changes"
+  ]
+ },
+ {
+  "id": "notes-rel-single-flight",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "g_quitting || g_networkThread || !g_storageReady",
+  "new": "g_quitting || !g_storageReady",
+  "label": "Another UI action can start a concurrent network writer",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_ui_edits_preferences_and_history_do_not_race_the_single_worker"
+  ]
+ },
+ {
+  "id": "notes-rel-storage-before-worker",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "g_quitting || g_networkThread || !g_storageReady",
+  "new": "g_quitting || g_networkThread",
+  "label": "A network job starts even when no local storage was established",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_missing_long_or_unwritable_local_appdata_never_falls_back_to_relative_writes"
+  ]
+ },
+ {
+  "id": "notes-rel-followup-request",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    g_flushRequested = 1;\n    StartStatusPoll();",
+  "new": "    g_flushRequested = 0;\n    StartStatusPoll();",
+  "label": "Send during an active job does not schedule its own follow-up",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_a_submission_after_the_old_worker_scan_gets_its_own_followup"
+  ]
+ },
+ {
+  "id": "notes-rel-followup-start",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    if (g_flushRequested && !g_quitting) StartStatusPoll();",
+  "new": "    /* pending submissions are no longer restarted */",
+  "label": "A queued submission arriving after a worker scan is stranded",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_a_submission_after_the_old_worker_scan_gets_its_own_followup"
+  ]
+ },
+ {
+  "id": "notes-rel-actual-thread-exit",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "WaitForSingleObject(g_networkThread, 0) != WAIT_OBJECT_0",
+  "new": "0",
+  "label": "An early completion notification frees the still-running job",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_ui_edits_preferences_and_history_do_not_race_the_single_worker"
+  ]
+ },
+ {
+  "id": "notes-rel-worker-clears-ui-busy",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    return 0;\n}\n\nstatic void StartStatusPoll(void)",
+  "new": "    g_sending = 0;\n    return 0;\n}\n\nstatic void StartStatusPoll(void)",
+  "label": "The worker clears UI-owned busy state before actual thread exit",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_ui_edits_preferences_and_history_do_not_race_the_single_worker"
+  ]
+ },
+ {
+  "id": "notes-rel-worker-result-pointer",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "PostMessageW(result->notifyWindow, WM_NOTES_STATUS, 0, 0)",
+  "new": "PostMessageW(result->notifyWindow, WM_NOTES_STATUS, (WPARAM)result, 0)",
+  "label": "Completion wake-ups begin carrying unowned heap pointers again",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_ui_edits_preferences_and_history_do_not_race_the_single_worker"
+  ]
+ },
+ {
+  "id": "notes-rel-read-not-saved",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "NotesReadReply(reply, receipt8)",
+  "new": "JsonFieldEquals(reply, \"state\", \"saved\")",
+  "label": "A receiver Saved response is promoted to Read before a checkpoint",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_read_queries_rotate_and_failed_local_read_persistence_is_retried"
+  ]
+ },
+ {
+  "id": "notes-rel-read-save-rollback",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "                memcpy(g_hist, before, sizeof(before));",
+  "new": "                /* failed local read persistence is not rolled back */",
+  "label": "A failed read-receipt save still promotes the durable view",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_read_queries_rotate_and_failed_local_read_persistence_is_retried"
+  ]
+ },
+ {
+  "id": "notes-rel-receipt-query-progress",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "result->queryCount < NOTES_RECEIPT_POLL_MAX",
+  "new": "result->queryCount < 1",
+  "label": "Too few rotating receipt queries starve recent read acknowledgements",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_read_queries_rotate_and_failed_local_read_persistence_is_retried"
+  ]
+ },
+ {
+  "id": "notes-rel-work-budget",
+  "file": "agent-notes/src/parts/notes_network.h",
+  "old": "GetTickCount64() - job->startedAt >= NOTES_WORK_BUDGET_MS",
+  "new": "0",
+  "label": "Expired jobs continue network delivery instead of returning the queue safely",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_exit_and_expired_budget_keep_the_source_and_do_not_release_a_live_job"
+  ]
+ },
+ {
+  "id": "notes-rel-work-stop",
+  "file": "agent-notes/src/parts/notes_network.h",
+  "old": "(job->stopEvent && WaitForSingleObject(job->stopEvent, 0) != WAIT_TIMEOUT)",
+  "new": "0",
+  "label": "Exit cancellation no longer stops the next worker operation",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_exit_and_expired_budget_keep_the_source_and_do_not_release_a_live_job"
+  ]
+ },
+ {
+  "id": "notes-rel-composer-keep-text",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "    if (!OutboxAdd(text, name, 80)) {\n        free(text);",
+  "new": "    if (!OutboxAdd(text, name, 80)) {\n        NoteSetHint(0);\n        free(text);",
+  "label": "A failed local queue save once again clears the owner editor",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_failed_queue_writes_preserve_the_editor_and_success_allows_the_next_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-composer-real-empty",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "    NoteSetHint(0);\n    SetFocus(g_hNote);",
+  "new": "    NoteSetHint(1);\n    SetFocus(g_hNote);",
+  "label": "A successful send leaves hint text inside an already-focused composer",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_failed_queue_writes_preserve_the_editor_and_success_allows_the_next_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-fallback-keeps-draft",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "    INT_PTR opened = (INT_PTR)ShellExecuteW",
+  "new": "    NoteSetHint(0);\n    INT_PTR opened = (INT_PTR)ShellExecuteW",
+  "label": "Opening the browser fallback silently destroys the local draft",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_browser_fallback_is_explicit_and_never_uploads_or_clears_the_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-fallback-fixed-url",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "ShellExecuteW(g_hwnd, L\"open\", NOTES_FALLBACK_URL",
+  "new": "ShellExecuteW(g_hwnd, L\"open\", g_link",
+  "label": "The fallback opens the receiver rather than the authorized shared Notes document",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_browser_fallback_is_explicit_and_never_uploads_or_clears_the_draft"
+  ]
+ },
+ {
+  "id": "notes-rel-unverified-history",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": ": L\"Unverified\");",
+  "new": ": L\"Saved\");",
+  "label": "A legacy entry with no receiver token is presented as Saved",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesArchitectureTests.test_activity_cannot_claim_saved_without_a_receiver_receipt"
+  ]
+ },
+ {
+  "id": "notes-rel-show-before-network",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "    ShowWindow(g_hwnd, SW_SHOW);",
+  "new": "    StartStatusPoll();\n    ShowWindow(g_hwnd, SW_SHOW);",
+  "label": "Startup starts network work before the usable composer is shown",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesArchitectureTests.test_startup_shows_and_focuses_the_composer_before_any_network_job"
+  ]
+ },
+ {
+  "id": "notes-rel-reveal-hidden-window",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "    ShowWindow(g_hwnd, SW_RESTORE);  /* also reveal a hidden tray window */",
+  "new": "    if (IsIconic(g_hwnd)) ShowWindow(g_hwnd, SW_RESTORE);",
+  "label": "Second launch cannot reveal a normal hidden notification-area window",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesArchitectureTests.test_startup_shows_and_focuses_the_composer_before_any_network_job"
+  ]
+ },
+ {
+  "id": "notes-rel-own-writer-mutex",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "CreateMutexW(NULL, TRUE, MUTEX_NAME)",
+  "new": "CreateMutexW(NULL, FALSE, MUTEX_NAME)",
+  "label": "The native writer mutex is created unowned",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_single_instance_mutex_is_owned_for_process_lifetime"
+  ]
+ },
+ {
+  "id": "notes-rel-hung-second-writer",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "        return 0;\n    }\n    g_showEvent = CreateEventW",
+  "new": "        return 1;\n    }\n    g_showEvent = CreateEventW",
+  "label": "A second healthy/hung/windowless process may open another writer",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_second_hung_launch_never_creates_another_writer"
+  ]
+ },
+ {
+  "id": "notes-rel-failed-mutex",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "    if (!g_instanceMutex) {",
+  "new": "    if (0) {",
+  "label": "Failure to claim the single-writer lock still opens the store",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_lock_failure_never_opens_local_stores"
+  ]
+ },
+ {
+  "id": "notes-rel-failed-show-event",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "    if (!g_showEvent) {",
+  "new": "    if (0) {",
+  "label": "A missing reopen signal is ignored while a store owner starts",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_reopen_signal_failure_never_opens_local_stores"
+  ]
+ },
+ {
+  "id": "notes-rel-nudge-existing-window",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "            PostMessageW(other, WM_COMMAND, MAKEWPARAM(ID_TRAY_OPEN, 0), 0);",
+  "new": "            /* no show request reaches the existing window */",
+  "label": "Repeated Open no longer reveals the already-running writer",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_second_healthy_launch_nudges_only_the_existing_writer"
+  ]
+ },
+ {
+  "id": "notes-rel-saved-state-proof",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "return JsonFieldEquals(json, \"state\", \"saved\") &&\n           JsonStringField",
+  "new": "return JsonStringField",
+  "label": "An opaque id alone, even with the wrong state, becomes Saved",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_saved_requires_a_complete_object_saved_state_and_valid_unique_receipt"
+  ]
+ },
+ {
+  "id": "notes-rel-receipt-token-proof",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "           NotesIdValid(receipt, \"r_\");",
+  "new": "           1;",
+  "label": "Short or foreign opaque tokens are accepted as durable receipts",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_saved_requires_a_complete_object_saved_state_and_valid_unique_receipt"
+  ]
+ },
+ {
+  "id": "notes-rel-read-token-match",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "&& !strcmp(id, expected);",
+  "new": "&& 1;",
+  "label": "A Read response for the wrong note acknowledges the current one",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_read_requires_the_expected_receipt_and_checkpoint_state_not_time_or_200"
+  ]
+ },
+ {
+  "id": "notes-rel-json-whole-object",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "return *NotesJsonSpace(p + 1) == '\\0' && found ? type : 0;",
+  "new": "return found ? type : 0;",
+  "label": "A valid JSON-looking prefix hides trailing garbage or HTML",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_saved_requires_a_complete_object_saved_state_and_valid_unique_receipt"
+  ]
+ },
+ {
+  "id": "notes-rel-json-duplicate-field",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "if (found || escaped || valueLen >= (size_t)cap)",
+  "new": "if (escaped || valueLen >= (size_t)cap)",
+  "label": "Duplicate protocol fields are no longer rejected",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_saved_requires_a_complete_object_saved_state_and_valid_unique_receipt"
+  ]
+ },
+ {
+  "id": "notes-rel-wait-real-boolean",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "if (type != NOTES_JSON_TRUE ||",
+  "new": "if (type == NOTES_JSON_NULL ||",
+  "label": "A string or missing boolean can become a new wait event",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_waiting_requires_a_real_boolean_and_valid_wait_id_not_substrings"
+  ]
+ },
+ {
+  "id": "notes-rel-health-exact-ok",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "&& !*NotesJsonSpace(text + 2);",
+  "new": "&& 1;",
+  "label": "A response beginning okay is considered receiver health",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_opaque_ids_filenames_health_and_work_caps_are_checked"
+  ]
+ },
+ {
+  "id": "notes-rel-filename-safe-key",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "if (!NotesIdChar((unsigned)name[i])) return 0;",
+  "new": "if (0 && !NotesIdChar((unsigned)name[i])) return 0;",
+  "label": "Traversal or header-unsafe filenames may supply stable note keys",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_opaque_ids_filenames_health_and_work_caps_are_checked"
+  ]
+ },
+ {
+  "id": "notes-rel-full-payload-limit",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "#define NOTES_MAX_BYTES 64000u",
+  "new": "#define NOTES_MAX_BYTES 60000u",
+  "label": "The native queue silently rejects the last 4000 supported bytes",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_full_64000_bytes_send_and_oversize_empty_binary_or_bad_files_are_not_discarded"
+  ]
+ },
+ {
+  "id": "notes-rel-bounded-delivery-batch",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "#define NOTES_BATCH_MAX 8",
+  "new": "#define NOTES_BATCH_MAX 64",
+  "label": "A single Notes job loses the small delivery-batch bound",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_opaque_ids_filenames_health_and_work_caps_are_checked"
+  ]
+ },
+ {
+  "id": "notes-rel-bounded-read-batch",
+  "file": "agent-notes/src/parts/notes_protocol.h",
+  "old": "#define NOTES_RECEIPT_POLL_MAX 4",
+  "new": "#define NOTES_RECEIPT_POLL_MAX 20",
+  "label": "A single poll may hold new delivery behind 20 receipt requests",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesProtocolTests.test_opaque_ids_filenames_health_and_work_caps_are_checked"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-preserve-history",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "            f.write(previous)\n",
+  "new": "",
+  "label": "Publishing a new note drops earlier complete inbox contents",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesApiTests.test_delivery_checkpoint_and_read_status_are_distinct"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-complete-replace",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "        os.replace(tmp, INBOX)\n",
+  "new": "        # staged data never becomes the live inbox\n",
+  "label": "The receiver returns Saved without publishing its flushed note",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesApiTests.test_delivery_checkpoint_and_read_status_are_distinct"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-no-inplace-append",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "with tmp.open(\"wb\") as f:",
+  "new": "with INBOX.open(\"ab\") as f:",
+  "label": "An append failure can expose a receipt marker followed by a partial note",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesApiTests.test_failed_inbox_flush_does_not_publish_a_partial_or_unacknowledged_record"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-private-stage-cleanup",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "        tmp.unlink(missing_ok=True)",
+  "new": "        pass",
+  "label": "A failed receiver stage leaves an unnecessary private temporary body",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesApiTests.test_failed_inbox_flush_does_not_publish_a_partial_or_unacknowledged_record"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-temp-ignore",
+  "file": ".gitignore",
+  "old": ".agent/INBOX.md.tmp\n",
+  "new": "",
+  "label": "The private atomic inbox staging file is no longer ignored",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_agent_notes_waiting_alerts_and_two_stage_receipts"
+  ]
+ },
+ {
+  "id": "notes-rel-plain-enter",
+  "label": "Dialog navigation steals plain Enter from the multiline composer",
+  "file": "agent-notes/src/parts/entry.c",
+  "old": "ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL",
+  "new": "ES_MULTILINE | ES_AUTOVSCROLL",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesArchitectureTests.test_plain_enter_stays_multiline_and_ctrl_enter_is_local_to_the_editor"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-exclusive-lock",
+  "label": "Independent receiver processes may simultaneously mutate inbox/checkpoint state",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "fcntl.LOCK_EX | fcntl.LOCK_NB",
+  "new": "fcntl.LOCK_SH | fcntl.LOCK_NB",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesReceiverLockTests.test_live_cross_process_owner_is_not_bypassed_or_unlinked"
+  ]
+ },
+ {
+  "id": "notes-rel-receiver-stable-lock-inode",
+  "label": "A departing lock waiter removes the inode and permits a second state owner",
+  "file": "tools/agent_notes_protocol.py",
+  "old": "        os.close(fd)\n\n\ndef load_state",
+  "new": "        os.close(fd)\n        STATE_LOCK.unlink(missing_ok=True)\n\n\ndef load_state",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesReceiverLockTests.test_live_cross_process_owner_is_not_bypassed_or_unlinked"
   ]
  }
 ]

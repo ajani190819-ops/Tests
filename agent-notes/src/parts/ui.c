@@ -74,11 +74,12 @@ static void DrawDot(HDC dc, int cx, int cy, int rad, COLORREF col) {
 }
 
 static const wchar_t *DeliverySummary(void) {
-    if (g_activeWait[0]) return L"The agent is waiting for your input in Arena.";
-    if (g_sending) return L"Delivering queued notes now.";
+    if (!g_storageReady) return L"Local storage is unavailable. Keep your text here or use the browser fallback.";
+    if (g_activeWait[0] && g_sessionOnline) return L"The agent is waiting for your input in Arena.";
+    if (g_sending) return L"Checking queued delivery. You can keep writing while it works.";
     if (g_lastOk == 1) return L"Inbox persistence is confirmed; read acknowledgement follows separately.";
-    if (g_link[0]) return L"Checking the saved agent session automatically.";
-    return L"Looking for the agent session. Notes queue safely in the meantime.";
+    if (g_sessionOnline) return L"Receiver is reachable. Saved and Read are separate receipts.";
+    return L"No live receiver verified. Send queues locally; the browser fallback is below.";
 }
 
 static void PaintAll(HWND hwnd) {
@@ -143,7 +144,7 @@ static void PaintAll(HWND hwnd) {
     SelectObject(mem, g_fontUI);
     SetTextColor(mem, COL_MUTED);
     RECT subtitle = { S(92), S(51), W - S(20), S(78) };
-    DrawTextW(mem, L"Send a note directly to the agent. Delivery is automatic.", -1, &subtitle,
+    DrawTextW(mem, L"Write while the agent works. Offline notes stay on this PC.", -1, &subtitle,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 
     /* No link box or setup action: session discovery is background plumbing. */
@@ -181,8 +182,9 @@ static void PaintAll(HWND hwnd) {
         const wchar_t *receiptState = queued ? L"Queued"
                                      : (g_hist[i].receipt[0]
                                         ? (g_hist[i].read ? L"Read" : L"Saved")
-                                        : L"Sent");
-        COLORREF receiptCol = queued ? COL_WARN : (g_hist[i].read ? COL_ACCENT : COL_GOOD);
+                                        : L"Unverified");
+        COLORREF receiptCol = queued ? COL_WARN : (!g_hist[i].receipt[0] ? COL_MUTED
+                                                  : (g_hist[i].read ? COL_ACCENT : COL_GOOD));
         DrawDot(mem, S(30), y + S(10), S(3), receiptCol);
         RECT stamp = { S(44), y, S(44) + S(78), y + S(22) };
         SetTextColor(mem, COL_MUTED);
@@ -256,6 +258,64 @@ static void NowStamp(wchar_t *out, int cap) {
     out[cap - 1] = L'\0';
 }
 
+/* The editor is cleared only after immutable, flushed local ownership exists.
+   A network request, disk error or thread-start failure never discards a draft. */
+static void QueueComposerNote(void) {
+    int n = g_noteHint ? 0 : GetWindowTextLengthW(g_hNote);
+    if (n <= 0) {
+        wcsncpy(g_status, L"Nothing to send - type a note first.", 255);
+        g_status[255] = L'\0';
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
+    wchar_t *text = (wchar_t *)malloc(((size_t)n + 1) * sizeof(wchar_t));
+    if (!text) {
+        wcsncpy(g_status, L"Could not prepare the note. Your text is still in the editor.", 255);
+        g_status[255] = L'\0';
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
+    if (GetWindowTextW(g_hNote, text, n + 1) <= 0 || !NotesTextHasContent(text)) {
+        free(text);
+        wcsncpy(g_status, L"Nothing was queued. Keep or edit the text here, then retry Send.", 255);
+        g_status[255] = L'\0';
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
+    wchar_t name[80], stamp[16], snip[80];
+    if (!OutboxAdd(text, name, 80)) {
+        free(text);
+        wcsncpy(g_status, L"Could not save locally. Your text is still here; retry or use the browser fallback below.", 255);
+        g_status[255] = L'\0';
+        g_lastOk = 0;
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
+    NowStamp(stamp, 16);
+    HistSnip(text, snip, 80);
+    int historyOk = HistAdd(name, stamp, snip);
+    free(text);
+    /* Leave a real empty editor, not hint text inside an already focused
+       RichEdit (which otherwise gets appended to the next typed note). */
+    NoteSetHint(0);
+    SetFocus(g_hNote);
+    wcsncpy(g_status, historyOk
+                      ? L"Queued safely on this PC. Checking delivery; you can write the next note now."
+                      : L"Queued safely. Recent activity could not be saved, but the note will still retry.", 255);
+    g_status[255] = L'\0';
+    InvalidateRect(g_hwnd, NULL, FALSE);
+    StartFlush();
+}
+
+static void OpenNotesFallback(void) {
+    INT_PTR opened = (INT_PTR)ShellExecuteW(g_hwnd, L"open", NOTES_FALLBACK_URL, NULL, NULL, SW_SHOWNORMAL);
+    wcsncpy(g_status, opened > 32
+                      ? L"Browser fallback: append [NEW] ... [END] at the bottom. Docs Saved is not Read; your draft stays here."
+                      : L"Could not open the browser fallback. Your draft and queued notes remain on this PC.", 255);
+    g_status[255] = L'\0';
+    InvalidateRect(g_hwnd, NULL, FALSE);
+}
+
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == SuiteTaskbarCreatedMessage()) {
         /* Explorer discarded every notification icon. Re-add only our fallback
@@ -282,36 +342,26 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_LBUTTONUP: {
         int b = HitBtn(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
-        if (b == BTN_SEND) {
-            int empty = (g_noteHint || GetWindowTextLengthW(g_hNote) <= 0);
-            if (empty) {
-                wcsncpy(g_status, L"Nothing to send - type a note first.", 255);
-                g_status[255] = L'\0';
-                InvalidateRect(hwnd, NULL, FALSE);
-                return 0;
-            }
-            int n = GetWindowTextLengthW(g_hNote);
-            wchar_t *text = (wchar_t *)malloc(((size_t)n + 1) * sizeof(wchar_t));
-            if (!text) return 0;
-            GetWindowTextW(g_hNote, text, n + 1);
-            wchar_t name[80], stamp[16], snip[80];
-            if (OutboxAdd(text, name, 80)) {
-                NowStamp(stamp, 16);
-                HistSnip(text, snip, 80);
-                HistAdd(name, stamp, snip);
-            }
-            free(text);
-            NoteSetHint(1);
-            SetFocus(g_hNote);
-            wcsncpy(g_status, L"Sending...", 255);
-            g_status[255] = L'\0';
-            InvalidateRect(hwnd, NULL, FALSE);
-            StartFlush();
-        }
+        if (b == BTN_SEND) QueueComposerNote();
         return 0;
+    }
+    case WM_DRAWITEM: {
+        const DRAWITEMSTRUCT *item = (const DRAWITEMSTRUCT *)lp;
+        if (item->CtlID != ID_OPEN_FALLBACK) break;
+        FillRect(item->hDC, &item->rcItem, g_bgBrush);
+        SetBkMode(item->hDC, TRANSPARENT);
+        SetTextColor(item->hDC, COL_ACCENT);
+        HGDIOBJ old = SelectObject(item->hDC, g_fontUI);
+        RECT r = item->rcItem;
+        DrawTextW(item->hDC, L"Open shared Notes fallback (browser; separate from Send)", -1, &r,
+                  DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        if (item->itemState & ODS_FOCUS) DrawFocusRect(item->hDC, &r);
+        SelectObject(item->hDC, old);
+        return TRUE;
     }
     case WM_COMMAND: {
         int id = LOWORD(wp);
+        if (id == ID_OPEN_FALLBACK) { OpenNotesFallback(); return 0; }
         if (id == ID_TRAY_OPEN) {
             ShowWindow(hwnd, SW_RESTORE);
             SetForegroundWindow(hwnd);
@@ -351,7 +401,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return (LRESULT)g_bgBrush;
     }
     case WM_NOTES_STATUS:
-        HandleStatusPoll((StatusPollResult *)wp);
+        CollectStatusPoll();
         return 0;
     case WM_TRAYICON: {
         UINT event = LOWORD((DWORD)lp);
@@ -374,6 +424,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_TIMER:
         if (wp == TIMER_SPIN) {
+            CollectStatusPoll();  /* also recovers an early or lost completion wake-up */
             double rate = g_sending ? (6.283185307179586 / 8.0)
                                     : (6.283185307179586 / 30.0);
             g_spinAngle += rate * 0.05;
@@ -395,6 +446,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_DESTROY:
         g_quitting = 1;
+        if (g_networkStop) SetEvent(g_networkStop);
+        /* The process is exiting. Do not wait for network I/O here, free a
+           running job, or release the single-writer mutex before teardown. */
         KillTimer(hwnd, TIMER_FLUSH);
         KillTimer(hwnd, TIMER_SPIN);
         KillTimer(hwnd, TIMER_WATCH);

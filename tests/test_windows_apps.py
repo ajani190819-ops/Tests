@@ -3967,75 +3967,41 @@ class SuiteFolderInstallTests(unittest.TestCase):
                          "the old Audio-Switcher-only forced termination path remains instead of the shared safe gate")
 
     def test_agent_notes_discovers_the_live_session_itself(self):
-        """The notes channel used to need a pasted link that went stale.
-
-        The receiver lives in the agent's workspace, whose public address is
-        per-session, so every reset silently broke the app until the owner
-        pasted a new link. The agent now commits .agent/AGENT_LINK.txt each
-        turn and the app polls that one file, adopting a discovered address
-        ONLY when its /health probe answers - so a dead session, a stale
-        file or a half-written commit can never replace a link that works.
-
-        The outbox invariant is the other half of "nothing is lost": an
-        outbox file is deleted only after a confirmed 200, which is why
-        queued notes survive every kind of outage. Both halves get asserted
-        here, plus the honest offline wording that replaced "re-paste your
-        link" - queued-is-not-broken is the whole point.
-        """
-        ha = (ROOT / "agent-notes" / "src" / "parts" / "http_agent.c").read_text(encoding="utf-8")
-        watch = (ROOT / "agent-notes" / "src" / "parts" / "wait_alerts.c").read_text(encoding="utf-8")
-        ui = (ROOT / "agent-notes" / "src" / "parts" / "ui.c").read_text(encoding="utf-8")
-        en = (ROOT / "agent-notes" / "src" / "parts" / "entry.c").read_text(encoding="utf-8")
-        branch_cache = (ROOT / "project-hub" / "src" / "parts" / "version_probe_cache.c").read_text(encoding="utf-8")
-
-        self.assertIn(".agent/AGENT_LINK.txt", ha,
-                      "the app no longer polls the committed session link, so the "
-                      "owner is back to pasting addresses by hand")
-        self.assertIn(r"ProjectHub\\config.ini", ha,
-                      "discovery cannot find the active branch without the hub's config")
-        self.assertIn("if (!HealthOk(cand)) return 0;", ha,
-                      "a discovered link is adopted without proving it is live, so a "
-                      "dead session would replace a working link")
-        self.assertIn("LINK_DISCOVERY_INTERVAL_MS", ha,
-                      "the live-link refresh has no bounded polling interval")
-        self.assertIn("if (LinkDiscoveryTick()) result->linkFound = 1;", watch,
-                      "the watcher stopped refreshing a saved link, so a prior Arena "
-                      "sandbox can strand every queued note")
-        self.assertNotIn("if (!g_link[0] && LinkDiscoveryTick())", watch,
-                         "the watcher only discovers when its saved link is blank; "
-                         "a stale but non-empty previous-session link can never recover")
+        """Refresh last-known links in a worker, health-gate adoption, and
+        never confuse a successful request with durable local receipt proof."""
+        parts = ROOT / "agent-notes/src/parts"
+        http = (parts / "http_agent.c").read_text(encoding="utf-8")
+        delivery = (parts / "outbox_delivery.c").read_text(encoding="utf-8")
+        watch = (parts / "wait_alerts.c").read_text(encoding="utf-8")
+        ui = (parts / "ui.c").read_text(encoding="utf-8")
+        entry = (parts / "entry.c").read_text(encoding="utf-8")
+        branch_cache = (ROOT / "project-hub/src/parts/version_probe_cache.c").read_text(encoding="utf-8")
+        self.assertIn(".agent/AGENT_LINK.txt", http)
+        self.assertIn(r"ProjectHub\\config.ini", http)
+        self.assertIn("!HealthOk(candidate, job)", http)
+        self.assertIn("NotesHealthReplyOk(buf)", http)
+        self.assertIn("LINK_DISCOVERY_INTERVAL_MS", http)
+        self.assertIn("if (LinkDiscoveryTick(result)) result->linkFound = 1;", watch)
+        self.assertNotIn("if (!result->link[0] && LinkDiscoveryTick(result))", watch,
+                         "a stale non-empty previous-session link may not suppress rediscovery")
         auto_refresh = branch_cache[branch_cache.index("static void RefreshAutomaticBranch(void)"):]
         auto_refresh = auto_refresh[:auto_refresh.index("\n}\n")]
-        self.assertIn("SaveBranchCfg(newest);", auto_refresh,
-                      "automatic Hub branch following is not persisted for Agent Notes, "
-                      "so it can keep polling a previously selected dead branch")
-        self.assertIn("StartStatusPoll()", ui,
-                      "the background wait/receipt poll no longer rediscovers a new session, so "
-                      "the owner would have to restart the app")
-        self.assertIn("LinkDiscoveryTick()", en,
-                      "startup never runs discovery, so an app opened after a new "
-                      "session began waits a full minute for its first tick")
-        self.assertIn("Agent offline", ha,
-                      "the offline status still blames the link instead of saying "
-                      "the note is queued and safe")
-
-        fo = ha[ha.index("static int FlushOutbox("):]
-        fo = fo[:fo.index("\n}\n")]
-        self.assertEqual(fo.count("HistMarkSaved(fd.cFileName, receipt) && DeleteFileW(path)"), 1,
-                         "the outbox delete moved - queued notes must survive failures")
-        self.assertLess(fo.index("HttpPostNote(g_link"), fo.index("HistMarkSaved(fd.cFileName, receipt)"),
-                        "an outbox file is deleted before delivery is confirmed, so a "
-                        "crash mid-flush loses the note")
-
-        import re as _re
-        lk = (ROOT / ".agent" / "AGENT_LINK.txt").read_text(encoding="utf-8").strip()
-        self.assertRegex(lk, r"^https://8765-[a-z0-9]+\.e2b\.app$",
-                         "the committed session link is not a usable receiver address")
-        ex = (ROOT / ".agent" / "rules" / "execution.md").read_text(encoding="utf-8")
+        self.assertIn("SaveBranchCfg(newest);", auto_refresh)
+        self.assertIn("StartStatusPoll()", ui)
+        self.assertIn("StartStatusPoll();", entry)
+        self.assertNotIn("LinkDiscoveryTick(", entry,
+                         "startup must not block window creation on synchronous discovery")
+        self.assertLess(entry.index("ShowWindow(g_hwnd, SW_SHOW);"), entry.index("    StartStatusPoll();"))
+        self.assertIn("queued safely on this PC", watch)
+        self.assertIn("NotesReceiptStore(job->receiptDir, fd.cFileName, receipt) && DeleteFileW(path)", delivery)
+        self.assertLess(delivery.index("HttpPostNote(job->link"), delivery.index("NotesReceiptStore(job->receiptDir"))
+        self.assertNotIn("g_hist", re.sub(r"/\*.*?\*/", "", delivery, flags=re.S),
+                         "the bounded activity view may not own outbox deletion permission")
+        link = (ROOT / ".agent/AGENT_LINK.txt").read_text(encoding="utf-8").strip()
+        self.assertRegex(link, r"^https://8765-[a-z0-9]+\.e2b\.app$")
+        rules = (ROOT / ".agent/rules/execution.md").read_text(encoding="utf-8")
         for needle in ("AGENT_LINK.txt", "INBOX.md", "notes_server.py"):
-            self.assertIn(needle, ex,
-                          "the turn-start protocol no longer mentions %s, so the "
-                          "channel's last mile rots again" % needle)
+            self.assertIn(needle, rules)
 
     def test_hub_startup_keeps_agent_notes_explicitly_user_opened(self):
         """Hub startup checks suite status only. Opening the Agent Notes composer
@@ -4390,12 +4356,12 @@ class SuiteFolderInstallTests(unittest.TestCase):
         self.assertEqual(paint.count('L"Agent Notes"'), 1,
                          "the title is drawn more than once and overlaps itself")
 
-        # Discovery still happens at startup, and later wait/receipt checks use
-        # a worker so an unavailable preview link cannot freeze the composer.
+        # Startup and later discovery are both worker-only, after the usable
+        # composer is visible; unavailable links cannot stall the first Open.
         self.assertIn("StartStatusPoll()", ui_c)
-        self.assertIn("LinkDiscoveryTick()", en_c)
-        self.assertIn("Agent session found - notes will deliver automatically.", en,
-                      "startup discovery still leaves the owner looking for a link field")
+        self.assertIn("StartStatusPoll();", en_c)
+        self.assertNotIn("LinkDiscoveryTick(", en_c)
+        self.assertLess(en_c.index("ShowWindow(g_hwnd, SW_SHOW);"), en_c.index("    StartStatusPoll();"))
 
     def test_agent_notes_waiting_alerts_and_two_stage_receipts(self):
         """A sent HTTP request is not evidence the agent read a note, and an
@@ -4405,6 +4371,7 @@ class SuiteFolderInstallTests(unittest.TestCase):
         app = (ROOT / "agent-notes" / "src" / "agent_notes.c").read_text(encoding="utf-8")
         config = (ROOT / "agent-notes" / "src" / "parts" / "config_outbox.c").read_text(encoding="utf-8")
         http = (ROOT / "agent-notes" / "src" / "parts" / "http_agent.c").read_text(encoding="utf-8")
+        delivery = (ROOT / "agent-notes" / "src" / "parts" / "outbox_delivery.c").read_text(encoding="utf-8")
         watch = (ROOT / "agent-notes" / "src" / "parts" / "wait_alerts.c").read_text(encoding="utf-8")
         ui = (ROOT / "agent-notes" / "src" / "parts" / "ui.c").read_text(encoding="utf-8")
         entry = (ROOT / "agent-notes" / "src" / "parts" / "entry.c").read_text(encoding="utf-8")
@@ -4434,8 +4401,8 @@ class SuiteFolderInstallTests(unittest.TestCase):
         append_impl = protocol[protocol.index("def append_inbox("):]
         append_impl = append_impl[:append_impl.index("\ndef persist_note(")]
         for durable_write in (save_state_impl, append_impl):
-            self.assertIn("f.flush()\n        os.fsync(f.fileno())", durable_write,
-                        "a receipt or its inbox note can be acknowledged before disk flush")
+            self.assertRegex(durable_write, r"(?m)^([ \t]+)f\.flush\(\)\n\1os\.fsync\(f\.fileno\(\)\)",
+                             "a receipt or its inbox note can be acknowledged before disk flush")
         self.assertIn("<!-- AgentNotes key={note_key} receipt={receipt_id} -->", protocol)
         self.assertIn('"state": "saved"', server)
         self.assertIn('"state": "read"', protocol)
@@ -4450,11 +4417,16 @@ class SuiteFolderInstallTests(unittest.TestCase):
         # Do not delete a local outbox item merely because a response was 200.
         # Its durable receipt must first be recorded locally; only then may the
         # retry-safe source file disappear.
-        self.assertIn("HttpPostNote(g_link, L\"/note\", noteKey", http_c)
-        self.assertIn("HistMarkSaved(fd.cFileName, receipt) && DeleteFileW(path)", http_c)
-        self.assertLess(http_c.index("HistMarkSaved(fd.cFileName, receipt)"),
-                        http_c.index("DeleteFileW(path)"),
+        delivery_c = code(delivery)
+        self.assertIn("HttpPostNote(job->link, L\"/note\", noteKey", delivery_c)
+        self.assertIn("NotesReceiptStore(job->receiptDir, fd.cFileName, receipt) && DeleteFileW(path)", delivery_c)
+        cleanup = delivery_c[delivery_c.index("if (MultiByteToWideChar(CP_UTF8"):]
+        self.assertLess(cleanup.index("NotesReceiptStore(job->receiptDir, fd.cFileName, receipt)"),
+                        cleanup.index("DeleteFileW(path)"),
                         "Agent Notes deletes an outbox note before saving its inbox receipt")
+        self.assertIn("FlushFileBuffers(h)", config_c)
+        self.assertIn("MOVEFILE_WRITE_THROUGH", config_c)
+        self.assertIn("NotesSavedReply(reply, receiptOut, receiptCap)", http_c)
         self.assertIn("HistMarkReceiptRead", config_c)
         self.assertIn("Saved", ui_c)
         self.assertIn("Read", ui_c)
@@ -4497,8 +4469,9 @@ class SuiteFolderInstallTests(unittest.TestCase):
             self.assertIn(needle, rules,
                           f"the agent contract omits {needle}, so read/wait state can drift")
         ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
-        self.assertIn(".agent/NOTES_STATE.json", ignored,
-                      "private receipt/wait state could leak into the public repository")
+        for private in (".agent/NOTES_STATE.json", ".agent/INBOX.md", ".agent/INBOX.md.tmp"):
+            self.assertIn(private, ignored,
+                          "private receipt/wait/inbox state could leak into the public repository")
 
     def test_card_detail_line_survives_hidden_buttons(self):
         """The strip under each card title went blank, and it was our bug.
@@ -6533,9 +6506,10 @@ class SafetyMutationPropertyTests(unittest.TestCase):
             self.assertEqual(ran.returncode, 0, ran.stderr)
 
     def test_notes_palette_is_initialized_before_native_window_resources(self):
-        entry = (ROOT / "agent-notes/src/parts/entry.c").read_text()
+        source = (ROOT / "agent-notes/src/parts/entry.c").read_text()
+        entry = source[source.index("int WINAPI wWinMain("):]
         self.assertIn("    InitPalette();", entry)
-        self.assertLess(entry.index("InitPalette();"), entry.index("CreateMutexW("))
+        self.assertLess(entry.index("InitPalette();"), entry.index("NotesClaimInstance()"))
         self.assertLess(entry.index("InitPalette();"), entry.index("CreateWindowExW("))
 
     def test_geocoding_ticket_helper_rejects_old_answers_under_its_lock(self):

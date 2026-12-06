@@ -1,130 +1,188 @@
-/* ---------------- config + outbox + receipt history ---------------- */
+/* ---------------- config + durable outbox + receipt history ---------------- */
+
+#define NOTES_PATH_CAP (MAX_PATH + 128)
+
+static int NotesPath(wchar_t *out, int cap, const wchar_t *dir, const wchar_t *name) {
+    if (!out || cap < 2 || !dir || !dir[0] || !name) return 0;
+    int n = _snwprintf(out, cap, L"%ls\\%ls", dir, name);
+    out[cap - 1] = L'\0';
+    return n > 0 && n < cap;
+}
+
+static int FileExistsW(const wchar_t *p) {
+    DWORD a = GetFileAttributesW(p);
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static int NotesEnsureDirectory(const wchar_t *path) {
+    if (!CreateDirectoryW(path, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) return 0;
+    DWORD a = GetFileAttributesW(path);
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+}
 
 static void InitPaths(void) {
     wchar_t appdata[MAX_PATH];
-    GetEnvironmentVariableW(L"LOCALAPPDATA", appdata, MAX_PATH);
-    _snwprintf(g_cfgDir, MAX_PATH - 1, L"%s\\AgentNotes", appdata);
-    CreateDirectoryW(g_cfgDir, NULL);
-    _snwprintf(g_cfgPath, MAX_PATH - 1, L"%s\\config.ini", g_cfgDir);
-    _snwprintf(g_histPath, MAX_PATH - 1, L"%s\\history.txt", g_cfgDir);
-    _snwprintf(g_outboxDir, MAX_PATH - 1, L"%s\\outbox", g_cfgDir);
-    CreateDirectoryW(g_outboxDir, NULL);
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", appdata, MAX_PATH);
+    if (!n || n >= MAX_PATH) return;
+    if (!NotesPath(g_cfgDir, MAX_PATH, appdata, L"AgentNotes") ||
+        !NotesPath(g_cfgPath, MAX_PATH, g_cfgDir, L"config.ini") ||
+        !NotesPath(g_histPath, MAX_PATH, g_cfgDir, L"history.txt") ||
+        !NotesPath(g_outboxDir, MAX_PATH, g_cfgDir, L"outbox") ||
+        !NotesPath(g_receiptDir, MAX_PATH, g_cfgDir, L"receipts")) return;
+    g_storageReady = NotesEnsureDirectory(g_cfgDir) &&
+                     NotesEnsureDirectory(g_outboxDir) && NotesEnsureDirectory(g_receiptDir);
 }
 
 static void LoadConfig(void) {
-    GetPrivateProfileStringW(L"AgentNotes", L"Link", L"", g_link, 255, g_cfgPath);
+    if (!g_storageReady) return;
+    GetPrivateProfileStringW(L"AgentNotes", L"Link", L"", g_link, 256, g_cfgPath);
     g_waitSound = GetPrivateProfileIntW(L"AgentNotes", L"WaitSound", 0, g_cfgPath) ? 1 : 0;
-    GetPrivateProfileStringW(L"AgentNotes", L"SeenWait", L"", g_seenWait, 79, g_cfgPath);
+    GetPrivateProfileStringW(L"AgentNotes", L"SeenWait", L"", g_seenWait, 80, g_cfgPath);
 }
 
 static void SaveConfig(void) {
+    if (!g_storageReady) return;
     WritePrivateProfileStringW(L"AgentNotes", L"Link", g_link, g_cfgPath);
     WritePrivateProfileStringW(L"AgentNotes", L"WaitSound", g_waitSound ? L"1" : L"0", g_cfgPath);
     WritePrivateProfileStringW(L"AgentNotes", L"SeenWait", g_seenWait, g_cfgPath);
 }
 
-static int OutboxCount(void) {
+/* Publish only complete, flushed bytes. A failed write/flush/close/rename
+   never truncates the previous file or exposes a partial *.txt outbox item.
+   A new note also refuses replacement on collision; its key is immutable. */
+static int NotesWriteAtomic(const wchar_t *path, const void *bytes, DWORD length, int replace) {
+    wchar_t temporary[NOTES_PATH_CAP];
+    int n = _snwprintf(temporary, NOTES_PATH_CAP, L"%ls.tmp", path);
+    temporary[NOTES_PATH_CAP - 1] = L'\0';
+    if (n <= 0 || n >= NOTES_PATH_CAP || (!bytes && length)) return 0;
+    HANDLE h = CreateFileW(temporary, GENERIC_WRITE, 0, NULL,
+                           replace ? CREATE_ALWAYS : CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    DWORD wrote = 0;
+    int ok = WriteFile(h, bytes, length, &wrote, NULL) && wrote == length && FlushFileBuffers(h);
+    if (!CloseHandle(h)) ok = 0;
+    if (ok) ok = MoveFileExW(temporary, path,
+                              MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0));
+    if (!ok) DeleteFileW(temporary);
+    return ok;
+}
+
+static char *NotesReadAll(const wchar_t *path, DWORD maximum, DWORD *length) {
+    HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return NULL;
+    DWORD sz = GetFileSize(h, NULL), rd = 0;
+    char *bytes = sz <= maximum ? (char *)malloc((size_t)sz + 1) : NULL;
+    if (bytes && (!ReadFile(h, bytes, sz, &rd, NULL) || rd != sz)) {
+        free(bytes);
+        bytes = NULL;
+    }
+    CloseHandle(h);
+    if (bytes) { bytes[sz] = '\0'; if (length) *length = sz; }
+    return bytes;
+}
+
+static int OutboxCountAt(const wchar_t *dir) {
     int n = 0;
-    wchar_t pat[MAX_PATH + 16];
+    wchar_t pat[NOTES_PATH_CAP];
     WIN32_FIND_DATAW fd;
-    _snwprintf(pat, MAX_PATH + 15, L"%s\\*.txt", g_outboxDir);
+    if (!NotesPath(pat, NOTES_PATH_CAP, dir, L"*.txt")) return 0;
     HANDLE h = FindFirstFileW(pat, &fd);
     if (h != INVALID_HANDLE_VALUE) {
-        do { n++; } while (FindNextFileW(h, &fd));
+        do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) n++; }
+        while (FindNextFileW(h, &fd));
         FindClose(h);
     }
     return n;
 }
 
-static int FileExistsW(const wchar_t *p) {
-    DWORD a = GetFileAttributesW(p);
-    return (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY));
-}
+static int OutboxCount(void) { return g_storageReady ? OutboxCountAt(g_outboxDir) : 0; }
 
-/* Recent notes, newest first. A surviving outbox file is Queued. Once the
-   receiver has flushed the note and returned its durable receipt, `receipt`
-   makes the first receipt stage explicit: Saved. `read` becomes true only
-   after the agent runs its required inbox checkpoint acknowledgement. */
-typedef struct {
-    wchar_t name[80];
-    wchar_t stamp[16];    /* "MM-DD HH:MM" */
-    wchar_t snip[80];
-    wchar_t receipt[80];  /* opaque receiver token; blank for queued/legacy */
-    int read;
-} HistEnt;
-static HistEnt g_hist[HIST_MAX];
-static int     g_histN = 0;
-
-static int HistSave(void) {
-    HANDLE h = CreateFileW(g_histPath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
-                           FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) return 0;
-    int ok = 1;
-    for (int i = 0; i < g_histN; i++) {
-        /* Convert each field to UTF-8 explicitly - %ls in narrow printf
-           would route through the ANSI codepage and mangle non-ASCII. */
-        char n8[256], s8[64], p8[256], r8[256];
-        WideCharToMultiByte(CP_UTF8, 0, g_hist[i].name, -1, n8, sizeof(n8) - 1, NULL, NULL);
-        WideCharToMultiByte(CP_UTF8, 0, g_hist[i].stamp, -1, s8, sizeof(s8) - 1, NULL, NULL);
-        WideCharToMultiByte(CP_UTF8, 0, g_hist[i].snip, -1, p8, sizeof(p8) - 1, NULL, NULL);
-        WideCharToMultiByte(CP_UTF8, 0, g_hist[i].receipt, -1, r8, sizeof(r8) - 1, NULL, NULL);
-        n8[sizeof(n8) - 1] = s8[sizeof(s8) - 1] = p8[sizeof(p8) - 1] = '\0';
-        r8[sizeof(r8) - 1] = '\0';
-        char line[960];
-        int n = snprintf(line, sizeof(line) - 1, "%s\t%s\t%s\t%s\t%d\r\n",
-                         n8, s8, p8, r8, g_hist[i].read ? 1 : 0);
-        if (n <= 0 || n >= (int)sizeof(line)) { ok = 0; continue; }
-        DWORD wrote = 0;
-        if (!WriteFile(h, line, (DWORD)n, &wrote, NULL) || wrote != (DWORD)n) ok = 0;
-    }
-    CloseHandle(h);
+/* Independent per-note records are the deletion proof, not the 20-row recent
+   activity view. Old/orphaned queue items can drain even after history rolls
+   over or its write failed. Interrupted cleanup reuses this proof without
+   posting the same note to a different session. */
+static int NotesReceiptLoad(const wchar_t *dir, const wchar_t *name, wchar_t *receipt) {
+    wchar_t path[NOTES_PATH_CAP];
+    if (!NotesNameValid(name) || !NotesPath(path, NOTES_PATH_CAP, dir, name)) return 0;
+    DWORD length = 0;
+    char *bytes = NotesReadAll(path, NOTES_ID_CAP + 2, &length);
+    if (!bytes) return 0;
+    while (length && (bytes[length - 1] == '\r' || bytes[length - 1] == '\n')) bytes[--length] = '\0';
+    int ok = strlen(bytes) == length && NotesIdValid(bytes, "r_") &&
+             MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, -1, receipt, NOTES_ID_CAP) > 0;
+    free(bytes);
     return ok;
 }
 
+static int NotesReceiptStore(const wchar_t *dir, const wchar_t *name, const wchar_t *receipt) {
+    wchar_t path[NOTES_PATH_CAP];
+    char bytes[NOTES_ID_CAP];
+    if (!NotesNameValid(name) || !NotesReceiptValidW(receipt) ||
+        !NotesPath(path, NOTES_PATH_CAP, dir, name)) return 0;
+    int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, receipt, -1,
+                                bytes, sizeof(bytes), NULL, NULL);
+    return n > 1 && NotesWriteAtomic(path, bytes, (DWORD)(n - 1), 1);
+}
+
+/* Recent notes, newest first. A surviving outbox file is Queued. Saved means
+   a validated receiver receipt is durable locally; Read requires the actual
+   later inbox checkpoint, never time, a health probe or an HTTP 200 alone. */
+typedef struct {
+    wchar_t name[80];
+    wchar_t stamp[16];
+    wchar_t snip[80];
+    wchar_t receipt[NOTES_ID_CAP];
+    int read;
+} HistEnt;
+static HistEnt g_hist[HIST_MAX];
+static int g_histN = 0;
+
+static int HistSave(void) {
+    char bytes[HIST_MAX * 900];
+    size_t used = 0;
+    for (int i = 0; i < g_histN; i++) {
+        char n8[320], s8[64], p8[320], r8[NOTES_ID_CAP];
+        if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, g_hist[i].name, -1, n8, sizeof(n8), NULL, NULL) ||
+            !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, g_hist[i].stamp, -1, s8, sizeof(s8), NULL, NULL) ||
+            !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, g_hist[i].snip, -1, p8, sizeof(p8), NULL, NULL) ||
+            !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, g_hist[i].receipt, -1, r8, sizeof(r8), NULL, NULL)) return 0;
+        int n = snprintf(bytes + used, sizeof(bytes) - used, "%s\t%s\t%s\t%s\t%d\r\n",
+                         n8, s8, p8, r8, g_hist[i].read ? 1 : 0);
+        if (n < 0 || (size_t)n >= sizeof(bytes) - used) return 0;
+        used += (size_t)n;
+    }
+    return g_storageReady && NotesWriteAtomic(g_histPath, bytes, (DWORD)used, 1);
+}
+
 static void HistLoad(void) {
-    HANDLE h = CreateFileW(g_histPath, GENERIC_READ, FILE_SHARE_READ, NULL,
-                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) return;
-    DWORD sz = GetFileSize(h, NULL), rd = 0;
-    if (sz > 200000) sz = 200000;
-    char *buf = (char *)malloc((size_t)sz + 1);
-    if (!buf) { CloseHandle(h); return; }
-    ReadFile(h, buf, sz, &rd, NULL);
-    buf[rd] = '\0';
-    CloseHandle(h);
+    if (!g_storageReady) return;
+    char *buf = NotesReadAll(g_histPath, 200000, NULL);
+    if (!buf) return;
     g_histN = 0;
     char *p = buf;
     while (*p && g_histN < HIST_MAX) {
         char *nl = strchr(p, '\n');
         if (nl) *nl = '\0';
-        char *t1 = strchr(p, '\t');
-        if (t1) {
-            *t1 = '\0';
-            char *t2 = strchr(t1 + 1, '\t');
-            if (t2) {
-                *t2 = '\0';
-                HistEnt *e = &g_hist[g_histN];
-                ZeroMemory(e, sizeof(*e));
-                MultiByteToWideChar(CP_UTF8, 0, p, -1, e->name, 79);
-                MultiByteToWideChar(CP_UTF8, 0, t1 + 1, -1, e->stamp, 15);
-                char *t3 = strchr(t2 + 1, '\t');
-                if (t3) {
-                    *t3 = '\0';
-                    MultiByteToWideChar(CP_UTF8, 0, t2 + 1, -1, e->snip, 79);
-                    char *t4 = strchr(t3 + 1, '\t');
-                    if (t4) {
-                        *t4 = '\0';
-                        MultiByteToWideChar(CP_UTF8, 0, t3 + 1, -1, e->receipt, 79);
-                        e->read = atoi(t4 + 1) ? 1 : 0;
-                    }
-                } else {
-                    /* Pre-receipt history remains readable; it simply cannot
-                       claim a receipt that its older app version never stored. */
-                    MultiByteToWideChar(CP_UTF8, 0, t2 + 1, -1, e->snip, 79);
-                }
-                e->name[79] = e->stamp[15] = e->snip[79] = e->receipt[79] = L'\0';
-                g_histN++;
-            }
+        size_t n = strlen(p);
+        if (n && p[n - 1] == '\r') p[n - 1] = '\0';
+        char *fields[5] = { p, NULL, NULL, NULL, NULL };
+        int count = 1;
+        while (count < 5 && (fields[count] = strchr(fields[count - 1], '\t')) != NULL) {
+            *fields[count]++ = '\0';
+            count++;
+        }
+        if (count >= 3) {
+            HistEnt e;
+            ZeroMemory(&e, sizeof(e));
+            int ok = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[0], -1, e.name, 80) &&
+                     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[1], -1, e.stamp, 16) &&
+                     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[2], -1, e.snip, 80);
+            if (count == 5 && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, fields[3], -1,
+                                                  e.receipt, NOTES_ID_CAP) && NotesReceiptValidW(e.receipt))
+                e.read = !strcmp(fields[4], "1");
+            else { e.receipt[0] = L'\0'; e.read = 0; }
+            if (ok && NotesNameValid(e.name)) g_hist[g_histN++] = e;
         }
         if (!nl) break;
         p = nl + 1;
@@ -132,39 +190,22 @@ static void HistLoad(void) {
     free(buf);
 }
 
-static void HistAdd(const wchar_t *name, const wchar_t *stamp, const wchar_t *snip) {
+static int HistAdd(const wchar_t *name, const wchar_t *stamp, const wchar_t *snip) {
     if (g_histN == HIST_MAX) g_histN--;
     memmove(&g_hist[1], &g_hist[0], (size_t)g_histN * sizeof(HistEnt));
     HistEnt *e = &g_hist[0];
     ZeroMemory(e, sizeof(*e));
-    wcsncpy(e->name, name, 79);   e->name[79] = L'\0';
+    wcsncpy(e->name, name, 79); e->name[79] = L'\0';
     wcsncpy(e->stamp, stamp, 15); e->stamp[15] = L'\0';
-    wcsncpy(e->snip, snip, 79);   e->snip[79] = L'\0';
+    wcsncpy(e->snip, snip, 79); e->snip[79] = L'\0';
     g_histN++;
-    HistSave();
-}
-
-/* Store the receiver's opaque durable-inbox receipt before the source outbox
-   file is deleted. If this write fails, the note remains queued; retrying its
-   stable key is idempotent at the receiver, so neither a lost receipt nor a
-   duplicate inbox entry is silently possible. */
-static int HistMarkSaved(const wchar_t *name, const wchar_t *receipt) {
-    if (!name || !receipt || !receipt[0]) return 0;
-    for (int i = 0; i < g_histN; i++) {
-        if (wcscmp(g_hist[i].name, name) == 0) {
-            wcsncpy(g_hist[i].receipt, receipt, 79);
-            g_hist[i].receipt[79] = L'\0';
-            g_hist[i].read = 0;
-            return HistSave();
-        }
-    }
-    return 0;
+    return HistSave();
 }
 
 static int HistMarkReceiptRead(const wchar_t *receipt) {
-    if (!receipt || !receipt[0]) return 0;
+    if (!NotesReceiptValidW(receipt)) return 0;
     for (int i = 0; i < g_histN; i++) {
-        if (wcscmp(g_hist[i].receipt, receipt) == 0 && !g_hist[i].read) {
+        if (!wcscmp(g_hist[i].receipt, receipt) && !g_hist[i].read) {
             g_hist[i].read = 1;
             return 1;
         }
@@ -172,9 +213,34 @@ static int HistMarkReceiptRead(const wchar_t *receipt) {
     return 0;
 }
 
+/* Called on the UI thread only. Sidecars recover a receipt even if the view's
+   last atomic save failed. Old receipt-history/outbox pairs migrate without
+   changing their existing key or asserting a new Read acknowledgement. */
+static void HistRefreshSaved(void) {
+    int changed = 0;
+    for (int i = 0; i < g_histN; i++) {
+        wchar_t receipt[NOTES_ID_CAP], path[NOTES_PATH_CAP], proof[NOTES_PATH_CAP];
+        if (NotesReceiptLoad(g_receiptDir, g_hist[i].name, receipt)) {
+            if (wcscmp(receipt, g_hist[i].receipt)) {
+                wcscpy(g_hist[i].receipt, receipt);
+                g_hist[i].read = 0;
+                changed = 1;
+            }
+        } else if (NotesReceiptValidW(g_hist[i].receipt) &&
+                   NotesPath(proof, NOTES_PATH_CAP, g_receiptDir, g_hist[i].name) && !FileExistsW(proof) &&
+                   NotesPath(path, NOTES_PATH_CAP, g_outboxDir, g_hist[i].name) && FileExistsW(path)) {
+            /* The older app stored its receipt in history before deletion. */
+            NotesReceiptStore(g_receiptDir, g_hist[i].name, g_hist[i].receipt);
+        }
+    }
+    if (changed) HistSave();
+}
+
 static void HistSnip(const wchar_t *text, wchar_t *out, int cap) {
     int n = 0;
     while (text[n] && n + 1 < cap) n++;
+    /* Do not leave half of a UTF-16 pair at the snippet boundary. */
+    if (n && (unsigned)text[n - 1] >= 0xd800 && (unsigned)text[n - 1] <= 0xdbff) n--;
     for (int i = 0; i < n; i++) {
         wchar_t c = text[i];
         out[i] = (c == L'\r' || c == L'\n' || c == L'\t') ? L' ' : c;
@@ -183,7 +249,14 @@ static void HistSnip(const wchar_t *text, wchar_t *out, int cap) {
 }
 
 static int OutboxAdd(const wchar_t *text, wchar_t *nameOut, int nameCap) {
-    wchar_t path[MAX_PATH + 32];
+    if (!g_storageReady || !NotesTextHasContent(text)) return 0;
+    int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, -1, NULL, 0, NULL, NULL);
+    if (n <= 1 || (unsigned)(n - 1) > NOTES_MAX_BYTES) return 0;
+    char *bytes = (char *)malloc((size_t)n);
+    if (!bytes) return 0;
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, -1, bytes, n, NULL, NULL) != n) {
+        free(bytes); return 0;
+    }
     static LONG seq = 0;
     LONG i = InterlockedIncrement(&seq);
     unsigned char random[4] = { 0, 0, 0, 0 };
@@ -191,29 +264,18 @@ static int OutboxAdd(const wchar_t *text, wchar_t *nameOut, int nameCap) {
         DWORD fallback = GetTickCount() ^ GetCurrentProcessId() ^ (DWORD)i;
         memcpy(random, &fallback, sizeof(random));
     }
-    wchar_t name[80];
-    _snwprintf(name, 79, L"n-%08lx-%08lx-%08lx-%02x%02x%02x%02x.txt",
+    wchar_t name[80], path[NOTES_PATH_CAP];
+    _snwprintf(name, 80, L"n-%08lx-%08lx-%08lx-%02x%02x%02x%02x.txt",
                (unsigned long)GetCurrentProcessId(), (unsigned long)GetTickCount(),
                (unsigned long)i, (unsigned)random[0], (unsigned)random[1],
                (unsigned)random[2], (unsigned)random[3]);
     name[79] = L'\0';
-    _snwprintf(path, MAX_PATH + 31, L"%s\\%s", g_outboxDir, name);
-    HANDLE h = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
-                           FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) return 0;
-    int n = WideCharToMultiByte(CP_UTF8, 0, text, -1, NULL, 0, NULL, NULL);
-    if (n <= 1) { CloseHandle(h); DeleteFileW(path); return 0; }
-    char *u = (char *)malloc((size_t)n);
-    if (!u) { CloseHandle(h); DeleteFileW(path); return 0; }
-    WideCharToMultiByte(CP_UTF8, 0, text, -1, u, n, NULL, NULL);
-    DWORD wrote = 0;
-    int ok = WriteFile(h, u, (DWORD)(n - 1), &wrote, NULL) && wrote == (DWORD)(n - 1);
-    free(u);
-    CloseHandle(h);
-    if (!ok) { DeleteFileW(path); return 0; }
-    if (nameOut && nameCap > 0) {
+    int ok = NotesPath(path, NOTES_PATH_CAP, g_outboxDir, name) &&
+             NotesWriteAtomic(path, bytes, (DWORD)(n - 1), 0);
+    free(bytes);
+    if (ok && nameOut && nameCap > 0) {
         wcsncpy(nameOut, name, nameCap - 1);
         nameOut[nameCap - 1] = L'\0';
     }
-    return 1;
+    return ok;
 }

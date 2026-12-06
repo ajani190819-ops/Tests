@@ -1,32 +1,56 @@
 # Agent Notes
 
-Agent Notes is the direct, durable companion channel for the active Arena
-session. It automatically discovers `.agent/AGENT_LINK.txt`, preserves unsent
-notes in `%LOCALAPPDATA%\AgentNotes\outbox`, and reports two distinct states:
-**Saved** only after the API bridge persisted the live `.agent/INBOX.md` write,
-then **Read** only after the agent's required inbox checkpoint. The receiver is
-an API bridge, not a second browser-based notes page; the native app remains
-the owner-facing delivery UI.
+Write a note while the agent is processing, without waiting for network work to
+finish. The composer opens and receives focus before discovery/delivery starts;
+you can keep editing or send the next note while one background job runs.
+**Plain Enter adds a line; Ctrl+Enter sends from the editor.** The Send button
+first saves the complete note on this PC. It clears the editor only after that
+local save succeeds. A local write error leaves the text in place.
 
-While the app is running, closing its window keeps a notification-area watcher
-alive. It shows a native visual Windows alert when the agent publishes a generic
-waiting-for-owner-input state. Sound is a persistent, opt-in tray-menu setting
-defaulting **off**; no custom audio engine, task, service, or run-at-sign-in
-registration is created. Use the tray **Exit** command to stop the watcher.
+## Queued, Saved and Read are different
 
-## Live-session recovery and Drive fallback
+- **Queued:** the immutable local outbox still owns the note. Network failure,
+  an unavailable session, a short reply, or an invalid receipt does not delete
+  it. Retry is automatic while the owner-launched app is running.
+- **Saved:** the API bridge persisted the complete note to its live
+  `.agent/INBOX.md` and returned a validated opaque receipt. The client flushes
+  an independent per-note receipt before removing the outbox source. Saved is
+  **not** proof that the agent has read it.
+- **Read:** the agent took a receipt snapshot before a required inbox checkpoint,
+  actually read that inbox, and explicitly acknowledged that earlier snapshot.
+  HTTP success, elapsed time, a running process, or a Docs save never means Read.
 
-At task start the agent reuses an existing port 8765 receiver, or starts
-`python3 -u tools/notes_server.py 8765` with the background process tool. It
-checks `/health`, refreshes `.agent/AGENT_LINK.txt` from the actual
-`E2B_SANDBOX_ID`, and publishes that file on the active branch under the normal
-verified-commit rules. A local health/receipt test is not owner-device delivery
-proof. Discovery polls the Hub-selected branch about once a minute; the last
-session's URL cannot be assumed live after a sandbox change. Never clear the
-owner's outbox, treat HTTP success as Read, or launch Notes at sign-in.
+Recent activity is a short view, not the delivery queue: older queued notes can
+still deliver after the view rolls over or its own save fails. Receipt proof
+survives restart and interrupted cleanup without reposting an already-saved note
+to another receiver. Corrupt/unreadable sources and proofs are preserved rather
+than truncated or silently discarded; an older row with no receipt is Unverified.
+Append a correction as a new note rather than changing one already delivered.
 
-The owner also authorizes [Agent Notes - Tests repo](https://docs.google.com/document/d/1XRzQ4yhq2slvH1E2r2t9c7uK-vGcI1EBAxQOmSZArN8/edit)
-as a Drive fallback. Append a new entry **at the bottom**:
+Storage stays in `%LOCALAPPDATA%\AgentNotes\`: `config.ini`, `history.txt`,
+`outbox\` and `receipts\`. Queue, history and receipt publication use complete
+UTF-8 writes, a flush and same-filesystem atomic replacement. New queue keys
+cannot replace an existing note or its interrupted staging file. Do not clear
+these folders to resolve a delivery problem. A second starting/hung/windowless
+instance is not allowed to open another writer. The composer accepts 4,000
+UTF-16 code units; older queue files up to the receiver's 64,000-byte limit are
+sent whole, never shortened to fit.
+
+## Session discovery, retries and fallback
+
+The app automatically discovers `.agent/AGENT_LINK.txt` on the Hub-selected
+branch about once a minute, validates a replacement receiver's health, and
+retains a last-known address for recovery. There is no URL setup field. One
+snapshot worker owns network work; UI/history/preferences remain on the UI
+thread. Each job has a small delivery/read-query batch, finite WinHTTP timeouts
+and a cooperative budget. A down receiver stops the delivery batch after its
+first transport failure; HTTP 429 pauses posts for at least a minute. The
+30-second cooperative budget is **not** a hard per-job or shutdown deadline.
+
+**Open shared Notes fallback** is a separate, keyboard-accessible browser action
+below recent activity. It opens the authorized [Agent Notes - Tests repo](https://docs.google.com/document/d/1XRzQ4yhq2slvH1E2r2t9c7uK-vGcI1EBAxQOmSZArN8/edit)
+document; it does not send, copy, upload or clear your draft or outbox. Copy the
+text yourself if needed and append a new entry **at the bottom**:
 
 ```text
 [NEW]
@@ -39,14 +63,34 @@ correction rather than editing an entry already acknowledged. The agent checks
 this document at task start, between work batches, during long background
 verification, and before publishing. Only an explicit `[READ]` acknowledgement
 identifying the entry actually read means Read; it does not mean implemented.
-A Docs save, an API receiver, or a running test is not a read acknowledgement.
-A blocking tool cannot be interrupted instantly. There is no promise of
-continuous polling while the agent is idle or after the session ends. Use the
-Arena conversation for anything that must wake a new turn. This fallback
-supersedes the old guide/archive-only Notes restriction; it does not replace
-the direct app's separate Queued / Saved / Read receipts.
+Docs Saved is not Read. A blocking tool cannot be interrupted instantly. There
+is no promise of continuous polling while the agent is idle or after the
+session ends; use the Arena conversation to wake a new turn.
 
-The full pre-migration narrative and history are preserved in the [Tests
-Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains
-only material required to build, run, test, release, or recover the project
-offline.
+## Waiting alerts and receiver recovery
+
+Closing the window keeps the owner-launched notification-area watcher running;
+tray **Exit** stops it. A new generic waiting-for-owner-input event requests a
+standard Windows visual alert once. Sound is a persistent, opt-in tray option,
+default **off**. No custom audio engine, Run key, sign-in task or service is
+created. Windows notification policy/Focus Assist may suppress an alert.
+
+At task start the agent reuses a healthy port 8765 receiver, or starts
+`python3 -u tools/notes_server.py 8765` with the background process tool. It
+checks `/health`, refreshes `.agent/AGENT_LINK.txt` from the actual
+`E2B_SANDBOX_ID`, and publishes that file under the normal verified-commit
+rules. The receiver stages and flushes a complete inbox replacement under a
+cross-process lock before returning Saved. Its persistent lock file is not an
+"already running" flag: OS ownership releases after a receiver dies. Do not
+unlink it while receiver/checkpoint processes are using it. When upgrading from
+the older PID-sentinel implementation, stop the old receiver before starting
+the new one so the two locking schemes never run together.
+
+Local health, synthetic fault replays and a Saved/Read round trip are **not**
+owner-device/public-network delivery or native Windows acceptance. Sleeping or
+disconnected devices, a closed app, network/server outages and an ended Arena
+session can delay delivery and reading. No unattended-service guarantee is made.
+Maintainer checks and the remaining Windows acceptance plan are in
+[the Notes runbook](../.agent/runbooks/test-agent-notes.md). The [documentation
+archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk)
+preserves the earlier narrative; Git is canonical.

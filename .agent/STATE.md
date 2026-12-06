@@ -4,20 +4,20 @@
 
 ## Owner / next
 
-Save/M4 confirmed. No additional log request.
+Save/M4 confirmed. No additional log request. NEXT Notes -> Print Screen.
 
-**Focus / monitor (20 retained IDs):**
-- **PLAN-01 CURRENT:** owner confirms Save fixed; no more Config collection.
+**Focus / monitor (20 IDs):**
+- **PLAN-01 CURRENT:** Save fixed; no more Config collection.
   Wave0.0.58 default/fallback0.5/S127 cap; old0.0.53 historical, wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
   12V; PWM is not voltage conversion. Preview after Prism (native preferred/
   separate acceptable); renumbering paused. Process-only; printer/filament
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
 - **APP-01 Owner-reported good:** Lighting Open fine; prior "nothing visible"
-  history, offscreen cause unproven.
+  history; offscreen unproven.
   `test-hub-open-to-front.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows appearance OPEN.
-  All7 native spins16-tap; `test-suite-emblem.md`. NEXT Prism audits.
+  All7 spins16-tap; `test-suite-emblem.md`; Prism audits pending.
   4K PNG/ZIP: `exports/tri-spoke-profile/`; apps unchanged.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
@@ -36,14 +36,14 @@ Save/M4 confirmed. No additional log request.
   HID lock/pacing/PinGate/single-engine, ASCII/C#5.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
-  **NEXT** Snipping -> direction/physical/mapping -> Balance/Steady -> Tray ->
-  processed preview. Icons PAUSED.
+  After Notes: Snipping -> direction/physical/mapping -> Balance/Steady -> Tray
+  -> processed preview. Icons PAUSED.
 
 ## Released / owner-reported good
 
 - **Hub:** Arena2.8.75/main2.8.56; APP-02 longevity/APP-03 grouping/static icons
   good, not spin acceptance/soak. Keep placement/single-instance/update gates.
-- **BT-01:** current use good. Keep original Guard OFF + Auto ON
+- **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest
   colours. Pause/button wording recorded, not fixed or newly prioritized.
@@ -53,7 +53,7 @@ Save/M4 confirmed. No additional log request.
   `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
   Keep exact-point odds/attribution/cache/staging.
-- **HUD-01:** current experience owner-reported good. Source forces Purple Panel,
+- **HUD-01:** owner-reported good. Source: Purple Panel,
   not the original Classic Affine/Captured Mesh/World-Space Texture. Do not claim
   those restored/tested or reopen scope without a decision. `test-spatial-hud-f5w.md`.
 - **ORCA-01/02/03:** prior approvals retained; new Wave feedback above does not
@@ -63,7 +63,7 @@ Save/M4 confirmed. No additional log request.
   own lighting brand unchanged. Keep Wave package/capabilities/presets/aliases
   and Infill/Guard names.
 - **PLAN-01:** retain20 IDs/APP-05; missing-request reconciliation OPEN.
-  **PLAN-02:**8.14x optimization shipped; caches/workers DEFERRED, no benchmark ask.
+  **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 
 ## Safety / delivery
 
@@ -71,13 +71,14 @@ Save/M4 confirmed. No additional log request.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: Saved=flush; Read=checkpoint. Drive fallback: `agent-notes/README.md`.
-  Opt-in sound/user-opened/no startup; keep receipts/wait protocol.
+- Notes refactor: editable during I/O; atomic queue/receipt proof, Saved!=Read.
+  `agent-notes/README.md`; native acceptance OPEN. Sound opt-in/user-opened/
+  no startup; keep receipts/wait checkpoints.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;
   download that SHA. Current apps never offer Update; prove stopped
   before EXE replacement. No main merge/force-push/workflow-permission bypass.
 - Gates: `AGENTS.md`; HUD JDK25. Sync Guide/Master, no source/raw-owner mirrors.
-  Old matrices are reference, not rerun requests.
+  Matrices are reference, not rerun requests.
   Context<=15,000; map/Drive on demand.

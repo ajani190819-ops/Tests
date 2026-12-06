@@ -8,6 +8,7 @@ Read only after an explicit checkpoint acknowledgement.
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -105,33 +106,51 @@ def normalise_state(raw: object) -> dict:
     }
 
 
+def _lock_state_fd(fd: int, release: bool = False) -> None:
+    """OS-owned locks release on process death, unlike an O_EXCL sentinel."""
+    if os.name == "nt":
+        import msvcrt
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK if release else msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_UN if release else fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 @contextmanager
 def state_lock():
-    """A cross-process lock shared by the receiver threads and local helper.
+    """Serialize receiver threads/processes and the local checkpoint helper.
 
-    Atomic replace protects readers; this lock protects a receipt write and an
-    agent acknowledgement from overwriting each other's state mutation.
+    The persistent lock file is never unlinked: replacing its inode would let
+    a new process bypass waiters on the old inode. The OS owns the actual lock
+    and releases it after exceptions, SIGKILL or receiver restart. A stale file
+    (including the old PID sentinel) is therefore harmless. Windows uses the
+    same first-byte ownership through msvcrt; POSIX uses advisory flock.
     """
     STATE_LOCK.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + STATE_LOCK_SEC
-    fd: int | None = None
-    while fd is None:
-        try:
-            fd = os.open(STATE_LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode("ascii"))
-        except FileExistsError:
-            if time.monotonic() >= deadline:
-                raise TimeoutError("Agent Notes state is busy")
-            time.sleep(0.03)
+    fd = os.open(STATE_LOCK, os.O_CREAT | os.O_RDWR, 0o600)
     try:
-        yield
-    finally:
-        if fd is not None:
-            os.close(fd)
+        # Windows' byte-range lock needs a byte even in a newly created file.
+        # Concurrent creators write the same sentinel; no state lives here.
+        if os.fstat(fd).st_size == 0:
+            os.write(fd, b"\0")
+        while True:
+            try:
+                _lock_state_fd(fd)
+                break
+            except OSError as exc:
+                if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Agent Notes state is busy") from exc
+                time.sleep(0.03)
         try:
-            STATE_LOCK.unlink()
-        except FileNotFoundError:
-            pass
+            yield
+        finally:
+            _lock_state_fd(fd, release=True)
+    finally:
+        os.close(fd)
 
 
 def load_state() -> dict:
@@ -273,11 +292,28 @@ def receipt_in_inbox(note_key: str) -> str | None:
 
 
 def append_inbox(entry: str) -> None:
+    """Publish a complete flushed inbox under the caller's state_lock.
+
+    Appending in place can expose a receipt marker followed by half a body if
+    a write/flush fails. A retry must never recover that marker as proof of a
+    complete note. Stage the previous bytes and whole new record on the same
+    filesystem instead; a failed stage/replace leaves the live inbox intact.
+    """
     INBOX.parent.mkdir(parents=True, exist_ok=True)
-    with INBOX.open("a", encoding="utf-8") as f:
-        f.write(entry)
-        f.flush()
-        os.fsync(f.fileno())
+    try:
+        previous = INBOX.read_bytes()
+    except FileNotFoundError:
+        previous = b""
+    tmp = INBOX.with_name(INBOX.name + ".tmp")
+    try:
+        with tmp.open("wb") as f:
+            f.write(previous)
+            f.write(entry.encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, INBOX)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def persist_note(note_key: str, text: str, provenance: str) -> str:

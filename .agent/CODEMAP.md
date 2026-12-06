@@ -738,27 +738,34 @@
 
 - L42  f AppsUseLightTheme
 - L51  f InitPalette
-- L124  f S
-- L131  f ApplyModernWindowFrame
-- L150  f GetWinDpi
-- globals: g_hInst (L97), g_hwnd (L98), g_fontUI (L99), g_bgBrush (L100), g_dpi (L101), g_fit (L102), g_hoverBtn (L103), g_showEvent (L104), g_nid (L105), g_trayVisible (L106), g_link (L108), g_cfgDir (L109), g_cfgPath (L110), g_histPath (L111), g_outboxDir (L112), g_status (L113), g_lastOk (L114), g_sending (L115), g_noteHint (L116), g_quitting (L117), g_waitSound (L118), g_seenWait (L119), g_activeWait (L120), g_statusPollActive (L121), g_lastSent (L122)
+- L128  f S
+- L135  f ApplyModernWindowFrame
+- L154  f GetWinDpi
+- globals: g_hInst (L99), g_hwnd (L100), g_hFallback (L101), g_fontUI (L102), g_bgBrush (L103), g_dpi (L104), g_fit (L105), g_hoverBtn (L106), g_showEvent (L107), g_nid (L108), g_trayVisible (L109), g_link (L111), g_cfgDir (L112), g_cfgPath (L113), g_histPath (L114), g_outboxDir (L115), g_receiptDir (L116), g_storageReady (L117), g_sessionOnline (L118), g_status (L119), g_lastOk (L120), g_sending (L121), g_noteHint (L122), g_quitting (L123), g_waitSound (L124), g_seenWait (L125), g_activeWait (L126)
 
 ## agent-notes/src/parts/config_outbox.c
 
-- L1  S config + outbox + receipt history
-- L3  f InitPaths  — ---------------- config + outbox + receipt history ----------------
-- L14  f LoadConfig
-- L20  f SaveConfig
-- L26  f OutboxCount
-- L39  f FileExistsW
-- L58  f HistSave
-- L84  f HistLoad
-- L135  f HistAdd
-- L151  f HistMarkSaved
-- L164  f HistMarkReceiptRead
-- L175  f HistSnip
-- L185  f OutboxAdd
-- globals: g_hist (L55), g_histN (L56)
+- L1  S config + durable outbox + receipt history
+- L5  f NotesPath
+- L12  f FileExistsW
+- L17  f NotesEnsureDirectory
+- L23  f InitPaths
+- L36  f LoadConfig
+- L43  f SaveConfig
+- L53  f NotesWriteAtomic
+- L70  f NotesReadAll
+- L85  f OutboxCountAt
+- L99  f OutboxCount
+- L105  f NotesReceiptLoad
+- L118  f NotesReceiptStore
+- L141  f HistSave
+- L158  f HistLoad
+- L193  f HistAdd
+- L205  f HistMarkReceiptRead
+- L219  f HistRefreshSaved
+- L239  f HistSnip
+- L251  f OutboxAdd
+- globals: g_hist (L138), g_histN (L139)
 
 ## agent-notes/src/parts/emblem.c
 
@@ -769,19 +776,24 @@
 ## agent-notes/src/parts/entry.c
 
 - L1  S entry
+- L8  f NotesClaimInstance
+- globals: g_instanceMutex (L6)
 
 ## agent-notes/src/parts/http_agent.c
 
 - L1  S HTTP to the agent session
-- L6  f JsonStringField
-- L26  f JsonFieldEquals
-- L31  f HttpPostNote
-- L86  f FlushOutbox
-- L174  f HttpGetText
-- L214  f HealthOk
-- L230  f LinkDiscoveryTick
-- L267  f StartFlush
-- globals: g_lastLinkDiscoveryAt (L228)
+- L6  f NotesHttpReadReply
+- L28  f HttpPostNote
+- L81  f HttpGetText
+- L115  S session link discovery
+- L118  f NotesOriginValid
+- L132  f HealthOk
+- L142  f NotesReadHubBranch
+- L152  f LinkDiscoveryTick
+
+## agent-notes/src/parts/outbox_delivery.c
+
+- L4  f FlushOutbox
 
 ## agent-notes/src/parts/ui.c
 
@@ -794,22 +806,27 @@
 - L54  f HitBtn
 - L64  f DrawDot
 - L76  f DeliverySummary
-- L84  f PaintAll
-- L244  f NoteSetHint
-- L251  f NowStamp
+- L85  f PaintAll
+- L246  f NoteSetHint
+- L253  f NowStamp
+- L263  f QueueComposerNote
+- L310  f OpenNotesFallback
 
 ## agent-notes/src/parts/wait_alerts.c
 
-- L21  f AgentNotesTraySync
-- L39  f UpdateAgentNotesTrayTip
-- L50  f AgentNotesTrayInit
-- L63  f AgentNotesTrayRemove
-- L72  f PublishHubWaitRelay
-- L76  f ShowAgentWaitingAlert
-- L94  f ShowAgentNotesTrayMenu
-- L110  f JsonBoolTrue
-- L170  f StartStatusPoll
-- L177  f HandleStatusPoll
+- L12  f AgentNotesTraySync
+- L30  f UpdateAgentNotesTrayTip
+- L41  f AgentNotesTrayInit
+- L54  f AgentNotesTrayRemove
+- L63  f PublishHubWaitRelay
+- L68  f ShowAgentWaitingAlert
+- L86  f ShowAgentNotesTrayMenu
+- L102  S UI-owned single-flight coordinator
+- L156  f StartStatusPoll
+- L197  f StartFlush
+- L204  f HandleStatusPoll
+- L272  f CollectStatusPoll
+- globals: g_networkThread (L103), g_networkStop (L104), g_networkJob (L105), g_flushRequested (L106), g_receiptCursor (L107), g_discoveryAt (L108), g_discoveryBranch (L109)
 
 ## audio-switcher/src/audio_switcher.c
 
@@ -1189,23 +1206,24 @@
 
 ## tools/agent_notes_protocol.py
 
-- L38  f utc_now
-- L43  f empty_state
-- L53  f normalise_state
-- L109  f state_lock
-- L137  f load_state
-- L144  f save_state
-- L167  f set_waiting
-- L177  f clear_waiting
-- L184  f begin_inbox_checkpoint
-- L202  f mark_checkpoint_read
-- L222  f public_status
-- L232  f receipt_status
-- L248  f sanitize_note
-- L261  f receipt_in_inbox
-- L275  f append_inbox
-- L283  f persist_note
-- L328  f initialise_inbox
+- L39  f utc_now
+- L44  f empty_state
+- L54  f normalise_state
+- L109  f _lock_state_fd
+- L121  f state_lock
+- L156  f load_state
+- L163  f save_state
+- L186  f set_waiting
+- L196  f clear_waiting
+- L203  f begin_inbox_checkpoint
+- L221  f mark_checkpoint_read
+- L241  f public_status
+- L251  f receipt_status
+- L267  f sanitize_note
+- L280  f receipt_in_inbox
+- L294  f append_inbox
+- L319  f persist_note
+- L364  f initialise_inbox
 
 ## tools/agent_notes_state.py
 
@@ -1370,7 +1388,13 @@
 
 ## tests/test_agent_notes.py
 
-- L24  f AgentNotesApiTests
+- L28  f AgentNotesApiTests
+- L225  f AgentNotesReceiverLockTests
+- L300  f native_function
+- L309  f NotesNativeCompiler
+- L336  f AgentNotesProtocolTests
+- L359  f AgentNotesNativeReliabilityTests
+- L466  f AgentNotesArchitectureTests
 
 ## tests/test_app_review.py
 
@@ -1494,36 +1518,36 @@
 - L171  f lex_powershell
 - L306  f WindowsDesktopAppsTests
 - L3749  f SuiteFolderInstallTests
-- L5100  f ProjectHubUpdateVisibilityAndBranchFollowingTests
-- L5283  f AudioSwitcherReachabilityTests
-- L5467  f AudioSwitcherSessionSweepTests
-- L5608  f LightingInputTests
-- L5696  f AppOpenFocusTests
-- L5878  f HubLongevityTests
-- L5942  f HubGroupedEntriesTests
-- L6063  f BluetoothAudioEndpointTests
-- L6130  f BluetoothPanelTests
-- L6244  f RadarWindowsLocationTests
-- L6403  f SuiteEmblemRendererTests
-- L6514  f SafetyMutationPropertyTests
-- L6617  f GuardSecurityReportTests
-- L6789  f PublicNameRolloutTests
-- L6932  f LightingStateTests
-- L7085  f LightingColourTests
-- L7218  f LightingReportTests
-- L7305  f LightingMotionTests
-- L7384  f LightingUpdateUiTests
-- L7444  f LightingCadenceTests
-- L7552  f LightingAliveTests
-- L7941  f LightingAliveTraceTests
-- L8076  f LightingAlivePolicyTests
-- L8506  f LightingPlaybackTests
-- L8646  f LightingDeviceReleaseTests
-- L8751  f LightingHeadTrackingTests
-- L8931  f LightingColourLibraryTests
-- L9034  f LightingOutputBalanceTests
-- L9123  f LightingMicrophoneCapabilityTests
-- L9202  f LightingCaptureShortcutTests
+- L5073  f ProjectHubUpdateVisibilityAndBranchFollowingTests
+- L5256  f AudioSwitcherReachabilityTests
+- L5440  f AudioSwitcherSessionSweepTests
+- L5581  f LightingInputTests
+- L5669  f AppOpenFocusTests
+- L5851  f HubLongevityTests
+- L5915  f HubGroupedEntriesTests
+- L6036  f BluetoothAudioEndpointTests
+- L6103  f BluetoothPanelTests
+- L6217  f RadarWindowsLocationTests
+- L6376  f SuiteEmblemRendererTests
+- L6487  f SafetyMutationPropertyTests
+- L6591  f GuardSecurityReportTests
+- L6763  f PublicNameRolloutTests
+- L6906  f LightingStateTests
+- L7059  f LightingColourTests
+- L7192  f LightingReportTests
+- L7279  f LightingMotionTests
+- L7358  f LightingUpdateUiTests
+- L7418  f LightingCadenceTests
+- L7526  f LightingAliveTests
+- L7915  f LightingAliveTraceTests
+- L8050  f LightingAlivePolicyTests
+- L8480  f LightingPlaybackTests
+- L8620  f LightingDeviceReleaseTests
+- L8725  f LightingHeadTrackingTests
+- L8905  f LightingColourLibraryTests
+- L9008  f LightingOutputBalanceTests
+- L9097  f LightingMicrophoneCapabilityTests
+- L9176  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 
