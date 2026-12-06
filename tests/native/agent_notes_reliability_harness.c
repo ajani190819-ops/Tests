@@ -43,7 +43,10 @@ static void finishAll(void) {
     unsigned limit=0;while(g_networkThread){CHECK(++limit<40);finishWorker();}
 }
 static void resetTransport(void) {
+    failOpen=failTimeouts=failConnect=failRequest=0;
     failSend=failReceive=failQuery=failRead=failRedirect=forcedPostCode=appendNulTail=0;
+    forcedDiscoveryCode=forcedHealthCode=forcedStatusCode=0;
+    failHttpPath[0]=0;transportError=12029;
     readFailAfter=-1;postReplyOverride[0]=0;requestAdvance=0;
     setFault(F_NONE,NULL,0);
 }
@@ -294,6 +297,104 @@ static void discovery(void) {
     StartStatusPoll();finishAll();CHECK(discoveryCalls==4&&!wcscmp(g_link,L"https://next.e2b.app"));safeHandles();
 }
 
+static void transport_details(void) {
+    init();int *faults[]={&failOpen,&failTimeouts,&failConnect,&failRequest,&failSend,&failReceive,&failQuery,&failRead,&failRedirect};
+    for(unsigned i=0;i<sizeof(faults)/sizeof(*faults);i++){
+        resetTransport();*faults[i]=1;StatusPollResult job;memset(&job,0,sizeof(job));job.startedAt=tick;
+        char output[128]="must be cleared";
+        if(i<8){
+            phaseWorker=1;int got=HttpGetText(L"https://live.e2b.app/status",output,sizeof(output),&job,NOTES_STAGE_STATUS);phaseWorker=0;
+            CHECK(!got&&!output[0]&&job.requestIssue.stage==NOTES_STAGE_STATUS);
+            CHECK(job.requestIssue.kind==NOTES_ISSUE_WINDOWS&&job.requestIssue.code==12029);safeHandles();
+        }
+        phaseWorker=1;int posted=HttpPostNote(L"https://live.e2b.app",L"/note",L"n-transport-synthetic-0001","synthetic",9,output,sizeof(output),&job);phaseWorker=0;
+        CHECK(!posted&&!output[0]&&job.requestIssue.stage==NOTES_STAGE_POST);
+        CHECK(job.requestIssue.kind==NOTES_ISSUE_WINDOWS&&job.requestIssue.code==12029);safeHandles();
+    }
+    resetTransport();StatusPollResult job;memset(&job,0,sizeof(job));job.startedAt=tick;char output[128];
+    forcedStatusCode=403;phaseWorker=1;CHECK(!HttpGetText(L"https://live.e2b.app/status",output,sizeof(output),&job,NOTES_STAGE_STATUS));phaseWorker=0;
+    CHECK(job.requestIssue.kind==NOTES_ISSUE_HTTP&&job.requestIssue.code==403&&!output[0]);safeHandles();
+    resetTransport();phaseWorker=1;CHECK(HttpGetText(L"https://live.e2b.app/status",output,sizeof(output),&job,NOTES_STAGE_STATUS)>0);phaseWorker=0;
+    CHECK(!job.requestIssue.kind&&!job.requestIssue.code&&strstr(output,"waiting"));safeHandles();
+}
+
+static void discovery_details(void) {
+    init();g_link[0]=selectedBranch[0]=0;wchar_t names[14][80];
+    for(int i=0;i<14;i++)queue(L"Synthetic note retained across discovery failures.",names[i]);
+    wcscpy(editor,L"Keep the next unsent draft intact.");
+    StartStatusPoll();finishAll();
+    CHECK(OutboxCount()==14&&!posts&&!getCalls&&!g_discoveryAt&&!g_sessionOnline);
+    CHECK(g_discoveryIssue.kind==NOTES_ISSUE_NO_BRANCH&&wcsstr(DeliverySummary(),L"Hub"));
+    wcscpy(selectedBranch,L"arena/first-tests");forcedDiscoveryCode=404;StartStatusPoll();finishAll();
+    CHECK(OutboxCount()==14&&discoveryCalls==1&&g_discoveryIssue.stage==NOTES_STAGE_DISCOVERY);
+    CHECK(g_discoveryIssue.kind==NOTES_ISSUE_HTTP&&g_discoveryIssue.code==404&&wcsstr(DeliverySummary(),L"HTTP 404"));
+    StartStatusPoll();finishAll();CHECK(discoveryCalls==1&&wcsstr(DeliverySummary(),L"HTTP 404"));
+    forcedDiscoveryCode=0;forcedHealthCode=503;wcscpy(selectedBranch,L"arena/second-tests");StartStatusPoll();finishAll();
+    CHECK(discoveryCalls==2&&!g_link[0]&&OutboxCount()==14);
+    CHECK(g_discoveryIssue.stage==NOTES_STAGE_HEALTH&&g_discoveryIssue.code==503&&wcsstr(DeliverySummary(),L"HTTP 503"));
+    resetTransport();failSend=1;wcscpy(failHttpPath,L"/health");transportError=12175;tick+=60000;
+    StartStatusPoll();finishAll();CHECK(!g_link[0]&&OutboxCount()==14&&!posts);
+    CHECK(g_discoveryIssue.kind==NOTES_ISSUE_WINDOWS&&g_discoveryIssue.code==12175);
+    CHECK(wcsstr(DeliverySummary(),L"TLS verification failed")&&wcsstr(DeliverySummary(),L"12175"));
+    resetTransport();strcpy(discoveryReply,"https://bad.example/path?private=do-not-display");tick+=60000;StartStatusPoll();finishAll();
+    CHECK(g_discoveryIssue.kind==NOTES_ISSUE_ADDRESS&&OutboxCount()==14&&!posts);
+    CHECK(!wcsstr(DeliverySummary(),L"bad.example")&&!wcsstr(DeliverySummary(),L"private"));
+    for(int i=0;i<14;i++){
+        wchar_t path[512];notePath(path,names[i]);
+        readBytes(path,"Synthetic note retained across discovery failures.",(DWORD)strlen("Synthetic note retained across discovery failures."));
+        CHECK(!g_hist[i].receipt[0]&&!g_hist[i].read);
+    }
+    strcpy(discoveryReply,"https://live.e2b.app\n");tick+=60000;StartStatusPoll();finishAll();
+    CHECK(posts==14&&!OutboxCount()&&g_sessionOnline&&!g_connectionDetail[0]&&!g_discoveryIssue.kind);
+    CHECK(!wcscmp(editor,L"Keep the next unsent draft intact."));
+    for(int i=0;i<14;i++)CHECK(g_hist[i].receipt[0]&&!g_hist[i].read);safeHandles();
+}
+
+static void connection_details(void) {
+    init();QueueComposerNote();finishAll();CHECK(g_lastOk==1&&g_sessionOnline&&!g_connectionDetail[0]);
+    failSend=1;wcscpy(failHttpPath,L"/status");transportError=12007;tick+=15000;StartStatusPoll();finishAll();
+    CHECK(g_lastOk==1&&!g_sessionOnline&&wcsstr(g_connectionDetail,L"Receiver status"));
+    CHECK(wcsstr(DeliverySummary(),L"name lookup failed")&&wcsstr(DeliverySummary(),L"12007"));
+    CHECK(DeliverySummary()==g_connectionDetail&&!wcsstr(DeliverySummary(),L"persistence is confirmed"));
+    resetTransport();strcpy(statusReply,"<html>private response not for UI</html>");StartStatusPoll();finishAll();
+    CHECK(!g_sessionOnline&&wcsstr(DeliverySummary(),L"invalid or incomplete reply"));
+    CHECK(!wcsstr(DeliverySummary(),L"private response")&&!shownAlerts);
+    forcedStatusCode=401;StartStatusPoll();finishAll();CHECK(wcsstr(DeliverySummary(),L"HTTP 401"));
+    resetTransport();strcpy(statusReply,"{\"waiting\":false,\"wait_id\":\"\"}");StartStatusPoll();finishAll();
+    CHECK(g_sessionOnline&&!g_connectionDetail[0]&&wcsstr(DeliverySummary(),L"Receiver is reachable"));
+    CHECK(g_hist[0].receipt[0]&&!g_hist[0].read);safeHandles();
+}
+
+static void delivery_details(void) {
+    init();QueueComposerNote();finishAll();CHECK(posts==1&&!OutboxCount());
+    wchar_t name[80],path[512];queue(L"Unsent synthetic note after a Saved item.",name);notePath(path,name);
+    strcpy(statusReply,"{\"waiting\":true,\"wait_id\":\"w_0123456789abcdef\"}");
+    forcedPostCode=503;unsigned reads=receiptCalls;StartStatusPoll();finishAll();
+    CHECK(g_sessionOnline&&g_activeWait[0]&&OutboxCount()==1&&posts==1&&receiptCalls>reads);
+    CHECK(DeliverySummary()==g_connectionDetail&&wcsstr(DeliverySummary(),L"Note delivery: HTTP 503"));
+    forcedPostCode=429;StartStatusPoll();finishAll();CHECK(wcsstr(DeliverySummary(),L"HTTP 429"));
+    unsigned attempted=postCalls;StartStatusPoll();finishAll();
+    CHECK(postCalls==attempted&&OutboxCount()==1&&wcsstr(DeliverySummary(),L"HTTP 429"));
+    readBytes(path,"Unsent synthetic note after a Saved item.",(DWORD)strlen("Unsent synthetic note after a Saved item."));
+    resetTransport();tick+=60000;StartStatusPoll();finishAll();
+    CHECK(posts==2&&!OutboxCount()&&!g_connectionDetail[0]&&g_sessionOnline);
+    for(int i=0;i<g_histN;i++)CHECK(g_hist[i].receipt[0]&&!g_hist[i].read);safeHandles();
+}
+
+static void detail_bounds(void) {
+    init();wchar_t branch[64];wcscpy(selectedBranch,L"arena/correct-tests");NotesReadHubBranch(branch,64);
+    CHECK(!wcscmp(branch,selectedBranch));wcscpy(selectedBranch,L"arena/invalid?query");NotesReadHubBranch(branch,64);CHECK(!branch[0]);
+    for(unsigned stage=NOTES_STAGE_BRANCH;stage<=NOTES_STAGE_RECEIPT;stage++)for(unsigned kind=NOTES_ISSUE_NONE;kind<=NOTES_ISSUE_NO_BRANCH;kind++){
+        NotesConnectionIssue issue={stage,kind,4294967295u};
+        struct {wchar_t before,text[9],after;} out;out.before=0x1234;out.after=0x5678;for(int i=0;i<9;i++)out.text[i]=L'x';
+        NotesIssueText(&issue,out.text,9);CHECK(out.before==0x1234&&out.after==0x5678);
+        CHECK(out.text[8]==0||(!kind&&!out.text[0]));
+    }
+    wchar_t unchanged[8]=L"keep";NotesConnectionIssue issue={NOTES_STAGE_STATUS,NOTES_ISSUE_HTTP,403};
+    NotesIssueText(&issue,unchanged,1);CHECK(!wcscmp(unchanged,L"keep"));NotesIssueText(&issue,NULL,9);
+    NotesIssueText(NULL,unchanged,8);CHECK(!unchanged[0]);safeHandles();
+}
+
 static void cancellation(void) {
     init();wchar_t name[80];queue(L"An exit or expired job must not lose this.",name);
     StartStatusPoll();FakeHandle *h=threadHandle;CHECK(g_networkJob);
@@ -394,6 +495,11 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"read-receipts"))read_receipts();
     else if(!strcmp(scenario,"waiting"))waiting();
     else if(!strcmp(scenario,"discovery"))discovery();
+    else if(!strcmp(scenario,"transport-details"))transport_details();
+    else if(!strcmp(scenario,"discovery-details"))discovery_details();
+    else if(!strcmp(scenario,"connection-details"))connection_details();
+    else if(!strcmp(scenario,"delivery-details"))delivery_details();
+    else if(!strcmp(scenario,"detail-bounds"))detail_bounds();
     else if(!strcmp(scenario,"cancellation"))cancellation();
     else if(!strcmp(scenario,"start-failures"))start_failures();
     else if(!strcmp(scenario,"local-storage"))local_storage();

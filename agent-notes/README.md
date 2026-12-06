@@ -47,6 +47,17 @@ and a cooperative budget. A down receiver stops the delivery batch after its
 first transport failure; HTTP 429 pauses posts for at least a minute. The
 30-second cooperative budget is **not** a hard per-job or shutdown deadline.
 
+WinHTTP uses Windows' automatic per-user/system proxy selection and failover,
+not just the older machine-only WinHTTP proxy setting. The app does not change
+proxy settings, retry through a forced direct connection, or relax certificate
+checks. The delivery header identifies the failed stage (Hub branch, session
+discovery, receiver health/status, or note delivery) and preserves its HTTP or
+Windows error code. Discovery errors survive the one-minute throttle; HTTP 429
+remains visible during its backoff. A new successful check clears stale errors.
+Previously Saved activity is not displayed as proof the receiver is online now.
+These transport corrections do not establish the cause of the owner's reported
+connection failure or prove delivery from that PC.
+
 **Open shared Notes fallback** is a separate, keyboard-accessible browser action
 below recent activity. It opens the authorized [Agent Notes - Tests repo](https://docs.google.com/document/d/1XRzQ4yhq2slvH1E2r2t9c7uK-vGcI1EBAxQOmSZArN8/edit)
 document; it does not send, copy, upload or clear your draft or outbox. Copy the
@@ -85,6 +96,20 @@ cross-process lock before returning Saved. Its persistent lock file is not an
 unlink it while receiver/checkpoint processes are using it. When upgrading from
 the older PID-sentinel implementation, stop the old receiver before starting
 the new one so the two locking schemes never run together.
+
+A localhost HTTP 200 is only local readiness. Independently check the published
+GitHub discovery file and public `/health` and `/status` before claiming public
+reachability. If those checks are unavailable/fail, or the Windows client still
+reports Queued/unverified, leave delivery acceptance OPEN; do not clear its
+queue, invent Read receipts, or replace the active receiver with duplicates.
+
+The maintainer's isolated native WinHTTP/INI kit is
+`tools/test_agent_notes_windows.py` (preinstalled Windows Python +
+`ziglang==0.17.1`). It uses a disposable profile and memory-only loopback server,
+not the installed app or real notes. Its optional explicit `--probe-branch`
+performs only public discovery/health/status GETs, never note POSTs. The Notes
+CI gate/probe follows the same boundary. A passing remote native fixture or
+public probe is still not delivery acceptance on the owner's PC.
 
 Local health, synthetic fault replays and a Saved/Read round trip are **not**
 owner-device/public-network delivery or native Windows acceptance. Sleeping or

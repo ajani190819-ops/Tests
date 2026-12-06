@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 
 from tools import agent_notes_protocol as protocol
 from tools import notes_server
+from tools import test_agent_notes_windows as native_windows
 
 
 class AgentNotesApiTests(unittest.TestCase):
@@ -371,7 +372,7 @@ class AgentNotesNativeReliabilityTests(NotesNativeCompiler):
             "notes_delivery_subject.h": (parts / "outbox_delivery.c").read_text(),
             "notes_worker_subject.h": watch[watch.index("/* ---------------- UI-owned single-flight coordinator"):],
             "notes_composer_subject.h": "\n".join(native_function(ui, name) for name in
-                ("NoteSetHint", "NowStamp", "QueueComposerNote", "OpenNotesFallback")),
+                ("NoteSetHint", "NowStamp", "QueueComposerNote", "OpenNotesFallback", "DeliverySummary")),
             "notes_singleton_subject.h": "static HANDLE g_instanceMutex = NULL;\n" + native_function(entry, "NotesClaimInstance"),
         })
 
@@ -426,6 +427,21 @@ class AgentNotesNativeReliabilityTests(NotesNativeCompiler):
     def test_discovery_recovers_a_stale_link_but_rejects_html_and_honors_branch_changes(self):
         self.run_scenario("discovery")
 
+    def test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup(self):
+        self.run_scenario("transport-details")
+
+    def test_fourteen_notes_survive_missing_branch_discovery_http_and_tls_failures_then_recover(self):
+        self.run_scenario("discovery-details")
+
+    def test_current_status_failure_replaces_historical_saved_and_never_displays_response_text(self):
+        self.run_scenario("connection-details")
+
+    def test_post_failure_survives_receipt_queries_and_429_backoff_until_real_retry(self):
+        self.run_scenario("delivery-details")
+
+    def test_issue_text_is_bounded_and_branch_reads_use_the_actual_hub_section_and_path(self):
+        self.run_scenario("detail-bounds")
+
     def test_exit_and_expired_budget_keep_the_source_and_do_not_release_a_live_job(self):
         self.run_scenario("cancellation")
 
@@ -461,6 +477,139 @@ class AgentNotesNativeReliabilityTests(NotesNativeCompiler):
 
     def test_browser_fallback_is_explicit_and_never_uploads_or_clears_the_draft(self):
         self.run_scenario("fallback")
+
+
+class AgentNotesWindowsKitTests(unittest.TestCase):
+    def fixture_result(self):
+        return {"schema": "tests.agent-notes-windows.v1", "checks": 40, "owner_acceptance": False,
+                **{name: True for name in native_windows.FIXTURE_FIELDS}}
+
+    def test_native_fixture_result_requires_all_flags_count_and_actual_success_exit(self):
+        good = self.fixture_result()
+        self.assertIs(native_windows.validate_fixture_result(good, 0), good)
+        for field in native_windows.FIXTURE_FIELDS:
+            for value in (False, 1, None):
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    native_windows.validate_fixture_result(dict(good, **{field: value}), 0)
+        for changes, code in (({"owner_acceptance": True}, 0), ({"checks": True}, 0),
+                              ({"checks": 0}, 0), ({"schema": "wrong"}, 0), ({}, 1), ({}, True)):
+            with self.subTest(changes=changes, code=code), self.assertRaises(ValueError):
+                native_windows.validate_fixture_result(dict(good, **changes), code)
+
+    def test_public_probe_failure_is_evidence_not_success_and_cannot_grant_owner_acceptance(self):
+        good = {"schema": "tests.agent-notes-public-probe.v1", "native_windows": True, "read_only": True,
+                "discovery_verified": True, "status_verified": True, "stage": 4, "kind": 0, "code": 0,
+                "owner_acceptance": False}
+        failed = dict(good, discovery_verified=False, status_verified=False, stage=3, kind=2, code=403)
+        self.assertIs(native_windows.validate_probe_result(good, 0), good)
+        self.assertIs(native_windows.validate_probe_result(failed, 2), failed)
+        for data, code in ((failed, 0), (good, 2), (dict(good, owner_acceptance=True), 0),
+                           (dict(good, discovery_verified=False), 2), (dict(good, kind=2), 0),
+                           (dict(good, read_only=False), 0),
+                           (dict(good, stage=True), 0), (dict(failed, code=-1), 2),
+                           (dict(good, status_verified=1), 0), (dict(failed, kind=0), 2)):
+            with self.subTest(data=data, code=code), self.assertRaises(ValueError):
+                native_windows.validate_probe_result(data, code)
+
+    def test_non_windows_execution_fails_before_output_or_profile_creation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = pathlib.Path(folder) / "new-native-output"
+            with mock.patch.object(native_windows.os, "name", "posix"), mock.patch.object(
+                    native_windows.importlib.metadata, "version", side_effect=AssertionError("native guard must run first")):
+                with self.assertRaisesRegex(ValueError, "Real Windows required"):
+                    native_windows.run_review(str(output), "arena/synthetic-tests")
+            self.assertFalse(output.exists())
+
+    def test_output_is_new_absolute_and_outside_the_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = pathlib.Path(folder) / "new-output"
+            self.assertEqual(native_windows.validate_output(output), output.resolve())
+            for bad in (folder, ROOT / "not-created-fixture-output", pathlib.Path("relative-output")):
+                with self.subTest(path=str(bad)), self.assertRaises(ValueError):
+                    native_windows.validate_output(bad)
+            self.assertFalse(output.exists())
+            self.assertFalse((ROOT / "not-created-fixture-output").exists())
+            profile = native_windows.create_fixture_profile(output)
+            before = native_windows.profile_snapshot(profile)
+            config = (profile / "ProjectHub" / "config.ini").read_bytes()
+            self.assertIn(config[:2], (b"\xff\xfe", b"\xfe\xff"))
+            decoded = config.decode("utf-16")
+            self.assertEqual(decoded, "[Other]\r\nBranch=wrong-section\r\n[Update]\r\nBranch=arena/fixture-tests\r\n")
+            self.assertNotIn("\r\r\n", decoded)
+            self.assertEqual((profile / "AgentNotes/outbox/n-sentinel-00000001.txt").read_bytes(),
+                             b"Untouched synthetic outbox sentinel")
+            self.assertEqual(native_windows.profile_snapshot(profile), before)
+
+    def test_native_source_compiles_actual_product_and_public_mode_is_get_only(self):
+        source = (ROOT / "tests/native/agent_notes_windows_transport.c").read_text()
+        self.assertIn('#include "../../agent-notes/src/agent_notes.c"', source)
+        self.assertIn("NOTES_WINDOWS_FIXTURE_PROFILE", source)
+        self.assertIn('L"http://127.0.0.1:"', source)
+        public = source[source.index("static int PublicProbe("):source.index("int wmain(")]
+        for forbidden in ("HttpPostNote(", "FlushOutbox(", "NotesReadHubBranch(", "CreateFileW("):
+            self.assertNotIn(forbidden, public)
+        for expected in ("LinkDiscoveryTick(&job)", "NOTES_STAGE_STATUS", 'owner_acceptance\\\":false'):
+            self.assertIn(expected, public)
+        runner = (ROOT / "tools/test_agent_notes_windows.py").read_text()
+        self.assertIn('if os.name != "nt":', runner)
+        self.assertIn('ZIG_VERSION = "0.17.1"', runner)
+        self.assertIn('"--probe-branch"', runner)
+        self.assertNotIn('"--probe-url"', runner)
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertEqual((ROOT / "docs/ci/ci.yml").read_bytes(),
+                         (ROOT / ".github/workflows/ci.yml").read_bytes())
+        self.assertIn("python tools/test_agent_notes_windows.py @nativeArgs", workflow)
+        self.assertIn("notes_public_probe:", workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.notes_public_probe", workflow)
+        self.assertIn("if ($env:NOTES_PUBLIC_PROBE -eq 'true')", workflow)
+        self.assertNotIn("tools/test_app_review_windows.py", workflow)
+        self.assertNotIn("tools/test_weather_radar_windows.py", workflow)
+        http = (ROOT / "agent-notes/src/parts/http_agent.c").read_text()
+        self.assertIn("WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY", native_function(http, "NotesHttpOpen"))
+        for forbidden in ("WINHTTP_ACCESS_TYPE_NO_PROXY", "SECURITY_FLAG_IGNORE", "WINHTTP_OPTION_SECURITY_FLAGS"):
+            self.assertNotIn(forbidden, http)
+        ui = (ROOT / "agent-notes/src/parts/ui.c").read_text()
+        summary = native_function(ui, "DeliverySummary")
+        self.assertNotIn("g_lastOk", summary)
+        self.assertIn("g_connectionDetail[0] || !g_sessionOnline ? COL_WARN : COL_GOOD", ui)
+
+    def test_loopback_fixture_contract_has_exact_query_utf8_headers_dedup_and_redirect_target_counter(self):
+        from http.client import HTTPConnection
+        server = native_windows.NotesTransportFixture()
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        connection = HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+        try:
+            connection.request("GET", "/echo?ticket=fixture%2Fone&n=2")
+            response = connection.getresponse()
+            self.assertEqual((response.status, response.read()), (200, b"query-ok"))
+            headers = {"Content-Type": "text/plain; charset=utf-8", "X-Agent-Note-Key": native_windows.FIXTURE_KEY}
+            replies = []
+            for _ in range(2):
+                connection.request("POST", "/note", native_windows.FIXTURE_BODY, headers)
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                replies.append(json.loads(response.read()))
+            self.assertEqual(replies[0], replies[1])
+            self.assertEqual(server.notes, {native_windows.FIXTURE_KEY: native_windows.FIXTURE_BODY})
+            self.assertEqual(server.note_posts, 2)
+            connection.request("POST", "/redirect-note", native_windows.FIXTURE_BODY, headers)
+            response = connection.getresponse()
+            self.assertEqual(response.status, 307)
+            self.assertEqual(response.getheader("Location"), "/must-not-receive-note")
+            response.read()
+            self.assertTrue(server.query_seen)
+            self.assertEqual(server.redirect_targets, 0)
+            connection.request("POST", "/note", b"not the synthetic fixture payload", headers)
+            response = connection.getresponse()
+            self.assertEqual(response.status, 400)
+            response.read()
+            self.assertEqual(server.note_posts, 2)
+        finally:
+            connection.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
 
 
 class AgentNotesArchitectureTests(unittest.TestCase):

@@ -57,3 +57,6 @@ or different released builds may offer an update. The live Notes inbox
 commits and before a final push. Reuse `tools/notes_server.py` when it already
 listens on 8765, then refresh `.agent/AGENT_LINK.txt` from `$E2B_SANDBOX_ID`
 when available so Agent Notes discovers delivery automatically.
+
+Local health is readiness only. Public/Windows delivery stays OPEN until
+independently verified; never infer Saved/Read.

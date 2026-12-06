@@ -71,9 +71,9 @@ Save/M4 confirmed. No additional log request. NEXT Notes -> Print Screen.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes refactor: editable during I/O; atomic queue/receipt proof, Saved!=Read.
-  `agent-notes/README.md`; native acceptance OPEN. Sound opt-in/user-opened/
-  no startup; keep receipts/wait checkpoints.
+- Notes: OS proxy/staged errors; owner delivery still OPEN.
+  Editable I/O/atomic queue+receipts/Saved!=Read; `agent-notes/README.md`.
+  User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;

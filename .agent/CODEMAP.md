@@ -782,14 +782,18 @@
 ## agent-notes/src/parts/http_agent.c
 
 - L1  S HTTP to the agent session
-- L6  f NotesHttpReadReply
-- L28  f HttpPostNote
-- L81  f HttpGetText
-- L115  S session link discovery
-- L118  f NotesOriginValid
-- L132  f HealthOk
-- L142  f NotesReadHubBranch
-- L152  f LinkDiscoveryTick
+- L3  f NotesRequestBegin  — ---------------- HTTP to the agent session ----------------
+- L9  f NotesRequestFailed
+- L15  f NotesWindowsFailed
+- L21  f NotesHttpOpen
+- L39  f NotesHttpReadReply
+- L63  f HttpPostNote
+- L123  f HttpGetText
+- L162  S session link discovery
+- L165  f NotesOriginValid
+- L179  f HealthOk
+- L194  f NotesReadHubBranch
+- L204  f LinkDiscoveryTick
 
 ## agent-notes/src/parts/outbox_delivery.c
 
@@ -807,10 +811,10 @@
 - L64  f DrawDot
 - L76  f DeliverySummary
 - L85  f PaintAll
-- L246  f NoteSetHint
-- L253  f NowStamp
-- L263  f QueueComposerNote
-- L310  f OpenNotesFallback
+- L247  f NoteSetHint
+- L254  f NowStamp
+- L264  f QueueComposerNote
+- L311  f OpenNotesFallback
 
 ## agent-notes/src/parts/wait_alerts.c
 
@@ -822,11 +826,11 @@
 - L68  f ShowAgentWaitingAlert
 - L86  f ShowAgentNotesTrayMenu
 - L102  S UI-owned single-flight coordinator
-- L156  f StartStatusPoll
-- L197  f StartFlush
-- L204  f HandleStatusPoll
-- L272  f CollectStatusPoll
-- globals: g_networkThread (L103), g_networkStop (L104), g_networkJob (L105), g_flushRequested (L106), g_receiptCursor (L107), g_discoveryAt (L108), g_discoveryBranch (L109)
+- L164  f StartStatusPoll
+- L206  f StartFlush
+- L213  f HandleStatusPoll
+- L292  f CollectStatusPoll
+- globals: g_networkThread (L103), g_networkStop (L104), g_networkJob (L105), g_flushRequested (L106), g_receiptCursor (L107), g_discoveryAt (L108), g_discoveryBranch (L109), g_discoveryIssue (L110), g_connectionDetail (L111)
 
 ## audio-switcher/src/audio_switcher.c
 
@@ -1338,6 +1342,20 @@
 
 - L18  f sync
 
+## tools/test_agent_notes_windows.py
+
+- L33  f NotesTransportFixture
+- L45  f NotesFixtureHandler
+- L106  f validate_fixture_result
+- L119  f validate_probe_result
+- L141  f validate_output
+- L159  f profile_snapshot
+- L164  f create_fixture_profile
+- L175  f run_command
+- L190  f one_json
+- L197  f run_review
+- L252  f main
+
 ## tools/test_app_review_windows.py
 
 - L32  f validate_native_result
@@ -1388,13 +1406,14 @@
 
 ## tests/test_agent_notes.py
 
-- L28  f AgentNotesApiTests
-- L225  f AgentNotesReceiverLockTests
-- L300  f native_function
-- L309  f NotesNativeCompiler
-- L336  f AgentNotesProtocolTests
-- L359  f AgentNotesNativeReliabilityTests
-- L466  f AgentNotesArchitectureTests
+- L29  f AgentNotesApiTests
+- L226  f AgentNotesReceiverLockTests
+- L301  f native_function
+- L310  f NotesNativeCompiler
+- L337  f AgentNotesProtocolTests
+- L360  f AgentNotesNativeReliabilityTests
+- L482  f AgentNotesWindowsKitTests
+- L615  f AgentNotesArchitectureTests
 
 ## tests/test_app_review.py
 
@@ -1518,36 +1537,36 @@
 - L171  f lex_powershell
 - L306  f WindowsDesktopAppsTests
 - L3749  f SuiteFolderInstallTests
-- L5073  f ProjectHubUpdateVisibilityAndBranchFollowingTests
-- L5256  f AudioSwitcherReachabilityTests
-- L5440  f AudioSwitcherSessionSweepTests
-- L5581  f LightingInputTests
-- L5669  f AppOpenFocusTests
-- L5851  f HubLongevityTests
-- L5915  f HubGroupedEntriesTests
-- L6036  f BluetoothAudioEndpointTests
-- L6103  f BluetoothPanelTests
-- L6217  f RadarWindowsLocationTests
-- L6376  f SuiteEmblemRendererTests
-- L6487  f SafetyMutationPropertyTests
-- L6591  f GuardSecurityReportTests
-- L6763  f PublicNameRolloutTests
-- L6906  f LightingStateTests
-- L7059  f LightingColourTests
-- L7192  f LightingReportTests
-- L7279  f LightingMotionTests
-- L7358  f LightingUpdateUiTests
-- L7418  f LightingCadenceTests
-- L7526  f LightingAliveTests
-- L7915  f LightingAliveTraceTests
-- L8050  f LightingAlivePolicyTests
-- L8480  f LightingPlaybackTests
-- L8620  f LightingDeviceReleaseTests
-- L8725  f LightingHeadTrackingTests
-- L8905  f LightingColourLibraryTests
-- L9008  f LightingOutputBalanceTests
-- L9097  f LightingMicrophoneCapabilityTests
-- L9176  f LightingCaptureShortcutTests
+- L5076  f ProjectHubUpdateVisibilityAndBranchFollowingTests
+- L5259  f AudioSwitcherReachabilityTests
+- L5443  f AudioSwitcherSessionSweepTests
+- L5584  f LightingInputTests
+- L5672  f AppOpenFocusTests
+- L5854  f HubLongevityTests
+- L5918  f HubGroupedEntriesTests
+- L6039  f BluetoothAudioEndpointTests
+- L6106  f BluetoothPanelTests
+- L6220  f RadarWindowsLocationTests
+- L6379  f SuiteEmblemRendererTests
+- L6490  f SafetyMutationPropertyTests
+- L6594  f GuardSecurityReportTests
+- L6766  f PublicNameRolloutTests
+- L6909  f LightingStateTests
+- L7062  f LightingColourTests
+- L7195  f LightingReportTests
+- L7282  f LightingMotionTests
+- L7361  f LightingUpdateUiTests
+- L7421  f LightingCadenceTests
+- L7529  f LightingAliveTests
+- L7918  f LightingAliveTraceTests
+- L8053  f LightingAlivePolicyTests
+- L8483  f LightingPlaybackTests
+- L8623  f LightingDeviceReleaseTests
+- L8728  f LightingHeadTrackingTests
+- L8908  f LightingColourLibraryTests
+- L9011  f LightingOutputBalanceTests
+- L9100  f LightingMicrophoneCapabilityTests
+- L9179  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

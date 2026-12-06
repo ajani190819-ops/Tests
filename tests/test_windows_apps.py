@@ -4430,7 +4430,10 @@ class SuiteFolderInstallTests(unittest.TestCase):
         self.assertIn("HistMarkReceiptRead", config_c)
         self.assertIn("Saved", ui_c)
         self.assertIn("Read", ui_c)
-        self.assertIn("Inbox persistence is confirmed; read acknowledgement follows separately.", ui)
+        self.assertIn("Receiver is reachable. Saved and Read are separate receipts.", ui)
+        summary = ui[ui.index("static const wchar_t *DeliverySummary(void)"):ui.index("static void PaintAll(")]
+        self.assertNotIn("g_lastOk", summary, "historical Saved cannot stand in for current receiver reachability")
+        self.assertIn("if (g_connectionDetail[0]) return g_connectionDetail;", summary)
 
         # A regular Windows notification-area visual is the alert. Sound is
         # quiet by default through NIIF_NOSOUND, persists only if selected,

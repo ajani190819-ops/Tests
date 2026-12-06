@@ -5,6 +5,11 @@ on:
     branches: [main, 'arena/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      notes_public_probe:
+        description: 'Read-only Notes discovery/health/status probe; never POST a note'
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -70,3 +75,41 @@ jobs:
       - name: Exercise isolated Lighting startup, master-channel and saved-state adapters
         shell: powershell
         run: ./tests/lighting_engine_state.ps1
+
+      - name: Set up Python for isolated Notes transport fixtures
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned Notes fixture compiler
+        shell: powershell
+        run: |
+          python -m pip install ziglang==0.17.1
+          if ($LASTEXITCODE -ne 0) { throw "Notes fixture compiler install failed" }
+
+      - name: Exercise isolated native Agent Notes WinHTTP and INI boundaries
+        shell: powershell
+        env:
+          NOTES_PUBLIC_PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.notes_public_probe }}
+          NOTES_PROBE_BRANCH: ${{ github.ref_name }}
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP "AgentNotes-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $nativeArgs = @('--output', $output)
+          if ($env:NOTES_PUBLIC_PROBE -eq 'true') {
+              $nativeArgs += @('--probe-branch', $env:NOTES_PROBE_BRANCH)
+          }
+          python tools/test_agent_notes_windows.py @nativeArgs
+          if ($LASTEXITCODE -ne 0) { throw "Notes native fixture or explicitly requested public probe failed; not a pass" }
+
+      - name: Retain Notes transport metadata, never owner notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/notes-windows.json
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/public-probe.log
+          if-no-files-found: warn
+          retention-days: 7

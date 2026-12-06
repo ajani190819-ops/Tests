@@ -69,8 +69,9 @@ Use the dependency-equipped interpreter for the full mutation baseline (Shapely
 is required). Do not edit sources, rebuild outputs or commit during a mutation
 campaign. Full JSON/logs/native scratch builds belong outside Git.
 
-The focused module contains 49 methods: seven local API, three real-process lock,
-six architecture, five actual-C protocol and 28 actual-C reliability tests.
+The focused module contains 60 methods: seven local API, three real-process lock,
+six architecture, five actual-C protocol, 33 actual-C reliability and six native-
+kit validator/fixture-contract tests.
 The harness compiles unmodified production function/header bodies with strict
 C11 warnings; only Windows/filesystem/HTTP/thread/UI dependencies are synthetic.
 It includes 25,000 deterministic parser-fuzz inputs/canaries, 64-note history-free
@@ -78,9 +79,10 @@ queues, restart boundaries, disk/write/flush/rename/delete faults, invalid/short
 responses and local files, backoff, late submission, actual-exit collection,
 read-save rollback, optional notifications, discovery and single-writer cases.
 
-33 protocol/reliability scenarios also run under AddressSanitizer and UBSan,
-with leak detection and recorded production-source hashes. Three actual old-code
-replays expose failed queue/history ownership and a permanently queued orphan;
+All 38 protocol/reliability scenarios pass AddressSanitizer and UBSan, with leak
+detection and all 12 production-source hashes recorded for this follow-up.
+Three actual old-code replays from the prior refactor exposed failed queue/history
+ownership and a permanently queued orphan;
 a fourth reproduces an abruptly terminated receiver's permanent PID-sentinel
 lock. These are regression demonstrations, not owner-device observations.
 A first 67-case mutation pass found an unprotected generic-outage loop; adding
@@ -92,7 +94,7 @@ public download and CI results must be recorded from the final verified commit,
 not borrowed from the earlier 1658-case capture-key release. The Notes refactor
 does not change Lighting/Hub/Guard/Weather behavior or certify their hardware.
 
-## Verified software record
+## Prior refactor software record (b44b9be; historical)
 
 - All eight Windows targets forced through the cross-compiler/linker; full
   uncached repository checks pass in both dependency states. Only Notes' EXE
@@ -117,6 +119,95 @@ does not change Lighting/Hub/Guard/Weather behavior or certify their hardware.
 These are software/synthetic results, not the Windows acceptance below. Public
 release/CI readback belongs to the exact published marker, recorded separately
 in the Project Guide/Master task list after it succeeds.
+
+## Transport follow-up: visible cause, normal Windows proxy selection
+
+The old machine-only proxy mode is replaced by Windows automatic per-user/
+system proxy discovery and failover. There is no NO_PROXY retry, proxy-setting
+write, certificate-ignore flag, authentication-token publication or security
+workaround. Timeout setup must succeed before a request proceeds. Capture the
+original Windows error before closing handles; preserve HTTP refusals and
+malformed/incomplete replies separately. Only fixed stage/kind enums and numeric
+codes enter the UI snapshot, never response text, note bodies, keys or URLs.
+
+Discovery failures survive their minute throttle; branch changes retry at once.
+A failed POST cause survives subsequent receipt queries and active HTTP429
+backoff. Recovery clears stale errors. Historical Saved no longer makes the
+header look currently connected. Existing queue/draft/receipt/wait/single-writer
+rules are unchanged. The reported owner-device connection incident remains OPEN;
+this is not a measured diagnosis of that PC's proxy or the public ingress.
+
+The synthetic boundaries now assert the actual Hub INI section/path and the
+same automatic-proxy choice for GET and POST. Five new actual-source scenarios
+exercise each WinHTTP construction/request/read failure, error retention before
+cleanup, 14 retained queue items across branch/HTTP/TLS failures, staged recovery,
+historical-Saved masking, malformed body privacy, receipt polling, backoff and
+bounded text. The full mutation record must be taken from this follow-up, not
+borrowed from the historical 1726-case result above.
+
+### Verified transport software record
+
+- All 60 focused methods and 38 ASan+UBSan/leak-detection scenarios pass, with
+  all 12 production-source hashes recorded. All eight Windows targets were
+  forced through the cross-compiler/linker; uncached repository checks pass in
+  both dependency states. The native fixture also strictly cross-links, which
+  alone is not Windows runtime evidence.
+- Full **1753/1753** mutations detected, with zero survivors, stale entries,
+  mutation/gate errors, skips or infrastructure failures. Clean **599-test**
+  pre/post gates; independently audited **449 files / 107 mutation sources**
+  restored exactly. All 1726 previous IDs/order/labels/routes remain; one
+  equivalent `notes-rel-http-read-error` needle port and 27 appended transport/
+  native-kit protections. One worker, no verdict cache; 1823.224 seconds.
+  Canonical registry SHA-256:
+  `dfa1c883ebc34b773c6791992c81a14c6b3f4256d8f54788d6755ab005180161`.
+- Only Notes' EXE changes: 155,648 bytes, SHA-256
+  `1e5ff71d9540c3d3127e87f8479ef79911c7cfdd9eff829b281d4db258c3c0fd`.
+  All eight manifests, Notes icons/imports, other seven EXEs, Lighting's embedded
+  Aura/model/trainer, shared art and protected pending patches are unchanged.
+
+Hosted Windows fixture/public-probe results are additional, separately scoped
+proof tied to the exact release CI run in the Project Guide/Master. They cannot
+close owner-device delivery or desktop/NTFS/power-loss acceptance, nor establish
+the cause of the reported connection failure.
+
+### Native WinHTTP/INI kit and explicit public probe
+
+On a controlled Windows test host with Python and `ziglang==0.17.1` already
+installed (not the owner's live profile), run PowerShell:
+
+```powershell
+$output = Join-Path $env:TEMP ("AgentNotes-native-" + [guid]::NewGuid())
+python tools/test_agent_notes_windows.py --output $output
+# Explicit, read-only public reachability check, not a note send:
+$probe = Join-Path $env:TEMP ("AgentNotes-probe-" + [guid]::NewGuid())
+$branch = git branch --show-current
+python tools/test_agent_notes_windows.py --output $probe --probe-branch $branch
+```
+
+The kit compiles the actual Notes translation unit but never calls its UI entry
+point or starts an installed suite app. The fixture EXE refuses non-loopback
+POST targets and requires the isolated profile marker. A memory-only local server
+independently checks exact query text, UTF-8 body/headers and stable-key retries;
+real WinHTTP checks status, invalid/overlong replies, disabled POST redirects and
+HTTP429. Hashes prove the disposable Hub config/outbox sentinel is unchanged.
+The runner refuses non-Windows execution, existing/in-repo/reparse output paths
+and arbitrary public probe URLs; it installs nothing or uploads nothing itself.
+Reports include source/fixture hashes and explicit owner_acceptance=false.
+
+The Notes-only Windows CI gate runs that synthetic native fixture. A manually
+requested Repository Checks run with notes_public_probe=true additionally GETs
+the branch discovery file, candidate health and generic status through the actual
+client transport. It never POSTs notes or exposes a body, URL, key or wait ID in
+its public result. A failed requested probe exits nonzero and remains a failure,
+not a passing fixture or owner-device verdict. Fixed fixture/compiler diagnostics
+and metadata only are retained, not owner app files. If workflow permission is
+refused, do not reroute these steps through unrelated scripts or deferred App
+Review/Radar CI; retain the manual kit and report that limitation honestly.
+
+A local `/health` pass is readiness only. Verify the published discovery content
+and independent public health/status before claiming public reachability. Probe
+restrictions, ingress/auth/routing and owner-device networking are not the same
+failure, and an unavailable probe identifies none of them on its own.
 
 ## Remaining native acceptance (maintainer, not a new owner log request)
 

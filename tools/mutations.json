@@ -16772,7 +16772,7 @@
  {
   "id": "notes-rel-http-read-error",
   "file": "agent-notes/src/parts/http_agent.c",
-  "old": "        if (!WinHttpReadData(req, dst, space, &got)) break;",
+  "old": "        if (!WinHttpReadData(req, dst, space, &got)) { NotesWindowsFailed(job); break; }",
   "new": "        if (!WinHttpReadData(req, dst, space, &got)) { out[used] = 0; return used; }",
   "label": "A complete-looking prefix is trusted after the response read failed",
   "tests": [
@@ -17257,6 +17257,276 @@
   "new": "        os.close(fd)\n        STATE_LOCK.unlink(missing_ok=True)\n\n\ndef load_state",
   "tests": [
    "tests.test_agent_notes.AgentNotesReceiverLockTests.test_live_cross_process_owner_is_not_bypassed_or_unlinked"
+  ]
+ },
+ {
+  "id": "notes-net-automatic-proxy",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY",
+  "new": "WINHTTP_ACCESS_TYPE_DEFAULT_PROXY",
+  "label": "Notes transport: ignore per-user/automatic Windows proxy selection",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-checked-timeouts",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "if (!WinHttpSetTimeouts(ses, 4000, 4000, 6000, 6000))",
+  "new": "if (0 && !WinHttpSetTimeouts(ses, 4000, 4000, 6000, 6000))",
+  "label": "Notes transport: continue after the timeout setup fails",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-windows-error",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "DWORD error = GetLastError();",
+  "new": "DWORD error = 0;",
+  "label": "Notes transport: lose the original Windows error before cleanup",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-numeric-cause",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "job->requestIssue.code = code;",
+  "new": "job->requestIssue.code = 0;",
+  "label": "Notes transport: discard the original HTTP or OS code",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-fresh-request",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "job->requestIssue.kind = NOTES_ISSUE_NONE;",
+  "new": "/* keep the previous request cause */",
+  "label": "Notes transport: carry an old failure into a successful request",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-get-http-code",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "else if (code != 200) NotesRequestFailed(job, NOTES_ISSUE_HTTP, code);",
+  "new": "else if (code == 999) NotesRequestFailed(job, NOTES_ISSUE_HTTP, code);",
+  "label": "Notes transport: treat refused GET replies as valid",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-post-http-code",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "            if (code != 200) NotesRequestFailed(job, NOTES_ISSUE_HTTP, code);",
+  "new": "            if (0) NotesRequestFailed(job, NOTES_ISSUE_HTTP, code);",
+  "label": "Notes transport: erase the POST refusal code",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_post_failure_survives_receipt_queries_and_429_backoff_until_real_retry"
+  ]
+ },
+ {
+  "id": "notes-net-read-error-code",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "{ NotesWindowsFailed(job); break; }",
+  "new": "{ break; }",
+  "label": "Notes transport: replace a read transport error with a generic invalid reply",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_get_and_post_honor_windows_proxy_and_capture_each_api_failure_before_cleanup"
+  ]
+ },
+ {
+  "id": "notes-net-missing-branch",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "NotesRequestFailed(job, NOTES_ISSUE_NO_BRANCH, 0);",
+  "new": "NotesRequestFailed(job, NOTES_ISSUE_NONE, 0);",
+  "label": "Notes transport: hide a missing selected Hub branch",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_fourteen_notes_survive_missing_branch_discovery_http_and_tls_failures_then_recover"
+  ]
+ },
+ {
+  "id": "notes-net-invalid-origin-cause",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "NotesRequestFailed(job, NOTES_ISSUE_ADDRESS, 0);",
+  "new": "NotesRequestFailed(job, NOTES_ISSUE_NONE, 0);",
+  "label": "Notes transport: hide malformed session discovery output",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_fourteen_notes_survive_missing_branch_discovery_http_and_tls_failures_then_recover"
+  ]
+ },
+ {
+  "id": "notes-net-discovery-snapshot",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    result->discoveryIssue = g_discoveryIssue;",
+  "new": "    /* omit throttled discovery cause */",
+  "label": "Notes transport: lose the cause on the next throttled poll",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_fourteen_notes_survive_missing_branch_discovery_http_and_tls_failures_then_recover"
+  ]
+ },
+ {
+  "id": "notes-net-discovery-publish",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    g_discoveryIssue = result->discoveryIssue;",
+  "new": "    /* omit UI-owned discovery cause */",
+  "label": "Notes transport: forget the failed discovery result",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_fourteen_notes_survive_missing_branch_discovery_http_and_tls_failures_then_recover"
+  ]
+ },
+ {
+  "id": "notes-net-status-cause",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "        if (!result->statusOk) result->receiverIssue = result->requestIssue;",
+  "new": "        /* omit current status failure */",
+  "label": "Notes transport: fail to publish a failed current status request",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_current_status_failure_replaces_historical_saved_and_never_displays_response_text"
+  ]
+ },
+ {
+  "id": "notes-net-invalid-status-cause",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "            } else NotesRequestFailed(result, NOTES_ISSUE_REPLY, 0);",
+  "new": "            } /* ignore an invalid status body */",
+  "label": "Notes transport: hide an invalid 200 status reply",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_current_status_failure_replaces_historical_saved_and_never_displays_response_text"
+  ]
+ },
+ {
+  "id": "notes-net-post-before-receipts",
+  "file": "agent-notes/src/parts/outbox_delivery.c",
+  "old": "            job->receiverIssue = job->requestIssue;",
+  "new": "            /* let later receipt requests replace the POST cause */",
+  "label": "Notes transport: lose the delivery refusal during receipt polling",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_post_failure_survives_receipt_queries_and_429_backoff_until_real_retry"
+  ]
+ },
+ {
+  "id": "notes-net-backoff-cause",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    if (!issue && left && GetTickCount64() < g_retryNotBefore) issue = &backoff;",
+  "new": "    (void)backoff; /* omit active HTTP429 explanation */",
+  "label": "Notes transport: erase rate refusal while its backoff is still active",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_post_failure_survives_receipt_queries_and_429_backoff_until_real_retry"
+  ]
+ },
+ {
+  "id": "notes-net-clear-recovered-cause",
+  "file": "agent-notes/src/parts/wait_alerts.c",
+  "old": "    NotesIssueText(issue, g_connectionDetail, 256);",
+  "new": "    if (issue) NotesIssueText(issue, g_connectionDetail, 256);",
+  "label": "Notes transport: keep an old failed cause after a successful recovery",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_current_status_failure_replaces_historical_saved_and_never_displays_response_text"
+  ]
+ },
+ {
+  "id": "notes-net-live-summary",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "    if (g_connectionDetail[0]) return g_connectionDetail;",
+  "new": "    if (g_lastOk == 1) return L\"Inbox persistence is confirmed.\";\n    if (g_connectionDetail[0]) return g_connectionDetail;",
+  "label": "Notes transport: allow a historical Saved item to mask current connection failure",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_current_status_failure_replaces_historical_saved_and_never_displays_response_text"
+  ]
+ },
+ {
+  "id": "notes-net-summary-cause",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "    if (g_connectionDetail[0]) return g_connectionDetail;",
+  "new": "    /* hide current connection details */",
+  "label": "Notes transport: collapse staged failures back into the generic message",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_current_status_failure_replaces_historical_saved_and_never_displays_response_text"
+  ]
+ },
+ {
+  "id": "notes-net-message-terminator",
+  "file": "agent-notes/src/parts/notes_network.h",
+  "old": "    out[cap - 1] = L'\\0';",
+  "new": "    /* omit bounded message terminator */",
+  "label": "Notes transport: allow a truncated diagnostic to lack termination",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_issue_text_is_bounded_and_branch_reads_use_the_actual_hub_section_and_path"
+  ]
+ },
+ {
+  "id": "notes-net-message-clear",
+  "file": "agent-notes/src/parts/notes_network.h",
+  "old": "    out[0] = L'\\0';",
+  "new": "    /* leave stale message text */",
+  "label": "Notes transport: retain stale text after clearing a cause",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_issue_text_is_bounded_and_branch_reads_use_the_actual_hub_section_and_path"
+  ]
+ },
+ {
+  "id": "notes-net-hub-section",
+  "file": "agent-notes/src/parts/http_agent.c",
+  "old": "GetPrivateProfileStringW(L\"Update\", L\"Branch\",",
+  "new": "GetPrivateProfileStringW(L\"AgentNotes\", L\"Branch\",",
+  "label": "Notes transport: read the branch from the wrong INI section",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesNativeReliabilityTests.test_issue_text_is_bounded_and_branch_reads_use_the_actual_hub_section_and_path"
+  ]
+ },
+ {
+  "id": "notes-net-native-required",
+  "file": "tools/test_agent_notes_windows.py",
+  "old": "    if os.name != \"nt\":",
+  "new": "    if False:",
+  "label": "Notes transport: accept non-Windows execution as native",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesWindowsKitTests.test_non_windows_execution_fails_before_output_or_profile_creation"
+  ]
+ },
+ {
+  "id": "notes-net-fixture-exit",
+  "file": "tools/test_agent_notes_windows.py",
+  "old": "returncode != 0 or not isinstance(data, dict)",
+  "new": "returncode < 0 or not isinstance(data, dict)",
+  "label": "Notes transport: accept a failed native fixture process",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesWindowsKitTests.test_native_fixture_result_requires_all_flags_count_and_actual_success_exit"
+  ]
+ },
+ {
+  "id": "notes-net-public-probe-exit",
+  "file": "tools/test_agent_notes_windows.py",
+  "old": "returncode != (0 if passed else 2)",
+  "new": "returncode not in (0, 2)",
+  "label": "Notes transport: count a failed live probe as a successful process",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesWindowsKitTests.test_public_probe_failure_is_evidence_not_success_and_cannot_grant_owner_acceptance"
+  ]
+ },
+ {
+  "id": "notes-net-output-isolation",
+  "file": "tools/test_agent_notes_windows.py",
+  "old": "path == ROOT or ROOT in path.parents or path.exists()",
+  "new": "path == ROOT or path.exists()",
+  "label": "Notes transport: allow generated native artifacts inside the checkout",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesWindowsKitTests.test_output_is_new_absolute_and_outside_the_repository"
+  ]
+ },
+ {
+  "id": "notes-net-fixture-ini-encoding",
+  "file": "tools/test_agent_notes_windows.py",
+  "old": "Branch=arena/fixture-tests\\r\\n\".encode(\"utf-16\"))",
+  "new": "Branch=arena/fixture-tests\\r\\n\".encode(\"utf-8\"))",
+  "label": "Notes transport: stop writing a native UTF-16 Hub INI fixture",
+  "tests": [
+   "tests.test_agent_notes.AgentNotesWindowsKitTests.test_output_is_new_absolute_and_outside_the_repository"
   ]
  }
 ]

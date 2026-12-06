@@ -282,11 +282,17 @@ static DWORD GetEnvironmentVariableW(const wchar_t *key,wchar_t *out,DWORD cap) 
     if(!n)return 0;if(n>=cap)return (DWORD)n+1;wcscpy(out,localAppData);return (DWORD)n;
 }
 static DWORD GetPrivateProfileStringW(const wchar_t *section,const wchar_t *key,const wchar_t *fallback,wchar_t *out,DWORD cap,const wchar_t *path) {
-    (void)section;(void)path;const wchar_t *value=fallback;
+    const wchar_t *value=fallback;wchar_t expected[512];
     CHECK(!phaseWorker);
-    if(!wcscmp(key,L"Branch"))value=selectedBranch;
-    else if(!wcscmp(key,L"Link"))value=configuredLink;
-    else if(!wcscmp(key,L"SeenWait"))value=configuredWait;
+    if(!wcscmp(key,L"Branch")){
+        _snwprintf(expected,512,L"%ls\\ProjectHub\\config.ini",localAppData);
+        CHECK(!wcscmp(section,L"Update")&&!wcscmp(path,expected));value=selectedBranch;
+    }else{
+        _snwprintf(expected,512,L"%ls\\AgentNotes\\config.ini",localAppData);
+        CHECK(!wcscmp(section,L"AgentNotes")&&!wcscmp(path,expected));
+        if(!wcscmp(key,L"Link"))value=configuredLink;
+        else if(!wcscmp(key,L"SeenWait"))value=configuredWait;
+    }
     wcsncpy(out,value,cap-1);out[cap-1]=0;return (DWORD)wcslen(out);
 }
 static unsigned GetPrivateProfileIntW(const wchar_t *s,const wchar_t *k,int fallback,const wchar_t *p) {
@@ -363,6 +369,7 @@ static BOOL PostMessageW(HWND h,unsigned message,WPARAM wp,LPARAM lp){
 /* Actual transport talks to this deterministic receiver. Stable keys retain
    a single saved body/receipt even after a failed reply or local write. */
 #define WINHTTP_ACCESS_TYPE_DEFAULT_PROXY 0
+#define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
 #define WINHTTP_NO_PROXY_NAME NULL
 #define WINHTTP_NO_PROXY_BYPASS NULL
 #define WINHTTP_NO_REFERER NULL
@@ -381,39 +388,56 @@ static RemoteNote remoteNotes[256];static int remoteCount;
 typedef struct {int kind,closed;wchar_t host[128],path[384],method[8];unsigned code;char reply[1024];size_t length,offset;} FakeHttp;
 typedef FakeHttp *HINTERNET;
 static FakeHttp http[4096];static unsigned httpCount,httpOpen;
+static int failOpen,failTimeouts,failConnect,failRequest;
 static int failSend,failReceive,failQuery,failRead,failRedirect,forcedPostCode,appendNulTail;
+static int forcedDiscoveryCode,forcedHealthCode,forcedStatusCode;
+static unsigned transportError=12029;
+static wchar_t failHttpPath[384];
 static int readChunk=7,readFailAfter=-1;
 static ULONGLONG requestAdvance;
 static char postReplyOverride[1024],statusReply[256]="{\"waiting\":false,\"wait_id\":\"\"}",healthReply[64]="ok";
 static char discoveryReply[512]="https://live.e2b.app\n";
 static wchar_t lastPostKey[80];
 static wchar_t lastUrl[384];
+static BOOL transportFailed(void){lastError=transportError;return FALSE;}
 static HINTERNET newHttp(int kind){CHECK(httpCount<4096);HINTERNET h=&http[httpCount++];memset(h,0,sizeof(*h));h->kind=kind;httpOpen++;return h;}
 static BOOL WinHttpCrackUrl(const wchar_t *url,DWORD length,DWORD flags,URL_COMPONENTS *uc){
     CHECK(phaseWorker&&!length&&!flags&&uc->dwStructSize==sizeof(*uc));
-    const wchar_t *host=wcsstr(url,L"://");if(!host)return 0;host+=3;const wchar_t *slash=wcschr(host,L'/');
-    size_t n=slash?(size_t)(slash-host):wcslen(host);if(!n||n>=uc->dwHostNameLength)return 0;
+    const wchar_t *host=wcsstr(url,L"://");if(!host){lastError=12005;return 0;}host+=3;const wchar_t *slash=wcschr(host,L'/');
+    size_t n=slash?(size_t)(slash-host):wcslen(host);if(!n||n>=uc->dwHostNameLength){lastError=12005;return 0;}
     wcsncpy(uc->lpszHostName,host,n);uc->lpszHostName[n]=0;
-    const wchar_t *path=slash?slash:L"/";if(wcslen(path)>=uc->dwUrlPathLength)return 0;
+    /* WinHTTP retains query text in UrlPath when ExtraInfoLength is zero. */
+    const wchar_t *path=slash?slash:L"/";if(wcslen(path)>=uc->dwUrlPathLength){lastError=12005;return 0;}
     wcscpy(uc->lpszUrlPath,path);uc->nScheme=!wcsncmp(url,L"https://",8)?INTERNET_SCHEME_HTTPS:1;uc->nPort=uc->nScheme==INTERNET_SCHEME_HTTPS?443:80;
     wcscpy(lastUrl,url);return 1;
 }
 static HINTERNET WinHttpOpen(const wchar_t *agent,DWORD access,void *proxy,void *bypass,DWORD flags){
-    CHECK(phaseWorker&&agent[0]&&access==WINHTTP_ACCESS_TYPE_DEFAULT_PROXY&&!proxy&&!bypass&&!flags);return newHttp(1);
+    CHECK(phaseWorker&&agent[0]&&access==WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY&&!proxy&&!bypass&&!flags);
+    if(failOpen){transportFailed();return NULL;}return newHttp(1);
 }
-static BOOL WinHttpSetTimeouts(HINTERNET h,int resolve,int connect,int send,int receive){CHECK(h&&resolve>0&&connect>0&&send>0&&receive>0&&receive<=15000);return 1;}
-static HINTERNET WinHttpConnect(HINTERNET s,const wchar_t *host,INTERNET_PORT port,DWORD reserved){CHECK(s&&!s->closed&&s->kind==1&&port&&!reserved);HINTERNET h=newHttp(2);wcscpy(h->host,host);return h;}
+static BOOL WinHttpSetTimeouts(HINTERNET h,int resolve,int connect,int send,int receive){
+    CHECK(h&&resolve==4000&&connect==4000&&send==6000&&receive==6000);
+    return failTimeouts?transportFailed():TRUE;
+}
+static HINTERNET WinHttpConnect(HINTERNET s,const wchar_t *host,INTERNET_PORT port,DWORD reserved){
+    CHECK(s&&!s->closed&&s->kind==1&&port&&!reserved);if(failConnect){transportFailed();return NULL;}
+    HINTERNET h=newHttp(2);wcscpy(h->host,host);return h;
+}
 static HINTERNET WinHttpOpenRequest(HINTERNET c,const wchar_t *method,const wchar_t *path,void *version,void *ref,void *accept,DWORD flags){
     CHECK(c&&!c->closed&&c->kind==2&&!version&&!ref&&!accept&&(flags==0||flags==WINHTTP_FLAG_SECURE));
+    if(failRequest){transportFailed();return NULL;}
     HINTERNET h=newHttp(3);wcscpy(h->host,c->host);wcscpy(h->path,path);wcscpy(h->method,method);return h;
 }
-static BOOL WinHttpSetOption(HINTERNET h,DWORD option,void *value,DWORD sz){CHECK(h&&!h->closed&&option==WINHTTP_OPTION_REDIRECT_POLICY&&sz==sizeof(DWORD)&&*(DWORD*)value==WINHTTP_OPTION_REDIRECT_POLICY_NEVER);return !failRedirect;}
+static BOOL WinHttpSetOption(HINTERNET h,DWORD option,void *value,DWORD sz){
+    CHECK(h&&!h->closed&&option==WINHTTP_OPTION_REDIRECT_POLICY&&sz==sizeof(DWORD)&&*(DWORD*)value==WINHTTP_OPTION_REDIRECT_POLICY_NEVER);
+    return failRedirect?transportFailed():TRUE;
+}
 static BOOL WinHttpSendRequest(HINTERNET h,const wchar_t *headers,DWORD headerLength,LPVOID body,DWORD length,DWORD total,uintptr_t context){
     CHECK(phaseWorker&&h&&!h->closed&&h->kind==3&&!context);tick+=requestAdvance;h->code=200;
     if(!wcscmp(h->method,L"POST")){
         postCalls++;CHECK(headers&&headerLength==(DWORD)-1L&&length==total&&body&&length<=64000);
         const wchar_t *key=wcsstr(headers,L"X-Agent-Note-Key: ");CHECK(key);key+=18;wcscpy(lastPostKey,key);
-        if(failSend)return 0;
+        if(failSend&&(!failHttpPath[0]||wcsstr(h->path,failHttpPath)))return transportFailed();
         if(forcedPostCode){h->code=(unsigned)forcedPostCode;strcpy(h->reply,"{\"error\":\"synthetic rejection\"}");}
         else{
             int i;for(i=0;i<remoteCount;i++)if(!wcscmp(remoteNotes[i].key,key))break;
@@ -423,29 +447,36 @@ static BOOL WinHttpSendRequest(HINTERNET h,const wchar_t *headers,DWORD headerLe
         }
     }else{
         getCalls++;CHECK(!headers&&!headerLength&&!body&&!length&&!total);
-        if(failSend)return 0;
-        if(!wcscmp(h->path,L"/health")){healthCalls++;strcpy(h->reply,healthReply);}
-        else if(!wcscmp(h->path,L"/status")){statusCalls++;strcpy(h->reply,statusReply);}
+        if(failSend&&(!failHttpPath[0]||wcsstr(h->path,failHttpPath)))return transportFailed();
+        if(!wcscmp(h->path,L"/health")){healthCalls++;strcpy(h->reply,healthReply);if(forcedHealthCode)h->code=(unsigned)forcedHealthCode;}
+        else if(!wcscmp(h->path,L"/status")){statusCalls++;strcpy(h->reply,statusReply);if(forcedStatusCode)h->code=(unsigned)forcedStatusCode;}
         else if(!wcsncmp(h->path,L"/receipt/",9)){
             receiptCalls++;
             char id[80];CHECK(WideCharToMultiByte(CP_UTF8,0,h->path+9,-1,id,sizeof(id),NULL,NULL)>0);
             int i;for(i=0;i<remoteCount;i++)if(!strcmp(remoteNotes[i].receipt,id))break;
             if(i==remoteCount){h->code=404;strcpy(h->reply,"{\"error\":\"not found\"}");}
             else snprintf(h->reply,sizeof(h->reply),"{\"receipt_id\":\"%s\",\"state\":\"%s\",\"read_at\":null}",id,remoteNotes[i].read?"read":"saved");
-        }else if(wcsstr(h->path,L".agent/AGENT_LINK.txt")){discoveryCalls++;strcpy(h->reply,discoveryReply);}
+        }else if(wcsstr(h->path,L".agent/AGENT_LINK.txt")){discoveryCalls++;strcpy(h->reply,discoveryReply);if(forcedDiscoveryCode)h->code=(unsigned)forcedDiscoveryCode;}
         else{h->code=404;strcpy(h->reply,"{\"error\":\"not found\"}");}
     }
     h->length=strlen(h->reply);
     if(appendNulTail&&!wcscmp(h->method,L"POST")){memcpy(h->reply+h->length,"\0tail",5);h->length+=5;}
     return 1;
 }
-static BOOL WinHttpReceiveResponse(HINTERNET h,void *reserved){CHECK(h&&!h->closed&&!reserved);return !failReceive;}
-static BOOL WinHttpQueryHeaders(HINTERNET h,DWORD query,void *name,void *out,DWORD *sz,void *index){CHECK(h&&!h->closed&&query==(WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER)&&!name&&*sz==sizeof(DWORD)&&!index);if(failQuery)return 0;*(DWORD*)out=h->code;return 1;}
+static BOOL WinHttpReceiveResponse(HINTERNET h,void *reserved){CHECK(h&&!h->closed&&!reserved);return failReceive?transportFailed():TRUE;}
+static BOOL WinHttpQueryHeaders(HINTERNET h,DWORD query,void *name,void *out,DWORD *sz,void *index){
+    CHECK(h&&!h->closed&&query==(WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER)&&!name&&*sz==sizeof(DWORD)&&!index);
+    if(failQuery)return transportFailed();*(DWORD*)out=h->code;return 1;
+}
 static BOOL WinHttpReadData(HINTERNET h,void *out,DWORD cap,DWORD *read){
     CHECK(phaseWorker&&h&&!h->closed&&cap);*read=0;
-    if(failRead||(readFailAfter>=0&&h->offset>=(size_t)readFailAfter))return 0;
+    if(failRead||(readFailAfter>=0&&h->offset>=(size_t)readFailAfter))return transportFailed();
     size_t n=h->length-h->offset;if(n>cap)n=cap;if(n>(size_t)readChunk)n=(size_t)readChunk;
     if(n)memcpy(out,h->reply+h->offset,n);h->offset+=n;*read=(DWORD)n;return 1;
 }
-static BOOL WinHttpCloseHandle(HINTERNET h){CHECK(h&&!h->closed);h->closed=1;httpOpen--;return 1;}
+static BOOL WinHttpCloseHandle(HINTERNET h){
+    CHECK(h&&!h->closed);h->closed=1;httpOpen--;
+    lastError=9999; /* A later cleanup must not replace the captured failure. */
+    return 1;
+}
 #endif

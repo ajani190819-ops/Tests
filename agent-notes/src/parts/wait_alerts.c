@@ -107,6 +107,8 @@ static int g_flushRequested = 0;
 static int g_receiptCursor = 0;
 static ULONGLONG g_discoveryAt = 0, g_retryNotBefore = 0;
 static wchar_t g_discoveryBranch[64] = L"";
+static NotesConnectionIssue g_discoveryIssue;
+static wchar_t g_connectionDetail[256] = L"";
 
 static DWORD WINAPI StatusPollThread(LPVOID parameter) {
     StatusPollResult *result = (StatusPollResult *)parameter;
@@ -119,14 +121,15 @@ static DWORD WINAPI StatusPollThread(LPVOID parameter) {
         char body[256], id8[NOTES_ID_CAP];
         _snwprintf(url, 384, L"%ls/status", result->link);
         url[383] = L'\0';
-        if (HttpGetText(url, body, sizeof(body), result) > 0) {
+        if (HttpGetText(url, body, sizeof(body), result, NOTES_STAGE_STATUS) > 0) {
             int waiting = NotesWaitingReply(body, id8, sizeof(id8));
             if (waiting >= 0) {
                 result->statusOk = 1;
                 result->waiting = waiting;
                 if (waiting) MultiByteToWideChar(CP_UTF8, 0, id8, -1, result->waitId, NOTES_ID_CAP);
-            }
+            } else NotesRequestFailed(result, NOTES_ISSUE_REPLY, 0);
         }
+        if (!result->statusOk) result->receiverIssue = result->requestIssue;
         /* Delivery precedes the bounded receipt queries, so a long history
            cannot hold a newly queued note behind 20 network timeouts. */
         if (result->flush && !NotesWorkStopped(result)) FlushOutbox(result);
@@ -137,13 +140,18 @@ static DWORD WINAPI StatusPollThread(LPVOID parameter) {
                 !NotesIdValid(receipt8, "r_")) continue;
             _snwprintf(url, 384, L"%ls/receipt/%ls", result->link, result->queryReceipts[i]);
             url[383] = L'\0';
-            if (HttpGetText(url, reply, sizeof(reply), result) > 0 && NotesReadReply(reply, receipt8))
+            if (HttpGetText(url, reply, sizeof(reply), result, NOTES_STAGE_RECEIPT) > 0 && NotesReadReply(reply, receipt8))
                 wcscpy(result->readReceipts[result->readCount++], result->queryReceipts[i]);
         }
-    } else if (result->flush && !NotesWorkStopped(result)) {
+    } else if (!NotesWorkStopped(result)) {
+        if (result->link[0]) {
+            NotesRequestBegin(result, NOTES_STAGE_STATUS);
+            NotesRequestFailed(result, NOTES_ISSUE_ADDRESS, 0);
+            result->receiverIssue = result->requestIssue;
+        }
         /* Local cleanup with an already durable proof also works offline. */
         result->link[0] = L'\0';
-        FlushOutbox(result);
+        if (result->flush) FlushOutbox(result);
     }
     result->left = OutboxCountAt(result->outboxDir);
     /* This is only a wake-up, never a heap pointer. A failed/early post cannot
@@ -171,6 +179,7 @@ static void StartStatusPoll(void) {
     NotesReadHubBranch(result->branch, 64);
     wcscpy(result->discoveryBranch, g_discoveryBranch);
     result->discoveryAt = g_discoveryAt;
+    result->discoveryIssue = g_discoveryIssue;
     result->retryNotBefore = g_retryNotBefore;
     result->flush = g_flushRequested || OutboxCount() > 0;
     g_flushRequested = 0;
@@ -203,6 +212,7 @@ static void StartFlush(void) {
 
 static void HandleStatusPoll(StatusPollResult *result) {
     g_discoveryAt = result->discoveryAt;
+    g_discoveryIssue = result->discoveryIssue;
     wcscpy(g_discoveryBranch, result->discoveryBranch);
     g_retryNotBefore = result->retryNotBefore;
     if (result->linkFound) {
@@ -211,8 +221,18 @@ static void HandleStatusPoll(StatusPollResult *result) {
         wcsncpy(g_status, L"Agent session found - notes will deliver automatically.", 255);
     }
     g_sessionOnline = result->statusOk;
+    /* A failed new-session discovery is more useful than the stale saved
+       receiver's error. A POST failure still matters after a good status poll.
+       Do not let later receipt requests or historical Saved hide that cause. */
+    const NotesConnectionIssue *issue = NULL;
+    if (!result->statusOk || result->networkFailed)
+        issue = !result->statusOk && result->discoveryIssue.kind
+                  ? &result->discoveryIssue : &result->receiverIssue;
     HistRefreshSaved();
     int left = OutboxCount();
+    NotesConnectionIssue backoff = { NOTES_STAGE_POST, NOTES_ISSUE_HTTP, 429 };
+    if (!issue && left && GetTickCount64() < g_retryNotBefore) issue = &backoff;
+    NotesIssueText(issue, g_connectionDetail, 256);
     if (result->flush) {
         if (result->sent > 0) {
             g_lastOk = 1;

@@ -75,9 +75,9 @@ static void DrawDot(HDC dc, int cx, int cy, int rad, COLORREF col) {
 
 static const wchar_t *DeliverySummary(void) {
     if (!g_storageReady) return L"Local storage is unavailable. Keep your text here or use the browser fallback.";
-    if (g_activeWait[0] && g_sessionOnline) return L"The agent is waiting for your input in Arena.";
     if (g_sending) return L"Checking queued delivery. You can keep writing while it works.";
-    if (g_lastOk == 1) return L"Inbox persistence is confirmed; read acknowledgement follows separately.";
+    if (g_connectionDetail[0]) return g_connectionDetail;
+    if (g_activeWait[0] && g_sessionOnline) return L"The agent is waiting for your input in Arena.";
     if (g_sessionOnline) return L"Receiver is reachable. Saved and Read are separate receipts.";
     return L"No live receiver verified. Send queues locally; the browser fallback is below.";
 }
@@ -150,7 +150,8 @@ static void PaintAll(HWND hwnd) {
     /* No link box or setup action: session discovery is background plumbing. */
     RECT delivery = { S(17), S(98), W - S(17), S(148) };
     DrawRoundedSurface(mem, &delivery, 14, COL_CARD, COL_CARD_BD);
-    COLORREF deliveryCol = g_lastOk == 0 ? COL_WARN : (g_lastOk == 1 ? COL_GOOD : COL_ACCENT);
+    COLORREF deliveryCol = g_sending ? COL_ACCENT :
+                            (g_connectionDetail[0] || !g_sessionOnline ? COL_WARN : COL_GOOD);
     DrawDot(mem, S(34), S(119), S(4), deliveryCol);
     SetTextColor(mem, COL_TXT);
     RECT dTitle = { S(48), S(104), W - S(28), S(122) };

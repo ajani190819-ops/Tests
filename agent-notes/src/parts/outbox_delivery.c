@@ -57,6 +57,7 @@ static void FlushOutbox(StatusPollResult *job) {
                                    receipt8, sizeof(receipt8), job);
         free(body);
         if (!posted) {
+            job->receiverIssue = job->requestIssue;
             if (job->postCode == 400 || job->postCode == 413) { job->localFailed++; continue; }
             job->networkFailed++;
             break;  /* one unavailable receiver must not cost N timeouts */
