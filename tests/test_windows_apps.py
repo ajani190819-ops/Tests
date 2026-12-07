@@ -6940,6 +6940,9 @@ class LightingStateTests(unittest.TestCase):
         subject += "\n" + function(drag, "static void ApplySliderDrag(")
         subject += "\n" + function(bootstrap, "static void ScheduleLiveApply(void) {")
         subject += "\n" + function(bootstrap, "static void FlushLiveApply(void) {")
+        subject += "\n" + function(drag, "static BOOL EndSliderDrag(")
+        drawing = (ROOT / "keyboard-lighting/src/parts/emblem.c").read_text(encoding="ascii")
+        subject += "\n" + function(drawing, "static void DrawSmoothSlider(")
         group = root[root.index("typedef struct {\n    BOOL     on;"):root.index("} GroupCfg;") + len("} GroupCfg;")]
         (folder / "lighting_group_cfg_subject.h").write_text(group, encoding="ascii")
         (folder / "lighting_state_subject.h").write_text(subject)
@@ -6962,6 +6965,23 @@ class LightingStateTests(unittest.TestCase):
 
     def test_all_eight_balance_steady_zone_combinations_survive_save_close_and_reopen(self):
         self._run("restore")
+
+    def test_balance_and_steady_retry_transient_or_malformed_preference_saves_without_a_brightness_change(self):
+        self._run("preference-retry")
+
+    def test_external_face_preference_survives_unrelated_native_save_without_enabling_camera_or_microphone(self):
+        self._run("external-face-preference")
+
+    def test_native_slider_paint_and_actual_hit_mapping_agree_without_hover_jump_at_all_dpi(self):
+        self._run("slider-geometry")
+
+    def test_shell_or_dialog_mouse_capture_loss_cancels_drag_without_releasing_foreign_capture(self):
+        self._run("capture-loss")
+        source = (ROOT / "keyboard-lighting/src/parts/picker_window_entry.c").read_text(encoding="ascii")
+        for event, release in (("WM_CANCELMODE", "TRUE"), ("WM_CAPTURECHANGED", "FALSE")):
+            case = source.split("case " + event + ":", 1)[1].split("case ", 1)[0]
+            self.assertIn("EndSliderDrag(hwnd, " + release + ")", case)
+        self.assertIn("if (EndSliderDrag(hwnd, TRUE)) return 0;", source)
 
     def test_json_scope_order_and_legacy_flat_preferences_are_preserved(self):
         self._run("scope-legacy")
@@ -7016,6 +7036,33 @@ class LightingStateTests(unittest.TestCase):
                 call = "[IO.File]::Replace($tmp, " + destination + ", "
                 self.assertIn(call + "[System.Management.Automation.Language.NullString]::Value)", source)
                 self.assertNotIn(call + "$null)", source)
+
+    def test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup(self):
+        tray = (ROOT / "keyboard-lighting/Tray.ps1").read_text(encoding="ascii")
+        def body(name):
+            start = tray.index("function " + name + " {")
+            return tray[start:tray.index("\n}\n", start)]
+        self.assertNotIn("$trkMaster.Value", body("Sync-CfgFromUi"))
+        self.assertIn("Set-PanelMasterLevel (Get-PanelMasterLevel $o)", body("Load-Cfg"))
+        self.assertIn("$master = Get-PanelMasterLevel $merged", body("Save-Cfg"))
+        self.assertNotIn("Cfg.Brightness * 10", body("Save-Cfg"))
+        self.assertIn("$lvl = Get-PanelMasterLevel", body("Write-LiveBrightness"))
+        self.assertIn("Brightness = (Get-PanelMasterLevel) / 1000.0", body("Write-Theme"))
+        self.assertIn("$mB = (Get-PanelMasterLevel) / 1000.0", body("Start-Engine"))
+        self.assertIn("$exact -is [int] -or $exact -is [long]", body("Get-PanelMasterLevel"))
+        self.assertIn("$exact -ge 0 -and $exact -le 1000", body("Get-PanelMasterLevel"))
+        self.assertIn("return [int]$exact", body("Get-PanelMasterLevel"))
+        self.assertIn("$script:Cfg | Add-Member NoteProperty MasterLevel $level -Force", body("Set-PanelMasterLevel"))
+        self.assertIn("if ($script:Suppress) { return }", body("Set-MasterPercent"))
+        self.assertIn("Set-PanelMasterLevel ([Math]::Max(0,[Math]::Min(100,$percent))*10)", body("Set-MasterPercent"))
+        self.assertIn("Set-MasterPercent ([int]$trkMaster.Value)", tray)
+        replay = (ROOT / "tests/lighting_engine_state.ps1").read_text(encoding="ascii")
+        for name in ("Get-PanelMasterLevel", "Set-PanelMasterLevel", "Set-MasterPercent", "Write-LiveBrightness"):
+            self.assertIn("'" + name + "'", replay)
+        for check in ("foreach ($level in 0..1000)", "unrelated legacy apply quantized exact master",
+                      "legacy theme quantized exact master", "legacy startup used or rewrote stale live master",
+                      "quiet UI refresh changed exact master", "explicit legacy master action did not own both representations"):
+            self.assertIn(check, replay)
 
     def test_engine_protocol_and_windows_runtime_regression_are_wired(self):
         engine = (ROOT / "keyboard-lighting/Aura-Background.ps1").read_text(encoding="ascii")

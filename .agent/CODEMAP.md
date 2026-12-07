@@ -495,12 +495,12 @@
 - L108  f DrawSuiteBtn
 - L121  f DrawPillSwitch
 - L146  f DrawSmoothSlider
-- L181  f RenderKblWindow
-- L284  S OVERVIEW: Keyboard / Light Bar, then one shared Alive panel
-- L304  S CARD 2: Zone Tabs + Effect Picker
-- L358  S CARD 3: Interactive Colour Swatches + Band Width Bars
-- L446  S CARD 4: Speed, Zone Brightness & Motion Switches
-- L507  S CARD 5: explicit input permissions and independent room dimming
+- L184  f RenderKblWindow
+- L287  S OVERVIEW: Keyboard / Light Bar, then one shared Alive panel
+- L307  S CARD 2: Zone Tabs + Effect Picker
+- L361  S CARD 3: Interactive Colour Swatches + Band Width Bars
+- L449  S CARD 4: Speed, Zone Brightness & Motion Switches
+- L510  S CARD 5: explicit input permissions and independent room dimming
 - globals: g_keyboardLightingEmblem (L2)
 
 ## keyboard-lighting/src/parts/engine_bootstrap.c
@@ -568,8 +568,9 @@
 ## keyboard-lighting/src/parts/mouse_drag_menus.c
 
 - L5  f ApplySliderDrag  — ============================================================================
-- L38  f OpenEffectPopup
-- L53  f OpenUpdateRatePopup
+- L43  f OpenEffectPopup
+- L58  f OpenUpdateRatePopup
+- L77  f EndSliderDrag
 
 ## keyboard-lighting/src/parts/named_colour_presets.c
 
@@ -600,10 +601,10 @@
 - L279  f LoadPanelCfg
 - L291  f MergeGroupCfg
 - L303  f MergePanelCfg
-- L328  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
-- L363  f PatchPanelJson
-- L416  f SyncExternalPanelCfg
-- L425  f SavePanelCfg
+- L329  f PatchJsonMember  — Replace/append one member without reserializing any unowned member.
+- L364  f PatchPanelJson
+- L417  f SyncExternalPanelCfg
+- L426  f SavePanelCfg
 - globals: g_savedCfg (L4), g_savedMasterLevel (L5)
 
 ## keyboard-lighting/src/parts/picker_window_entry.c
@@ -616,7 +617,7 @@
 - L257  f ApplyHubLightingToggle
 - L263  f ApplyHubExit
 - L270  f ShowTrayContextMenu
-- L588  f InitKblPaths
+- L589  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
@@ -1494,6 +1495,7 @@
 - L26  f WeatherReviewToolTests
 - L181  f OrcaExportEvidenceTests
 - L299  f OwnerHandoffContractTests
+- L432  f ProcessedGcodePreviewTests
 
 ## tests/test_spatial_hud.py
 
@@ -1572,21 +1574,21 @@
 - L6594  f GuardSecurityReportTests
 - L6766  f PublicNameRolloutTests
 - L6909  f LightingStateTests
-- L7062  f LightingColourTests
-- L7195  f LightingReportTests
-- L7282  f LightingMotionTests
-- L7361  f LightingUpdateUiTests
-- L7421  f LightingCadenceTests
-- L7529  f LightingAliveTests
-- L7918  f LightingAliveTraceTests
-- L8053  f LightingAlivePolicyTests
-- L8483  f LightingPlaybackTests
-- L8623  f LightingDeviceReleaseTests
-- L8728  f LightingHeadTrackingTests
-- L8908  f LightingColourLibraryTests
-- L9011  f LightingOutputBalanceTests
-- L9100  f LightingMicrophoneCapabilityTests
-- L9179  f LightingCaptureShortcutTests
+- L7109  f LightingColourTests
+- L7242  f LightingReportTests
+- L7329  f LightingMotionTests
+- L7408  f LightingUpdateUiTests
+- L7468  f LightingCadenceTests
+- L7576  f LightingAliveTests
+- L7965  f LightingAliveTraceTests
+- L8100  f LightingAlivePolicyTests
+- L8530  f LightingPlaybackTests
+- L8670  f LightingDeviceReleaseTests
+- L8775  f LightingHeadTrackingTests
+- L8955  f LightingColourLibraryTests
+- L9058  f LightingOutputBalanceTests
+- L9147  f LightingMicrophoneCapabilityTests
+- L9226  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

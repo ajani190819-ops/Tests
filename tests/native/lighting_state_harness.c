@@ -16,7 +16,7 @@ typedef unsigned UINT;
 typedef uint64_t ULONGLONG;
 typedef void *HWND;
 typedef struct { int left,top,right,bottom; } RECT;
-enum { HIT_SLIDER_MASTER=4,HIT_WIDTH_0=20,HIT_SLIDER_SPEED=32,HIT_SLIDER_BRIGHT=33,HIT_SLIDER_UPDATE=100,
+enum { HIT_NONE=0,HIT_SLIDER_MASTER=4,HIT_WIDTH_0=20,HIT_SLIDER_SPEED=32,HIT_SLIDER_BRIGHT=33,HIT_SLIDER_UPDATE=100,
        HIT_WHITE_RED=110,HIT_WHITE_GREEN,HIT_WHITE_BLUE };
 static int g_tab;
 #define TRUE 1
@@ -37,6 +37,23 @@ static int g_tab;
 #define _snprintf snprintf
 static const char *scenario;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"%s C line %d: %s\n",scenario,__LINE__,#c); exit(1); } } while (0)
+static int dpi=96, g_dragKind, g_dragIdx=-1, captureReleases;
+static BOOL g_quitting;
+static HWND capture;
+static HWND GetCapture(void) { return capture; }
+static void ReleaseCapture(void) { CHECK(g_dragKind==HIT_NONE);capture=NULL;captureReleases++; }
+typedef void *HDC, *HFONT;
+enum {COL_MUTED=1,COL_ACCENT,COL_BORDER,COL_ACCENT_STRONG,DT_LEFT=1,DT_VCENTER=2,DT_SINGLELINE=4,DT_NOPREFIX=8,DT_RIGHT=16};
+static RECT painted[4];static int paintCount;
+static void *SelectObject(HDC dc,HFONT font) { (void)dc;return font; }
+static void SetTextColor(HDC dc,COLORREF color) { (void)dc;(void)color; }
+static void DrawTextW(HDC dc,const wchar_t *text,int len,RECT *r,int flags) { (void)dc;(void)text;(void)len;(void)r;(void)flags; }
+static int S(int value,int scale) { return (value*scale+48)/96; }
+static int GetWinDpi(HWND hwnd) { (void)hwnd;return dpi; }
+static void SmoothRoundRect(uint32_t *px,int w,int h,const RECT *r,float radius,COLORREF color,COLORREF border,int top,int bottom) {
+    (void)px;(void)w;(void)h;(void)radius;(void)color;(void)border;(void)top;(void)bottom;
+    CHECK(paintCount<4);painted[paintCount++]=*r;
+}
 #include "lighting_group_cfg_subject.h"
 #include "alive_settings.h"
 typedef struct {
@@ -171,7 +188,7 @@ static void TestExactAndSlider(void) {
     SetMasterBrightnessLevel(565);SavePanelCfg();LoadPanelCfg();
     CHECK(g_brightness.level==565&&g_cfg.masterBrightness==57);
     WriteLiveBrightness();CHECK(atoi(live)==565);
-    RECT track={0,0,100,10};
+    RECT track={-9,0,109,10};
     BrightnessPress(&g_brightness,1,1,tick);
     ApplySliderDrag(HIT_SLIDER_MASTER,0,track,25);
     CHECK(g_brightness.level==250&&atoi(live)==250&&!g_brightness.active);
@@ -212,7 +229,7 @@ static void TestUpdateRate(void) {
     CHECK(g_cfg.updateHz==60);
     SetMasterBrightnessLevel(565);SavePanelCfg();
     GroupCfg kb=g_cfg.kbd,bar=g_cfg.bar;
-    RECT track={0,0,235,10};
+    RECT track={-9,0,244,10};
     const int rates[]={5,60,144,240,37};
     for(unsigned i=0;i<sizeof(rates)/sizeof(rates[0]);i++) {
         g_cfg.link=TRUE;g_tab=(int)(i%2);
@@ -293,6 +310,86 @@ static void TestSensorConsent(void) {
     LoadPanelCfg();CHECK(g_cfg.inputs.floor==20&&g_cfg.inputs.ceiling==20);
     CHECK(g_cfg.inputs.dark==600&&g_cfg.inputs.bright==500); /* unknown, not fabricated lux */
 }
+static void TestSliderGeometry(void) {
+    Fixture(FALSE,FALSE,TRUE,TRUE);g_cfg.link=FALSE;
+    const int scales[]={96,120,144,168,192},widths[]={211,480,793};
+    for(unsigned d=0;d<5;d++) for(unsigned w=0;w<3;w++) for(int value=0;value<=100;value++) {
+        dpi=scales[d];RECT box={-23,50,widths[w]-23,80};int centers[2];
+        for(int hot=0;hot<2;hot++) {
+            paintCount=0;DrawSmoothSlider(NULL,NULL,1000,100,NULL,NULL,box,L"test",L"value",value/100.0,hot,dpi,0,100);
+            CHECK(paintCount==3);centers[hot]=(painted[2].left+painted[2].right)/2;
+            int inset=(9*dpi+48)/96,travel=widths[w]-2*inset;
+            double expected=box.left+inset+value*travel/100.0;
+            /* Either nearest pixel is valid at an exact half-pixel tie. */
+            CHECK(fabs(centers[hot]-expected)<=0.500000001 && painted[2].left>=box.left && painted[2].right<=box.right);
+            g_cfg.kbd.brightness=value;
+            ApplySliderDrag(HIT_SLIDER_BRIGHT,0,box,centers[hot]);
+            CHECK(g_cfg.kbd.brightness==value && g_cfg.bar.brightness==23 && !g_cfg.smooth);
+            g_cfg.kbd.speed=1;ApplySliderDrag(HIT_SLIDER_SPEED,0,box,box.left-500);CHECK(g_cfg.kbd.speed==1);
+            ApplySliderDrag(HIT_SLIDER_SPEED,0,box,box.right+500);CHECK(g_cfg.kbd.speed==50);
+        }
+        CHECK(centers[0]==centers[1]);
+    }
+    dpi=96;int before=g_cfg.kbd.brightness;
+    ApplySliderDrag(HIT_SLIDER_BRIGHT,0,(RECT){0,0,18,20},900);CHECK(g_cfg.kbd.brightness==before);
+}
+static void TestCaptureLoss(void) {
+    Fixture(FALSE,FALSE,TRUE,TRUE);HWND mine=(HWND)(uintptr_t)1,other=(HWND)(uintptr_t)2;
+    for(int release=0;release<2;release++) for(int ours=0;ours<2;ours++) {
+        g_dragKind=HIT_SLIDER_BRIGHT;g_dragIdx=3;capture=ours?mine:other;
+        captureReleases=0;int before=panelWrites;
+        CHECK(EndSliderDrag(mine,release));
+        CHECK(g_dragKind==HIT_NONE && g_dragIdx==-1 && panelWrites==before+1);
+        CHECK(captureReleases==(release&&ours));
+        CHECK(capture==(release&&ours?NULL:ours?mine:other));
+        CHECK(!EndSliderDrag(mine,release) && panelWrites==before+1);
+    }
+    g_quitting=TRUE;g_dragKind=HIT_SLIDER_MASTER;int before=panelWrites;
+    CHECK(EndSliderDrag(mine,FALSE) && panelWrites==before && g_dragKind==HIT_NONE);
+    g_quitting=FALSE;
+}
+static void TestPreferenceRetry(void) {
+    for(int sm=0;sm<2;sm++) for(int k=0;k<2;k++) for(int b=0;b<2;b++) {
+        Fixture(sm,k,b,TRUE);
+        CHECK(g_brightnessCfgSaveAt==0);
+        g_cfg.smooth=!sm;g_cfg.kbd.equalise=!k;g_cfg.bar.equalise=!b;
+        writeOk=FALSE;FlushLiveApply();
+        CHECK(g_panelSaveFailed && g_brightnessCfgSaveAt>tick && panelWrites==1);
+        CHECK(!strcmp(live,"500\r\n") && liveWrites==0);
+        tick+=999;PollFnBrightness();CHECK(panelWrites==1);
+        tick+=40;PollFnBrightness();CHECK(panelWrites==2 && g_panelSaveFailed);
+        writeOk=TRUE;tick+=1001;PollFnBrightness();
+        CHECK(panelWrites==3 && !g_panelSaveFailed && g_brightnessCfgSaveAt==0);
+        tick+=2000;PollFnBrightness();CHECK(panelWrites==3 && liveWrites==0);
+        LoadPanelCfg();CHECK(g_cfg.smooth==!sm && g_cfg.kbd.equalise==!k && g_cfg.bar.equalise==!b);
+        CHECK(g_brightness.level==500 && strstr(panel,"\"keepRoot\":{\"a\":[false,1.5,null]}"));
+    }
+    /* A malformed external file is retained while a local preference waits.
+       Once the exact original file is restored, retry preserves the edit. */
+    Fixture(FALSE,FALSE,TRUE,TRUE);char original[32768];strcpy(original,panel);
+    g_cfg.smooth=TRUE;strcpy(panel,"{broken");FlushLiveApply();
+    CHECK(g_panelSaveFailed && !strcmp(panel,"{broken"));
+    tick+=1100;PollFnBrightness();CHECK(!strcmp(panel,"{broken"));
+    strcpy(panel,original);tick+=1100;PollFnBrightness();
+    CHECK(!g_panelSaveFailed);LoadPanelCfg();CHECK(g_cfg.smooth && !g_cfg.kbd.equalise && g_cfg.bar.equalise);
+}
+static void TestExternalFacePreference(void) {
+    for(int old=0;old<2;old++) {
+        Fixture(FALSE,FALSE,TRUE,TRUE);
+        g_cfg.inputs.headTracking=old;g_cfg.inputs.camera=TRUE;SavePanelCfg();
+        char *copy=malloc(strlen(panel)+1);CHECK(copy);strcpy(copy,panel);
+        CHECK(PatchJsonMember(&copy,"Inputs","HeadTracking",old?"false":"true"));
+        CHECK(PatchJsonMember(&copy,"Inputs","Camera","false"));
+        strcpy(panel,copy);free(copy);g_cfg.kbd.speed=24;
+        SavePanelCfg();LoadPanelCfg();WriteThemeJson();
+        CHECK(g_cfg.inputs.headTracking==!old && !g_cfg.inputs.camera && !g_cfg.inputs.microphone);
+        CHECK(g_cfg.kbd.speed==24 && !g_cfg.smooth && !g_cfg.kbd.equalise && g_cfg.bar.equalise);
+        char wanted[40];snprintf(wanted,sizeof(wanted),"\"HeadTracking\":%s",old?"false":"true");CHECK(strstr(theme,wanted));
+        /* An intentional unsaved local change still wins the three-way merge. */
+        g_cfg.inputs.headTracking=old;SavePanelCfg();LoadPanelCfg();
+        CHECK(g_cfg.inputs.headTracking==old && !g_cfg.inputs.camera && !g_cfg.inputs.microphone);
+    }
+}
 static void TestOutputBalance(void) {
     panelExists=TRUE;strcpy(panel,"{}");LoadPanelCfg();
     for(int c=0;c<3;c++) CHECK(g_cfg.kbd.white[c]==100 && g_cfg.bar.white[c]==100);
@@ -342,6 +439,10 @@ int main(int argc,char **argv) {
     else if(!strcmp(scenario,"sensor-roundtrip")) TestSensorRoundtrip();
     else if(!strcmp(scenario,"sensor-consent")) TestSensorConsent();
     else if(!strcmp(scenario,"output-balance")) TestOutputBalance();
+    else if(!strcmp(scenario,"preference-retry")) TestPreferenceRetry();
+    else if(!strcmp(scenario,"slider-geometry")) TestSliderGeometry();
+    else if(!strcmp(scenario,"capture-loss")) TestCaptureLoss();
+    else if(!strcmp(scenario,"external-face-preference")) TestExternalFacePreference();
     else CHECK(FALSE);
     printf("Lighting state %s passed\n",scenario);return 0;
 }

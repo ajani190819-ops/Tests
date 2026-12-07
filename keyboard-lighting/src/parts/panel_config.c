@@ -311,6 +311,7 @@ static void MergePanelCfg(const PanelCfg *disk, int diskLevel) {
 #define MERGE_INPUT(field) if (g_cfg.inputs.field == g_savedCfg.inputs.field) g_cfg.inputs.field = disk->inputs.field
     MERGE_INPUT(computer); MERGE_INPUT(playback); MERGE_INPUT(microphone);
     MERGE_INPUT(camera); MERGE_INPUT(automatic); MERGE_INPUT(cameraMirror);
+    MERGE_INPUT(headTracking);
     MERGE_INPUT(floor); MERGE_INPUT(ceiling); MERGE_INPUT(dark); MERGE_INPUT(bright);
     MERGE_INPUT(clock); MERGE_INPUT(nightStart); MERGE_INPUT(nightEnd); MERGE_INPUT(barFront);
 #undef MERGE_INPUT
@@ -428,6 +429,10 @@ static void SavePanelCfg(void) {
     PanelCfg disk = g_savedCfg;
     int level = g_savedMasterLevel;
     g_panelSaveFailed = TRUE;
+    /* The same UI timer retries ALL owned preferences, not just a preceding
+       brightness change. Keep local deltas and an unreadable/corrupt file;
+       a transient sharing failure must not silently lose Balance/Steady. */
+    g_brightnessCfgSaveAt = GetTickCount64() + 1000ULL;
     if (json) {
         if (!ParsePanelJson(json, len, &disk, &level)) { free(json); return; }
         MergePanelCfg(&disk, level);
@@ -441,6 +446,7 @@ static void SavePanelCfg(void) {
         g_savedCfg = g_cfg;
         g_savedMasterLevel = g_brightness.level;
         g_panelSaveFailed = FALSE;
+        g_brightnessCfgSaveAt = 0;
     }
     free(json);
 }

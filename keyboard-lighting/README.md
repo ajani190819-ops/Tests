@@ -2,6 +2,32 @@
 
 The executable, configuration, and strict compatibility constraints remain in Git; this page keeps the owner-facing diagnostics needed offline.
 
+## Persistence and slider follow-up
+
+Native preference-only saves now retry transient failures on the existing UI
+clock, including Balance/Steady changes without a master-brightness action.
+Malformed external settings are left intact for repair; local edits remain
+pending. Three-way merge now also retains an external face-tracking preference,
+without granting camera or microphone consent.
+
+The native slider's painted centre and hit mapping share a fixed DPI-scaled
+thumb inset; hover no longer moves its value. Mouse-up, cancel and capture loss
+end a drag once without releasing another window's capture or saving at quit.
+These are not a demonstrated fix for physical PrintScreen/ordinary Snipping Tool.
+
+Independently, legacy `Tray.ps1` now retains canonical `MasterLevel`0..1000 on
+load, merge/save, live messages, full themes and engine startup. The integer
+percentage slider is display-only during unrelated apply. Only an explicit
+master-slider event intentionally chooses a whole percentage; a suppressed UI
+refresh does not. Old percentage-only files still load; stale `live.txt` is
+not startup authority. Existing native tests do not certify this separate path:
+`tests/lighting_engine_state.ps1` executes its actual PowerShell adapters in
+stock Windows CI. Linux source checks are only wiring checks for that script.
+
+Physical full-white/front/order/flicker, real face-follow feel, microphone
+direction and physical PrintScreen remain OPEN. No calibration, capture/remap,
+launcher, UAC/security or consent workaround is introduced; logs remain optional.
+
 ## Windows capture shortcuts
 
 Prism's configurable brightness bindings leave **Print Screen**, **Win+Shift+S**

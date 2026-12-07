@@ -8,17 +8,16 @@ Save/M4 confirmed. No additional log request. NEXT physical PrintScreen.
 
 **Focus / monitor (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
-  Wave0.0.58 default/fallback0.5/S127 cap; old0.0.53 historical, wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
+  Wave0.0.58 default/fallback0.5/S127 cap; 0.0.53 history; wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
   12V; PWM is not voltage conversion. Preview after Prism (native preferred/
   separate acceptable); renumbering paused. Process-only; printer/filament
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
-- **APP-01 Owner-reported good:** Lighting Open fine; prior "nothing visible"
-  history; offscreen unproven.
+- **APP-01 Owner-reported good:** Lighting Open fine; prior "nothing visible"; offscreen unproven.
   `test-hub-open-to-front.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows appearance OPEN.
-  All7 spins16-tap; `test-suite-emblem.md`; Prism audits pending.
-  4K PNG/ZIP: `exports/tri-spoke-profile/`; apps unchanged.
+  All7 spins16-tap; `test-suite-emblem.md`.
+  4K: `exports/tri-spoke-profile/`.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
@@ -28,21 +27,23 @@ Save/M4 confirmed. No additional log request. NEXT physical PrintScreen.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
   effect intact.32-entry library; pre-gain RGB/own correction, X-only Bar
   mirror. Full face/front bounds, damped PD/I0/revoke.
-  Physical white/front/order/flicker OPEN. One Keys-owned creature; own gains/
+  LED white/front/order/flicker OPEN. One Keys-owned creature; own gains/
   Off; saved settings restore. Interest renews, not Energy; boredom internal.
-  CPU/GPU -> slow warmth, no heat guess. Sustained sound delays rest; spikes
-  ignored. Frozen223-param; Camera+face opt-in/2hits/750ms/pause/Stopping/
+  CPU/GPU slow warmth, no heat guess; sound delays rest, not spikes.
+  Frozen223-param; Camera+face opt-in/2hits/750ms/pause/Stopping/
   no-overlap. Computer ON; others OFF. Keep5..240/s, exact master/curve,
   HID lock/pacing/PinGate/single-engine, ASCII/C#5.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
-  Next: Snipping -> direction/physical/mapping -> Balance/Steady -> Tray
-  -> processed preview. Icons PAUSED; Notes icon held.
+  Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
+  Exported Gcode viewer; automatic current-slice preview OPEN.
+  Next: PrintScreen -> direction/LEDs -> acceptance.
+  Icons/Notes PAUSED. Supabase ideas OPEN.
 
 ## Released / owner-reported good
 
-- **Hub:** Arena2.8.75/main2.8.56; APP-02 longevity/APP-03 grouping/static icons
-  good, not spin acceptance/soak. Keep placement/single-instance/update gates.
+- **Hub:** Arena2.8.75/main2.8.56; APP-02 longevity/group/static good, spin/soak OPEN.
+  Keep placement/single-instance/update gates.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest

@@ -36,7 +36,8 @@ Assert ($balanceClass.Length -gt 0) 'OutputBalance value type missing'
 Add-Type -TypeDefinition $balanceClass
 Import-Functions (Join-Path $Root 'keyboard-lighting/Tray.ps1') @(
     'New-GroupCfg','Fix-Widths','Copy-PanelObject','Merge-PanelObject',
-    'Write-PanelAtomic','Get-PanelStamp','Load-Cfg','Save-Cfg',
+    'Write-PanelAtomic','Get-PanelStamp','Get-PanelMasterLevel','Set-PanelMasterLevel','Load-Cfg','Save-Cfg',
+    'Set-MasterPercent',
     'Cur','Sync-Link','Sync-CfgFromUi','Load-UiFromCfg',
     'Get-EffectToken','New-ThemeBlock','Write-Theme','Sync-UpdateRateControls','Set-UpdateRate','Get-AliveStatus')
 function Log { param($message, $level) }
@@ -167,7 +168,7 @@ try {
                 $external=Copy-PanelObject $script:Cfg
                 $external.Smooth=-not $smooth; $external.Kbd.Equalise=-not $kbd; $external.Bar.Equalise=-not $bar
                 $external.Brightness=57; $external.Overlay=$false; $external.UpdateHz=144
-                $external | Add-Member NoteProperty MasterLevel 565
+                $external | Add-Member NoteProperty MasterLevel 565 -Force
                 $external | Add-Member NoteProperty UnknownRoot 99
                 $external.Kbd | Add-Member NoteProperty UnknownZone 'keep'
                 Write-PanelAtomic $CfgFile $external
@@ -240,6 +241,49 @@ try {
     $NativeBrightness=$false
     Apply-LiveTheme ([pscustomobject]@{Brightness=0.42;Smooth=$false;Equalise=$false})
     Assert ($script:LiveLevel -eq 420 -and [int][IO.File]::ReadAllText($liveFile) -eq 420) 'legacy theme did not update canonical master'
+    # Independent legacy master audit. Run actual adapters, not a native test
+    # or a duplicate implementation. Restore the real writer after rate-only
+    # tests' deliberate throwing stub. This never starts a UI/device/engine.
+    Import-Functions (Join-Path $Root 'keyboard-lighting/Tray.ps1') @('Write-LiveBrightness')
+    function Update-Preview { }
+    function Request-Apply { $script:MasterApplyCount++ }
+    foreach ($level in 0..1000) {
+        Assert ((Get-PanelMasterLevel ([pscustomobject]@{MasterLevel=$level;Brightness=42})) -eq $level) 'exact legacy master validation changed precision'
+    }
+    foreach ($bad in @($null,$true,'565',565.5,-1,1001)) {
+        Assert ((Get-PanelMasterLevel ([pscustomobject]@{MasterLevel=$bad;Brightness=56.5})) -eq 565) 'legacy master fallback lost precision'
+    }
+    Assert ((Get-PanelMasterLevel ([pscustomobject]@{Brightness=0})) -eq 0) 'legacy off was replaced by default'
+    Assert ((Get-PanelMasterLevel ([pscustomobject]@{Brightness=-10})) -eq 0) 'legacy lower bound failed'
+    Assert ((Get-PanelMasterLevel ([pscustomobject]@{Brightness=110})) -eq 1000) 'legacy upper bound failed'
+    Assert ((Get-PanelMasterLevel ([pscustomobject]@{Brightness='bad'})) -eq 1000) 'invalid legacy master accepted'
+    foreach ($level in @(0,1,4,5,9,10,15,555,565,575,995,999,1000)) {
+        # Native exact key wins over its rounded compatibility percentage and
+        # a stale mailbox from the preceding run. Load never rewrites mailbox.
+        $external=Copy-PanelObject $script:Cfg
+        $external | Add-Member NoteProperty MasterLevel $level -Force
+        $external.Brightness=[int][Math]::Floor(($level+5)/10.0)
+        Write-PanelAtomic $CfgFile $external
+        [IO.File]::WriteAllText($liveFile,'333')
+        Load-Cfg;Load-UiFromCfg
+        Assert ((Get-PanelMasterLevel) -eq $level -and [IO.File]::ReadAllText($liveFile) -ceq '333') 'legacy startup used or rewrote stale live master'
+        Assert ($trkMaster.Value -eq $external.Brightness) 'legacy percentage thumb not restored'
+        $trkSpeed.Value=27;$chkEq.Checked=-not $chkEq.Checked;$chkSmooth.Checked=-not $chkSmooth.Checked
+        Sync-CfgFromUi;Save-Cfg;Write-Theme;Write-LiveBrightness
+        $saved=Get-Content -LiteralPath $CfgFile -Raw | ConvertFrom-Json
+        $msg=Get-Content -LiteralPath $ThemeFile -Raw | ConvertFrom-Json
+        Assert ($saved.MasterLevel -eq $level -and [int][IO.File]::ReadAllText($liveFile) -eq $level) 'unrelated legacy apply quantized exact master'
+        Assert ([Math]::Abs([double]$msg.Brightness-$level/1000.0) -lt 0.000000001) 'legacy theme quantized exact master'
+        Load-Cfg
+        Assert ((Get-PanelMasterLevel) -eq $level) 'legacy reopen lost exact master'
+    }
+    Set-PanelMasterLevel 565;Write-LiveBrightness
+    $script:MasterApplyCount=0;$script:Suppress=$true
+    Set-MasterPercent 80
+    Assert ((Get-PanelMasterLevel) -eq 565 -and $script:MasterApplyCount -eq 0) 'quiet UI refresh changed exact master'
+    $script:Suppress=$false;Set-MasterPercent 80;Save-Cfg
+    $saved=Get-Content -LiteralPath $CfgFile -Raw | ConvertFrom-Json
+    Assert ($saved.MasterLevel -eq 800 -and $saved.Brightness -eq 80 -and [int][IO.File]::ReadAllText($liveFile) -eq 800 -and $script:MasterApplyCount -eq 1) 'explicit legacy master action did not own both representations'
     [IO.File]::WriteAllText($CfgFile,'{"Smooth":false,"Kbd":')
     Save-Cfg
     Assert ([IO.File]::ReadAllText($CfgFile) -ceq '{"Smooth":false,"Kbd":') 'legacy save destroyed a malformed file'

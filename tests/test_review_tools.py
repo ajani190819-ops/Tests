@@ -429,5 +429,35 @@ class OwnerHandoffContractTests(unittest.TestCase):
         self.assertIn("No hidden JSON edits", runbook)
 
 
+class ProcessedGcodePreviewTests(unittest.TestCase):
+    """Actual standalone JS parser/UI with synthetic DOM, not browser/Orca acceptance."""
+    def _run(self, scenario):
+        result = subprocess.run(["node", str(ROOT / "tests/processed_preview_replay.js"), scenario],
+                                cwd=ROOT, capture_output=True, text=True, timeout=25)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Processed G-code " + scenario + " passed", result.stdout)
+
+    def test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector(self):
+        self._run("linear")
+
+    def test_clockwise_counterclockwise_radius_major_full_circle_and_helical_arcs_keep_real_z(self):
+        self._run("arcs")
+
+    def test_unsupported_motion_binary_malformed_and_ambiguous_input_rejects_the_entire_preview(self):
+        self._run("reject")
+
+    def test_explicit_layer_comments_not_each_nonplanar_z_choose_layers_and_markers_never_prove_freshness(self):
+        self._run("layers")
+
+    def test_file_line_coordinate_segment_and_arc_limits_fail_closed(self):
+        self._run("bounds")
+
+    def test_three_real_export_fixtures_keep_all_known_segments_and_source_bytes_unchanged(self):
+        self._run("fixtures")
+
+    def test_actual_ui_draws_filters_changes_view_cancels_old_loads_clears_and_never_uses_file_data_as_html_or_network(self):
+        self._run("ui")
+
+
 if __name__ == "__main__":
     unittest.main()

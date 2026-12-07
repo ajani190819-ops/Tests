@@ -17838,5 +17838,375 @@
   "tests": [
    "tests.test_agent_notes_hosted.HostedHttpTests.test_hosted_probe_annotations_cannot_echo_credentials_urls_or_pairing_codes"
   ]
+ },
+ {
+  "id": "remaining-work-00",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "    MERGE_INPUT(headTracking);",
+  "new": "    /* omitted headTracking merge */",
+  "label": "Preserve external face preference in native three-way merge",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_external_face_preference_survives_unrelated_native_save_without_enabling_camera_or_microphone"
+  ]
+ },
+ {
+  "id": "remaining-work-01",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "    g_brightnessCfgSaveAt = GetTickCount64() + 1000ULL;",
+  "new": "    g_brightnessCfgSaveAt = 0;",
+  "label": "Preference-only failure must arm bounded UI retry",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_balance_and_steady_retry_transient_or_malformed_preference_saves_without_a_brightness_change"
+  ]
+ },
+ {
+  "id": "remaining-work-02",
+  "file": "keyboard-lighting/src/parts/panel_config.c",
+  "old": "        g_brightnessCfgSaveAt = 0;",
+  "new": "        /* successful save forgot retry reset */",
+  "label": "Successful preference retry clears deadline",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_balance_and_steady_retry_transient_or_malformed_preference_saves_without_a_brightness_change"
+  ]
+ },
+ {
+  "id": "remaining-work-03",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "int inset = S(9, GetWinDpi(g_hwnd));",
+  "new": "int inset = 0;",
+  "label": "Input uses DPI-scaled knob center inset",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_native_slider_paint_and_actual_hit_mapping_agree_without_hover_jump_at_all_dpi"
+  ]
+ },
+ {
+  "id": "remaining-work-04",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "    r.right -= inset;",
+  "new": "    r.right += inset;",
+  "label": "Both input endpoints share the paint travel",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_native_slider_paint_and_actual_hit_mapping_agree_without_hover_jump_at_all_dpi"
+  ]
+ },
+ {
+  "id": "remaining-work-05",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "    int inset = S(9, dpi);",
+  "new": "    int inset = thumbR;",
+  "label": "Hover growth cannot shift painted thumb center",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_native_slider_paint_and_actual_hit_mapping_agree_without_hover_jump_at_all_dpi"
+  ]
+ },
+ {
+  "id": "remaining-work-06",
+  "file": "keyboard-lighting/src/parts/emblem.c",
+  "old": "floor(norm01 * usable + 0.5)",
+  "new": "floor(norm01 * usable)",
+  "label": "Paint uses nearest pixel rather than biased truncation",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_native_slider_paint_and_actual_hit_mapping_agree_without_hover_jump_at_all_dpi"
+  ]
+ },
+ {
+  "id": "remaining-work-07",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "    g_dragKind = HIT_NONE;",
+  "new": "    /* drag retained after capture cancellation */",
+  "label": "Cancellation clears drag before synchronous release",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_shell_or_dialog_mouse_capture_loss_cancels_drag_without_releasing_foreign_capture"
+  ]
+ },
+ {
+  "id": "remaining-work-08",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "    g_dragIdx = -1;",
+  "new": "    g_dragIdx = 0;",
+  "label": "Cancellation discards the stale drag index",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_shell_or_dialog_mouse_capture_loss_cancels_drag_without_releasing_foreign_capture"
+  ]
+ },
+ {
+  "id": "remaining-work-09",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "if (release && GetCapture() == hwnd) ReleaseCapture();",
+  "new": "if (release) ReleaseCapture();",
+  "label": "Never release another window capture",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_shell_or_dialog_mouse_capture_loss_cancels_drag_without_releasing_foreign_capture"
+  ]
+ },
+ {
+  "id": "remaining-work-10",
+  "file": "keyboard-lighting/src/parts/mouse_drag_menus.c",
+  "old": "if (!g_quitting) FlushLiveApply();",
+  "new": "FlushLiveApply();",
+  "label": "Cancellation while quitting cannot flush settings",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_shell_or_dialog_mouse_capture_loss_cancels_drag_without_releasing_foreign_capture"
+  ]
+ },
+ {
+  "id": "remaining-work-11",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "    case WM_CAPTURECHANGED:\n        EndSliderDrag(hwnd, FALSE);",
+  "new": "    case WM_CAPTURECHANGED:\n        /* lost capture leaves drag active */",
+  "label": "Wire shell/dialog capture-loss cancellation",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_shell_or_dialog_mouse_capture_loss_cancels_drag_without_releasing_foreign_capture"
+  ]
+ },
+ {
+  "id": "remaining-work-12",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "Set-PanelMasterLevel (Get-PanelMasterLevel $o)",
+  "new": "Set-PanelMasterLevel ([int]$o.Brightness*10)",
+  "label": "Load canonical exact master, not compatibility percent",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-13",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "$master = Get-PanelMasterLevel $merged",
+  "new": "$master = [int]$merged.Brightness*10",
+  "label": "Saving merged Tray state keeps exact native master",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-14",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "    # Master has its own explicit event; this rounded display is read-only here.",
+  "new": "    $script:Cfg.Brightness = [int]$trkMaster.Value",
+  "label": "Unrelated UI apply cannot ingest rounded master thumb",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-15",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "        $lvl = Get-PanelMasterLevel",
+  "new": "        $lvl = [int]$script:Cfg.Brightness*10",
+  "label": "Tray live channel writes exact canonical master",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-16",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "Brightness = (Get-PanelMasterLevel) / 1000.0",
+  "new": "Brightness = [double]$script:Cfg.Brightness / 100.0",
+  "label": "Tray full theme does not quantize master",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-17",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "    $mB = (Get-PanelMasterLevel) / 1000.0",
+  "new": "    $mB = [double]$script:Cfg.Brightness / 100.0",
+  "label": "Tray engine launch uses exact master",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-18",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "Set-PanelMasterLevel ([Math]::Max(0,[Math]::Min(100,$percent))*10)",
+  "new": "Set-PanelMasterLevel ([Math]::Max(0,[Math]::Min(100,$percent)))",
+  "label": "Only explicit master action intentionally chooses whole percent",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-19",
+  "file": "keyboard-lighting/Tray.ps1",
+  "old": "        return [int]$exact",
+  "new": "        return [int]$value.Brightness*10",
+  "label": "Exact master helper returns full precision",
+  "tests": [
+   "tests.test_windows_apps.LightingStateTests.test_independent_legacy_tray_master_uses_exact_key_not_rounded_display_in_apply_theme_live_or_startup"
+  ]
+ },
+ {
+  "id": "remaining-work-20",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "else if (number === 83) this.relativeE = true;",
+  "new": "else if (number === 83) this.relativeE = false;",
+  "label": "Viewer respects relative extrusion",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
+ },
+ {
+  "id": "remaining-work-21",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "args[key]*this.unit+this.offset[i]",
+  "new": "args[key]+this.offset[i]",
+  "label": "Viewer converts inch spatial coordinates to millimetres",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
+ },
+ {
+  "id": "remaining-work-22",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "this.offset[i] = this.pos[i] - args[key]*this.unit;",
+  "new": "this.offset[i] = 0;",
+  "label": "G92 never teleports physical coordinates",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
+ },
+ {
+  "id": "remaining-work-23",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "number === 90; this.relativeE = number === 91;",
+  "new": "number === 90; this.relativeE = false;",
+  "label": "Marlin relative-axis mode resets extrusion override",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
+ },
+ {
+  "id": "remaining-work-24",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if (number < 2) this.add(from,to,delta > EPS);",
+  "new": "if (number < 2) this.add(from,to,delta < -EPS);",
+  "label": "Deposit paths follow positive E, not retractions",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
+ },
+ {
+  "id": "remaining-work-25",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "let center, angle, turn; const cw = number === 2;",
+  "new": "let center, angle, turn; const cw = number === 3;",
+  "label": "CW and CCW arcs retain direction",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_clockwise_counterclockwise_radius_major_full_circle_and_helical_arcs_keep_real_z"
+  ]
+ },
+ {
+  "id": "remaining-work-26",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "from[2]+(to[2]-from[2])*fraction",
+  "new": "from[2]",
+  "label": "Arc preview interpolates nonplanar helical Z",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_clockwise_counterclockwise_radius_major_full_circle_and_helical_arcs_keep_real_z"
+  ]
+ },
+ {
+  "id": "remaining-work-27",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if (![0,1,2,3].includes(number)) this.fail('Unsupported motion/work-coordinate command G' + number + '.');",
+  "new": "if (![0,1,2,3].includes(number)) return;",
+  "label": "Unsupported motion fails the entire preview, never silently skips",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_unsupported_motion_binary_malformed_and_ambiguous_input_rejects_the_entire_preview"
+  ]
+ },
+ {
+  "id": "remaining-work-28",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if (!from.every(finite) || !to.every(finite)) { this.unknownStarts++; return; }",
+  "new": "if (false) { this.unknownStarts++; return; }",
+  "label": "Unknown homing starts cannot invent bed-crossing connectors",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
+ },
+ {
+  "id": "remaining-work-29",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if (this.segments.length >= MAX_SEGMENTS)",
+  "new": "if (this.segments.length > MAX_SEGMENTS)",
+  "label": "Segment count bound is enforced before publication",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_file_line_coordinate_segment_and_arc_limits_fail_closed"
+  ]
+ },
+ {
+  "id": "remaining-work-30",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if (steps > 4096)",
+  "new": "if (steps > 4096000)",
+  "label": "Arc sampling remains bounded",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_file_line_coordinate_segment_and_arc_limits_fail_closed"
+  ]
+ },
+ {
+  "id": "remaining-work-31",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if (this.segments.length > this.atMarker) this.layer++;",
+  "new": "if (false) this.layer++;",
+  "label": "Explicit comments advance layers, not each nonplanar Z",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_explicit_layer_comments_not_each_nonplanar_z_choose_layers_and_markers_never_prove_freshness"
+  ]
+ },
+ {
+  "id": "remaining-work-32",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "function clear() { generation++;drag=null;model=null;",
+  "new": "function clear() { generation++;drag=null;",
+  "label": "Clear discards chosen geometry as well as file field",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_actual_ui_draws_filters_changes_view_cancels_old_loads_clears_and_never_uses_file_data_as_html_or_network"
+  ]
+ },
+ {
+  "id": "remaining-work-33",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "get('status').textContent=message;",
+  "new": "get('status').innerHTML=message;",
+  "label": "Chosen filename is text, never executable HTML",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_actual_ui_draws_filters_changes_view_cancels_old_loads_clears_and_never_uses_file_data_as_html_or_network"
+  ]
+ },
+ {
+  "id": "remaining-work-34",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "connect-src 'none'",
+  "new": "connect-src *",
+  "label": "Standalone viewer cannot send chosen file data over network",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_actual_ui_draws_filters_changes_view_cancels_old_loads_clears_and_never_uses_file_data_as_html_or_network"
+  ]
+ },
+ {
+  "id": "remaining-work-35",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "if(file.size>GcodePreview.MAX_BYTES)throw new Error('File exceeds the 16 MiB limit.');",
+  "new": "if(false)throw new Error('File exceeds the 16 MiB limit.');",
+  "label": "Oversized chosen files are rejected before reading",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_actual_ui_draws_filters_changes_view_cancels_old_loads_clears_and_never_uses_file_data_as_html_or_network"
+  ]
+ },
+ {
+  "id": "remaining-work-36",
+  "file": "tools/processed-gcode-preview.html",
+  "old": "this.relativeE ? this.e === null ? null : this.e+args.E*this.unit : args.E*this.unit",
+  "new": "this.relativeE ? (this.e || 0)+args.E*this.unit : args.E*this.unit",
+  "label": "Relative E never invents an unknown absolute extrusion origin",
+  "tests": [
+   "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
+  ]
  }
 ]

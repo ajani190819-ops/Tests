@@ -289,6 +289,16 @@ remain a review, not a delivered feature or approval for adaptive toolpaths.
 Native Preview is preferred; a separate viewer is acceptable if necessary.
 Series renumbering remains paused; the patch continues 0.0.x (Infill 0.4.11).
 
+## Separate processed viewer — partial delivery
+
+Open `tools/processed-gcode-preview.html` locally and choose the final processed
+plain-text export. It retains actual Z, supports explicit layer selection,
+isometric/orthographic views and optional travel, with no upload or file rewrite.
+See [usage and limits](PROCESSED-GCODE-PREVIEW.md). This is not automatic access
+to Orca's current plate: native/current-slice preview **without exporting is
+still OPEN**, and comments/filenames do not prove plugin execution or freshness.
+No host, printer/filament profile, callback, capability or plugin behavior changes.
+
 ## Verification boundary / development
 
 For the original **0.0.53 / 0.4.11 settings increment**, the eight-target Windows build check and full **uncached**

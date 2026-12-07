@@ -165,9 +165,12 @@ static void DrawSmoothSlider(HDC hdc, uint32_t *px, int W, int H, HFONT fLabel, 
     SmoothRoundRect(px, W, H, &groove, (float)barH * 0.5f, RGB(22, 26, 35), COL_BORDER, ct, cb);
 
     int thumbR = S(hot ? 9 : 8, dpi);
-    int usable = (groove.right - groove.left) - thumbR * 2;
+    /* The center must not move just because hover grows the thumb by 1px.
+       Input uses this same fixed, DPI-scaled maximum-radius inset. */
+    int inset = S(9, dpi);
+    int usable = (groove.right - groove.left) - inset * 2;
     if (usable < 1) usable = 1;
-    int cx = groove.left + thumbR + (int)(norm01 * usable);
+    int cx = groove.left + inset + (int)floor(norm01 * usable + 0.5);
 
     RECT fillR = { groove.left, groove.top, cx, groove.bottom };
     SmoothRoundRect(px, W, H, &fillR, (float)barH * 0.5f, COL_ACCENT_STRONG, COL_ACCENT, ct, cb);

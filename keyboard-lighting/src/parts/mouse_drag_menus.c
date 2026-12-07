@@ -3,6 +3,11 @@
  * ============================================================================ */
 
 static void ApplySliderDrag(int kind, int idx, RECT r, int mouseX) {
+    /* Match the maximum-radius thumb travel used by DrawSmoothSlider. Using
+       the full box made grabbing a drawn knob near either end jump its value. */
+    int inset = S(9, GetWinDpi(g_hwnd));
+    r.left += inset;
+    r.right -= inset;
     int w = r.right - r.left;
     if (w <= 2) return;
     double t = (double)(mouseX - r.left) / (double)w;
@@ -66,3 +71,15 @@ static void OpenUpdateRatePopup(HWND hwnd, RECT anchor) {
     DestroyMenu(menu);
 }
 
+/* Clear before ReleaseCapture: Windows may synchronously send
+   WM_CAPTURECHANGED while giving capture to a dialog or the shell. Never
+   release another window's capture or retain a drag after cancellation. */
+static BOOL EndSliderDrag(HWND hwnd, BOOL release) {
+    if (g_dragKind == HIT_NONE) return FALSE;
+    g_dragKind = HIT_NONE;
+    g_dragIdx = -1;
+    if (release && GetCapture() == hwnd) ReleaseCapture();
+    if (!g_quitting) FlushLiveApply();
+    InvalidateRect(hwnd, NULL, FALSE);
+    return TRUE;
+}

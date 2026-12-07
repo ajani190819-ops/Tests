@@ -396,13 +396,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_LBUTTONUP: {
-        if (g_dragKind != HIT_NONE) {
-            g_dragKind = HIT_NONE;
-            ReleaseCapture();
-            FlushLiveApply();
-            InvalidateRect(hwnd, NULL, FALSE);
-            return 0;
-        }
+        if (EndSliderDrag(hwnd, TRUE)) return 0;
         POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
         for (int i = 0; i < g_hitCount; i++) {
             if (PtInRect(&g_hits[i].rect, pt)) {
@@ -412,6 +406,13 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
     }
+
+    case WM_CANCELMODE:
+        EndSliderDrag(hwnd, TRUE);
+        return 0;
+    case WM_CAPTURECHANGED:
+        EndSliderDrag(hwnd, FALSE);
+        return 0;
 
     case WM_HOTKEY:
         if (wp == 1) StepMasterBrightness(1);

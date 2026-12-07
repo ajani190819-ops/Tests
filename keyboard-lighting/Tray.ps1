@@ -353,7 +353,8 @@ function Fix-Widths {
 }
 
 $script:Cfg = [pscustomobject]@{
-    Brightness = 100          # master; this is what the Fn keys drive
+    Brightness = 100          # rounded display/legacy percentage only
+    MasterLevel = 1000        # canonical exact master, 0..1000
     Overlay    = $true
     Link       = $false       # copy keyboard changes onto the bar
     OnExit     = 'off'        # what the keyboard does once this app closes
@@ -419,11 +420,37 @@ function Write-PanelAtomic {
     else { [IO.File]::Move($tmp, $path) }
 }
 
+# Native master can have tenth-percent precision. Only the master control may
+# intentionally replace it with a whole percent; other controls never read that
+# rounded thumb back into the canonical value. A stale live.txt is not startup
+# authority. Old files without a valid exact key still use their percentage.
+function Get-PanelMasterLevel {
+    param($value = $script:Cfg)
+    $exact = $value.MasterLevel
+    if (($exact -is [int] -or $exact -is [long]) -and $exact -ge 0 -and $exact -le 1000) {
+        return [int]$exact
+    }
+    $percent = $value.Brightness
+    if (($percent -is [int] -or $percent -is [long] -or $percent -is [double] -or $percent -is [decimal]) -and
+        -not [double]::IsNaN([double]$percent) -and -not [double]::IsInfinity([double]$percent)) {
+        return [int][Math]::Floor([Math]::Max(0.0,[Math]::Min(100.0,[double]$percent))*10.0+0.5)
+    }
+    return 1000
+}
+
+function Set-PanelMasterLevel {
+    param([int]$level)
+    $level = [Math]::Max(0,[Math]::Min(1000,$level))
+    $script:Cfg | Add-Member NoteProperty MasterLevel $level -Force
+    $script:Cfg.Brightness = [int][Math]::Floor(($level+5)/10.0)
+}
+
 function Load-Cfg {
     if (-not (Test-Path $CfgFile)) { return }
     try {
         $o = Get-Content $CfgFile -Raw | ConvertFrom-Json
-        foreach ($p in 'Brightness','Overlay','Link','OnExit','Smooth') {
+        Set-PanelMasterLevel (Get-PanelMasterLevel $o)
+        foreach ($p in 'Overlay','Link','OnExit','Smooth') {
             if ($null -ne $o.$p) { $script:Cfg.$p = $o.$p }
         }
         $hz=0
@@ -489,9 +516,11 @@ function Save-Cfg {
             if ($null -eq $disk -or $disk -isnot [pscustomobject]) { throw 'panel.json is not an object' }
         }
         $merged = Merge-PanelObject $script:Cfg $script:PanelBase $disk
-        if ($null -eq $script:PanelBase -or $script:Cfg.Brightness -ne $script:PanelBase.Brightness) {
-            $merged | Add-Member NoteProperty MasterLevel ([int]$script:Cfg.Brightness * 10) -Force
-        }
+        # Keep the paired compatibility percentage consistent after adopting an
+        # external exact value. Do not derive MasterLevel from a rounded slider.
+        $master = Get-PanelMasterLevel $merged
+        $merged | Add-Member NoteProperty MasterLevel $master -Force
+        $merged.Brightness = [int][Math]::Floor(($master+5)/10.0)
         $externalAdopted = (ConvertTo-Json -InputObject $script:Cfg -Depth 32 -Compress) -cne
                            (ConvertTo-Json -InputObject $merged -Depth 32 -Compress)
         Write-PanelAtomic $CfgFile $merged
@@ -686,7 +715,7 @@ function New-ThemeBlock {
 function Write-Theme {
     param([switch]$RateOnly, [switch]$InputsOnly)
     $o = [pscustomobject]@{
-        Brightness = [double]$script:Cfg.Brightness / 100.0
+        Brightness = (Get-PanelMasterLevel) / 1000.0
         Smooth     = [bool]$script:Cfg.Smooth
         UpdateHz   = [int]$script:Cfg.UpdateHz
         Inputs     = $script:Cfg.Inputs
@@ -721,9 +750,7 @@ function Write-Theme {
 
 function Write-LiveBrightness {
     try {
-        $lvl = [int]([Math]::Round([double]$script:Cfg.Brightness * 10))
-        if ($lvl -lt 0) { $lvl = 0 }
-        if ($lvl -gt 1000) { $lvl = 1000 }
+        $lvl = Get-PanelMasterLevel
         Set-Content -Path $LiveFile -Value $lvl -Encoding ASCII -ErrorAction SilentlyContinue
     } catch { }
 }
@@ -799,7 +826,7 @@ function Start-Engine {
     $inv = [System.Globalization.CultureInfo]::InvariantCulture
     $k  = $script:Cfg.Kbd
     $bg = $script:Cfg.Bar
-    $mB = [double]$script:Cfg.Brightness / 100.0
+    $mB = (Get-PanelMasterLevel) / 1000.0
 
     $kEff = Get-EffectToken $k
     $bEff = Get-EffectToken $bg
@@ -1849,7 +1876,7 @@ function Sync-CfgFromUi {
     $g.Equalise   = [bool]$chkEq.Checked
     $g.Loop       = [bool]$chkLoop.Checked
     $g.On         = [bool]$chkOn.Checked
-    $script:Cfg.Brightness = [int]$trkMaster.Value
+    # Master has its own explicit event; this rounded display is read-only here.
     $script:Cfg.UpdateHz = [int]$trkUpdate.Value
     Sync-Link
 }
@@ -1861,6 +1888,16 @@ function Sync-UpdateRateControls {
         if ($script:UpdatePresets[$i] -eq $script:Cfg.UpdateHz) { $idx=$i+1 }
     }
     $cboUpdate.SetQuiet($idx)
+}
+
+# This is the sole UI path that intentionally chooses a whole-percent master.
+function Set-MasterPercent {
+    param([int]$percent)
+    if ($script:Suppress) { return }
+    Set-PanelMasterLevel ([Math]::Max(0,[Math]::Min(100,$percent))*10)
+    Write-LiveBrightness
+    Update-Preview
+    Request-Apply
 }
 
 # This path deliberately avoids Sync-CfgFromUi/Write-LiveBrightness. A rate
@@ -2066,11 +2103,7 @@ $cboUpdate.Add_SelectedChanged({
 })
 $trkMaster.Add_ValueChanged({
     $valMB.Text = ('{0}%' -f $trkMaster.Value)
-    if ($script:Suppress) { return }
-    $script:Cfg.Brightness = [int]$trkMaster.Value
-    Write-LiveBrightness
-    Update-Preview
-    Request-Apply
+    Set-MasterPercent ([int]$trkMaster.Value)
 })
 $trkBright.Add_ValueChanged({
     $valBright.Text = ('{0}%' -f $trkBright.Value)
