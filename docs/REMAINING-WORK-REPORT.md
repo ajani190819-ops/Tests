@@ -5,6 +5,19 @@ Software fixes and a separate exported-toolpath viewer are implemented. This is
 The exact released implementation is identified by [`.agent/RELEASED`](../.agent/RELEASED)
 on the active Arena branch; no merge to `main` is needed or authorized.
 
+## Published release
+
+- Branch: **`arena/51a092d5-tests`**; Hub remains **2.8.75**.
+- Implementation: `771538814033e4644297aee63753fa1a42a69984`.
+- Separate release-marker commit: `d84ce2577782158fd71590224a82aa0b22363311`.
+- [Exact release Windows/Linux CI47720729424](https://github.com/ajani190819-ops/Tests/actions/runs/47720729424)
+  passed **both jobs/all22 steps**, including actual stock Windows PowerShell5.1
+  startup, master-channel and saved-state adapters. This is not desktop/hardware
+  acceptance. A later documentation-only commit does not change this marker.
+- Anonymous public download matched all462 implementation files, including8
+  EXEs, and the branch marker. Only Lighting's EXE changes; the hosted Notes
+  discovery link and other7 EXEs stay unchanged. No `main` merge.
+
 ## Completed versus still open
 
 | Agreed work order | Completed in this follow-up | Still needs verification or implementation |
@@ -13,7 +26,7 @@ on the active Arena branch; no merge to `main` is needed or authorized.
 | **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
 | **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
 | **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | Actual installed Windows save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |
-| **5. Independent legacy Tray audit** | Repaired `Tray.ps1` exact `MasterLevel` handling on load, merge/save, live output, full themes and startup. Unrelated apply no longer reads the rounded percentage slider back as the master. Only an explicit master action chooses a whole percent; quiet refresh does not. Old percentage-only files remain supported; stale live output is not startup authority. | Stock Windows CI executes the actual PowerShell adapters; source checks/native-panel tests are not a substitute. Owner-installed refresh/resume/interaction and hardware remain unobserved. |
+| **5. Independent legacy Tray audit** | Repaired `Tray.ps1` exact `MasterLevel` handling on load, merge/save, live output, full themes and startup. Unrelated apply no longer reads the rounded percentage slider back as the master. Only an explicit master action chooses a whole percent; quiet refresh does not. Old percentage-only files remain supported; stale live output is not startup authority. | Actual stock Windows PowerShell adapter tests passed in CI47720729424; source checks/native-panel tests alone are not that execution. Owner-installed refresh/resume/interaction and hardware remain unobserved. |
 | **6. Processed Orca preview** | Added a self-contained, read-only browser viewer of a chosen final `.gcode`: real non-planar Z, explicit layers, travel toggle, isometric/orthographic views, bounded XY/helical arcs, no uploads/file changes. Synthetic JS and real headless-browser checks exercise it. | **Partial delivery only.** Automatic/native preview of Orca's current slice **without exporting is still OPEN**. No established export/reload API, host/profile spoofing, mapped-file overwrite, host fork or new plugin capability. A processing comment is not freshness/execution proof. |
 
 ## Use the delivered software
