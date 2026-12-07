@@ -830,6 +830,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+        if (g_hvWindow && (msg.hwnd == g_hvWindow || IsChild(g_hvWindow, msg.hwnd)) &&
+            IsDialogMessageW(g_hvWindow, &msg)) continue;
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }

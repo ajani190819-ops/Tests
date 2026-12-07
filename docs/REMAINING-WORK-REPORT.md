@@ -1,11 +1,43 @@
 # Remaining-work implementation report
 
-Software fixes and a separate exported-toolpath viewer are implemented. This is
+Hub backups and named-palette portability, a Notes reopen repair, the earlier
+Lighting fixes and a separate exported-toolpath viewer are implemented. This is
 **not** a claim that every reported Windows or physical-device problem is fixed.
 The exact released implementation is identified by [`.agent/RELEASED`](../.agent/RELEASED)
 on the active Arena branch; no merge to `main` is needed or authorized.
 
-## Published release
+## Current follow-up - Hub 2.8.76 and Notes reopen
+
+- **Approved backup/library scope:** Settings > Backups & palettes offers
+  versioned local backups first, optional separately approved cloud storage,
+  and preview plus default-No confirmation before restore. Only Hold,
+  keyboard Balance Colours and Steady Colours preferences are portable;
+  the existing named colour/palette library transfers names/RGB stops/widths,
+  not whole effects. [Use, exclusions and recovery limits](HUB-BACKUPS.md).
+- **Notes Open software repair:** Hub now requests an owning-UI reveal of the
+  existing Notes window or active dialog, with fully offscreen recovery and
+  freshness/input-cancellation checks. Both Hub and Notes need this update;
+  no restart workaround, new instance, security exception or queue reset.
+  The owner's actual Windows case remains unverified.
+- **Verified final source:** all eight forced Windows cross-builds, full uncached
+  repository checks in both dependency states, all **1877/1877** mutations
+  detected with zero survivors/stale/mutation or gate errors. **637** clean
+  tests passed before and after; all **476** snapshotted files were restored
+  byte-for-byte. All 1821 prior mutation entries are unchanged, with 45 vault
+  and 11 Notes additions; one worker, no verdict/compiler-artifact caches,
+  2008.061 seconds. Earlier interrupted audits are not counted as passes.
+- **Acceptance boundary:** actual vault cores and the Hub/Notes activation
+  replay passed ASan/UBSan/leak checks with portable I/O. The isolated Windows
+  vault file/INI/DPAPI fixture cross-compiles; native execution belongs to the
+  accompanying CI and is not inferred from cross-compilation. Only Hub's
+  929792-byte and Notes' 158720-byte EXEs change in this follow-up; the other
+  six, hosted Notes link, queues, keys and protected pending patches stay put.
+- **Cloud is optional:** its separate private backend is deployed once, not an
+  automatic app migration. At the latest actual checkpoint it contained zero
+  vaults and zero uploaded versions; owner pairing/upload/restore is not
+  claimed accepted. Offline use and GitHub delivery remain intact.
+
+## Prior published release - Lighting/viewer batch
 
 - Branch: **`arena/51a092d5-tests`**; Hub remains **2.8.75**.
 - Implementation: `771538814033e4644297aee63753fa1a42a69984`.
@@ -56,16 +88,43 @@ session, Snipping Tool, LEDs, microphone/camera accuracy, print safety, or Orca'
 native callbacks. The actual PowerShell execution result stays visible in the
 branch's [Windows CI](https://github.com/ajani190819-ops/Tests/actions/workflows/ci.yml).
 
-## Additional Supabase question — proposals only
+## Supabase follow-up - owner approved implementation
 
-The later Notes question was received, actually read and acknowledged. Useful
-possible extensions are opt-in Hub settings backup/restore with version history,
-a portable preset library, and user-approved/redacted bug reports. Optional Hub
-backup is the recommended first candidate; apps must still work offline.
-No new cloud syncing, data migration, capture, device-control endpoint or
-replacement for GitHub app delivery is enabled or approved by this report.
-This question remains OPEN for a later product decision, without adding or
-renumbering the20 stable task IDs.
+The later **"Go ahead then"** approved the earlier optional-backup proposal.
+Hub 2.8.76 adds the first narrow optional backup/restore step and portability
+for the existing named colour/palette library. The prior release and verification
+sections in this report remain historical evidence for the remaining-work batch,
+not tests of this follow-up. [Current scope, verification and activation](HUB-BACKUPS.md).
+
+Cloud is off by default, no snapshots upload automatically, and every restore
+requires a displayed preview and confirmation. Hardware mappings/calibration,
+camera/microphone consent, DNS/security and GitHub update sources stay local.
+Whole-effect presets, task panels, Orca history and diagnostics are not
+implemented by this approval. All20 IDs and physical acceptance boundaries
+below remain intact.
+
+## Notes feedback caught during this turn
+
+Two new owner notes were fetched, imported, actually read and acknowledged
+before publication: the Hub's Notes Open report and the question about reading
+notes during a turn. No note bodies, keys or receipts are published here.
+
+A production-code regression reproduced a real reopen gap: Hub only used
+foreign show/focus calls for resident Notes, without an app-owned reveal request.
+Hub now sends the same short-lived show-only protocol used by the suite, and
+Notes handles it on its own UI. Fully offscreen normal windows/dialogs recover
+to a connected work area; connected/partial/maximized placement is retained.
+Stale requests, newer input, closing windows and duplicate launches remain
+protected. Notes and Hub stay asInvoker; no security filter or input injection
+is added. Both EXEs need the accompanying update. The reported owner-PC case
+is not claimed diagnosed or accepted solely from mocked Win32 tests.
+
+During active work, Notes is checked between work batches, during long audits
+and before publication. Saved is storage, not Read; only an actual checkpoint
+read is acknowledged. A blocking tool, sleeping/finished Arena session, offline
+PC or service outage can delay this. There is no always-on agent or guaranteed
+instant interruption. Queues/drafts/history/original retry keys are unchanged;
+no reset, reinstall, re-pairing or resend is requested.
 
 ## Retained plan and approvals
 

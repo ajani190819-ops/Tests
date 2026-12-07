@@ -4,6 +4,19 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Optional backups and named palettes (2.8.76)
+
+**Settings > Backups & palettes** saves local versions of the supported Prism
+preferences (Hold, keyboard Balance Colours and Steady Colours), or its existing
+named colour/palette library. Restore shows intended changes and requires
+confirmation. New palette names merge into free slots; conflicting names refuse
+the entire import. Whole-effect presets are not included in this first step.
+
+Cloud backup is **off by default and manual**, with a separate approved vault
+key, encrypted local key storage, immutable retry keys and version history.
+Nothing syncs automatically; Notes keys/queues and GitHub updates are unchanged.
+[Exact scope, cloud pairing, recovery and limits](../docs/HUB-BACKUPS.md).
+
 ## Grouped app catalogue
 
 Hub 2.8.65 organizes the nine current entries under **General apps**, **Orca

@@ -4,7 +4,7 @@
 
 ## Owner / next
 
-Save/M4 confirmed. No additional log request. NEXT physical PrintScreen.
+Save/M4 confirmed. No additional log request. PrintScreen next.
 
 **Focus / monitor (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -36,13 +36,13 @@ Save/M4 confirmed. No additional log request. NEXT physical PrintScreen.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
   Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
-  Exported Gcode viewer; automatic current-slice preview OPEN.
+  Export viewer; automatic current-slice preview OPEN.
   Next: PrintScreen -> direction/LEDs -> acceptance.
-  Icons/Notes PAUSED. Supabase ideas OPEN.
+  Icons PAUSED; Hub backups/palettes; no whole effects.
 
 ## Released / owner-reported good
 
-- **Hub:** Arena2.8.75/main2.8.56; APP-02 longevity/group/static good, spin/soak OPEN.
+- **Hub:** Arena2.8.76/main2.8.56; APP-02 longevity/group/static good, spin/soak OPEN.
   Keep placement/single-instance/update gates.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
@@ -72,8 +72,8 @@ Save/M4 confirmed. No additional log request. NEXT physical PrintScreen.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: owner paired; 16 queued notes Saved/Read verified.
-  Editable I/O/atomic queue+receipts/Saved!=Read; `agent-notes/README.md`.
+- Notes: paired; original16 Saved/Read; two new notes Read.
+  Hub Open repair; owner desktop OPEN. Queues/keys retained; `agent-notes/README.md`.
   User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.

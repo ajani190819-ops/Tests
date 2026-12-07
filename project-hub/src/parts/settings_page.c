@@ -26,6 +26,7 @@
 #define IDS_SMOOTH         2017
 #define IDS_HOTKEYS        2018
 #define IDS_BALANCE        2019
+#define IDS_VAULT          2020
 
 #define SET_STATUS_INFO   0
 #define SET_STATUS_OK     1
@@ -626,6 +627,7 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
     if (msg == WM_COMMAND) {
         int id = LOWORD(wp);
         int code = HIWORD(wp);
+        if (id == IDS_VAULT && code == BN_CLICKED) { OpenVaultWindow(hwnd); return 0; }
         if ((id == IDS_HOLD_TAP || id == IDS_HOLD_LATCH || id == IDS_HOLD_BURST) &&
             code == BN_CLICKED) {
             int mode = (id == IDS_HOLD_TAP) ? 0 : (id == IDS_HOLD_LATCH) ? 1 : 2;
@@ -779,9 +781,11 @@ static void OpenSettingsWindow(HWND owner) {
     ApplyModernWindowFrame(g_setHwnd);
 
     int CW = 600, xL = 20;
-    HWND title = SetCtl(0, L"STATIC", L"Settings", xL, 17, CW, 30,
+    HWND title = SetCtl(0, L"STATIC", L"Settings", xL, 17, 400, 30,
                         IDS_SET_TITLE, g_setHwnd, dpi);
     SetSettingsFont(title, g_fontTitle);
+    SetCtl(BS_PUSHBUTTON | WS_TABSTOP, L"BUTTON", L"Backups & palettes",
+           432, 16, 176, 30, IDS_VAULT, g_setHwnd, dpi);
     SetCtl(0, L"STATIC", L"Prism Lighting, DNS Pilot, and update preferences in one place.",
            xL, 49, CW, 22, IDS_SET_SUBTITLE, g_setHwnd, dpi);
 

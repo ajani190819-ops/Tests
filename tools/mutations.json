@@ -18208,5 +18208,565 @@
   "tests": [
    "tests.test_review_tools.ProcessedGcodePreviewTests.test_linear_relative_units_offsets_extrusion_and_unknown_homing_never_invent_a_connector"
   ]
+ },
+ {
+  "id": "hub-vault-00",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "len != sizeof(shape) - 1",
+  "new": "len < sizeof(shape) - 1",
+  "label": "Snapshot length rejects suffix settings",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_settings_whitelist_roundtrips_all_twelve_states_and_refuses_unknown_or_corrupt_input"
+  ]
+ },
+ {
+  "id": "hub-vault-01",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": " || strcmp(checked, canonical)",
+  "new": " || 0",
+  "label": "Only exact supported keys/version/order can restore",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_settings_whitelist_roundtrips_all_twelve_states_and_refuses_unknown_or_corrupt_input"
+  ]
+ },
+ {
+  "id": "hub-vault-02",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "s->hold > 2",
+  "new": "s->hold > 3",
+  "label": "Hold mode range remains bounded",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_settings_whitelist_roundtrips_all_twelve_states_and_refuses_unknown_or_corrupt_input"
+  ]
+ },
+ {
+  "id": "hub-vault-03",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "(s->balance != 0 && s->balance != 1)",
+  "new": "0",
+  "label": "Balance is boolean, not arbitrary integer",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_settings_whitelist_roundtrips_all_twelve_states_and_refuses_unknown_or_corrupt_input"
+  ]
+ },
+ {
+  "id": "hub-vault-04",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "(s->smooth != 0 && s->smooth != 1)",
+  "new": "0",
+  "label": "Steady is boolean, not arbitrary integer",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_settings_whitelist_roundtrips_all_twelve_states_and_refuses_unknown_or_corrupt_input"
+  ]
+ },
+ {
+  "id": "hub-vault-05",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "s[0] == 'v'",
+  "new": "s[0] == 'd'",
+  "label": "Vault never accepts Notes capability prefix",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_strict_private_key_history_pair_and_save_protocols"
+  ]
+ },
+ {
+  "id": "hub-vault-06",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "n == HV_VERSIONS",
+  "new": "n > HV_VERSIONS",
+  "label": "History refuses a 65th version before array write",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_strict_private_key_history_pair_and_save_protocols"
+  ]
+ },
+ {
+  "id": "hub-vault-07",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "if (!strcmp(v->id, parsed[i].id)) return 0;",
+  "new": "if (0) return 0;",
+  "label": "Duplicate cloud versions fail closed",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_strict_private_key_history_pair_and_save_protocols"
+  ]
+ },
+ {
+  "id": "hub-vault-08",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "(p[54] != 's' && p[54] != 'c')",
+  "new": "0",
+  "label": "Unknown snapshot kinds cannot restore",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_strict_private_key_history_pair_and_save_protocols"
+  ]
+ },
+ {
+  "id": "hub-vault-09",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "old->widths[c] != e->widths[c]",
+  "new": "0",
+  "label": "Same-name different widths are a conflict",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_colour_import_preserves_existing_entries_refuses_conflicts_and_capacity_atomically"
+  ]
+ },
+ {
+  "id": "hub-vault-10",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "old->colours[c] != e->colours[c]",
+  "new": "0",
+  "label": "Same-name different RGB stops are a conflict",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_colour_import_preserves_existing_entries_refuses_conflicts_and_capacity_atomically"
+  ]
+ },
+ {
+  "id": "hub-vault-11",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "if (slot < 0) return 0;",
+  "new": "if (slot < 0) slot = 0;",
+  "label": "Full palette library never overwrites slot zero",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_colour_import_preserves_existing_entries_refuses_conflicts_and_capacity_atomically"
+  ]
+ },
+ {
+  "id": "hub-vault-12",
+  "file": "project-hub/src/parts/vault_protocol.h",
+  "old": "if (!ValidSavedColour(e)) return 0;",
+  "new": "if (0) return 0;",
+  "label": "Invalid widths cannot enter portable import",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_colour_import_preserves_existing_entries_refuses_conflicts_and_capacity_atomically"
+  ]
+ },
+ {
+  "id": "hub-vault-13",
+  "file": "project-hub/src/parts/vault_transaction.h",
+  "old": "for (int i = 0; i < count; i++) if (!same(ctx, i, 0)) return HV_CONFLICT;",
+  "new": "/* removed initial all-file preflight */",
+  "label": "Any initial conflict refuses writes",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_actual_restore_transaction_refuses_stale_views_rolls_back_and_never_overwrites_intervening_edits"
+  ]
+ },
+ {
+  "id": "hub-vault-14",
+  "file": "project-hub/src/parts/vault_transaction.h",
+  "old": "if (!same(ctx, completed, 0)) { reason = HV_CONFLICT; break; }",
+  "new": "if (0) { reason = HV_CONFLICT; break; }",
+  "label": "Preview-to-write conflict is rechecked at replacement boundary",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_actual_restore_transaction_refuses_stale_views_rolls_back_and_never_overwrites_intervening_edits"
+  ]
+ },
+ {
+  "id": "hub-vault-15",
+  "file": "project-hub/src/parts/vault_transaction.h",
+  "old": "if (!write(ctx, completed, 1)) break;",
+  "new": "write(ctx, completed, 1);",
+  "label": "Failed write must trigger rollback, never success",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_actual_restore_transaction_refuses_stale_views_rolls_back_and_never_overwrites_intervening_edits"
+  ]
+ },
+ {
+  "id": "hub-vault-16",
+  "file": "project-hub/src/parts/vault_transaction.h",
+  "old": "if (!same(ctx, completed, 1) || !write(ctx, completed, 0)) rollbackOk = 0;",
+  "new": "if (!write(ctx, completed, 0)) rollbackOk = 0;",
+  "label": "Rollback never clobbers an intervening external edit",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_actual_restore_transaction_refuses_stale_views_rolls_back_and_never_overwrites_intervening_edits"
+  ]
+ },
+ {
+  "id": "hub-vault-17",
+  "file": "project-hub/src/parts/vault_transaction.h",
+  "old": "return rollbackOk ? reason : HV_PARTIAL;",
+  "new": "return reason;",
+  "label": "Partial recovery is not falsely called complete rollback",
+  "tests": [
+   "tests.test_hub_vault.VaultNativeTests.test_actual_restore_transaction_refuses_stale_views_rolls_back_and_never_overwrites_intervening_edits"
+  ]
+ },
+ {
+  "id": "hub-vault-18",
+  "file": "project-hub/src/parts/vault_local.c",
+  "old": "n != 40 && n != 41",
+  "new": "n != 40",
+  "label": "Both .settings and .colours snapshots appear in history",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-19",
+  "file": "project-hub/src/parts/vault_local.c",
+  "old": "CREATE_NEW,",
+  "new": "CREATE_ALWAYS,",
+  "label": "Local snapshot/undo creation cannot truncate prior files",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-20",
+  "file": "project-hub/src/parts/vault_local.c",
+  "old": " && FlushFileBuffers(h)",
+  "new": "",
+  "label": "Local new snapshots/undo files are flushed before success",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-21",
+  "file": "project-hub/src/parts/vault_local.c",
+  "old": "if (!valid) return FALSE;",
+  "new": "if (0) return FALSE;",
+  "label": "Corrupt hold files do not become valid/default backups",
+  "tests": [
+   "tests.test_hub_vault.VaultAdapterTests.test_actual_read_prepare_and_patch_preserve_sensor_consent_calibration_bar_and_unknown_fields"
+  ]
+ },
+ {
+  "id": "hub-vault-22",
+  "file": "project-hub/src/parts/vault_local.c",
+  "old": "for (close++; close < end; close++) if (!JsonSpace(*close)) return FALSE;",
+  "new": "/* trailing bytes accepted */",
+  "label": "Corrupt JSON suffix cannot be overwritten during restore",
+  "tests": [
+   "tests.test_hub_vault.VaultAdapterTests.test_actual_read_prepare_and_patch_preserve_sensor_consent_calibration_bar_and_unknown_fields"
+  ]
+ },
+ {
+  "id": "hub-vault-23",
+  "file": "project-hub/src/parts/vault_local.c",
+  "old": "\"Kbd\", \"Equalise\", desired->balance",
+  "new": "\"Bar\", \"Equalise\", desired->balance",
+  "label": "Preferences restore changes keyboard only, never Bar",
+  "tests": [
+   "tests.test_hub_vault.VaultAdapterTests.test_actual_read_prepare_and_patch_preserve_sensor_consent_calibration_bar_and_unknown_fields"
+  ]
+ },
+ {
+  "id": "hub-vault-24",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "if (g_hvWindow && !g_hvDiscardResult)",
+  "new": "if (g_hvWindow)",
+  "label": "Closing a request window discards its restore result",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-25",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "if (g_hvThread) g_hvDiscardResult = TRUE;",
+  "new": "/* close does not discard results */",
+  "label": "Reopening cannot adopt closed-window network results",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-26",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "!g_hvEnabled || !HvEnabledOnDisk() || !HvKey(g_hvKey)",
+  "new": "!HvKey(g_hvKey)",
+  "label": "Network requires explicit saved opt-in",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-27",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "WaitForSingleObject(g_hvThread, 0) != WAIT_OBJECT_0",
+  "new": "WaitForSingleObject(g_hvThread, 0) == WAIT_FAILED",
+  "label": "Thread exit, not timeout/liveness, gates job consumption",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-28",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "WINHTTP_OPTION_REDIRECT_POLICY_NEVER",
+  "new": "WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS",
+  "label": "Pinned key/body never follows an HTTP redirect",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-29",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "memchr(job->reply, 0, used)",
+  "new": "0",
+  "label": "NUL/truncated prefixes never become a successful restore",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "hub-vault-30",
+  "file": "project-hub/src/parts/vault_window.c",
+  "old": "GetPrivateProfileIntW(L\"CloudVault\", L\"Enabled\", 0, cfg)",
+  "new": "GetPrivateProfileIntW(L\"CloudVault\", L\"Enabled\", 1, cfg)",
+  "label": "Cloud is off by default",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_build_tracks_shared_portable_format_and_keeps_default_off"
+  ]
+ },
+ {
+  "id": "hub-vault-31",
+  "file": "project-hub/hosted/schema.sql",
+  "old": "ALTER TABLE hub_vault_private.versions ENABLE ROW LEVEL SECURITY;",
+  "new": "/* no RLS */",
+  "label": "Cloud version storage remains RLS protected",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_postgresql_schema_approval_rls_scoped_versions_and_limits"
+  ]
+ },
+ {
+  "id": "hub-vault-32",
+  "file": "project-hub/hosted/schema.sql",
+  "old": "WHERE key_hash=p_hash AND version_id=p_id;\n    IF NOT FOUND",
+  "new": "WHERE version_id=p_id;\n    IF NOT FOUND",
+  "label": "Other vault keys cannot read/delete another version",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_postgresql_schema_approval_rls_scoped_versions_and_limits"
+  ]
+ },
+ {
+  "id": "hub-vault-33",
+  "file": "project-hub/hosted/schema.sql",
+  "old": "v.kind <> p_kind OR v.body <> p_body",
+  "new": "false",
+  "label": "Retry keys are immutable, not silent overwrites",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_postgresql_schema_approval_rls_scoped_versions_and_limits"
+  ]
+ },
+ {
+  "id": "hub-vault-34",
+  "file": "project-hub/hosted/schema.sql",
+  "old": "p_body !~ E'^HUBSET1\\nhold=[012]\\nbalance=[01]\\nsmooth=[01]\\n$'",
+  "new": "false",
+  "label": "Cloud refuses unsupported preference fields/versions/ranges",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_postgresql_schema_approval_rls_scoped_versions_and_limits"
+  ]
+ },
+ {
+  "id": "hub-vault-35",
+  "file": "project-hub/hosted/schema.sql",
+  "old": ") >= 64 THEN",
+  "new": ") >= 65 THEN",
+  "label": "64-version cap refuses instead of silently pruning/growing",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_postgresql_schema_approval_rls_scoped_versions_and_limits"
+  ]
+ },
+ {
+  "id": "hub-vault-36",
+  "file": "project-hub/hosted/schema.sql",
+  "old": "FROM PUBLIC, anon, authenticated;\nGRANT EXECUTE",
+  "new": "FROM anon, authenticated;\nGRANT EXECUTE",
+  "label": "No PUBLIC execute grant on private vault RPCs",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_postgresql_schema_approval_rls_scoped_versions_and_limits"
+  ]
+ },
+ {
+  "id": "hub-vault-37",
+  "file": "project-hub/hosted/receiver.mjs",
+  "old": "if (!KEY.test(key))",
+  "new": "if (!key)",
+  "label": "Edge rejects Notes credentials and malformed vault keys",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_edge_http_scopes_keys_complete_bodies_and_service_authority"
+  ]
+ },
+ {
+  "id": "hub-vault-38",
+  "file": "project-hub/hosted/receiver.mjs",
+  "old": "if (request.headers.has('Origin'))",
+  "new": "if (false)",
+  "label": "Browser requests never receive capability access",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_edge_http_scopes_keys_complete_bodies_and_service_authority"
+  ]
+ },
+ {
+  "id": "hub-vault-39",
+  "file": "project-hub/hosted/receiver.mjs",
+  "old": "used !== bytes.length",
+  "new": "false",
+  "label": "Incomplete request bodies cannot save a snapshot",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_edge_http_scopes_keys_complete_bodies_and_service_authority"
+  ]
+ },
+ {
+  "id": "hub-vault-40",
+  "file": "project-hub/hosted/receiver.mjs",
+  "old": "+length > MAX_BYTES",
+  "new": "false",
+  "label": "HTTP rejects oversized request bodies before allocation",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_edge_http_scopes_keys_complete_bodies_and_service_authority"
+  ]
+ },
+ {
+  "id": "hub-vault-41",
+  "file": "project-hub/hosted/receiver.mjs",
+  "old": "['hub_vault_status','hub_vault_request'].includes(name)",
+  "new": "['hub_vault_status','hub_vault_request','hub_vault_approve'].includes(name)",
+  "label": "HTTP database adapter never exposes operator approval",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_edge_http_scopes_keys_complete_bodies_and_service_authority"
+  ]
+ },
+ {
+  "id": "hub-vault-42",
+  "file": "project-hub/hosted/receiver.mjs",
+  "old": "redirect: 'error'",
+  "new": "redirect: 'follow'",
+  "label": "Service credentials stay on pinned database origin",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_actual_edge_http_scopes_keys_complete_bodies_and_service_authority"
+  ]
+ },
+ {
+  "id": "hub-vault-43",
+  "file": "tools/mutate.py",
+  "old": "\"tests.test_hub_vault\", ",
+  "new": "",
+  "label": "New vault regressions remain in complete mutation pre/post and fallback gates",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_build_tracks_shared_portable_format_and_keeps_default_off"
+  ]
+ },
+ {
+  "id": "hub-vault-44",
+  "file": "project-hub/src/parts/settings_page.c",
+  "old": "L\"Settings\", xL, 17, 400, 30,",
+  "new": "L\"Settings\", xL, 17, CW, 30,",
+  "label": "Existing Settings title cannot overlap or occlude the backup entry button",
+  "tests": [
+   "tests.test_hub_vault.VaultBoundaryTests.test_native_ui_requires_opt_in_confirmation_complete_replies_and_closed_window_result_discard"
+  ]
+ },
+ {
+  "id": "notes-open-00",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        _wcsicmp(g_openRequest.identity->exeName, L\"AgentNotes.exe\") == 0)",
+  "new": "        (FALSE && _wcsicmp(g_openRequest.identity->exeName, L\"AgentNotes.exe\") == 0))",
+  "label": "Hub must request Notes owning-UI reveal, not rely only on foreign window calls",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-01",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "    if (HandleHubNotesReveal(hwnd, msg, wp, lp)) return 0;",
+  "new": "    if (FALSE && HandleHubNotesReveal(hwnd, msg, wp, lp)) return 0;",
+  "label": "Notes actual window procedure must handle the show-only request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_notes_open_uses_its_own_fresh_show_only_ui_without_touching_delivery"
+  ]
+ },
+ {
+  "id": "notes-open-02",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (SuiteWindowRevealIsCurrent(wp, lp)) RevealNotesPanel(hwnd);",
+  "new": "    if (TRUE || SuiteWindowRevealIsCurrent(wp, lp)) RevealNotesPanel(hwnd);",
+  "label": "Stale or superseded Notes Open cannot steal focus",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-03",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (g_quitting || !IsWindow(hwnd)) return;",
+  "new": "    if (!IsWindow(hwnd)) return;",
+  "label": "Closing Notes cannot be revealed again by an old request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-04",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);",
+  "new": "    ShowWindow(hwnd, SW_SHOW);",
+  "label": "Minimized Notes must be restored, without normalizing maximized placement",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-05",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    HWND target = GetLastActivePopup(hwnd);",
+  "new": "    HWND target = hwnd;",
+  "label": "Notes Open must respect the active modal dialog",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-06",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    RecoverNotesWindowPosition(target);",
+  "new": "    if (FALSE) RecoverNotesWindowPosition(target);",
+  "label": "A wholly offscreen Notes window must recover on its owning UI",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-07",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "        MonitorFromRect(&rect, MONITOR_DEFAULTTONULL)) return;",
+  "new": "        FALSE) return;",
+  "label": "Connected or partly visible Notes placement must not be moved",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-08",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (IsIconic(hwnd) || IsZoomed(hwnd) || !GetWindowRect(hwnd, &rect) ||",
+  "new": "    if (IsIconic(hwnd) || !GetWindowRect(hwnd, &rect) ||",
+  "label": "Maximized Notes placement is not a normal offscreen rectangle to recenter",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-09",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    LONG spareY = info.rcWork.bottom - info.rcWork.top - height;",
+  "new": "    LONG spareY = info.rcMonitor.bottom - info.rcMonitor.top - height;",
+  "label": "Notes recovery uses taskbar-safe monitor work area",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-10",
+  "file": "tools/build_windows.py",
+  "old": "    \"agentnotes\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n                   ROOT / \"shared\" / \"win32\" / \"window_reveal.h\"),",
+  "new": "    \"agentnotes\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
+  "label": "Notes binary cache must track its shared reveal protocol",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_notes_open_uses_its_own_fresh_show_only_ui_without_touching_delivery"
+  ]
  }
 ]

@@ -471,6 +471,8 @@ class WindowsDesktopAppsTests(unittest.TestCase):
             # files to compare them against the remote git blob hashes, so a
             # same-size rebuild can no longer look "up to date".
             "bcrypt.dll",
+            # Windows DPAPI protects the optional Hub vault key for this user.
+            "crypt32.dll",
         }
         # Project Hub and Keyboard Lighting run asInvoker. Hub only coordinates
         # user-profile installs; child apps keep their own elevation manifests,
@@ -5833,6 +5835,25 @@ class AppOpenFocusTests(unittest.TestCase):
         opening = actions[actions.index("case ID_KBL_OPEN:"):actions.index("case ID_KBL_RESTART:")]
         self.assertNotIn("RestartKeyboardLightingCleanly", opening)
         self.assertNotIn("StopProcess", opening)
+
+    def test_notes_open_uses_its_own_fresh_show_only_ui_without_touching_delivery(self):
+        main = (ROOT / "agent-notes/src/agent_notes.c").read_text()
+        ui = (ROOT / "agent-notes/src/parts/ui.c").read_text()
+        helper = (ROOT / "agent-notes/src/parts/window_activation.c").read_text()
+        self.assertIn('#include "../../shared/win32/window_reveal.h"', main)
+        self.assertLess(main.index('#include "parts/window_activation.c"'), main.index('#include "parts/ui.c"'))
+        proc = ui[ui.index("static LRESULT CALLBACK WndProc("):]
+        self.assertIn("if (HandleHubNotesReveal(hwnd, msg, wp, lp)) return 0;", proc)
+        self.assertLess(proc.index("HandleHubNotesReveal"), proc.index("switch (msg)"))
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("notes_reveal_builder", ROOT / "tools/build_windows.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        self.assertIn(ROOT / "shared/win32/window_reveal.h", builder.TARGET_SHARED_SOURCES["agentnotes"])
+        for forbidden in ("ChangeWindowMessageFilter", "CreateFile", "ShellExecute", "CreateProcess", "SendInput",
+                          "AttachThreadInput", "HWND_TOPMOST", "ASFW_ANY", "StartStatusPoll", "StartFlush",
+                          "SaveConfig", "HistSave", "SetWindowText", "DeleteFile", "Crypt", "WinHttp"):
+            self.assertNotIn(forbidden, helper)
 
     def test_explicit_open_shows_and_foregrounds_the_window(self):
         for rel, first, _second in self.APPS:

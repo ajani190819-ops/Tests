@@ -150,3 +150,15 @@ Maintainer checks and the remaining Windows acceptance plan are in
 [the Notes runbook](../.agent/runbooks/test-agent-notes.md). The [documentation
 archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk)
 preserves the earlier narrative; Git is canonical.
+
+## Hub Open follow-up
+
+The update accompanying Hub 2.8.76 adds an app-owned, show-only Hub reopen
+handler. It reveals the existing Notes window or active dialog on its own UI
+and recovers wholly offscreen normal placement, without moving connected,
+partly visible or maximized windows. Requests expire and yield to newer input.
+The older async reveal remains a compatibility fallback. Update Hub and Notes
+through the current branch; no queue reset, resend or new pairing is needed.
+This repair does not change delivery, drafts, history, credentials, startup or
+notification preferences, and adds no security-filter or input-injection change.
+Production-code Win32 I/O replays are not owner-desktop acceptance.

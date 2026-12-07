@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/window_reveal.h"
 
 #define APP_TITLE_W   L"Agent Notes"
 #define MUTEX_NAME    L"Local\\Tests_AgentNotes_SingleInstance_v1"
@@ -170,5 +171,6 @@ static UINT GetWinDpi(HWND h) {
 #include "parts/wait_alerts.c"
 #include "../../shared/win32/suite_emblem.c"
 #include "parts/emblem.c"
+#include "parts/window_activation.c"
 #include "parts/ui.c"
 #include "parts/entry.c"

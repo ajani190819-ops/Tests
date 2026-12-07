@@ -24,8 +24,8 @@
 #include "../../shared/win32/hub_tray_host.h"
 #include "../../shared/win32/window_reveal.h"
 
-#define HUB_VERSION       "2.8.75"
-#define HUB_VERSION_W     L"2.8.75"
+#define HUB_VERSION       "2.8.76"
+#define HUB_VERSION_W     L"2.8.76"
 #define APP_TITLE         L"Project Hub"
 #define SINGLE_MUTEX_NAME L"Local\\Tests_ProjectHub_SingleInstance_v2"
 #define SHOW_EVENT_NAME   L"Local\\Tests_ProjectHub_ShowWindow_v2"
@@ -448,6 +448,9 @@ static int HubTrayHandleCommand(HWND hwnd, int id);
 #include "parts/workers_install.c"
 #include "parts/enqueue_restart_prompts.c"
 #include "parts/ui_renderer.c"
+static void OpenVaultWindow(HWND owner);
 #include "parts/settings_page.c"
+#include "parts/vault_local.c"
+#include "parts/vault_window.c"
 #include "parts/branch_picker_entry.c"
 #include "parts/tray_unified.c"

@@ -297,6 +297,7 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 #include "../../shared/win32/window_reveal.h"
 #include "../../bluetooth-guard/src/parts/window_activation.c"
 #include "../../keyboard-lighting/src/parts/window_activation.c"
+#include "../../agent-notes/src/parts/window_activation.c"
 /* Exact WM_CREATE bodies extracted from the two production window procedures. */
 #include "hub_open_create_production.h"
 #include "../../project-hub/src/parts/app_activation.c"
@@ -304,7 +305,12 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 static BOOL IsLighting(HWND window) {
     return window->klass && wcscmp(window->klass, L"TestsKeyboardLightingSuiteWnd") == 0;
 }
+static BOOL IsNotes(HWND window) {
+    return window->klass && wcscmp(window->klass, L"AgentNotesWnd") == 0;
+}
 static void EnableChildReveal(HWND window) {
+    /* Same-integrity Notes needs no ChangeWindowMessageFilterEx exception. */
+    if (IsNotes(window)) { window->revealEnabled = TRUE; return; }
     int before = childTimers;
     insideChild = TRUE;
     CHECK((IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
@@ -312,6 +318,7 @@ static void EnableChildReveal(HWND window) {
     CHECK(childTimers - before == (IsLighting(window) ? 3 : 2));
 }
 static BOOL HandleChildReveal(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
+    if (IsNotes(window)) return HandleHubNotesReveal(window, msg, wp, lp);
     return IsLighting(window) ? HandleHubLightingReveal(window, msg, wp, lp)
                               : HandleHubPanelReveal(window, msg, wp, lp);
 }
@@ -428,11 +435,49 @@ int main(void) {
     CHECK(foreground == unregisteredLighting && revealPosts == 0 && launchCalls == 0);
     registerOk = TRUE;
 
-    /* The actual Guard and Lighting receivers must pass the same safety,
+    Reset("Notes Open requests an owning-UI reveal instead of only foreign show calls");
+    HWND notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, TRUE);
+    notesWindow->revealEnabled = TRUE; /* Notes and Hub run asInvoker; no UIPI exception. */
+    notesWindow->bounds = (RECT){5000, 200, 5800, 800};
+    applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(notes, NULL, NULL));
+    CHECK(revealPosts == 1 && launchCalls == 0);
+    DeliverReveal();
+    CHECK(notesWindow->visible && !notesWindow->iconic && foreground == notesWindow);
+    CHECK(recoveryMoves == 1 && notesWindow->bounds.left == 560 && notesWindow->bounds.top == 220);
+    CHECK(filterCalls == 0 && lastShow == SW_RESTORE);
+    HubPollOpen(); CHECK(!g_openRequest.active && launchCalls == 0);
+
+    for (int placement = 0; placement < 6; placement++) {
+        Reset("Notes recovery preserves connected/maximized/unknown geometry and dimensions");
+        notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, FALSE);
+        RECT original = placement == 0 ? (RECT){1850, 200, 2650, 800} :
+            placement == 1 ? (RECT){-1500, -100, -700, 500} : (RECT){5000, 200, 5800, 800};
+        notesWindow->bounds = original;
+        if (placement == 2) notesWindow->maximized = TRUE;
+        if (placement == 3) rectOk = FALSE;
+        if (placement == 4) monitorInfoOk = FALSE;
+        if (placement == 5) recoveryMonitor = NULL;
+        EnableChildReveal(notesWindow); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(notes, NULL, NULL)); DeliverReveal();
+        CHECK(!recoveryMoves && !memcmp(&original, &notesWindow->bounds, sizeof(original)));
+        CHECK(lastShow == SW_SHOW && launchCalls == 0 && filterCalls == 0);
+    }
+    Reset("Notes recovers its active offscreen dialog, not its maximized main window");
+    notesWindow = Window(1, L"AgentNotesWnd", 13, TRUE, FALSE); notesWindow->maximized = TRUE;
+    HWND notesPopup = Window(2, L"Dialog", 13, TRUE, FALSE);
+    notesWindow->popup = notesPopup; notesPopup->owner = notesWindow;
+    notesPopup->bounds = (RECT){5000, 200, 5400, 500};
+    EnableChildReveal(notesWindow); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(notes, NULL, NULL)); DeliverReveal();
+    CHECK(foreground == notesPopup && recoveryMoves == 1 && notesPopup->bounds.left == 760);
+    CHECK(notesWindow->maximized && notesWindow->bounds.left == 100 && launchCalls == 0);
+
+    /* The actual Guard, Lighting and Notes receivers must pass the same safety,
        placement, modal, freshness and fallback cases. */
-    for (int child = 0; child < 2; child++) {
-        const wchar_t *testClass = child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
-        const wchar_t *testImage = child ? L"KeyboardLighting.exe" : btg;
+    for (int child = 0; child < 3; child++) {
+        const wchar_t *testClass = child == 2 ? L"AgentNotesWnd" : child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
+        const wchar_t *testImage = child == 2 ? notes : child ? L"KeyboardLighting.exe" : btg;
         Reset("cross-integrity reveal runs on the owning UI without a new launch");
         HWND guard = Window(1, testClass, 11, FALSE, TRUE);
         guard->maximized = TRUE; EnableChildReveal(guard);
@@ -442,7 +487,7 @@ int main(void) {
         CHECK(launchCalls == 0 && g_openRequest.active);
         DeliverReveal();
         CHECK(foreground == guard && guard->visible && !guard->iconic && guard->maximized);
-        CHECK(childShows == 1 && lastShow == SW_RESTORE && filterCalls == 1);
+        CHECK(childShows == 1 && lastShow == SW_RESTORE && filterCalls == (child == 2 ? 0 : 1));
         HubPollOpen(); CHECK(!g_openRequest.active && launchCalls == 0);
 
         Reset("owning UI preserves a maximized window and focuses the active dialog");
@@ -643,7 +688,7 @@ int main(void) {
         HWND app = Window(1, g_openIdentities[i].windowClass, 11, FALSE, FALSE);
         CHECK(HubOpenApp(g_openIdentities[i].exeName, NULL, NULL));
         CHECK(launchCalls == 0 && foreground == app && lastShow == SW_SHOW && lastGranted == 11);
-        CHECK(revealPosts == ((i == 0 || i == 1) ? 1 : 0));
+        CHECK(revealPosts == ((i == 0 || i == 1 || i == 3) ? 1 : 0));
         HubPollOpen(); CHECK(!g_openRequest.active);
     }
     Reset("minimized window restores without normalizing its placement");

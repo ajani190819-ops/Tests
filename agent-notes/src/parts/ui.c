@@ -318,6 +318,7 @@ static void OpenNotesFallback(void) {
 }
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (HandleHubNotesReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         /* Explorer discarded every notification icon. Re-add only our fallback
            if the Hub capability is not live. */

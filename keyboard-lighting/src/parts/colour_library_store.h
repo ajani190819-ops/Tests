@@ -165,6 +165,8 @@ static char *FormatColourLibrary(const ColourLibrary *lib) {
     return text;
 }
 
+/* The Hub vault reuses only the bounded portable format, never device I/O. */
+#ifndef PRISM_COLOUR_FORMAT_ONLY
 static BOOL ColourLibraryPath(wchar_t *path) {
     int n = _snwprintf(path, MAX_PATH, L"%s\\colour-library.txt", g_cfgDir);
     return n >= 0 && n < MAX_PATH;
@@ -243,4 +245,5 @@ static BOOL ApplyLibraryColour(const SavedColour *e, GroupCfg *group, int band) 
     }
     return TRUE;
 }
+#endif /* !PRISM_COLOUR_FORMAT_ONLY */
 #endif

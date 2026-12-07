@@ -19,10 +19,10 @@
 - L69  f HubCancelOpen
 - L74  f HubBeginOpen
 - L95  f HubRevealWindow  — Use async show/position calls so a hung foreign UI cannot hang the Hub.
-- L114  f HubOpenMayTakeForeground
-- L125  f HubPollOpen
-- L171  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
-- L201  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
+- L120  f HubOpenMayTakeForeground
+- L131  f HubPollOpen
+- L177  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
+- L207  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
 - globals: g_openIdentities (L15), g_openRequest (L38), g_openSerial (L39)
 
 ## project-hub/src/parts/branch_picker_entry.c
@@ -153,47 +153,47 @@
 
 ## project-hub/src/parts/settings_page.c
 
-- L54  f SetScale
-- L58  f SetKblPath
-- L63  f SetDnsCfgPath
-- L68  f SetStatusWithTone
-- L76  f SetStatusText
-- L80  f SetStatusOk
-- L84  f SetStatusError
-- L89  f HoldModeCurrent  — 0 = tap, 1 = latch, 2 = burst; missing or unreadable means the default.
-- L103  f ApplyHoldMode
-- L115  f JsonSpace
-- L119  f SkipJsonString
-- L130  f SkipJsonValue
-- L159  f FindJsonValue
-- L186  f JsonRootSpan
-- L215  f JsonObjectSpan
-- L242  f JsonReadBool
-- L260  f JsonReadSetting
-- L271  f KeyboardSettingCurrent
-- L289  f AddJsonEntry
-- L313  f BuildJsonBoolUpdate
-- L383  f SmoothCurrent
-- L387  f BalanceCurrent
-- L391  f ApplyKeyboardSetting
-- L429  f ApplySmooth
-- L433  f ApplyBalance
-- L437  f ModNamesW
-- L445  f KeyNameW
-- L455  f UpdateHotkeysSummary
-- L476  f HoldKeyReady
-- L483  f HoldSweepReady
-- L490  f UpdateHoldStateLabel
-- L510  f ApplyDns
-- L538  f SetSettingsNativeControlTheme
-- L557  f SetCtl
-- L569  f SetSettingsFont
-- L573  f EnsureSettingsBrushes
-- L579  f ReleaseSettingsBrushes
-- L588  f DrawSettingsCard
-- L610  f PaintSettings
-- L752  f OpenSettingsWindow
-- globals: g_setHwnd (L34), g_setHold (L35), g_setHoldState (L36), g_setSmooth (L37), g_setBalance (L38), g_setHotkeys (L39), g_setDnsAuto (L40), g_setDnsInt (L41), g_setAutoBranch (L42), g_setStatus (L43), g_setBgBrush (L44), g_setCardBrush (L45), g_setAccentBrush (L46), g_setStatusTone (L47), g_settingsThemeModule (L534), g_settingsSetWindowTheme (L535), g_settingsThemeChecked (L536)
+- L55  f SetScale
+- L59  f SetKblPath
+- L64  f SetDnsCfgPath
+- L69  f SetStatusWithTone
+- L77  f SetStatusText
+- L81  f SetStatusOk
+- L85  f SetStatusError
+- L90  f HoldModeCurrent  — 0 = tap, 1 = latch, 2 = burst; missing or unreadable means the default.
+- L104  f ApplyHoldMode
+- L116  f JsonSpace
+- L120  f SkipJsonString
+- L131  f SkipJsonValue
+- L160  f FindJsonValue
+- L187  f JsonRootSpan
+- L216  f JsonObjectSpan
+- L243  f JsonReadBool
+- L261  f JsonReadSetting
+- L272  f KeyboardSettingCurrent
+- L290  f AddJsonEntry
+- L314  f BuildJsonBoolUpdate
+- L384  f SmoothCurrent
+- L388  f BalanceCurrent
+- L392  f ApplyKeyboardSetting
+- L430  f ApplySmooth
+- L434  f ApplyBalance
+- L438  f ModNamesW
+- L446  f KeyNameW
+- L456  f UpdateHotkeysSummary
+- L477  f HoldKeyReady
+- L484  f HoldSweepReady
+- L491  f UpdateHoldStateLabel
+- L511  f ApplyDns
+- L539  f SetSettingsNativeControlTheme
+- L558  f SetCtl
+- L570  f SetSettingsFont
+- L574  f EnsureSettingsBrushes
+- L580  f ReleaseSettingsBrushes
+- L589  f DrawSettingsCard
+- L611  f PaintSettings
+- L754  f OpenSettingsWindow
+- globals: g_setHwnd (L35), g_setHold (L36), g_setHoldState (L37), g_setSmooth (L38), g_setBalance (L39), g_setHotkeys (L40), g_setDnsAuto (L41), g_setDnsInt (L42), g_setAutoBranch (L43), g_setStatus (L44), g_setBgBrush (L45), g_setCardBrush (L46), g_setAccentBrush (L47), g_setStatusTone (L48), g_settingsThemeModule (L535), g_settingsSetWindowTheme (L536), g_settingsThemeChecked (L537)
 
 ## project-hub/src/parts/tray_unified.c
 
@@ -245,6 +245,52 @@
 - L261  f PaintHubWindow
 - L538  f ShowUtilityMenu
 - globals: g_groupRects (L113), g_groupTitles (L114), g_frameCache (L258), g_fcW (L259)
+
+## project-hub/src/parts/vault_local.c
+
+- L18  f HvPath
+- L22  f HvRandom
+- L29  f HvRead
+- L50  f HvFreePlan
+- L54  f HvNewFile
+- L69  f HvReplace
+- L78  f HvSnapshotPath
+- L84  f HvSaveLocal
+- L91  f HvReadLocal
+- L98  f HvVersionSort
+- L102  f HvLocalHistory
+- L130  f HvJsonFileValid
+- L138  f HvReadSettingsFiles
+- L157  f HvSettingsFromPlan
+- L170  f HvCapture
+- L183  f HvPrepareSettings
+- L197  f HvDiskSame
+- L206  f HvDiskWrite
+- L211  f HvSaveOriginals
+
+## project-hub/src/parts/vault_window.c
+
+- L40  f HvMessage
+- L43  f HvCloudSource
+- L44  f HvSelection
+- L48  f HvEnabledOnDisk
+- L52  f HvSetEnabled
+- L56  f HvKeyPath
+- L60  f HvLoadKey
+- L74  f HvStoreKey
+- L96  f HvControls
+- L111  f HvFillList
+- L122  f HvLoadLocalList
+- L182  f HvStartJob
+- L196  f HvPreviewRestore
+- L250  f HvCompleteJob
+- L280  f HvEnableCloud
+- L308  f HvCopyKey
+- L325  f HvSaveSnapshot
+- L342  f HvScrollTo
+- L349  f HvScrollRanges
+- L428  f OpenVaultWindow
+- globals: g_hvWindow (L29), g_hvBrush (L30), g_hvVersions (L31), g_hvCount (L32), g_hvKey (L33), g_hvEnabled (L34), g_hvThread (L35), g_hvJob (L36), g_hvDiscardResult (L37), g_hvScrollX (L38), g_hvSource (L43)
 
 ## project-hub/src/parts/version_probe_cache.c
 
@@ -737,12 +783,12 @@
 
 ## agent-notes/src/agent_notes.c
 
-- L41  f AppsUseLightTheme
-- L50  f InitPalette
-- L128  f S
-- L135  f ApplyModernWindowFrame
-- L154  f GetWinDpi
-- globals: g_hInst (L98), g_hwnd (L99), g_hFallback (L100), g_fontUI (L101), g_bgBrush (L102), g_dpi (L103), g_fit (L104), g_hoverBtn (L105), g_showEvent (L106), g_nid (L107), g_trayVisible (L108), g_link (L110), g_deviceKey (L111), g_cfgDir (L112), g_cfgPath (L113), g_histPath (L114), g_outboxDir (L115), g_receiptDir (L116), g_storageReady (L117), g_sessionOnline (L118), g_status (L119), g_lastOk (L120), g_sending (L121), g_noteHint (L122), g_quitting (L123), g_waitSound (L124), g_seenWait (L125), g_activeWait (L126)
+- L42  f AppsUseLightTheme
+- L51  f InitPalette
+- L129  f S
+- L136  f ApplyModernWindowFrame
+- L155  f GetWinDpi
+- globals: g_hInst (L99), g_hwnd (L100), g_hFallback (L101), g_fontUI (L102), g_bgBrush (L103), g_dpi (L104), g_fit (L105), g_hoverBtn (L106), g_showEvent (L107), g_nid (L108), g_trayVisible (L109), g_link (L111), g_deviceKey (L112), g_cfgDir (L113), g_cfgPath (L114), g_histPath (L115), g_outboxDir (L116), g_receiptDir (L117), g_storageReady (L118), g_sessionOnline (L119), g_status (L120), g_lastOk (L121), g_sending (L122), g_noteHint (L123), g_quitting (L124), g_waitSound (L125), g_seenWait (L126), g_activeWait (L127)
 
 ## agent-notes/src/parts/config_outbox.c
 
@@ -833,6 +879,12 @@
 - L216  f HandleStatusPoll
 - L300  f CollectStatusPoll
 - globals: g_networkThread (L103), g_networkStop (L104), g_networkJob (L105), g_flushRequested (L106), g_receiptCursor (L107), g_discoveryAt (L108), g_discoveryBranch (L109), g_discoveryIssue (L110), g_connectionDetail (L111)
+
+## agent-notes/src/parts/window_activation.c
+
+- L4  f RecoverNotesWindowPosition
+- L20  f RevealNotesPanel
+- L30  f HandleHubNotesReveal
 
 ## audio-switcher/src/audio_switcher.c
 
@@ -1249,11 +1301,11 @@
 
 ## tools/build_windows.py
 
-- L62  f zig_version
-- L67  f target_key
-- L88  f ensure_zig_python
-- L104  f build_target
-- L140  f main
+- L64  f zig_version
+- L69  f target_key
+- L90  f ensure_zig_python
+- L106  f build_target
+- L142  f main
 
 ## tools/bump_version.py
 
@@ -1380,6 +1432,11 @@
 - L108  f run_review
 - L149  f main
 
+## tools/test_hub_vault_windows.py
+
+- L20  f subject_text
+- L30  f main
+
 ## tools/test_radar_windows.py
 
 - L26  f validate_windows_path
@@ -1441,6 +1498,12 @@
 - L25  f AppReviewPolicyTests
 - L74  f AppReviewSafetyTests
 - L249  f AppReviewNativeProtocolTests
+
+## tests/test_hub_vault.py
+
+- L20  f VaultNativeTests
+- L56  f VaultAdapterTests
+- L142  f VaultBoundaryTests
 
 ## tests/test_installer.py
 
@@ -1558,37 +1621,37 @@
 - L49  f strip_cs_comments_and_strings
 - L171  f lex_powershell
 - L306  f WindowsDesktopAppsTests
-- L3749  f SuiteFolderInstallTests
-- L5076  f ProjectHubUpdateVisibilityAndBranchFollowingTests
-- L5259  f AudioSwitcherReachabilityTests
-- L5443  f AudioSwitcherSessionSweepTests
-- L5584  f LightingInputTests
-- L5672  f AppOpenFocusTests
-- L5854  f HubLongevityTests
-- L5918  f HubGroupedEntriesTests
-- L6039  f BluetoothAudioEndpointTests
-- L6106  f BluetoothPanelTests
-- L6220  f RadarWindowsLocationTests
-- L6379  f SuiteEmblemRendererTests
-- L6490  f SafetyMutationPropertyTests
-- L6594  f GuardSecurityReportTests
-- L6766  f PublicNameRolloutTests
-- L6909  f LightingStateTests
-- L7109  f LightingColourTests
-- L7242  f LightingReportTests
-- L7329  f LightingMotionTests
-- L7408  f LightingUpdateUiTests
-- L7468  f LightingCadenceTests
-- L7576  f LightingAliveTests
-- L7965  f LightingAliveTraceTests
-- L8100  f LightingAlivePolicyTests
-- L8530  f LightingPlaybackTests
-- L8670  f LightingDeviceReleaseTests
-- L8775  f LightingHeadTrackingTests
-- L8955  f LightingColourLibraryTests
-- L9058  f LightingOutputBalanceTests
-- L9147  f LightingMicrophoneCapabilityTests
-- L9226  f LightingCaptureShortcutTests
+- L3751  f SuiteFolderInstallTests
+- L5078  f ProjectHubUpdateVisibilityAndBranchFollowingTests
+- L5261  f AudioSwitcherReachabilityTests
+- L5445  f AudioSwitcherSessionSweepTests
+- L5586  f LightingInputTests
+- L5674  f AppOpenFocusTests
+- L5875  f HubLongevityTests
+- L5939  f HubGroupedEntriesTests
+- L6060  f BluetoothAudioEndpointTests
+- L6127  f BluetoothPanelTests
+- L6241  f RadarWindowsLocationTests
+- L6400  f SuiteEmblemRendererTests
+- L6511  f SafetyMutationPropertyTests
+- L6615  f GuardSecurityReportTests
+- L6787  f PublicNameRolloutTests
+- L6930  f LightingStateTests
+- L7130  f LightingColourTests
+- L7263  f LightingReportTests
+- L7350  f LightingMotionTests
+- L7429  f LightingUpdateUiTests
+- L7489  f LightingCadenceTests
+- L7597  f LightingAliveTests
+- L7986  f LightingAliveTraceTests
+- L8121  f LightingAlivePolicyTests
+- L8551  f LightingPlaybackTests
+- L8691  f LightingDeviceReleaseTests
+- L8796  f LightingHeadTrackingTests
+- L8976  f LightingColourLibraryTests
+- L9079  f LightingOutputBalanceTests
+- L9168  f LightingMicrophoneCapabilityTests
+- L9247  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

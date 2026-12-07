@@ -29,6 +29,11 @@ turn it on. No service key in the app, Git, chat, logs or client URL.
    local Read proof. Execute it through the connector; verify the returned count.
    Never acknowledge a later-arriving note or a row merely fetched/imported.
 6. Between batches and before final publication repeat the checkpoint as needed.
+   Long audits belong in a background process, not one uninterruptible tool:
+   use bounded process waits and take another actual Notes checkpoint between
+   work batches and before the final push. Do not infer Read from a polling
+   process or promise instant interruption; no checkpoint runs after the active
+   Arena session ends.
    Before waiting, publish local generic `waiting`, run hosted helper `wait-sql`,
    execute that fixed call. Only generic waiting/id is public; never question
    text. The hosted wait expires after four hours without refresh.

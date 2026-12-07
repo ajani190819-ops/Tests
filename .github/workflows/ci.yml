@@ -115,6 +115,9 @@ jobs:
           }
           python tools/test_agent_notes_windows.py @nativeArgs
           if ($LASTEXITCODE -ne 0) { throw "Notes native fixture or explicitly requested public probe failed; not a pass" }
+          $vaultOutput = Join-Path $env:RUNNER_TEMP "HubVault-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_hub_vault_windows.py --output $vaultOutput
+          if ($LASTEXITCODE -ne 0) { throw "Hub vault isolated file/INI/DPAPI fixture failed; not a pass" }
 
       - name: Retain Notes transport metadata, never owner notes
         if: always()
@@ -127,5 +130,8 @@ jobs:
             ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
             ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/public-probe.log
             ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/hosted-probe.log
+            ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/vault-windows.json
+            ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
           if-no-files-found: warn
           retention-days: 7

@@ -103,6 +103,12 @@ static void HubRevealWindow(HWND app) {
         (_wcsicmp(g_openRequest.identity->exeName, L"BluetoothGuard.exe") == 0 ||
          _wcsicmp(g_openRequest.identity->exeName, L"KeyboardLighting.exe") == 0))
         SuitePostWindowReveal(app);
+    /* Notes is also a resident tray app. Let its own UI perform the reveal
+       and offscreen recovery; retain async fallback for older Notes builds.
+       Both apps are asInvoker, so no message-filter/security change is needed. */
+    if (g_openRequest.identity &&
+        _wcsicmp(g_openRequest.identity->exeName, L"AgentNotes.exe") == 0)
+        SuitePostWindowReveal(app);
     ShowWindowAsync(app, IsIconic(app) ? SW_RESTORE : SW_SHOW);
     HWND target = GetLastActivePopup(app);
     if (!target || !IsWindowVisible(target)) target = app;
