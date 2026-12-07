@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Parallel zero-discovery builder for ProjectHub.exe, BluetoothGuard.exe,
-KeyboardLighting.exe, and DnsPilot.exe.
+"""Parallel zero-discovery builder for the seven Windows apps + AppReview.exe.
 
 Usage:
     python3 tools/build_windows.py
@@ -39,11 +38,26 @@ CC_FLAGS = ["-target", "x86_64-windows-gnu", "-Os", "-s", "-Wall", "-Wextra",
 # These native unity builds include the one canonical Tri-Spoke engine from
 # outside their src/ directory.  It must participate in their individual cache
 # keys or a shared rendering fix could leave a stale consumer EXE on disk.
+# Hub/Guard/Lighting/Notes also share the show-only window-reveal protocol.
+# Hub embeds the approved external Undahang icon; artwork-only edits must
+# invalidate its EXE without rebuilding unrelated child apps.
 TARGET_SHARED_SOURCES = {
     "audioswitcher": (ROOT / "shared" / "win32" / "suite_emblem.c",),
-    "hub": (ROOT / "shared" / "win32" / "suite_emblem.c",),
-    "agentnotes": (ROOT / "shared" / "win32" / "suite_emblem.c",),
+    "hub": (ROOT / "shared" / "win32" / "suite_emblem.c",
+            ROOT / "shared" / "win32" / "window_reveal.h",
+            ROOT / "docs" / "brand" / "undahang-wave-v1.ico",
+            ROOT / "keyboard-lighting" / "src" / "parts" / "colour_library_store.h"),
+    "btguard": (ROOT / "shared" / "win32" / "window_reveal.h",
+                ROOT / "shared" / "win32" / "suite_emblem.c"),
+    "kbl": (ROOT / "shared" / "win32" / "window_reveal.h",
+            ROOT / "shared" / "win32" / "suite_emblem.c",
+            ROOT / "keyboard-lighting" / "Aura-Background.ps1"),
+    "dnspilot": (ROOT / "shared" / "win32" / "suite_emblem.c",),
+    "agentnotes": (ROOT / "shared" / "win32" / "suite_emblem.c",
+                   ROOT / "shared" / "win32" / "window_reveal.h"),
     "weatherradar": (ROOT / "shared" / "win32" / "suite_emblem.c",),
+    "appreview": (ROOT / "shared" / "win32" / "suite_emblem.c",
+                  ROOT / "project-hub" / "hub.ico"),
 }
 
 
@@ -150,7 +164,7 @@ def main() -> int:
             ROOT / "project-hub" / "src" / "project_hub.c",
             ROOT / "project-hub" / "ProjectHub.exe",
             ["-luser32", "-lgdi32", "-lshell32", "-lole32", "-luuid",
-             "-lcomctl32", "-lwinhttp", "-lshlwapi", "-lbcrypt"],
+             "-lcomctl32", "-lwinhttp", "-lshlwapi", "-lbcrypt", "-lcrypt32"],
         ),
         (
             "btguard",
@@ -168,7 +182,7 @@ def main() -> int:
             ROOT / "keyboard-lighting" / "src" / "keyboard_lighting.c",
             ROOT / "keyboard-lighting" / "KeyboardLighting.exe",
             ["-luser32", "-lgdi32", "-lshell32", "-ladvapi32",
-             "-lcomctl32", "-lcomdlg32", "-lwinhttp"],
+             "-lole32", "-lcomctl32", "-lcomdlg32", "-lwinhttp"],
         ),
         (
             "dnspilot",
@@ -196,14 +210,26 @@ def main() -> int:
             ["-luser32", "-lgdi32", "-lshell32", "-ladvapi32",
              "-lcomctl32", "-lwinhttp", "-lole32", "-luuid", "-lshlwapi"],
         ),
+        (
+            "appreview",
+            ROOT / "app-review" / "src",
+            "review.rc",
+            ROOT / "app-review" / "src" / "app_review.c",
+            ROOT / "app-review" / "AppReview.exe",
+            ["-luser32", "-lgdi32", "-lshell32", "-lole32", "-luuid", "-lcomctl32", "-lversion",
+             "-ld3d11", "-ldxguid"],
+        ),
     ]
 
+    failed = False
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futs = [pool.submit(build_target, zig_py, env, *t, zig_ver, force)
                 for t in targets]
         for fut in futs:
-            print(fut.result())
-    return 0
+            result = fut.result()
+            print(result)
+            failed = failed or result.startswith("FAIL")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

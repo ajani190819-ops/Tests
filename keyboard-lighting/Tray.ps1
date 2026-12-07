@@ -301,6 +301,8 @@ $Effects = [ordered]@{
     'Battery meter'        = 'battery'
     'CPU meter'            = 'cpu'
     'Clock'                = 'clock'
+    'Alive'                = 'alive'
+    'Face Tracking'        = 'facetrack'
 }
 
 # Effects that choose their own colours, so the swatches do not apply.
@@ -351,11 +353,15 @@ function Fix-Widths {
 }
 
 $script:Cfg = [pscustomobject]@{
-    Brightness = 100          # master; this is what the Fn keys drive
+    Brightness = 100          # rounded display/legacy percentage only
+    MasterLevel = 1000        # canonical exact master, 0..1000
     Overlay    = $true
     Link       = $false       # copy keyboard changes onto the bar
     OnExit     = 'off'        # what the keyboard does once this app closes
     Smooth     = $true        # off = allow temporal dither (see the engine)
+    UpdateHz   = 60           # global delivery target, not effect speed
+    Inputs = [pscustomobject]@{Computer=$true;Playback=$false;Microphone=$false;Camera=$false;
+        AutoBrightness=$false;CameraMirror=$true;Floor=30;Ceiling=100;Dark=100;Bright=800;Clock=$true;NightStart=23;NightEnd=7;BarFront=500;HeadTracking=$false}
     # The Windows colour picker's 16 custom slots. It cannot remember these
     # itself - the dialog is created fresh each time it opens, and
     # CustomColors is an in-memory property, so "Add to Custom Colors" only
@@ -367,14 +373,104 @@ $script:Cfg = [pscustomobject]@{
 }
 
 $script:Tab = 'Kbd'
+$script:PanelStamp = [long]0
 function Cur { if ($script:Tab -eq 'Bar') { return $script:Cfg.Bar } return $script:Cfg.Kbd }
+
+function Get-PanelStamp {
+    try { return [long](Get-Item -LiteralPath $CfgFile -ErrorAction Stop).LastWriteTimeUtc.Ticks }
+    catch { return [long]0 }
+}
+
+function Copy-PanelObject {
+    param($value)
+    return (ConvertTo-Json -InputObject $value -Depth 32 | ConvertFrom-Json)
+}
+
+function Merge-PanelObject {
+    param($local, $baseline, $disk)
+    if ($null -eq $disk -or $disk -isnot [pscustomobject]) { $disk = [pscustomobject]@{} }
+    foreach ($property in $local.PSObject.Properties) {
+        $name = $property.Name
+        $before = $null
+        if ($null -ne $baseline) { $before = $baseline.PSObject.Properties[$name] }
+        $external = $disk.PSObject.Properties[$name]
+        $value = $property.Value
+        if ($value -is [pscustomobject]) {
+            $baseValue = $null; $diskValue = $null
+            if ($null -ne $before) { $baseValue = $before.Value }
+            if ($null -ne $external) { $diskValue = $external.Value }
+            $value = Merge-PanelObject $value $baseValue $diskValue
+        } elseif ($null -ne $before -and $null -ne $external -and
+                  (ConvertTo-Json -InputObject $value -Depth 32 -Compress) -ceq
+                  (ConvertTo-Json -InputObject $before.Value -Depth 32 -Compress)) {
+            $value = $external.Value
+        }
+        $disk | Add-Member -MemberType NoteProperty -Name $name -Value $value -Force
+    }
+    return $disk
+}
+
+function Write-PanelAtomic {
+    param([string]$path, $value)
+    $tmp = $path + '.' + $PID + '.tmp'
+    $json = ConvertTo-Json -InputObject $value -Depth 32
+    [IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
+    # Framework/PowerShell 5.1 needs a real null string, not an empty backup path.
+    if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp, $path, [System.Management.Automation.Language.NullString]::Value) }
+    else { [IO.File]::Move($tmp, $path) }
+}
+
+# Native master can have tenth-percent precision. Only the master control may
+# intentionally replace it with a whole percent; other controls never read that
+# rounded thumb back into the canonical value. A stale live.txt is not startup
+# authority. Old files without a valid exact key still use their percentage.
+function Get-PanelMasterLevel {
+    param($value = $script:Cfg)
+    $exact = $value.MasterLevel
+    if (($exact -is [int] -or $exact -is [long]) -and $exact -ge 0 -and $exact -le 1000) {
+        return [int]$exact
+    }
+    $percent = $value.Brightness
+    if (($percent -is [int] -or $percent -is [long] -or $percent -is [double] -or $percent -is [decimal]) -and
+        -not [double]::IsNaN([double]$percent) -and -not [double]::IsInfinity([double]$percent)) {
+        return [int][Math]::Floor([Math]::Max(0.0,[Math]::Min(100.0,[double]$percent))*10.0+0.5)
+    }
+    return 1000
+}
+
+function Set-PanelMasterLevel {
+    param([int]$level)
+    $level = [Math]::Max(0,[Math]::Min(1000,$level))
+    $script:Cfg | Add-Member NoteProperty MasterLevel $level -Force
+    $script:Cfg.Brightness = [int][Math]::Floor(($level+5)/10.0)
+}
 
 function Load-Cfg {
     if (-not (Test-Path $CfgFile)) { return }
     try {
         $o = Get-Content $CfgFile -Raw | ConvertFrom-Json
-        foreach ($p in 'Brightness','Overlay','Link','OnExit','Smooth') {
+        Set-PanelMasterLevel (Get-PanelMasterLevel $o)
+        foreach ($p in 'Overlay','Link','OnExit','Smooth') {
             if ($null -ne $o.$p) { $script:Cfg.$p = $o.$p }
+        }
+        $hz=0
+        $script:Cfg.UpdateHz=60
+        if ([int]::TryParse([string]$o.UpdateHz,[ref]$hz) -and $hz -ge 5 -and $hz -le 240) {
+            $script:Cfg.UpdateHz=$hz
+        }
+        if ($null -ne $o.Inputs) {
+            foreach ($name in 'Computer','Playback','Microphone','Camera','AutoBrightness','CameraMirror','Clock','HeadTracking') {
+                if ($null -ne $o.Inputs.PSObject.Properties[$name]) { $script:Cfg.Inputs.$name = ($o.Inputs.$name -is [bool] -and [bool]$o.Inputs.$name) }
+            }
+            foreach ($name in 'Floor','Ceiling','Dark','Bright') {
+                $v=0; $limit=if ($name -eq 'Floor' -or $name -eq 'Ceiling') {100} else {1000}
+                if ([int]::TryParse([string]$o.Inputs.$name,[ref]$v) -and $v -ge 0 -and $v -le $limit) { $script:Cfg.Inputs.$name=$v }
+            }
+            foreach ($name in 'NightStart','NightEnd','BarFront') {
+                $v=0; $limit=if ($name -eq 'BarFront') {999} else {23}
+                if ([int]::TryParse([string]$o.Inputs.$name,[ref]$v) -and $v -ge 0 -and $v -le $limit) { $script:Cfg.Inputs.$name=$v }
+            }
+            if ($script:Cfg.Inputs.Floor -gt $script:Cfg.Inputs.Ceiling) { $script:Cfg.Inputs.Floor=$script:Cfg.Inputs.Ceiling }
         }
         if ($null -ne $o.Custom) { $script:Cfg.Custom = @($o.Custom | ForEach-Object { [int]$_ }) }
         # Files written before the split had one flat set of values; load
@@ -404,13 +500,38 @@ function Load-Cfg {
         }
         Log 'settings loaded'
     } catch { Log ("settings load failed: {0}" -f $_.Exception.Message) 'WARN' }
+    finally { $script:PanelBase = Copy-PanelObject $script:Cfg }
 }
 
 Load-Cfg
+$script:PanelBase = Copy-PanelObject $script:Cfg
+$script:PanelStamp = Get-PanelStamp
 
 function Save-Cfg {
     try {
-        $script:Cfg | ConvertTo-Json -Depth 6 | Set-Content -Path $CfgFile -Encoding UTF8 -ErrorAction Stop
+        $disk = [pscustomobject]@{}
+        if (Test-Path -LiteralPath $CfgFile) {
+            # Invalid/unreadable is NOT missing. Never reset it to defaults.
+            $disk = Get-Content -LiteralPath $CfgFile -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            if ($null -eq $disk -or $disk -isnot [pscustomobject]) { throw 'panel.json is not an object' }
+        }
+        $merged = Merge-PanelObject $script:Cfg $script:PanelBase $disk
+        # Keep the paired compatibility percentage consistent after adopting an
+        # external exact value. Do not derive MasterLevel from a rounded slider.
+        $master = Get-PanelMasterLevel $merged
+        $merged | Add-Member NoteProperty MasterLevel $master -Force
+        $merged.Brightness = [int][Math]::Floor(($master+5)/10.0)
+        $externalAdopted = (ConvertTo-Json -InputObject $script:Cfg -Depth 32 -Compress) -cne
+                           (ConvertTo-Json -InputObject $merged -Depth 32 -Compress)
+        Write-PanelAtomic $CfgFile $merged
+        $script:Cfg = $merged
+        $script:PanelBase = Copy-PanelObject $merged
+        $script:PanelStamp = Get-PanelStamp
+        if ($externalAdopted -and $null -ne $chkSmooth -and $null -ne $chkEq) {
+            # Updating the baseline without refreshing existing controls would
+            # let the next unrelated UI action re-save their stale checkboxes.
+            Load-UiFromCfg
+        }
     } catch { Log ("settings save failed: {0}" -f $_.Exception.Message) 'WARN' }
 }
 
@@ -420,6 +541,159 @@ function Get-EffectToken {
     $t = $Effects[[string]$g.Effect]
     if (-not $t) { $t = 'gradient' }
     return $t
+}
+
+function Get-AliveStatus {
+    param([string]$path = (Join-Path $CfgDir 'sensor-status.json'))
+    try {
+        $age = ([DateTime]::UtcNow - (Get-Item -LiteralPath $path -ErrorAction Stop).LastWriteTimeUtc).TotalSeconds
+        if ($age -lt 0 -or $age -gt 4) { return $null }
+        $value = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json
+        foreach ($name in 'CameraState','MicState','Light','Factor','Mood','Activity','Sound','Movement','HeadState') {
+            $number = $value.$name
+            if ($number -isnot [int] -and $number -isnot [long]) { return $null }
+            $min = 0; $max = 6
+            if ($name -eq 'Light') { $min = -1; $max = 1000 }
+            if ($name -in @('Factor','Activity','Sound','Movement')) { $max = 1000 }
+            if ($name -eq 'Mood') { $max = 3 }
+            if ($name -eq 'HeadState') { $max = 8 }
+            if ($number -lt $min -or $number -gt $max) { return $null }
+        }
+        return $value
+    } catch { return $null }
+}
+
+function Open-AliveSettings {
+    $dialog = New-Object System.Windows.Forms.Form
+    $dialog.Text = 'Prism - Face Tracking / Alive / room inputs'
+    $dialog.ClientSize = New-Object System.Drawing.Size(460,660)
+    $dialog.AutoScroll = $true
+    $dialog.FormBorderStyle = 'FixedDialog'; $dialog.MaximizeBox = $false; $dialog.MinimizeBox = $false
+    $dialog.StartPosition = 'CenterParent'
+    $dialog.BackColor = [System.Drawing.Color]::FromArgb(24,27,36); $dialog.ForeColor = [System.Drawing.Color]::FromArgb(233,237,246)
+    $dialog.Font = New-Object System.Drawing.Font('Segoe UI',9)
+    $state = @{Boxes=@{};Dark=[int]$script:Cfg.Inputs.Dark;Bright=[int]$script:Cfg.Inputs.Bright}
+    $state.Path = Join-Path $CfgDir 'sensor-status.json'
+    $dialog.Tag = $state
+    $intro = New-Object System.Windows.Forms.Label
+    $intro.Text = 'Alive combines a calm glow, activity, motion and optional detected face position. Inputs are optional; no recordings, uploads, identity recognition or gaze estimation.'
+    $intro.SetBounds(16,12,428,48); $dialog.Controls.Add($intro)
+    $labels = [ordered]@{Computer='Computer: CPU / GPU load, battery and activity';Playback='Computer playback sound';
+        Microphone='Microphone sound energy (opt-in)';Camera='Camera brightness / movement (opt-in)';
+        AutoBrightness='Room brightness: darker room = brighter lights';CameraMirror='Mirror camera left/right (selfie view)';Clock='Use local clock for sleep preference (Computer on)';HeadTracking='Face/head POSITION (separate opt-in; not identity)'}
+    $y = 66
+    foreach ($name in $labels.Keys) {
+        $check = New-Object System.Windows.Forms.CheckBox
+        $check.Text = $labels[$name]; $check.Tag = $name; $check.Checked = [bool]$script:Cfg.Inputs.$name
+        $check.SetBounds(18,$y,426,26); $dialog.Controls.Add($check); $state.Boxes[$name] = $check
+        $y += 29
+    }
+    foreach ($name in 'Camera','Microphone') {
+        $state.Boxes[$name].Add_CheckedChanged({
+            param($sender,$event)
+            $st = $sender.FindForm().Tag
+            if ($sender.Checked) {
+                $text = 'Enable ' + $sender.Tag + ' input when needed, including while Prism is in the tray? No images or audio are saved/uploaded. Capture pauses when locked, lights are off, or unused. Windows privacy settings apply.'
+                $answer = [System.Windows.Forms.MessageBox]::Show($sender.FindForm(),$text,'Optional sensor input','YesNo','Question','Button2')
+                if ($answer -ne 'Yes') { $sender.Checked = $false }
+            }
+            if ($sender.Tag -eq 'Camera' -and -not $sender.Checked) { $st.Boxes.AutoBrightness.Checked = $false; $st.Boxes.HeadTracking.Checked = $false }
+        })
+    }
+    $state.Boxes.HeadTracking.Add_CheckedChanged({
+        param($sender,$event)
+        $st = $sender.FindForm().Tag
+        if (-not $sender.Checked) { return }
+        $answer = [System.Windows.Forms.MessageBox]::Show($sender.FindForm(),
+            'Use the local Windows face detector in the same opted-in camera frames? Alive or Face Tracking follows horizontal face/head position, not identity, gaze or head rotation. No images, face templates or history are saved/uploaded. Missing detections hold Face Tracking still; Alive keeps its other inputs. It runs only with a lit Alive or Face Tracking group; Camera Off or lock stops analysis.',
+            'Optional face position','YesNo','Question','Button2')
+        if ($answer -ne 'Yes') { $sender.Checked = $false; return }
+        if (-not $st.Boxes.Camera.Checked) {
+            $st.Boxes.Camera.Checked = $true
+            if (-not $st.Boxes.Camera.Checked) { $sender.Checked = $false }
+        }
+    })
+    $state.Boxes.AutoBrightness.Add_CheckedChanged({
+        param($sender,$event)
+        $st = $sender.FindForm().Tag
+        if ($sender.Checked -and -not $st.Boxes.Camera.Checked) {
+            $st.Boxes.Camera.Checked = $true
+            if (-not $st.Boxes.Camera.Checked) { $sender.Checked = $false }
+        }
+    })
+    foreach ($row in @(@('NightStart','Night starts (hour, local time)',23),@('NightEnd','Night ends (same = no night bias)',23),@('BarFront','Alive bar front (0..999 around saved path)',999))) {
+        $label = New-Object System.Windows.Forms.Label; $label.Text=$row[1]; $label.SetBounds(18,$y,305,24); $dialog.Controls.Add($label)
+        $number = New-Object System.Windows.Forms.NumericUpDown; $number.Minimum=0; $number.Maximum=$row[2]; $number.Value=[int]$script:Cfg.Inputs.($row[0])
+        $number.SetBounds(330,$y,100,25); $dialog.Controls.Add($number); $state[$row[0]]=$number; $y+=31
+    }
+    $limits = @(@('Floor','Bright room (% of master)',[int]$script:Cfg.Inputs.Floor),@('Ceiling','Dark room (% of master)',[int]$script:Cfg.Inputs.Ceiling))
+    foreach ($row in $limits) {
+        $label = New-Object System.Windows.Forms.Label; $label.Text = $row[1]; $label.SetBounds(18,$y,290,24); $dialog.Controls.Add($label)
+        $number = New-Object System.Windows.Forms.NumericUpDown; $number.Minimum=0; $number.Maximum=100; $number.Value=$row[2]
+        $number.SetBounds(330,$y,100,25); $dialog.Controls.Add($number); $state[$row[0]] = $number
+        $y += 31
+    }
+    $hint = New-Object System.Windows.Forms.Label
+    $hint.Text = 'Any pattern. 5-second smoothing; master and manual Off are preserved. Camera exposure, screen light or a covered lens can mislead the estimate.'
+    $hint.SetBounds(18,$y,420,48); $dialog.Controls.Add($hint); $y += 52
+    foreach ($name in 'Dark','Bright') {
+        $button = New-Object System.Windows.Forms.Button; $button.Text = 'Learn ' + $name.ToUpper() + ' room'; $button.Tag=$name
+        $x = if ($name -eq 'Dark') {18} else {235}
+        $button.SetBounds($x,$y,205,30); $dialog.Controls.Add($button)
+        $button.Add_Click({
+            param($sender,$event)
+            $st = $sender.FindForm().Tag
+            try {
+                $value = Get-AliveStatus $st.Path
+                if ($null -eq $value) { throw 'stale/unavailable camera' }
+                if ($value.CameraState -ne 3 -or $value.Light -lt 0 -or $value.Light -gt 1000) { throw 'camera unavailable' }
+                $dark=$st.Dark; $bright=$st.Bright
+                if ($sender.Tag -eq 'Dark') { $dark=[int]$value.Light } else { $bright=[int]$value.Light }
+                if ($bright - $dark -lt 50) { throw 'Bright must exceed dark by at least 5%. Auto-exposure may hide room changes.' }
+                $st.Dark=$dark; $st.Bright=$bright
+                [void][System.Windows.Forms.MessageBox]::Show($sender.FindForm(),'Relative calibration staged. Apply to save.','Camera calibration')
+            } catch { [void][System.Windows.Forms.MessageBox]::Show($sender.FindForm(),('Enable and warm the camera first. ' + $_.Exception.Message),'Camera calibration') }
+        })
+    }
+    $y += 36
+    $status = New-Object System.Windows.Forms.Label; $status.SetBounds(18,$y,424,112); $dialog.Controls.Add($status); $state.Status=$status
+    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval=250
+    $timer.Add_Tick({
+        param($sender,$event)
+        try {
+            $value = Get-AliveStatus $dialog.Tag.Path
+            if ($null -eq $value) { throw 'stale' }
+            $states=@('idle','opening','warming','ACTIVE','unavailable','paused','stopping')
+            $headStates=@('off','opening','searching','TRACKED','unavailable','paused','stopping','acquiring','stale')
+            $cam=[Math]::Max(0,[Math]::Min(6,[int]$value.CameraState)); $mic=[Math]::Max(0,[Math]::Min(6,[int]$value.MicState))
+            $dialog.Tag.Status.Text=(('Camera: {0} | Mic: {1} | Room output: {2:0}% of master | Face: {6}' + "`r`n" +
+                'Live response: Computer {3:0}% | Sound {4:0}% | Movement {5:0}%' + "`r`n" +
+                'Relative Alive signals, not CPU %, volume or lux. Face Tracking uses face position only.') -f
+                $states[$cam],$states[$mic],([int]$value.Factor/10.0),([int]$value.Activity/10.0),
+                ([int]$value.Sound/10.0),([int]$value.Movement/10.0),$headStates[[int]$value.HeadState])
+        } catch { $dialog.Tag.Status.Text='Inputs idle / status unavailable. No recordings or uploads.' }
+    }.GetNewClosure())
+    $apply=New-Object System.Windows.Forms.Button; $apply.Text='Apply'; $apply.SetBounds(235,($y+116),100,30); $dialog.Controls.Add($apply)
+    $apply.Add_Click({
+        param($sender,$event)
+        $st=$sender.FindForm().Tag
+        if ($st.Floor.Value -gt $st.Ceiling.Value) {
+            [void][System.Windows.Forms.MessageBox]::Show($sender.FindForm(),'Bright-room output must not exceed dark-room output.','Room brightness limits'); return
+        }
+        foreach ($name in $st.Boxes.Keys) { $script:Cfg.Inputs.$name=[bool]$st.Boxes[$name].Checked }
+        $script:Cfg.Inputs.Floor=[int]$st.Floor.Value; $script:Cfg.Inputs.Ceiling=[int]$st.Ceiling.Value
+        $script:Cfg.Inputs.Dark=$st.Dark; $script:Cfg.Inputs.Bright=$st.Bright
+        foreach ($name in 'NightStart','NightEnd','BarFront') { $script:Cfg.Inputs.$name=[int]$st[$name].Value }
+        Save-Cfg
+        # Sensor-only messages cannot rewrite the rounded legacy master/flags.
+        if (-not $script:WantOff) {
+            if (Test-EngineAlive) { Write-Theme -InputsOnly } else { [void](Start-Engine) }
+        }
+        $sender.FindForm().Close()
+    })
+    $cancel=New-Object System.Windows.Forms.Button; $cancel.Text='Cancel'; $cancel.SetBounds(340,($y+116),100,30); $cancel.DialogResult='Cancel'; $dialog.Controls.Add($cancel)
+    $timer.Start()
+    try { [void]$dialog.ShowDialog($form) } finally { $timer.Stop(); $timer.Dispose(); $dialog.Dispose() }
 }
 
 function New-ThemeBlock {
@@ -439,12 +713,17 @@ function New-ThemeBlock {
 }
 
 function Write-Theme {
+    param([switch]$RateOnly, [switch]$InputsOnly)
     $o = [pscustomobject]@{
-        Brightness = [double]$script:Cfg.Brightness / 100.0
+        Brightness = (Get-PanelMasterLevel) / 1000.0
         Smooth     = [bool]$script:Cfg.Smooth
+        UpdateHz   = [int]$script:Cfg.UpdateHz
+        Inputs     = $script:Cfg.Inputs
         Kbd        = (New-ThemeBlock $script:Cfg.Kbd)
         Bar        = (New-ThemeBlock $script:Cfg.Bar)
     }
+    if ($RateOnly) { $o = [pscustomobject]@{UpdateHz=[int]$script:Cfg.UpdateHz} }
+    if ($InputsOnly) { $o = [pscustomobject]@{Inputs=$script:Cfg.Inputs} }
     # Write to a temporary file and MOVE it into place, rather than writing
     # over the live one.
     #
@@ -471,9 +750,7 @@ function Write-Theme {
 
 function Write-LiveBrightness {
     try {
-        $lvl = [int]([Math]::Round([double]$script:Cfg.Brightness * 10))
-        if ($lvl -lt 0) { $lvl = 0 }
-        if ($lvl -gt 1000) { $lvl = 1000 }
+        $lvl = Get-PanelMasterLevel
         Set-Content -Path $LiveFile -Value $lvl -Encoding ASCII -ErrorAction SilentlyContinue
     } catch { }
 }
@@ -549,7 +826,7 @@ function Start-Engine {
     $inv = [System.Globalization.CultureInfo]::InvariantCulture
     $k  = $script:Cfg.Kbd
     $bg = $script:Cfg.Bar
-    $mB = [double]$script:Cfg.Brightness / 100.0
+    $mB = (Get-PanelMasterLevel) / 1000.0
 
     $kEff = Get-EffectToken $k
     $bEff = Get-EffectToken $bg
@@ -570,11 +847,8 @@ function Start-Engine {
     [void]$sb.Append(' -Speed ');       [void]$sb.Append($kSpd)
     [void]$sb.Append(' -Brightness ');  [void]$sb.Append($kBrt)
     [void]$sb.Append(' -Master ');      [void]$sb.Append($mStr)
-    # 60, not higher. Two synchronous feature reports per frame on an
-    # EC-backed keyboard cost milliseconds; pushing the rate up just makes
-    # frames land unevenly. The engine measures this and backs off further
-    # if it still cannot hold cadence.
-    [void]$sb.Append(' -Fps 60 -Quiet')
+    [void]$sb.Append(' -Fps '); [void]$sb.Append([int]$script:Cfg.UpdateHz)
+    [void]$sb.Append(' -Quiet')
     # Tie the engine's life to ours. If this app dies without getting the
     # chance to clean up, the engine notices within a second and stops
     # itself, instead of being left running with no tray icon to close it.
@@ -582,6 +856,7 @@ function Start-Engine {
     $oe = "$($script:Cfg.OnExit)"
     if ($oe -ne 'off' -and $oe -ne 'white' -and $oe -ne 'firmware') { $oe = 'off' }
     [void]$sb.Append(' -OnExit '); [void]$sb.Append($oe)
+    [void]$sb.Append(' -Smooth '); [void]$sb.Append($(if ($script:Cfg.Smooth) { 'on' } else { 'off' }))
     if ($k.Swatches.Count -gt 0) {
         [void]$sb.Append(' -Colors "'); [void]$sb.Append(($k.Swatches -join ',')); [void]$sb.Append('"')
         if ($k.Widths -and @($k.Widths).Count -eq $k.Swatches.Count) {
@@ -949,6 +1224,52 @@ $cardMaster.Controls.Add($trkMaster)
 
 $y += 68 + 16
 
+# ================================================================ global update target
+$cardRate = New-Object KbLight.Card
+$cardRate.Location = New-Object System.Drawing.Point($M, $y)
+$cardRate.Size = New-Object System.Drawing.Size($CW, 100)
+$body.Controls.Add($cardRate)
+$lblUpdate = New-Object System.Windows.Forms.Label
+$lblUpdate.Text = 'TARGET UPDATES / SECOND (BOTH ZONES)'
+$lblUpdate.Location = New-Object System.Drawing.Point(16, 10)
+$lblUpdate.Size = New-Object System.Drawing.Size(($CW - 104), 18)
+$lblUpdate.Font = $fontLb
+$lblUpdate.ForeColor = $Mut
+$lblUpdate.BackColor = [System.Drawing.Color]::Transparent
+$cardRate.Controls.Add($lblUpdate)
+$valUpdate = New-Object System.Windows.Forms.Label
+$valUpdate.Location = New-Object System.Drawing.Point(($CW - 86), 10)
+$valUpdate.Size = New-Object System.Drawing.Size(70, 18)
+$valUpdate.Font = $fontVal
+$valUpdate.ForeColor = $T::Accent
+$valUpdate.TextAlign = 'TopRight'
+$valUpdate.BackColor = [System.Drawing.Color]::Transparent
+$cardRate.Controls.Add($valUpdate)
+$trkUpdate = New-Object KbLight.Slider
+$trkUpdate.Location = New-Object System.Drawing.Point(16, 32)
+$trkUpdate.Size = New-Object System.Drawing.Size(($IW - 144), 28)
+$trkUpdate.Minimum = 5
+$trkUpdate.Maximum = 240
+$trkUpdate.Value = 60
+$cardRate.Controls.Add($trkUpdate)
+$script:UpdatePresets = @(5,15,30,60,90,120,144,165,200,240)
+$cboUpdate = New-Object KbLight.Picker
+$cboUpdate.Location = New-Object System.Drawing.Point(($CW - 148), 29)
+$cboUpdate.Size = New-Object System.Drawing.Size(132, 34)
+$cboUpdate.Font = $fontSm
+[void]$cboUpdate.Items.Add('Custom')
+foreach ($hz in $script:UpdatePresets) { [void]$cboUpdate.Items.Add(('{0} /s' -f $hz)) }
+$cardRate.Controls.Add($cboUpdate)
+$lblUpdateHint = New-Object System.Windows.Forms.Label
+$lblUpdateHint.Text = 'Speed stays the same. Device limits and overload protection apply.'
+$lblUpdateHint.Location = New-Object System.Drawing.Point(16, 70)
+$lblUpdateHint.Size = New-Object System.Drawing.Size($IW, 22)
+$lblUpdateHint.Font = $fontSm
+$lblUpdateHint.ForeColor = $Mut
+$lblUpdateHint.BackColor = [System.Drawing.Color]::Transparent
+$cardRate.Controls.Add($lblUpdateHint)
+$y += 100 + 16
+
 # ================================================================ which part am I editing
 $tabs = New-Object KbLight.Tabs
 $tabs.Location = New-Object System.Drawing.Point($M, $y)
@@ -1126,6 +1447,16 @@ $chkAuto.Size     = New-Object System.Drawing.Size($CW, 26)
 $chkAuto.Font     = $fontBd
 $body.Controls.Add($chkAuto)
 $y += 26 + 14
+
+# Global sensor controls are deliberately separate from per-zone palettes.
+$btnInputs = New-Object KbLight.FlatBtn
+$btnInputs.Text = 'Face / Alive / room inputs...'
+$btnInputs.Location = New-Object System.Drawing.Point($M,$y)
+$btnInputs.Size = New-Object System.Drawing.Size($CW,32)
+$btnInputs.Font = $fontBd
+$btnInputs.Add_Click({ Open-AliveSettings })
+$body.Controls.Add($btnInputs)
+$y += 32 + 14
 
 # ================================================================ buttons
 $btnOff = New-Object KbLight.FlatBtn
@@ -1516,7 +1847,7 @@ function Update-EffectInfo {
     $tok = Get-EffectToken $g
     $msg = ''
     if ($NeedAudio -contains $tok) {
-        $msg = 'Listens to whatever is playing through your speakers.'
+        $msg = 'All outputs: games, music, videos. No microphone.'
     } elseif ($NeedScreen -contains $tok) {
         $msg = 'Copies the colours on your screen.'
     } elseif ($tok -eq 'battery') {
@@ -1545,13 +1876,54 @@ function Sync-CfgFromUi {
     $g.Equalise   = [bool]$chkEq.Checked
     $g.Loop       = [bool]$chkLoop.Checked
     $g.On         = [bool]$chkOn.Checked
-    $script:Cfg.Brightness = [int]$trkMaster.Value
+    # Master has its own explicit event; this rounded display is read-only here.
+    $script:Cfg.UpdateHz = [int]$trkUpdate.Value
     Sync-Link
+}
+
+function Sync-UpdateRateControls {
+    $valUpdate.Text = ('{0} /s' -f $script:Cfg.UpdateHz)
+    $idx=0
+    for ($i=0; $i -lt $script:UpdatePresets.Count; $i++) {
+        if ($script:UpdatePresets[$i] -eq $script:Cfg.UpdateHz) { $idx=$i+1 }
+    }
+    $cboUpdate.SetQuiet($idx)
+}
+
+# This is the sole UI path that intentionally chooses a whole-percent master.
+function Set-MasterPercent {
+    param([int]$percent)
+    if ($script:Suppress) { return }
+    Set-PanelMasterLevel ([Math]::Max(0,[Math]::Min(100,$percent))*10)
+    Write-LiveBrightness
+    Update-Preview
+    Request-Apply
+}
+
+# This path deliberately avoids Sync-CfgFromUi/Write-LiveBrightness. A rate
+# change cannot round the engine's exact master through the legacy % slider.
+function Set-UpdateRate {
+    param([int]$hz)
+    if ($script:Suppress -or $hz -lt 5 -or $hz -gt 240) { return }
+    $script:Cfg.UpdateHz=$hz
+    Save-Cfg
+    Sync-UpdateRateControls
+    if ($script:WantOff) { return }
+    if (Test-EngineAlive) { Write-Theme -RateOnly }
+    else { [void](Start-Engine) }
+    Update-Status
 }
 
 # Load the visible group's values into the controls.
 function Load-UiFromCfg {
     $script:Suppress = $true
+    $trkMaster.Value = [Math]::Min(100, [Math]::Max(0, [int]$script:Cfg.Brightness))
+    $valMB.Text = ('{0}%' -f $trkMaster.Value)
+    $trkUpdate.Value = [int]$script:Cfg.UpdateHz
+    Sync-UpdateRateControls
+    $chkLink.SetQuiet([bool]$script:Cfg.Link)
+    $chkSmooth.SetQuiet([bool]$script:Cfg.Smooth)
+    $chkOverlay.SetQuiet([bool]$script:Cfg.Overlay)
     $g = Cur
     $keys = @($Effects.Keys)
     $idx = 0
@@ -1571,6 +1943,25 @@ function Load-UiFromCfg {
     Redraw-Swatches
     Update-EffectInfo
     $script:Suppress = $false
+}
+
+# The Hub can change these same saved preferences while the tray is open.
+# Reload on the panel.json timestamp, then refresh the controls and live theme
+# before a later tray action can write its older in-memory values back over
+# the Hub's change.
+function Sync-ExternalPanelCfg {
+    $stamp = Get-PanelStamp
+    if ($stamp -eq 0 -or $stamp -eq $script:PanelStamp) { return }
+    $script:PanelStamp = $stamp
+    Load-Cfg
+    $script:PanelStamp = Get-PanelStamp
+    $script:Suppress = $true
+    $chkSmooth.SetQuiet([bool]$script:Cfg.Smooth)
+    $script:Suppress = $false
+    Load-UiFromCfg
+    Write-Theme
+    Update-Preview
+    Log 'settings refreshed from an external panel.json change'
 }
 
 # Toggle one section from the tray. Writes the theme file exactly as the
@@ -1655,10 +2046,20 @@ function Update-Status {
         $parts = @()
         if ($k.On) { $parts += ('Keys: {0}' -f $k.Effect) } else { $parts += 'Keys: off' }
         if ($b.On) { $parts += ('Bar: {0}'  -f $b.Effect) } else { $parts += 'Bar: off' }
+        $sensor = Get-AliveStatus
+        $capture = @()
+        if ($sensor) {
+            $states = @('idle','opening','warming','ACTIVE','unavailable','paused','stopping')
+            if ($sensor.CameraState -in @(1,2,3,6)) { $capture += ('Camera ' + $states[$sensor.CameraState]) }
+            if ($sensor.MicState -in @(1,2,3,6)) { $capture += ('Mic ' + $states[$sensor.MicState]) }
+        }
+        if ($capture.Count) { $parts += ($capture -join ' | ') }
         $txt = ($parts -join '   ')
         $lblStatus.Text = $txt
         $dot.ForeColor  = $T::Good
-        $icon.Text      = 'Keyboard Lighting'
+        $tip = 'Keyboard Lighting'
+        if ($capture.Count) { $tip += ' | ' + ($capture -join ' | ') }
+        $icon.Text = $tip.Substring(0,[Math]::Min(63,$tip.Length))
         $miStatus.Text  = $txt
     } else {
         $msg = 'Not running'
@@ -1695,13 +2096,14 @@ function Request-Apply {
 }
 
 # ---- control events ----
+$trkUpdate.Add_ValueChanged({ Set-UpdateRate ([int]$trkUpdate.Value) })
+$cboUpdate.Add_SelectedChanged({
+    if ($script:Suppress -or $cboUpdate.SelectedItem -eq 'Custom') { return }
+    $trkUpdate.Value = [int](([string]$cboUpdate.SelectedItem -split ' ')[0])
+})
 $trkMaster.Add_ValueChanged({
     $valMB.Text = ('{0}%' -f $trkMaster.Value)
-    if ($script:Suppress) { return }
-    $script:Cfg.Brightness = [int]$trkMaster.Value
-    Write-LiveBrightness
-    Update-Preview
-    Request-Apply
+    Set-MasterPercent ([int]$trkMaster.Value)
 })
 $trkBright.Add_ValueChanged({
     $valBright.Text = ('{0}%' -f $trkBright.Value)
@@ -2238,6 +2640,7 @@ $watch.Add_Tick({
     # WakeAt gates this so it cannot fight the resume path, which is
     # already scheduled to act and deserves its settling time.
     $script:tick++
+    Sync-ExternalPanelCfg
     if (($script:tick % 8) -eq 0) {
         if (-not $script:WantOff -and $script:WakeAt -le 0 -and -not (Test-EngineAlive)) {
             $script:DeadRuns++

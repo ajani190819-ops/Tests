@@ -9,12 +9,17 @@
 #define WIN_LW 1120
 #define WIN_LH 960
 #define LEFT_W 252
-/* The radar host's imagery ends at level 8. Draw a centred local focus from
-   our three-tile fetch rather than shrinking the entire 768px region. Higher
-   owner-selected display levels crop this available source progressively;
-   no unsupported closer tile request is made or misrepresented as radar data. */
+#define PLACE_LIST_TOP 358 /* room for explicit location controls/source/accuracy */
+/* The radar host's validated imagery ends at level 7. Draw a local focus
+   centered on the selected place within our three-tile fetch rather than
+   shrinking the entire 768px region. Higher display levels crop this source
+   progressively; no unsupported closer tile is requested as radar data. */
 #define RADAR_FOCUS_PX 512
 #define RADAR_FOCUS_MIN_PX 96
+
+enum { PLAN_RAIN = 0, PLAN_TEMP, PLAN_CLOUD, PLAN_WIND, PLAN_CATEGORY_COUNT };
+static int g_planDay = 0;
+static int g_planCategory = PLAN_RAIN;
 
 static void RadarEmblemRect(RECT *r) {
     SetRect(r, S(14), S(10), S(56), S(52));
@@ -25,40 +30,46 @@ static void BtnRect(int i, RECT *r) {
     case BTN_SEARCH:  SetRect(r, S(16), S(110), S(120), S(140)); break;
     case BTN_KEEP:    SetRect(r, S(126), S(110), S(182), S(140)); break;
     case BTN_DROP:    SetRect(r, S(188), S(110), S(244), S(140)); break;
+    case BTN_LOCATION: SetRect(r, S(16), S(148), S(244), S(180)); break;
+    case BTN_LOCATION_SETTINGS: SetRect(r, S(16), S(304), S(244), S(326)); break;
     case BTN_REFRESH: SetRect(r, S(WIN_LW - 16 - 104), S(16), S(WIN_LW - 16), S(48)); break;
-    case BTN_PREV:    SetRect(r, S(272), S(468), S(308), S(496)); break;
-    case BTN_PLAY:    SetRect(r, S(314), S(468), S(372), S(496)); break;
-    case BTN_NEXT:    SetRect(r, S(378), S(468), S(414), S(496)); break;
-    case BTN_ZOOM:    SetRect(r, S(420), S(468), S(510), S(496)); break;
+    case BTN_PREV:    SetRect(r, S(272), S(520), S(308), S(548)); break;
+    case BTN_PLAY:    SetRect(r, S(314), S(520), S(372), S(548)); break;
+    case BTN_NEXT:    SetRect(r, S(378), S(520), S(414), S(548)); break;
+    case BTN_ZOOM:    SetRect(r, S(420), S(520), S(510), S(548)); break;
     default:          SetRect(r, 0, 0, 0, 0); break;
     }
 }
 
+static void PlannerRect(RECT *r) {
+    SetRect(r, S(260), S(290), S(WIN_LW - 16), S(508));
+}
+
 static void RadarImageRect(RECT *r) {
-    /* Keep a full, nearly square local-radar canvas below its own controls.
-       The former 200px-high strip made every road, echo and timestamp too
-       small to interpret even though the worker had fetched a real 768px map. */
-    SetRect(r, S(272), S(508), S(WIN_LW - 28), S(WIN_LH - 94));
+    /* Keep a square local-radar canvas below its playback controls and the
+       five-day decision planner. */
+    SetRect(r, S(272), S(556), S(WIN_LW - 28), S(WIN_LH - 94));
 }
 
 /* Search-result and saved-place rows are plain painted rows: clickable,
    hoverable, no list-view theming to fight. */
 static int SearchRowRect(int i, RECT *r) {
     if (i < 0 || i >= g_searchN) return 0;
-    SetRect(r, S(16), S(172) + i * S(30), S(244), S(172) + i * S(30) + S(28));
+    int top = PLACE_LIST_TOP + i * 30;
+    SetRect(r, S(16), S(top), S(244), S(top + 28));
     return 1;
 }
 
 /* Search results vary from a city to a very broad postcode. Saved places
    begin immediately below them, so neither list can paint over the other. */
 static int SavedHeadingY(void) {
-    return S(172 + g_searchN * 30 + 12);
+    return S(PLACE_LIST_TOP + g_searchN * 30 + 12);
 }
 
 static int SavedRowRect(int i, RECT *r) {
     if (i < 0 || i >= g_placeN) return 0;
-    int top = SavedHeadingY() + S(22) + i * S(30);
-    SetRect(r, S(16), top, S(244), top + S(28));
+    int top = PLACE_LIST_TOP + g_searchN * 30 + 12 + 22 + i * 30;
+    SetRect(r, S(16), S(top), S(244), S(top + 28));
     return 1;
 }
 
@@ -160,9 +171,13 @@ static void PaintNowCard(HDC mem, const RECT *card) {
     DrawTextAt(mem, line, &wr, g_fontSmall, WxCodeIsWet(g_fc.wcode) ? COL_RAIN : COL_MUTED,
                DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
-    _snwprintf(line, 191, L"Today: %d° / %d°  ·  rain up to %d%%  ·  total %.2f in",
-               (int)llround(g_fc.dMaxF), (int)llround(g_fc.dMinF),
-               (int)llround(g_fc.dPoP), g_fc.dSumIn);
+    if (!isnan(g_fc.dMaxF) && !isnan(g_fc.dMinF) &&
+        !isnan(g_fc.dPoP) && !isnan(g_fc.dSumIn))
+        _snwprintf(line, 191, L"Today: %d° / %d°  ·  rain up to %d%%  ·  total %.2f in",
+                   (int)llround(g_fc.dMaxF), (int)llround(g_fc.dMinF),
+                   (int)llround(g_fc.dPoP), g_fc.dSumIn);
+    else
+        wcscpy(line, L"Today's daily outlook is unavailable.");
     line[191] = L'\0';
     RECT dr = { detailLeft, inner.top + S(58), inner.right, inner.bottom };
     DrawTextAt(mem, line, &dr, g_fontSmall, COL_TXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
@@ -340,73 +355,553 @@ static void PaintHonestCard(HDC mem, const RECT *card) {
                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 }
 
-static void PaintHourlyCard(HDC mem, const RECT *card) {
-    DrawRoundedBox(mem, card, S(14), COL_CARD, COL_CARD_BD);
-    RECT lbl = { card->left + S(18), card->top + S(8), card->right - S(18), card->top + S(25) };
-    DrawTextAt(mem, L"Next 12 hours · odds, amount, temperature", &lbl, g_fontSmall, COL_MUTED,
-               DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-    RECT key = { card->left + S(300), card->top + S(8), card->right - S(18), card->top + S(25) };
-    DrawTextAt(mem, L"Blue = ensemble odds  ·  Gold = regional coverage", &key,
-               g_fontSmall, COL_MUTED, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-    if (!g_fc.have || g_fc.hN <= 0) {
-        RECT w = { card->left + S(18), card->top + S(40), card->right - S(18), card->bottom - S(24) };
-        DrawTextAt(mem, L"Waiting for the hourly forecast...", &w, g_fontUI, COL_MUTED,
-                   DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+static const wchar_t *PlannerCategoryName(int category) {
+    static const wchar_t *names[PLAN_CATEGORY_COUNT] = {
+        L"Rain", L"Temperature", L"Cloud cover", L"Wind"
+    };
+    return (category >= 0 && category < PLAN_CATEGORY_COUNT) ? names[category] : L"Weather";
+}
+
+static int PlannerPanelRects(const RECT *card, RECT *table, RECT *detail) {
+    if (!card) return 0;
+    int left = card->left + S(12);
+    int right = card->right - S(12);
+    int gap = S(10);
+    int detailWidth = S(316);
+    int tableRight = right - detailWidth - gap;
+    int top = card->top + S(27);
+    int bottom = card->bottom - S(8);
+    if (tableRight <= left + S(360) || bottom <= top) return 0;
+    if (table) SetRect(table, left, top, tableRight, bottom);
+    if (detail) SetRect(detail, tableRight + gap, top, right, bottom);
+    return 1;
+}
+
+static int PlannerTableRects(RECT *table, RECT *detail) {
+    RECT card;
+    PlannerRect(&card);
+    return PlannerPanelRects(&card, table, detail);
+}
+
+static int PlannerMetricColumns(const RECT *table, int *lefts, int *widths) {
+    if (!table || !lefts || !widths) return 0;
+    const int weights[PLAN_CATEGORY_COUNT] = { 33, 27, 20, 20 };
+    int dateWidth = S(88);
+    int gap = S(4);
+    int usable = table->right - table->left - dateWidth -
+                 gap * PLAN_CATEGORY_COUNT;
+    if (usable <= 0) return 0;
+    int x = table->left + dateWidth + gap;
+    for (int category = 0; category < PLAN_CATEGORY_COUNT; category++) {
+        lefts[category] = x;
+        widths[category] = (category == PLAN_CATEGORY_COUNT - 1)
+            ? table->right - x : usable * weights[category] / 100;
+        if (widths[category] <= 0) return 0;
+        x += widths[category] + gap;
+    }
+    return 1;
+}
+
+static int PlannerRowRect(int day, RECT *r) {
+    if (!r || day < 0 || day >= FC_DAYS) return 0;
+    RECT table;
+    if (!PlannerTableRects(&table, NULL)) return 0;
+    int top = table.top + S(20 + day * 29);
+    SetRect(r, table.left, top, table.right, top + S(29));
+    return 1;
+}
+
+static int PlannerDateRect(int day, RECT *r) {
+    if (!r || day < 0 || day >= FC_DAYS) return 0;
+    RECT table, row;
+    if (!PlannerTableRects(&table, NULL) || !PlannerRowRect(day, &row)) return 0;
+    SetRect(r, table.left, row.top, table.left + S(88), row.bottom);
+    return 1;
+}
+
+static int PlannerCellRect(int day, int category, RECT *r) {
+    if (!r || day < 0 || day >= FC_DAYS || category < 0 ||
+        category >= PLAN_CATEGORY_COUNT) return 0;
+    RECT table, row;
+    int lefts[PLAN_CATEGORY_COUNT], widths[PLAN_CATEGORY_COUNT];
+    if (!PlannerTableRects(&table, NULL) || !PlannerRowRect(day, &row) ||
+        !PlannerMetricColumns(&table, lefts, widths)) return 0;
+    SetRect(r, lefts[category], row.top, lefts[category] + widths[category], row.bottom);
+    return 1;
+}
+
+static int PlannerHeaderRect(int category, RECT *r) {
+    if (!r || category < 0 || category >= PLAN_CATEGORY_COUNT) return 0;
+    RECT table;
+    int lefts[PLAN_CATEGORY_COUNT], widths[PLAN_CATEGORY_COUNT];
+    if (!PlannerTableRects(&table, NULL) ||
+        !PlannerMetricColumns(&table, lefts, widths)) return 0;
+    SetRect(r, lefts[category], table.top, lefts[category] + widths[category],
+            table.top + S(18));
+    return 1;
+}
+
+static int PlannerDateHeaderRect(RECT *r) {
+    RECT table;
+    if (!r || !PlannerTableRects(&table, NULL)) return 0;
+    SetRect(r, table.left, table.top, table.left + S(88), table.top + S(18));
+    return 1;
+}
+
+static int HitPlannerCell(int x, int y, int *dayOut, int *categoryOut) {
+    if (!g_fc.have || g_fc.dayN <= 0) return 0;
+    POINT pt = { x, y };
+    int days = g_fc.dayN < FC_DAYS ? g_fc.dayN : FC_DAYS;
+    for (int day = 0; day < days; day++) {
+        for (int category = 0; category < PLAN_CATEGORY_COUNT; category++) {
+            RECT r;
+            if (PlannerCellRect(day, category, &r) && PtInRect(&r, pt)) {
+                if (dayOut) *dayOut = day;
+                if (categoryOut) *categoryOut = category;
+                return 1;
+            }
+        }
+        RECT date;
+        if (PlannerDateRect(day, &date) && PtInRect(&date, pt)) {
+            if (dayOut) *dayOut = day;
+            if (categoryOut) *categoryOut = g_planCategory;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static double PlannerPointRainChance(const Forecast *f, const Ensemble *e,
+                                     const ForecastDay *day) {
+    if (!f || !e || !e->have || !day || day->firstHour < 0 || day->hourCount <= 0)
+        return NAN;
+    int start = f->nowIdx + day->firstHour;
+    if (start < 0 || start >= e->hours) return NAN;
+    return EnsCompleteWindowProb(e, start, day->hourCount);
+}
+
+static void PlannerCellText(int dayIndex, int category, wchar_t *out, int cap) {
+    if (!out || cap < 2) return;
+    out[0] = L'\0';
+    if (dayIndex < 0 || dayIndex >= g_fc.dayN || dayIndex >= FC_DAYS) {
+        wcscpy(out, L"--");
         return;
     }
-    int n = g_fc.hN < HOURLY_SHOWN ? g_fc.hN : HOURLY_SHOWN;
-    /* Each hour has its own text lanes: temperature and exact-point odds above
-       the chart, forecast amount below it, then time.  Nothing shares a row. */
-    RECT plot = { card->left + S(18), card->top + S(60), card->right - S(18), card->bottom - S(43) };
-    int colW = (plot.right - plot.left) / n;
-    int start = g_fc.nowIdx;
-    for (int k = 0; k < n; k++) {
-        int x0 = plot.left + k * colW + S(4);
-        int x1 = plot.left + (k + 1) * colW - S(4);
-        double honest = (start + k < g_ens.hours && g_ens.have) ? g_ens.prob[start + k] : NAN;
-        double blended = g_fc.hPoP[k];
-        int hgt = (plot.bottom - plot.top);
-        if (!isnan(honest)) {
-            int bh = (int)(hgt * honest);
-            if (bh < S(2) && honest > 0.0) bh = S(2);
-            RECT b = { x0, plot.bottom - bh, x1, plot.bottom };
-            COLORREF c = MixCol(COL_INPUT, COL_RAIN, (int)(honest * 100));
-            DrawRoundedBox(mem, &b, S(4), c, c);
-        }
-        if (!isnan(blended)) {
-            int ty = plot.bottom - (int)(hgt * blended / 100.0);
-            HPEN p = CreatePen(PS_SOLID, S(2), COL_WARN);
-            HGDIOBJ op = SelectObject(mem, p);
-            MoveToEx(mem, x0, ty, NULL);
-            LineTo(mem, x1, ty);
-            SelectObject(mem, op);
-            DeleteObject(p);
-        }
-
-        wchar_t tmp[16];
-        if (!isnan(g_fc.hT[k])) {
-            _snwprintf(tmp, 15, L"%d°", (int)llround(g_fc.hT[k]));
-            RECT tr = { x0 - S(6), card->top + S(27), x1 + S(6), card->top + S(43) };
-            DrawTextAt(mem, tmp, &tr, g_fontSmall, COL_TXT,
-                       DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        }
-        if (!isnan(honest)) {
-            _snwprintf(tmp, 15, L"%d%%", (int)llround(honest * 100.0));
-            RECT or = { x0 - S(6), card->top + S(43), x1 + S(6), plot.top - S(2) };
-            DrawTextAt(mem, tmp, &or, g_fontSmall, COL_RAIN,
-                       DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        }
-        if (!isnan(g_fc.hP[k])) {
-            if (g_fc.hP[k] < 0.005) wcscpy(tmp, L"dry");
-            else _snwprintf(tmp, 15, L"%.2f\"", g_fc.hP[k]);
-            RECT ar = { x0 - S(8), plot.bottom + S(2), x1 + S(8), plot.bottom + S(16) };
-            DrawTextAt(mem, tmp, &ar, g_fontSmall, COL_MUTED,
-                       DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        }
-        RECT hr = { x0 - S(6), plot.bottom + S(17), x1 + S(6), card->bottom - S(3) };
-        DrawTextAt(mem, g_fc.hLabel[k], &hr, g_fontSmall, COL_MUTED,
-                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    const ForecastDay *day = &g_fc.days[dayIndex];
+    if (category == PLAN_RAIN) {
+        double point = PlannerPointRainChance(&g_fc, &g_ens, day);
+        double regional = day->regionalPoP;
+        if (!isnan(point) && !isnan(regional))
+            _snwprintf(out, cap - 1, L"P %d%% · R %d%%",
+                       (int)llround(point * 100.0), (int)llround(regional));
+        else if (!isnan(point))
+            _snwprintf(out, cap - 1, L"P %d%% · R --", (int)llround(point * 100.0));
+        else if (!isnan(regional))
+            _snwprintf(out, cap - 1, L"P -- · R %d%%", (int)llround(regional));
+        else
+            wcscpy(out, L"--");
+    } else if (category == PLAN_TEMP && !isnan(day->maxF) && !isnan(day->minF)) {
+        _snwprintf(out, cap - 1, L"H %d° · L %d°",
+                   (int)llround(day->maxF), (int)llround(day->minF));
+    } else if (category == PLAN_CLOUD && !isnan(day->cloudMean)) {
+        _snwprintf(out, cap - 1, L"Avg %d%%", (int)llround(day->cloudMean));
+    } else if (category == PLAN_WIND && !isnan(day->windMaxMph)) {
+        _snwprintf(out, cap - 1, L"Peak %d mph", (int)llround(day->windMaxMph));
+    } else {
+        wcscpy(out, L"--");
     }
+    out[cap - 1] = L'\0';
+}
+
+static void PaintPlannerCellValue(HDC dc, int dayIndex, int category,
+                                  const RECT *cell, int selected) {
+    if (category == PLAN_RAIN && dayIndex >= 0 && dayIndex < g_fc.dayN &&
+        dayIndex < FC_DAYS) {
+        const ForecastDay *day = &g_fc.days[dayIndex];
+        double point = PlannerPointRainChance(&g_fc, &g_ens, day);
+        double regional = day->regionalPoP;
+        wchar_t pointText[24], regionalText[24];
+        if (!isnan(point))
+            _snwprintf(pointText, 23, L"P %d%%", (int)llround(point * 100.0));
+        else
+            wcscpy(pointText, L"P --");
+        if (!isnan(regional))
+            _snwprintf(regionalText, 23, L"R %d%%", (int)llround(regional));
+        else
+            wcscpy(regionalText, L"R --");
+        pointText[23] = regionalText[23] = L'\0';
+        int mid = cell->left + (cell->right - cell->left) / 2;
+        RECT pointRect = { cell->left, cell->top, mid, cell->bottom };
+        RECT regionalRect = { mid, cell->top, cell->right, cell->bottom };
+        DrawTextAt(dc, pointText, &pointRect, g_fontSmall, COL_RAIN,
+                   DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+        DrawTextAt(dc, regionalText, &regionalRect, g_fontSmall, COL_WARN,
+                   DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+        return;
+    }
+    wchar_t value[64];
+    PlannerCellText(dayIndex, category, value, 64);
+    DrawTextAt(dc, value, cell, g_fontUI, selected ? COL_ACCENT : COL_TXT,
+               DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+}
+
+static double PlannerHourlyValue(int category, int hour, int regionalRain) {
+    if (hour < 0 || hour >= g_fc.hN) return NAN;
+    switch (category) {
+    case PLAN_RAIN:
+        if (regionalRain) return g_fc.hPoP[hour];
+        if (!g_ens.have) return NAN;
+        {
+            int ensembleHour = g_fc.nowIdx + hour;
+            if (ensembleHour < 0 || ensembleHour >= g_ens.hours) return NAN;
+            return isnan(g_ens.prob[ensembleHour]) ? NAN : g_ens.prob[ensembleHour] * 100.0;
+        }
+    case PLAN_TEMP: return g_fc.hT[hour];
+    case PLAN_CLOUD: return g_fc.hCloud[hour];
+    case PLAN_WIND: return g_fc.hWindMph[hour];
+    default: return NAN;
+    }
+}
+
+static void PlannerTrendRange(const ForecastDay *day, int category,
+                              double *lowOut, double *highOut) {
+    if (category == PLAN_RAIN || category == PLAN_CLOUD) {
+        *lowOut = 0.0;
+        *highOut = 100.0;
+        return;
+    }
+    double low = NAN, high = NAN;
+    for (int i = 0; i < day->hourCount; i++) {
+        int h = day->firstHour + i;
+        double value = PlannerHourlyValue(category, h, 0);
+        if (isnan(value)) continue;
+        if (isnan(low) || value < low) low = value;
+        if (isnan(high) || value > high) high = value;
+    }
+    if (category == PLAN_TEMP) {
+        if (!isnan(day->minF) && (isnan(low) || day->minF < low)) low = day->minF;
+        if (!isnan(day->maxF) && (isnan(high) || day->maxF > high)) high = day->maxF;
+        if (isnan(low) || isnan(high)) { low = 0.0; high = 100.0; }
+        if (high - low < 1.0) { low -= 5.0; high += 5.0; }
+        double pad = (high - low) * 0.08;
+        *lowOut = low - pad;
+        *highOut = high + pad;
+        return;
+    }
+    if (isnan(high) || high < 5.0) high = 5.0;
+    *lowOut = 0.0;
+    *highOut = high * 1.12;
+}
+
+static void PaintPlannerSeries(HDC dc, const ForecastDay *day, int category,
+                               int regionalRain, const RECT *plot,
+                               double low, double high, COLORREF color) {
+    if (!day || day->firstHour < 0 || day->hourCount <= 0 ||
+        plot->right <= plot->left || plot->bottom <= plot->top || high <= low) return;
+    HPEN pen = CreatePen(PS_SOLID, S(2), color);
+    if (!pen) return;
+    HGDIOBJ old = SelectObject(dc, pen);
+    if (!old || old == HGDI_ERROR) { DeleteObject(pen); return; }
+    int prev = 0;
+    int width = plot->right - plot->left;
+    int height = plot->bottom - plot->top;
+    for (int i = 0; i < day->hourCount; i++) {
+        int h = day->firstHour + i;
+        double value = PlannerHourlyValue(category, h, regionalRain);
+        if (isnan(value)) { prev = 0; continue; }
+        double fraction = (value - low) / (high - low);
+        if (fraction < 0.0) fraction = 0.0;
+        if (fraction > 1.0) fraction = 1.0;
+        int x = plot->left + (day->hourCount > 1
+            ? i * (width - 1) / (day->hourCount - 1) : width / 2);
+        int y = plot->bottom - 1 - (int)(fraction * (height - 1));
+        if (!prev) MoveToEx(dc, x, y, NULL);
+        else LineTo(dc, x, y);
+        prev = 1;
+    }
+    SelectObject(dc, old);
+    DeleteObject(pen);
+}
+
+static int PlannerPeakHour(const ForecastDay *day, int category) {
+    if (!day || day->firstHour < 0) return -1;
+    int peak = -1;
+    double max = NAN;
+    for (int i = 0; i < day->hourCount; i++) {
+        int h = day->firstHour + i;
+        double value = PlannerHourlyValue(category, h, 0);
+        if (!isnan(value) && (isnan(max) || value > max)) {
+            max = value;
+            peak = h;
+        }
+    }
+    return peak;
+}
+
+static void PlannerDetailHeading(const ForecastDay *day, int category,
+                                 wchar_t *out, int cap) {
+    if (!day || !out || cap < 2) return;
+    if (category == PLAN_RAIN) {
+        double point = PlannerPointRainChance(&g_fc, &g_ens, day);
+        if (!isnan(point) && !isnan(day->regionalPoP) && !isnan(day->rainSumIn))
+            _snwprintf(out, cap - 1,
+                       L"%s · Rain: P %d%% / R %d%% · %.2f in",
+                       day->label, (int)llround(point * 100.0),
+                       (int)llround(day->regionalPoP), day->rainSumIn);
+        else if (!isnan(point) && !isnan(day->regionalPoP))
+            _snwprintf(out, cap - 1, L"%s · Rain: P %d%% / R %d%%",
+                       day->label, (int)llround(point * 100.0), (int)llround(day->regionalPoP));
+        else if (!isnan(day->regionalPoP))
+            _snwprintf(out, cap - 1, L"%s · Rain: point -- / regional %d%%",
+                       day->label, (int)llround(day->regionalPoP));
+        else
+            _snwprintf(out, cap - 1, L"%s · Rain odds unavailable", day->label);
+    } else if (category == PLAN_TEMP && !isnan(day->maxF) && !isnan(day->minF)) {
+        _snwprintf(out, cap - 1, L"%s · Temperature: high %d° / low %d°",
+                   day->label, (int)llround(day->maxF), (int)llround(day->minF));
+    } else if (category == PLAN_CLOUD && !isnan(day->cloudMean)) {
+        _snwprintf(out, cap - 1, L"%s · Cloud cover: avg %d%%",
+                   day->label, (int)llround(day->cloudMean));
+    } else if (category == PLAN_WIND && !isnan(day->windMaxMph)) {
+        _snwprintf(out, cap - 1, L"%s · Wind: peak %d mph",
+                   day->label, (int)llround(day->windMaxMph));
+    } else {
+        _snwprintf(out, cap - 1, L"%s · %s detail unavailable",
+                   day->label, PlannerCategoryName(category));
+    }
+    out[cap - 1] = L'\0';
+}
+
+static void PlannerReading(const ForecastDay *day, int category,
+                           wchar_t *out, int cap) {
+    if (!day || !out || cap < 2) return;
+    if (category == PLAN_RAIN) {
+        double point = PlannerPointRainChance(&g_fc, &g_ens, day);
+        if (!isnan(point) && !isnan(day->regionalPoP)) {
+            if (point >= 0.50)
+                _snwprintf(out, cap - 1,
+                           L"The point ensemble favors measurable rain; regional coverage PoP is separate at %d%%.",
+                           (int)llround(day->regionalPoP));
+            else if (point >= 0.20)
+                _snwprintf(out, cap - 1,
+                           L"Rain is uncertain at this point; regional coverage PoP separately peaks at %d%%.",
+                           (int)llround(day->regionalPoP));
+            else
+                _snwprintf(out, cap - 1,
+                           L"The point-ensemble rain signal is low; the separate regional PoP peaks at %d%%.",
+                           (int)llround(day->regionalPoP));
+        } else if (!isnan(day->regionalPoP)) {
+            _snwprintf(out, cap - 1,
+                       L"Regional coverage PoP peaks at %d%%; exact-point ensemble odds are unavailable.",
+                       (int)llround(day->regionalPoP));
+        } else {
+            wcscpy(out, L"Rain details are unavailable; point and regional odds remain separate.");
+        }
+    } else if (category == PLAN_TEMP && !isnan(day->maxF) && !isnan(day->minF)) {
+        int peak = PlannerPeakHour(day, PLAN_TEMP);
+        if (peak >= 0 && g_fc.hLabel[peak][0])
+            _snwprintf(out, cap - 1,
+                       L"Warmest forecast hour near %s; daily high %d° and low %d°.",
+                       g_fc.hLabel[peak], (int)llround(day->maxF), (int)llround(day->minF));
+        else
+            _snwprintf(out, cap - 1, L"Expect a high of %d° and a low of %d°.",
+                       (int)llround(day->maxF), (int)llround(day->minF));
+    } else if (category == PLAN_CLOUD && !isnan(day->cloudMean)) {
+        if (day->cloudMean >= 70.0)
+            _snwprintf(out, cap - 1, L"Mostly cloudy, averaging %d%% cloud cover.",
+                       (int)llround(day->cloudMean));
+        else if (day->cloudMean >= 40.0)
+            _snwprintf(out, cap - 1, L"A mix of sun and clouds, averaging %d%% cloud cover.",
+                       (int)llround(day->cloudMean));
+        else
+            _snwprintf(out, cap - 1, L"Mostly clear, averaging %d%% cloud cover.",
+                       (int)llround(day->cloudMean));
+    } else if (category == PLAN_WIND && !isnan(day->windMaxMph)) {
+        if (day->windMaxMph < 8.0)
+            _snwprintf(out, cap - 1, L"Light winds, with an hourly peak near %d mph.",
+                       (int)llround(day->windMaxMph));
+        else if (day->windMaxMph < 18.0)
+            _snwprintf(out, cap - 1, L"A gentle breeze, peaking near %d mph.",
+                       (int)llround(day->windMaxMph));
+        else if (day->windMaxMph < 28.0)
+            _snwprintf(out, cap - 1, L"Breezy, with an hourly peak near %d mph.",
+                       (int)llround(day->windMaxMph));
+        else
+            _snwprintf(out, cap - 1, L"Windy, with an hourly peak near %d mph.",
+                       (int)llround(day->windMaxMph));
+    } else {
+        _snwprintf(out, cap - 1, L"Hourly %s details are unavailable for this day.",
+                   PlannerCategoryName(category));
+    }
+    out[cap - 1] = L'\0';
+}
+
+static void PlannerAxisText(int category, double value, wchar_t *out, int cap) {
+    if (!out || cap < 2) return;
+    int rounded = (int)llround(value);
+    if (category == PLAN_TEMP)
+        _snwprintf(out, cap - 1, L"%d°", rounded);
+    else if (category == PLAN_WIND)
+        _snwprintf(out, cap - 1, L"%d mph", rounded);
+    else
+        _snwprintf(out, cap - 1, L"%d%%", rounded);
+    out[cap - 1] = L'\0';
+}
+
+static void PaintHourlyCard(HDC mem, const RECT *card, int dayIndex, int category) {
+    DrawRoundedBox(mem, card, S(10), COL_INPUT, COL_DIV);
+    if (dayIndex < 0 || dayIndex >= g_fc.dayN || dayIndex >= FC_DAYS) {
+        RECT waiting = { card->left + S(8), card->top, card->right - S(8), card->bottom };
+        DrawTextAt(mem, L"Select a day and weather measure", &waiting,
+                   g_fontUI, COL_MUTED, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        return;
+    }
+    const ForecastDay *day = &g_fc.days[dayIndex];
+    wchar_t heading[224], reading[224];
+    PlannerDetailHeading(day, category, heading, 224);
+    PlannerReading(day, category, reading, 224);
+    RECT title = { card->left + S(8), card->top + S(2), card->right - S(8), card->top + S(21) };
+    DrawTextAt(mem, heading, &title, g_fontUI, COL_TXT,
+               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+    if (day->firstHour < 0 || day->hourCount <= 0) {
+        RECT unavailable = { card->left + S(8), card->top + S(26), card->right - S(8), card->top + S(66) };
+        DrawTextAt(mem, L"Hourly trend unavailable for this day.", &unavailable,
+                   g_fontSmall, COL_MUTED, DT_LEFT | DT_VCENTER | DT_WORDBREAK);
+        RECT read = { card->left + S(8), card->bottom - S(45), card->right - S(8), card->bottom - S(4) };
+        DrawTextAt(mem, reading, &read, g_fontSmall, COL_TXT,
+                   DT_LEFT | DT_VCENTER | DT_WORDBREAK | DT_END_ELLIPSIS);
+        return;
+    }
+
+    RECT plot = { card->left + S(46), card->top + S(29),
+                  card->right - S(8), card->bottom - S(66) };
+    if (plot.right <= plot.left || plot.bottom <= plot.top) return;
+    double low, high;
+    PlannerTrendRange(day, category, &low, &high);
+    double ticks[3] = { high, (low + high) / 2.0, low };
+    HPEN grid = CreatePen(PS_SOLID, 1, COL_DIV);
+    if (grid) {
+        HGDIOBJ old = SelectObject(mem, grid);
+        if (old && old != HGDI_ERROR) {
+            int width = plot.right - plot.left;
+            int height = plot.bottom - plot.top;
+            for (int i = 0; i < 3; i++) {
+                int y = plot.top + i * (height - 1) / 2;
+                MoveToEx(mem, plot.left, y, NULL);
+                LineTo(mem, plot.right, y);
+                int x = plot.left + i * (width - 1) / 2;
+                MoveToEx(mem, x, plot.top, NULL);
+                LineTo(mem, x, plot.bottom);
+            }
+            SelectObject(mem, old);
+        }
+        DeleteObject(grid);
+    }
+    for (int i = 0; i < 3; i++) {
+        int y = plot.top + i * (plot.bottom - plot.top - 1) / 2;
+        wchar_t axis[24];
+        PlannerAxisText(category, ticks[i], axis, 24);
+        RECT label = { card->left + S(2), y - S(7), plot.left - S(4), y + S(7) };
+        DrawTextAt(mem, axis, &label, g_fontSmall, COL_MUTED,
+                   DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+    if (category == PLAN_RAIN) {
+        PaintPlannerSeries(mem, day, PLAN_RAIN, 0, &plot, low, high, COL_RAIN);
+        PaintPlannerSeries(mem, day, PLAN_RAIN, 1, &plot, low, high, COL_WARN);
+    } else {
+        PaintPlannerSeries(mem, day, category, 0, &plot, low, high, COL_ACCENT);
+    }
+    int labelWidth = S(44);
+    for (int i = 0; i < 3; i++) {
+        int sample = (day->hourCount - 1) * i / 2;
+        int hour = day->firstHour + sample;
+        const wchar_t *time = hour >= 0 && hour < g_fc.hN && g_fc.hLabel[hour][0]
+            ? g_fc.hLabel[hour] : L"--:--";
+        int center = plot.left + i * (plot.right - plot.left - 1) / 2;
+        int left = center - labelWidth / 2;
+        if (left < card->left + S(2)) left = card->left + S(2);
+        if (left + labelWidth > card->right - S(2)) left = card->right - S(2) - labelWidth;
+        RECT timeLabel = { left, plot.bottom + S(1), left + labelWidth, plot.bottom + S(17) };
+        DrawTextAt(mem, time, &timeLabel, g_fontSmall, COL_MUTED,
+                   DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+    RECT read = { card->left + S(8), plot.bottom + S(20),
+                  card->right - S(8), card->bottom - S(3) };
+    DrawTextAt(mem, reading, &read, g_fontSmall, COL_TXT,
+               DT_LEFT | DT_VCENTER | DT_WORDBREAK | DT_END_ELLIPSIS);
+}
+
+static void PaintPlannerCard(HDC mem, const RECT *card) {
+    DrawRoundedBox(mem, card, S(14), COL_CARD, COL_CARD_BD);
+    RECT title = { card->left + S(14), card->top + S(4), card->left + S(404), card->top + S(23) };
+    DrawTextAt(mem, L"Five-day outlook · select a value to explore its hourly trend", &title,
+               g_fontSmall, COL_TXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    RECT legend = { card->left + S(408), card->top + S(4), card->right - S(14), card->top + S(23) };
+    DrawTextAt(mem, L"P = point ensemble (blue)  ·  R = regional PoP (gold)", &legend,
+               g_fontSmall, COL_MUTED, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    if (!g_fc.have || g_fc.dayN <= 0) {
+        RECT waiting = { card->left + S(16), card->top + S(34), card->right - S(16), card->bottom - S(8) };
+        DrawTextAt(mem, L"Waiting for the five-day forecast...", &waiting,
+                   g_fontUI, COL_MUTED, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        return;
+    }
+
+    RECT table, detail, dateHeader;
+    int columnLeft[PLAN_CATEGORY_COUNT], columnWidth[PLAN_CATEGORY_COUNT];
+    if (!PlannerPanelRects(card, &table, &detail) ||
+        !PlannerMetricColumns(&table, columnLeft, columnWidth)) return;
+    if (PlannerDateHeaderRect(&dateHeader))
+        DrawTextAt(mem, L"Date", &dateHeader, g_fontSmall, COL_MUTED,
+                   DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    for (int category = 0; category < PLAN_CATEGORY_COUNT; category++) {
+        RECT header;
+        if (PlannerHeaderRect(category, &header))
+            DrawTextAt(mem, PlannerCategoryName(category), &header, g_fontSmall,
+                       COL_MUTED, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+
+    HBRUSH selectedBrush = CreateSolidBrush(MixCol(COL_CARD, COL_ACCENT, 10));
+    HBRUSH dividerBrush = CreateSolidBrush(COL_DIV);
+    HBRUSH markerBrush = CreateSolidBrush(COL_ACCENT);
+    for (int day = 0; day < FC_DAYS; day++) {
+        RECT row, date;
+        if (!PlannerRowRect(day, &row) || !PlannerDateRect(day, &date)) continue;
+        if (day == g_planDay && selectedBrush) FillRect(mem, &row, selectedBrush);
+        const wchar_t *label = day < g_fc.dayN ? g_fc.days[day].label : L"—";
+        DrawTextAt(mem, label, &date, g_fontUI,
+                   day == g_planDay ? COL_ACCENT : COL_TXT,
+                   DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+        for (int category = 0; category < PLAN_CATEGORY_COUNT; category++) {
+            RECT cell;
+            if (!PlannerCellRect(day, category, &cell)) continue;
+            int selected = day == g_planDay && category == g_planCategory;
+            PaintPlannerCellValue(mem, day, category, &cell, selected);
+            if (selected && markerBrush) {
+                RECT marker = { cell.left + S(5), cell.bottom - S(2),
+                                cell.right - S(5), cell.bottom - S(1) };
+                FillRect(mem, &marker, markerBrush);
+            }
+        }
+        if (dividerBrush) {
+            RECT divider = { table.left, row.bottom - S(1), table.right, row.bottom };
+            FillRect(mem, &divider, dividerBrush);
+        }
+    }
+    if (selectedBrush) DeleteObject(selectedBrush);
+    if (dividerBrush) DeleteObject(dividerBrush);
+    if (markerBrush) DeleteObject(markerBrush);
+    PaintHourlyCard(mem, &detail, g_planDay, g_planCategory);
+}
+
+static int RadarFocusOrigin(double pointPx, int focusPx) {
+    if (focusPx < 1) return 0;
+    if (focusPx > GRID_PX) focusPx = GRID_PX;
+    int maxOrigin = GRID_PX - focusPx;
+    int origin = (int)llround(pointPx - (double)focusPx / 2.0);
+    if (origin < 0) origin = 0;
+    if (origin > maxOrigin) origin = maxOrigin;
+    return origin;
 }
 
 static void PaintRadarPane(HDC mem, const RECT *card) {
@@ -419,9 +914,11 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
     int ready = g_viewReady;
     int note = g_radarNote;
     int displayZoom = g_zoom;
-    int sourceZoom = g_baseKey[0];
-    int sourceTx = g_baseKey[1];
-    int sourceTy = g_baseKey[2];
+    int sourceZoom = g_viewKey[0];
+    int sourceTx = g_viewKey[1];
+    int sourceTy = g_viewKey[2];
+    DWORD placeTicket = g_placeTicket;
+    DWORD viewTicket = g_viewTicket;
     int frames = g_frameN;
     int fsel = g_frameSel;
     long long ftime = (frames > 0 && fsel < frames) ? g_frames[fsel].time : 0;
@@ -435,9 +932,9 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
     }
     Place pl = g_reqPlace;
     int hasPlace = g_reqHas;
-    LeaveCriticalSection(&g_lock);
 
-    if (view && ready) {
+    int viewPainted = 0;
+    if (view && ready && viewTicket == placeTicket) {
         /* fit the square grid into the pane, letterboxed */
         int side = img.bottom - img.top;
         int wide = img.right - img.left;
@@ -454,10 +951,10 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
         bi.bmiHeader.biCompression = BI_RGB;
-        /* A centred local focus makes weather around the selected place large
-           enough to read. Every increment beyond the actual available host
-           level halves this crop, so zoom 9/10 visibly go further while still
-           being an honest enlargement of the level-8/7 source. */
+        /* Shrink the local crop by one half per display zoom, anchored on the
+           selected place rather than the mosaic's midpoint. This keeps zoomed
+           RainViewer detail relevant to the exact forecast location while all
+           pixels still come from the validated level-7 source. */
         int focusPx = RADAR_FOCUS_PX;
         int localSteps = displayZoom - sourceZoom;
         while (localSteps > 0 && focusPx > RADAR_FOCUS_MIN_PX) {
@@ -467,22 +964,31 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
         if (focusPx < RADAR_FOCUS_MIN_PX) focusPx = RADAR_FOCUS_MIN_PX;
         int srcLeft = (GRID_PX - focusPx) / 2;
         int srcTop = (GRID_PX - focusPx) / 2;
-        EnterCriticalSection(&g_lock);
-        StretchDIBits(mem, d.left, d.top, side, side, srcLeft, srcTop,
-                      focusPx, focusPx, g_view, &bi,
-                      DIB_RGB_COLORS, SRCCOPY);
-        LeaveCriticalSection(&g_lock);
-        /* Crosshair on the exact place pixel, translated through the same
-           focused crop used for the map so it cannot drift away from home. */
+        int focusZoom = sourceZoom > 0 ? sourceZoom : RadarTileZoomForDisplay(displayZoom);
+        int focusTx = sourceTx, focusTy = sourceTy;
+        double placePixelX = 0.0, placePixelY = 0.0;
+        int placePixelValid = 0;
         if (hasPlace) {
-            int tx = 0, ty = 0;
-            int crosshairZoom = sourceZoom > 0 ? sourceZoom : RadarTileZoomForDisplay(displayZoom);
-            GridFor(crosshairZoom, pl.lat, pl.lon, &tx, &ty);
-            if (sourceZoom > 0) { tx = sourceTx; ty = sourceTy; }
-            double px = 0, py = 0;
-            PlacePixelInGrid(crosshairZoom, pl.lat, pl.lon, tx, ty, &px, &py);
-            int cx = d.left + (int)((px - srcLeft) / (double)focusPx * (double)side);
-            int cy = d.top + (int)((py - srcTop) / (double)focusPx * (double)side);
+            if (sourceZoom <= 0)
+                GridFor(focusZoom, pl.lat, pl.lon, &focusTx, &focusTy);
+            PlacePixelInGrid(focusZoom, pl.lat, pl.lon, focusTx, focusTy,
+                             &placePixelX, &placePixelY);
+            srcLeft = RadarFocusOrigin(placePixelX, focusPx);
+            srcTop = RadarFocusOrigin(placePixelY, focusPx);
+            placePixelValid = 1;
+        }
+        /* Keep the published buffer and its place metadata locked together
+           through the blit: the worker reuses the previous view as its next
+           staging buffer immediately after publication. */
+        StretchDIBits(mem, d.left, d.top, side, side, srcLeft, srcTop,
+                      focusPx, focusPx, view, &bi,
+                      DIB_RGB_COLORS, SRCCOPY);
+        viewPainted = 1;
+        /* Draw the marker from the same map coordinate and crop origin, and
+           only when the rendered image still matches that place generation. */
+        if (placePixelValid) {
+            int cx = d.left + (int)((placePixelX - srcLeft) / (double)focusPx * (double)side);
+            int cy = d.top + (int)((placePixelY - srcTop) / (double)focusPx * (double)side);
             if (cx >= d.left && cx < d.right && cy >= d.top && cy < d.bottom) {
                 /* Two contrasting rings remain visible over both pale roads
                    and the strongest red/yellow precipitation echoes. */
@@ -501,13 +1007,18 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
                 DeleteObject(outer);
             }
         }
-    } else {
+    }
+    LeaveCriticalSection(&g_lock);
+
+    if (!viewPainted) {
         DrawRoundedBox(mem, &img, S(10), COL_INPUT, COL_DIV);
         wchar_t msg[96];
         if (!hasPlace) wcscpy(msg, L"Pick a place and the radar for it appears here.");
         else if (frames == 0) wcscpy(msg, L"No radar frames published right now.");
-        else wcscpy(msg, L"Loading radar tiles...");
-        DrawTextAt(mem, msg, &img, g_fontUI, COL_MUTED,
+        else wcscpy(msg, L"Loading radar for the selected place...");
+        RECT loading = img;
+        InflateRect(&loading, -S(8), -S(8));
+        DrawTextAt(mem, msg, &loading, g_fontUI, COL_MUTED,
                    DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
 
@@ -531,12 +1042,12 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
         DrawTextAt(mem, step, &fr, g_fontSmall, forecastN > 0 ? COL_ACCENT : COL_MUTED,
                    DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
-    if (ready == 1 && view) {
+    if (ready == 1 && viewPainted) {
         RECT nr = { img.left + S(8), img.top + S(32), img.left + S(330), img.top + S(54) };
         DrawTextAt(mem, L"No rain echoes in this frame.", &nr, g_fontSmall, COL_MUTED,
                    DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     }
-    if (ready == 2 && view) {
+    if (ready == 2 && viewPainted) {
         /* RainViewer uses colour to communicate intensity.  Name that scale
            on the map so the coloured cells become an actionable answer rather
            than an unexplained overlay. */
@@ -554,17 +1065,55 @@ static void PaintRadarPane(HDC mem, const RECT *card) {
         DrawTextAt(mem, L"light     moderate     heavy     intense", &lt, g_fontSmall, COL_TXT,
                    DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     }
-    if (note) {
+    if (note && viewPainted) {
         RECT zr = { img.left + S(520), img.top + S(6), img.right - S(8), img.top + S(28) };
-        const wchar_t *zoomNote = note == 1
-            ? L"radar source limited — using available imagery"
-            : L"detail zoom — sourced from host level 8";
-        DrawTextAt(mem, zoomNote, &zr, g_fontSmall, COL_WARN,
-                   DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+        DrawTextAt(mem, L"detail zoom — sourced from host level 7", &zr,
+                   g_fontSmall, COL_WARN, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     }
     RECT at = { img.left, card->bottom - S(22), card->right - S(14), card->bottom - S(8) };
     DrawTextAt(mem, L"Radar: RainViewer  ·  Map © OpenStreetMap contributors", &at,
                g_fontSmall, COL_MUTED, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+}
+
+/* Persistent source/accuracy is separate from the transient weather status.
+   Reopening a saved fix never calls Windows; its dated snapshot stays visible. */
+static void PaintLocationDetail(HDC mem) {
+    const Place *p = (g_placeSel >= 0 && g_placeSel < g_placeN) ? &g_places[g_placeSel] : NULL;
+    wchar_t lines[4][96];
+    wcscpy(lines[0], !p ? L"Source: no place selected" : p->fromWindows ?
+           L"Source: Windows saved point" : L"Source: city/postcode search");
+    if (p) _snwprintf(lines[1], 95, L"%.5f, %.5f", p->lat, p->lon);
+    else wcscpy(lines[1], L"Coordinates: --");
+    wcscpy(lines[2], L"Search accuracy is not reported.");
+    wcscpy(lines[3], L"Not your device's current position.");
+    if (p && p->fromWindows) {
+        wcscpy(lines[2], L"Reported accuracy: unavailable");
+        if (isfinite(p->accuracyM) && p->accuracyM > 0.0) {
+            if (p->accuracyM >= 1000000.0)
+                _snwprintf(lines[2], 95, L"Approx. +/- %.2g km", p->accuracyM / 1000.0);
+            else if (p->accuracyM >= 1000.0)
+                _snwprintf(lines[2], 95, L"Approx. +/- %.1f km", p->accuracyM / 1000.0);
+            else _snwprintf(lines[2], 95, L"Reported +/- %.0f m (estimate)", ceil(p->accuracyM));
+        }
+        wcscpy(lines[3], L"Fix time unavailable; saved point.");
+        if (p->fixEpoch && p->fixEpoch <= 253402300799ULL) { /* guard corrupt persisted timestamps */
+            ULARGE_INTEGER u; u.QuadPart = p->fixEpoch * 10000000ULL + 116444736000000000ULL;
+            FILETIME utc = {u.LowPart, u.HighPart}, local;
+            SYSTEMTIME st;
+            if (FileTimeToLocalFileTime(&utc, &local) && FileTimeToSystemTime(&local, &st))
+                _snwprintf(lines[3], 95, L"Fix: %04u-%02u-%02u %02u:%02u local", st.wYear,
+                           st.wMonth, st.wDay, st.wHour, st.wMinute);
+        }
+    }
+    for (int i = 0; i < 4; i++) {
+        lines[i][95] = L'\0';
+        RECT r = {S(16), S(184 + i * 20), S(244), S(204 + i * 20)};
+        COLORREF color = i == 2 && p && p->fromWindows && p->accuracyM >= 1000.0 ? COL_WARN : COL_MUTED;
+        DrawTextAt(mem, lines[i], &r, g_fontSmall, color, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+    RECT notice = {S(16), S(264), S(244), S(301)};
+    DrawTextAt(mem, g_locationNotice, &notice, g_fontSmall,
+               g_locationNoticeKind == 2 ? COL_WARN : COL_MUTED, DT_LEFT | DT_TOP | DT_WORDBREAK);
 }
 
 static void PaintLeftColumn(HDC mem) {
@@ -574,9 +1123,12 @@ static void PaintLeftColumn(HDC mem) {
     DrawBtn(mem, BTN_SEARCH, L"Search", 1);
     DrawBtn(mem, BTN_KEEP, L"Keep", 0);
     DrawBtn(mem, BTN_DROP, L"Drop", 0);
+    DrawBtn(mem, BTN_LOCATION, g_locationPending ? L"Cancel location" : L"Use my location", 1);
+    DrawBtn(mem, BTN_LOCATION_SETTINGS, L"Windows Location settings", 0);
+    PaintLocationDetail(mem);
 
     if (g_searchN > 0) {
-        RECT lbl = { S(16), S(148), S(244), S(168) };
+        RECT lbl = { S(16), S(PLACE_LIST_TOP - 24), S(244), S(PLACE_LIST_TOP - 4) };
         DrawTextAt(mem, L"Matches — choose one", &lbl, g_fontSmall, COL_MUTED,
                    DT_LEFT | DT_VCENTER | DT_SINGLELINE);
         for (int i = 0; i < g_searchN; i++) {
@@ -689,16 +1241,16 @@ static void PaintAll(HWND hwnd) {
 
     PaintLeftColumn(mem);
 
-    /* Wide decision cards avoid forcing current conditions or ensemble context
-       into illegible columns, while the lower half is now reserved for the
-       enlarged, high-contrast local radar instead of a thin map strip. */
+    /* Current conditions and exact-point rain remain at the top. The planner
+       groups all four daily measures into five date rows, with a larger chart
+       for the selected value; radar keeps its own lower pane and controls. */
     RECT nowCard = { S(260), S(70), S(WIN_LW - 16), S(172) };
     PaintNowCard(mem, &nowCard);
     RECT honestCard = { S(260), S(180), S(WIN_LW - 16), S(282) };
     PaintHonestCard(mem, &honestCard);
-    RECT hourCard = { S(260), S(290), S(WIN_LW - 16), S(452) };
-    PaintHourlyCard(mem, &hourCard);
-    RECT radarCard = { S(260), S(460), S(WIN_LW - 16), S(WIN_LH - 56) };
+    RECT plannerCard = { S(260), S(290), S(WIN_LW - 16), S(508) };
+    PaintPlannerCard(mem, &plannerCard);
+    RECT radarCard = { S(260), S(512), S(WIN_LW - 16), S(WIN_LH - 56) };
     /* Paint the card first: it is opaque, so controls must be drawn over it. */
     PaintRadarPane(mem, &radarCard);
     DrawBtn(mem, BTN_PREV, L"<", 0);
@@ -738,6 +1290,7 @@ static const Place *CurrentPlace(void) {
 
 static void OnPickSearchRow(int i) {
     if (i < 0 || i >= g_searchN) return;
+    CancelWindowsLocation();
     g_searchSel = i;
     RememberPlace(&g_search[i]);
     wchar_t msg[160];
@@ -750,7 +1303,11 @@ static void OnPickSearchRow(int i) {
 
 static void OnPickSavedRow(int i) {
     if (i < 0 || i >= g_placeN) return;
-    if (i == g_placeSel) return;
+    int canceled = CancelWindowsLocation();
+    if (i == g_placeSel) {
+        if (canceled) StatusSet(g_locationNotice, 0);
+        return;
+    }
     g_placeSel = i;
     SavePlaces();
     wchar_t msg[160];
@@ -860,7 +1417,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
     }
+    case WM_SHOWWINDOW:
+        if (!wp) CancelWindowsLocation();
+        return 0;
     case WM_CLOSE:
+        CancelWindowsLocation();
         if (!g_quitting) {
             ShowWindow(hwnd, SW_HIDE);
             WeatherTrayHintOnce();
@@ -872,6 +1433,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         /* A child EDIT is not repainted by the parent's DIB. Re-apply its
            final scaled rectangle once Windows has sized the top-level window. */
         if (wp != SIZE_MINIMIZED) LayoutSearchEdit();
+        else CancelWindowsLocation();
         return 0;
     case WM_PAINT:
         PaintAll(hwnd);
@@ -893,6 +1455,16 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             switch (b) {
             case BTN_SEARCH:
                 SubmitSearch();
+                break;
+            case BTN_LOCATION:
+                RequestWindowsLocation();
+                StatusSet(g_locationNotice, g_locationNoticeKind);
+                break;
+            case BTN_LOCATION_SETTINGS:
+                if ((INT_PTR)ShellExecuteW(hwnd, L"open", L"ms-settings:privacy-location", NULL, NULL, SW_SHOWNORMAL) <= 32) {
+                    LocationNotice(L"Could not open Windows Settings. Open Settings > Privacy & security > Location.", 2);
+                    StatusSet(g_locationNotice, 2);
+                }
                 break;
             case BTN_REFRESH: {
                 const Place *p = CurrentPlace();
@@ -918,10 +1490,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 oldTileZoom = RadarTileZoomForDisplay(g_zoom);
                 g_zoom = (g_zoom >= RADAR_DISPLAY_ZOOM_MAX) ? RADAR_TILE_ZOOM_MIN : g_zoom + 1;
                 newTileZoom = RadarTileZoomForDisplay(g_zoom);
-                /* Levels 9 and 10 intentionally reuse level-8 imagery as a
-                   local detail crop. They update instantly instead of issuing
-                   an unsupported host request. */
-                if (newTileZoom == oldTileZoom && g_baseKey[0] == newTileZoom)
+                /* Display levels 8-10 intentionally reuse level-7 imagery as
+                   local detail crops. They update instantly instead of issuing
+                   unsupported host requests. */
+                if (newTileZoom == oldTileZoom && g_viewKey[0] == newTileZoom)
                     g_radarNote = g_zoom > newTileZoom ? 2 : 0;
                 LeaveCriticalSection(&g_lock);
                 if (oldTileZoom != newTileZoom) RequestTiles();
@@ -938,20 +1510,27 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 break;
             }
             case BTN_DROP:
+                CancelWindowsLocation();
                 if (g_placeSel >= 0) {
                     wchar_t m[160];
                     _snwprintf(m, 159, L"Removed %s.", g_places[g_placeSel].name);
                     DropSelectedPlace();
                     StatusSet(m, 1);
-                    g_fc.have = 0;
-                    g_ens.have = 0;
-                    g_viewReady = 0;
+                    /* Both routes invalidate pending data/view under g_lock. */
                     const Place *np = CurrentPlace();
                     if (np) RequestPlaceData(np);
+                    else ForgetPlaceData();
                 }
                 break;
             default: break;
             }
+            InvalidateRect(hwnd, NULL, FALSE);
+            return 0;
+        }
+        int planDay, planCategory;
+        if (HitPlannerCell(x, y, &planDay, &planCategory)) {
+            g_planDay = planDay;
+            g_planCategory = planCategory;
             InvalidateRect(hwnd, NULL, FALSE);
             return 0;
         }
@@ -970,6 +1549,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_TIMER:
+        if (wp == TIMER_LOCATION) { PollWindowsLocation(); return 0; }
         if (wp == TIMER_EMBLEM) {
             /* Calm idle motion: one complete turn every thirty seconds. */
             g_radarSpinAngle += 6.283185307179586 / 600.0;
@@ -1000,10 +1580,24 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_DATA: {
         int kind = (int)wp;
         DWORD ticket = (DWORD)(uintptr_t)lp;
+        if (kind == JOB_LOCATION) {
+            WindowsLocationResult result;
+            if (!TakeWindowsLocation(ticket, &result)) return 0;
+            if (result.have) {
+                RememberPlace(&result.place);
+                g_searchSel = -1;
+                RequestPlaceData(&g_places[g_placeSel]);
+            }
+            StatusSet(g_locationNotice, g_locationNoticeKind);
+            return 0;
+        }
         EnterCriticalSection(&g_lock);
         if (kind == JOB_FORECAST) {
             int current = (ticket == g_placeTicket);
-            if (current) g_fc = g_fcStage;
+            if (current) {
+                g_fc = g_fcStage;
+                if (g_fc.dayN > 0 && g_planDay >= g_fc.dayN) g_planDay = 0;
+            }
             wchar_t m[160];
             _snwprintf(m, 159, L"Forecast for %s updated at %s.",
                        (g_placeSel >= 0 && g_placeSel < g_placeN) ? g_places[g_placeSel].name : L"the place",
@@ -1068,6 +1662,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_DESTROY:
+        CancelWindowsLocation();
+        LocationProviderShutdown();
         KillTimer(hwnd, TIMER_ANIM);
         KillTimer(hwnd, TIMER_REFRESH);
         KillTimer(hwnd, TIMER_EMBLEM);

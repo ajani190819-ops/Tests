@@ -204,7 +204,17 @@ static void PollLayoutTxt(void) {
 static void PollLivePreviewFrame(void) {
     PollLayoutTxt();
     DWORD len = 0;
-    char *txt = ReadFileUtf8(g_framePath, &len);
+    g_aliveTraceLive = FALSE;
+    g_faceTraceLive = FALSE;
+    WIN32_FILE_ATTRIBUTE_DATA attrs;FILETIME current;ULARGE_INTEGER a={0},b={0};
+    BOOL fresh = FALSE;
+    if (!g_wantOff && IsEngineAlive() && GetFileAttributesExW(g_framePath, GetFileExInfoStandard, &attrs)) {
+        GetSystemTimeAsFileTime(&current);
+        a.LowPart=current.dwLowDateTime;a.HighPart=current.dwHighDateTime;
+        b.LowPart=attrs.ftLastWriteTime.dwLowDateTime;b.HighPart=attrs.ftLastWriteTime.dwHighDateTime;
+        fresh = a.QuadPart >= b.QuadPart && a.QuadPart-b.QuadPart <= 5000000ULL;
+    }
+    char *txt = fresh ? ReadFileUtf8(g_framePath, &len) : NULL;
     if (txt && len > 8) {
         char *semi = strchr(txt, ';');
         if (semi) {
@@ -215,6 +225,33 @@ static void PollLivePreviewFrame(void) {
                     char cbuf[8] = { '#', hex[i*6], hex[i*6+1], hex[i*6+2], hex[i*6+3], hex[i*6+4], hex[i*6+5], 0 };
                     g_liveCols[i] = ParseHexColor(cbuf, RGB(34, 39, 52));
                 }
+                size_t offset = (size_t)(hex - txt) + (size_t)n * 6;
+                if (offset <= len) {
+                    size_t tail=len-offset;
+                    if(tail==ALIVE_TRACE_LENGTH || tail==ALIVE_TRACE_LENGTH+FACE_TRACE_LENGTH) {
+                        g_aliveTraceLive=ParseAliveTrace(txt+offset,ALIVE_TRACE_LENGTH,&g_aliveTrace);
+                        if(g_aliveTraceLive && tail>ALIVE_TRACE_LENGTH) {
+                            g_faceTraceLive=ParseFaceTrace(txt+offset+ALIVE_TRACE_LENGTH,tail-ALIVE_TRACE_LENGTH,&g_faceTrace);
+                            if(!g_faceTraceLive) g_aliveTraceLive=FALSE;
+                        }
+                    }
+                }
+                int requestedMask = (g_cfg.inputs.computer ? 1 : 0) | (g_cfg.inputs.playback ? 2 : 0) |
+                                    (g_cfg.inputs.microphone ? 4 : 0) | (g_cfg.inputs.camera ? 8 : 0);
+                if (g_aliveTraceLive && g_aliveTrace.mask != requestedMask) g_aliveTraceLive = FALSE;
+                if (g_aliveTraceLive && (g_aliveTrace.clock != !!g_cfg.inputs.clock ||
+                    g_aliveTrace.nightStart != g_cfg.inputs.nightStart || g_aliveTrace.nightEnd != g_cfg.inputs.nightEnd ||
+                    g_aliveTrace.barFront != g_cfg.inputs.barFront ||
+                    g_aliveTrace.headTracking != !!g_cfg.inputs.headTracking || g_aliveTrace.cameraMirror != !!g_cfg.inputs.cameraMirror)) g_aliveTraceLive = FALSE;
+                // Account for time spent in the async preview/file, too. A
+                // current engine trace does not make an old face position live.
+                if (g_aliveTraceLive && g_aliveTrace.headState == 3 &&
+                    (uint64_t)g_aliveTrace.headAge * 10000ULL + (a.QuadPart - b.QuadPart) > 7500000ULL) {
+                    g_aliveTrace.headState = 8;
+                    g_aliveTrace.headX = g_aliveTrace.headY = g_aliveTrace.headW = g_aliveTrace.headH = 0;
+                }
+                if(!g_aliveTraceLive || g_aliveTrace.owner || !g_cfg.inputs.camera || !g_cfg.inputs.headTracking ||
+                   (g_faceTraceLive && g_faceTrace.tracked && g_aliveTrace.headState!=3)) g_faceTraceLive=FALSE;
                 g_liveKbdN = (n >= 4) ? 4 : n;
                 g_liveBarN = (n > 4) ? (n - 4) : 0;
                 g_hasLiveFrame = TRUE;
@@ -227,7 +264,7 @@ static void PollLivePreviewFrame(void) {
     free(txt);
 
     /* Smooth animated preview using exact active settings when off-hardware or starting */
-    if (g_hasLiveFrame && GetTickCount64() - g_lastFrameTick < 2500ULL) return;
+    if (fresh && g_hasLiveFrame && GetTickCount64() - g_lastFrameTick < 100ULL) return;
     g_hasLiveFrame = FALSE;
     g_liveKbdN = 4;
     g_liveBarN = 12;
@@ -243,7 +280,8 @@ static void PollLivePreviewFrame(void) {
                 if (g_barOrder[k] == z) { u = g_barQ[k]; break; }
             }
         }
-        if (g_wantOff || !g->on) {
+        if (g_wantOff || !g->on || !strcmp(kEffects[g->effectIdx].token, "alive") ||
+            !strcmp(kEffects[g->effectIdx].token, "facetrack")) {
             g_liveCols[z] = RGB(24, 28, 38);
             continue;
         }

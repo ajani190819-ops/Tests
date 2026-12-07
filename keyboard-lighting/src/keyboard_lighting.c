@@ -14,6 +14,7 @@
 #include <winhttp.h>
 #include <math.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/window_reveal.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,10 +35,10 @@
 #define SHOW_EVENT_NAME     L"Local\\Tests_KeyboardLighting_ShowWindow_v2"
 #define REPO_OWNER_W        L"ajani190819-ops"
 #define REPO_NAME_W         L"Tests"
-#define FALLBACK_BRANCH_W   L"arena/e895b94f-tests"
 
 #define RES_ICON_APP        1
 #define RES_ICON_EMBLEM     2
+#define RES_ENGINE_SCRIPT   3
 
 #define WM_TRAYICON         (WM_APP + 1)
 #define WM_ENGINE_BOOTED    (WM_APP + 2)
@@ -55,10 +56,15 @@
 #define IDM_TRAY_HOLD_LATCH 210
 #define IDM_TRAY_HOLD_BURST 211
 #define IDM_TRAY_HOLD_STATE 212
-#define IDM_EFF_BASE        400
+#define IDM_EFF_BASE        500
 #define IDM_PAT_BASE        420
 #define IDM_PAT_NEW         428
 #define IDM_PAT_DEL         429
+#define IDM_HZ_BASE         460
+#define IDM_SENSOR_BASE     600
+
+static const int kUpdateHzPresets[] = {5, 15, 30, 60, 90, 120, 144, 165, 200, 240};
+#define UPDATE_HZ_PRESET_COUNT ((int)(sizeof(kUpdateHzPresets) / sizeof(kUpdateHzPresets[0])))
 
 /* Soft Slate Suite Palette (matches Project Hub, Bluetooth Guard & docs/UI_STYLE_GUIDE.md) */
 #define COL_BG              RGB(24, 27, 36)    /* #181B24 */
@@ -115,7 +121,9 @@ static const EffectDef kEffects[] = {
     { "Screen mirror",       "ambient",   "Samples live colours from your display",               0 },
     { "Battery meter",       "battery",   "Shows charge level from green (full) to red",          0 },
     { "CPU meter",           "cpu",       "Reacts to live processor load",                        0 },
-    { "Clock",               "clock",     "Shifts palette gently with the time of day",            0 }
+    { "Clock",               "clock",     "Shifts palette gently with the time of day",            0 },
+    { "Alive",               "alive",     "Living glow: activity, optional camera and sound",       1 },
+    { "Face Tracking",       "facetrack", "Face position only; enable Camera + face position in Inputs", 1 }
 };
 #define EFFECT_COUNT ((int)(sizeof(kEffects) / sizeof(kEffects[0])))
 
@@ -131,13 +139,19 @@ typedef struct {
     int      swatchCount;  /* 2..8 */
     COLORREF swatches[8];
     double   widths[8];    /* 0.25..4.0 */
+    int      white[3];     /* per-output RGB gains, 0..100; never linked/preset */
 } GroupCfg;
 
+#include "parts/alive_settings.h"
+#include "parts/alive_trace.h"
+
 typedef struct {
-    int      masterBrightness; /* 0..100 (0 = full off, driven by Fn F2/F3 too) */
+    SensorCfg inputs;
+    int      masterBrightness; /* rounded UI projection; controller owns 0..1000 */
     BOOL     overlay;
     BOOL     link;
     BOOL     smooth;
+    int      updateHz;       /* global target updates/second, 5..240 */
     char     onExit[16];
     COLORREF customColors[16];
     GroupCfg kbd;
@@ -171,7 +185,13 @@ enum HitKind {
     HIT_FOOT_PATTERN,
     HIT_FOOT_ZONES,
     HIT_FOOT_ELEVATE,
-    HIT_FOOT_QUIT
+    HIT_FOOT_QUIT,
+    HIT_SLIDER_UPDATE,
+    HIT_PICK_UPDATE,
+    HIT_INPUT_COMPUTER, HIT_INPUT_PLAYBACK, HIT_INPUT_MIC, HIT_INPUT_CAMERA,
+    HIT_INPUT_AUTO, HIT_INPUT_OPTIONS,
+    HIT_COLOUR_LIBRARY, HIT_SAVE_PALETTE,
+    HIT_WHITE_RED, HIT_WHITE_GREEN, HIT_WHITE_BLUE, HIT_WHITE_RESET
 };
 
 typedef struct {
@@ -228,6 +248,16 @@ static wchar_t          g_themePath[MAX_PATH];
 static wchar_t          g_livePath[MAX_PATH];
 static wchar_t          g_framePath[MAX_PATH];
 static wchar_t          g_layoutPath[MAX_PATH];
+static wchar_t          g_sensorPath[MAX_PATH];
+static wchar_t          g_sensorText[224] = L"Camera and microphone are off until explicitly enabled.";
+static int              g_sensorLight = -1;
+static int              g_sensorCamera = 0, g_sensorMic = 0;
+static int              g_sensorActivity = -1, g_sensorSound = -1, g_sensorMovement = -1;
+static AliveTrace        g_aliveTrace;
+static BOOL              g_aliveTraceLive = FALSE;
+static FaceTrace         g_faceTrace;
+static BOOL              g_faceTraceLive = FALSE;
+
 static wchar_t          g_lockPath[MAX_PATH];
 static wchar_t          g_showPath[MAX_PATH];
 static wchar_t          g_engPidPath[MAX_PATH];
@@ -329,7 +359,8 @@ static char *ReadFileUtf8(const wchar_t *path, DWORD *outLen) {
 
 static BOOL WriteAtomicUtf8(const wchar_t *dest, const char *data) {
     wchar_t tmp[MAX_PATH];
-    _snwprintf(tmp, MAX_PATH, L"%s.tmp", dest);
+    int n = _snwprintf(tmp, MAX_PATH, L"%s.%lu.tmp", dest, (unsigned long)GetCurrentProcessId());
+    if (n < 0 || n >= MAX_PATH) return FALSE;
     HANDLE hf = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hf == INVALID_HANDLE_VALUE) return FALSE;
     DWORD len = (DWORD)strlen(data), wr = 0;
@@ -372,10 +403,12 @@ static GroupCfg *CurGroup(void) {
 
 static void InitDefaultCfg(void) {
     ZeroMemory(&g_cfg, sizeof(g_cfg));
+    g_cfg.inputs = DefaultSensorCfg();
     g_cfg.masterBrightness = 100;
     g_cfg.overlay          = TRUE;
     g_cfg.link             = FALSE;
     g_cfg.smooth           = TRUE;
+    g_cfg.updateHz         = 60;
     strncpy(g_cfg.onExit, "off", sizeof(g_cfg.onExit) - 1);
     for (int i = 0; i < 16; i++) g_cfg.customColors[i] = RGB(255, 255, 255);
 
@@ -404,6 +437,7 @@ static void InitDefaultCfg(void) {
     g_cfg.bar.swatches[0] = RGB(0, 180, 255);
     g_cfg.bar.swatches[1] = RGB(255, 0, 102);
     for (int i = 0; i < 8; i++) g_cfg.bar.widths[i] = 1.0;
+    for (int i = 0; i < 3; i++) g_cfg.kbd.white[i] = g_cfg.bar.white[i] = 100;
 }
 
 
@@ -416,7 +450,12 @@ static void InitDefaultCfg(void) {
 #include "parts/engine_bootstrap.c"
 #include "parts/m4_m5_hold.c"
 #include "parts/brightness_osd.c"
+#include "../../shared/win32/suite_emblem.c"
 #include "parts/ui_renderer.c"
 #include "parts/emblem.c"
+#include "parts/colour_library.c"
+#include "parts/microphone_probe.c"
 #include "parts/mouse_drag_menus.c"
+#include "parts/window_activation.c"
+#include "parts/alive_controls.c"
 #include "parts/picker_window_entry.c"

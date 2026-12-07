@@ -1,0 +1,140 @@
+# Normal Windows Snipping Tool compatibility (OPEN)
+
+## Owner scope and current result
+
+The owner means the ordinary Windows Snipping Tool, including its screenshot,
+recording and full-screen choices, not an AppReview report or a new in-app
+Screenshot button. Print Screen reportedly does not open capture with suite
+apps foreground; starting elsewhere and switching back works. Main windows and
+modal dialogs (including microphone capability) are in scope. Exact invocation,
+failing stage and independently affected modes have not been established.
+Do not narrow the report to a hotkey, black-image or overlay diagnosis.
+
+The only product change here is **reserved-shortcut hardening in Lighting**.
+Its configurable `presets.ini` `[Keys]` Up/Down bindings cannot claim any Print
+Screen combination or Win+Shift+S / Win+Shift+R, including extra modifiers and
+MOD_NOREPEAT. A requested reserved binding short-circuits before RegisterHotKey
+and tries the existing Ctrl+Alt+F5 / Ctrl+Alt+F6 fallback once. Defaults remain
+Ctrl+Alt+Up / Ctrl+Alt+Down; unrelated custom bindings and failure behavior stay.
+No INI rewrite, Windows preference/policy change, capture, clipboard read,
+permission change, new command, injected keys or capture-launch fallback.
+
+This is preventive, not a confirmed cause or a foreground/modal capture fix.
+The owner's saved bindings were not inspected. A global registration conflict
+alone would not explain a foreground-only symptom. Keep compatibility OPEN
+until native ordinary-tool evidence exists; a successful build/test is not it.
+
+## Source review boundary
+
+- Native app `src/` and `shared/win32/` C/header sources have no production
+  SetWindowsHookEx, BlockInput, capture-exclusion call, or other RegisterHotKey
+  caller. Raw input does not use NOLEGACY/CAPTUREMOUSE. Lighting registers with
+  INPUTSINK and forwards WM_INPUT to DefWindowProcW. These are scoped source
+  facts, not an audit of every dependency or the owner's running processes.
+- Hub's deferred Open-to-front path is bounded to ten seconds, cancels on newer
+  user intent, uses HWND_TOP (not TOPMOST), and targets the active modal popup.
+  Lighting's OSD is TOPMOST but NOACTIVATE; microphone polling does not repeatedly
+  foreground its dialog. This is not a universal runtime focus proof.
+- Notes, Audio, Guard, DNS and Weather manifests request administrator. Lighting
+  has an asInvoker manifest but normally requests runtime `runas` for HID.
+  Hub/AppReview are asInvoker. No actual installed process token was observed;
+  manifest strings do not prove current integrity or the cause of the failure.
+  Existing elevation/startup approvals and security boundaries are unchanged.
+- Community reports about Print Screen over elevated windows are a hypothesis,
+  not Microsoft confirmation or an owner reproduction. Official S=image and
+  R=video shortcut guidance is not proof those routes work on this machine.
+- No thread/global hook, automatic SnippingTool.exe /clip launcher, protocol
+  handler, registry setting workaround or elevated capture helper is shipped.
+  Such a fallback can change Windows-owned behavior or launch privilege and
+  does not establish compatibility with every image/recording mode.
+
+## Automated checks and their limits
+
+`LightingCaptureShortcutTests` compiles the actual production predicate and
+registration function, substituting only INI reads/RegisterHotKey. It covers
+plain/modified Print Screen, image/video chords plus extras/no-repeat, either
+or both bindings, defaults, arbitrary byte virtual-key candidates, untouched
+custom pairs and registration/fallback failures. The independent fixed modifier
+table covers 16,384 key/modifier/no-repeat cases and 49,152 paired-binding replays.
+It never presses a key or accesses the desktop/clipboard/Windows registry.
+Source contracts include shared native code and unchanged raw-input forwarding.
+The 16 existing saved-state/controller tests remain separate regression checks.
+Deliberate-break cases `kbl-capture-key-00..25` exercise both reserved routes,
+modifier boundaries, short-circuit ordering, action IDs and exact safe fallbacks.
+
+Run before a release:
+
+```sh
+python3 -m unittest tests.test_windows_apps.LightingCaptureShortcutTests tests.test_windows_apps.LightingStateTests -v
+python3 tools/agent_map.py
+python3 tools/build_windows.py
+python3 tools/check_all.py --no-cache
+python3 tools/mutate.py
+```
+
+These checks do not exercise stock Windows Snipping Tool, clipboard transfer,
+recording, an elevated desktop, real hotkey delivery or native modal focus.
+The separate AppReview native fixture remains manual/unrun and is not substituted
+for ordinary-tool acceptance. No workflow permissions or CI capture routes change.
+
+## Maintainer native acceptance plan (not an owner diagnosis/log gate)
+
+On an available real Windows desktop, use non-private test content. Do not reset
+preferences, change the Print Screen setting, request new logs, elevate Snipping
+Tool, bypass policy, or retry a security-blocked Guard. Record only voluntarily
+observed results; no automatic capture or upload is part of this task.
+
+1. Establish the actual app/tool versions and read-only foreground process token
+   if available. Do not infer elevation from a manifest, title or parent alone.
+   Observe the existing Windows Print Screen preference without editing it.
+2. Independently test Print Screen and the ordinary tool's own New action; then
+   documented Win+Shift+S and Win+Shift+R where the installed version supports
+   them. For each, distinguish invocation -> toolbar/overlay -> selection ->
+   completed result. Unsupported recording modes are not fabricated failures.
+3. Cover each safely runnable suite main window and its harmless modal, not just
+   a background app. For Lighting include Options/Front, a colour/library dialog,
+   and microphone capability idle/query-complete. Opening that metadata dialog
+   does not authorize microphone recording or sound-direction experiments.
+4. Check supported rectangle/window/full-screen/freeform image modes and ordinary
+   region recording separately, including cancel/return to the active modal.
+   Verify readable target content and no late focus steal; do not equate toolbar
+   appearance with successful capture/recording or silent clipboard success.
+5. Compare default brightness keys, a non-capture custom pair, each reserved INI
+   request and failed fallback in a disposable test profile only. Preserve the
+   owner's files/settings. Do not ask the owner to edit them to diagnose this.
+6. If elevated and ordinary windows differ, record that observation rather than
+   changing UAC/manifests/startup or running the capturer as administrator.
+   Pause on security refusal. A privilege-split design needs a separate decision.
+
+Acceptance stays OPEN while this native plan is unrun. Fresh owner logs remain
+permanently optional, and existing Save/M4/Open/startup/UAC approvals stand.
+
+## Guard verification record (software only)
+
+- All eight Windows targets forced through the real cross-compiler/linker.
+  Only Lighting's binary changes:664064 bytes, SHA-256
+  `5c10156499f49549c9b4a5ef6d39619ef0862824d4aa4a54061dfc28e8aaa01b`.
+  Its import table and embedded manifest are byte-identical/equivalent to the
+  prior release; the exact unchanged360532-byte Aura resource is embedded,
+  SHA-256`c65df76179db1835098d8ddcf56257ead9f153926dd4ce412c6ccfc8a30ff0ae`.
+  Other seven EXEs, all app manifests, frozen engine/model/trainer, shared emblem,
+  icons and protected pending native-CI patches match817d960. Hub stays2.8.75.
+- 24 focused methods (8 capture-shortcut +16 existing saved-state/controller)
+  pass. Six actual-registration C scenarios pass ASan+UBSan; the matrix includes
+  16,384 key/modifier/no-repeat cases and49,152 paired-binding replays. No actual
+  Windows keyboard, registry, clipboard, capture tool or lighting hardware used.
+- All26 targeted deliberate breaks are detected by runtime assertion failures,
+  not compile/import errors. Clean pre/post gates each run542 tests;95.937s.
+- Full1658/1658 registered mutations detected;0 survivors/stale/mutation or gate
+  errors/skips. Clean542-test pre/post gates;440-file independent byte audit and
+  all100 registered source files restored. All1632 previous entries/order/labels/
+  routes retained exactly;26 new kbl-capture-key cases, no needle ports. One
+  worker/no verdict cache;1673.228s report time. Raw registry SHA-256
+  `0f81d66e50e59a503a9f1bacd31714cb4ac5ca2215bfff8e01f7e2beb25a098a`;
+  canonical registry SHA-256
+  `122c1e62e310cd6c152fae1d6753cd6132145f3ff94da899ace4d2f743f744b9`.
+
+The native ordinary Snipping Tool plan above remains unrun. Neither this guard
+nor its build/regression evidence diagnoses or resolves the foreground/modal
+failure; screenshot/recording/full-screen acceptance remains OPEN. No capture
+button, automatic launcher, input hook, permission or Windows-setting change.

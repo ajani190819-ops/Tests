@@ -5,6 +5,16 @@ on:
     branches: [main, 'arena/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      notes_public_probe:
+        description: 'Read-only Notes discovery/health/status probe; never POST a note'
+        type: boolean
+        default: false
+
+      notes_hosted_probe:
+        description: 'Read-only pinned hosted Notes health/status probe; no pairing or note POST'
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -34,6 +44,12 @@ jobs:
 
       - name: Install Python test dependencies
         run: pip install -r requirements-dev.txt
+
+      - name: Install pinned in-memory Notes SQL test engine
+        run: |
+          mkdir -p "$HOME/.cache/tests-notes-node"
+          cp agent-notes/hosted/package*.json "$HOME/.cache/tests-notes-node/"
+          npm ci --prefix "$HOME/.cache/tests-notes-node" --ignore-scripts --no-audit --no-fund
 
       - name: Run full repository verification (Orca plugins, Windows apps, .bat contract, docs sync)
         run: python3 tools/check_all.py
@@ -66,3 +82,56 @@ jobs:
                   throw ("PowerShell parse error in {0}: {1}" -f $ps.FullName, ($errors | Out-String))
               }
           }
+
+      - name: Exercise isolated Lighting startup, master-channel and saved-state adapters
+        shell: powershell
+        run: ./tests/lighting_engine_state.ps1
+
+      - name: Set up Python for isolated Notes transport fixtures
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned Notes fixture compiler
+        shell: powershell
+        run: |
+          python -m pip install ziglang==0.17.1
+          if ($LASTEXITCODE -ne 0) { throw "Notes fixture compiler install failed" }
+
+      - name: Exercise isolated native Agent Notes WinHTTP and INI boundaries
+        shell: powershell
+        env:
+          NOTES_PUBLIC_PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.notes_public_probe }}
+          NOTES_PROBE_BRANCH: ${{ github.ref_name }}
+          NOTES_HOSTED_PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.notes_hosted_probe }}
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP "AgentNotes-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $nativeArgs = @('--output', $output)
+          if ($env:NOTES_PUBLIC_PROBE -eq 'true') {
+              $nativeArgs += @('--probe-branch', $env:NOTES_PROBE_BRANCH)
+          }
+          if ($env:NOTES_HOSTED_PROBE -eq 'true') {
+              $nativeArgs += @('--probe-hosted')
+          }
+          python tools/test_agent_notes_windows.py @nativeArgs
+          if ($LASTEXITCODE -ne 0) { throw "Notes native fixture or explicitly requested public probe failed; not a pass" }
+          $vaultOutput = Join-Path $env:RUNNER_TEMP "HubVault-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_hub_vault_windows.py --output $vaultOutput
+          if ($LASTEXITCODE -ne 0) { throw "Hub vault isolated file/INI/DPAPI fixture failed; not a pass" }
+
+      - name: Retain Notes transport metadata, never owner notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/notes-windows.json
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/public-probe.log
+            ${{ runner.temp }}/AgentNotes-native-${{ github.run_id }}-${{ github.run_attempt }}/hosted-probe.log
+            ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/vault-windows.json
+            ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+          if-no-files-found: warn
+          retention-days: 7

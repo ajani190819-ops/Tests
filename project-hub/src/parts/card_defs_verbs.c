@@ -45,12 +45,14 @@ static void WorkerInstallGeneric(int idx, BOOL launchAfter) {
         SetFooterStatus(L"Could not save the file - close the app if it is open, then retry.", 0);
         return;
     }
-    wchar_t desk[MAX_PATH], lnk[MAX_PATH];
+    wchar_t desk[MAX_PATH];
     if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_DESKTOPDIRECTORY, NULL, 0, desk))) {
-        _snwprintf(lnk, MAX_PATH - 1, L"%s\\%s.lnk", desk,
-                   c->shortcutName ? c->shortcutName : (c->title ? c->title : L"Suite App"));
-        if (RepointDesktopShortcutIfPresent(lnk, destExe, c->appDir,
-                                            c->title ? c->title : L"Suite App"))
+        const wchar_t *name = c->shortcutName ? c->shortcutName
+                                             : (c->title ? c->title : L"Suite App");
+        const wchar_t *legacy = _wcsicmp(c->id, L"weatherradar") == 0
+                              ? L"Weather Radar" : NULL;
+        if (RepointAppDesktopShortcutsIfPresent(desk, name, legacy, destExe,
+                                                c->appDir, c->title ? c->title : L"Suite App"))
             SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL);
     }
     if (launchAfter) {
@@ -77,11 +79,14 @@ static void HandleVerb(int idx, const wchar_t *verb) {
         SetFooterStatus(L"Fetching the latest build from GitHub...", 25);
         EnqueueTask(TASK_INSTALL_DYN);
     } else if (wcscmp(verb, L"open") == 0) {
+        if (!c->exeName || !c->appDir[0]) {
+            SetFooterStatus(L"Open is not configured for this app.", 0);
+            return;
+        }
         wchar_t p[MAX_PATH];
         _snwprintf(p, MAX_PATH - 1, L"%s\\%s", c->appDir, c->exeName);
-        if (FileExistsW(p))
-            ShellExecuteW(g_hwnd, L"open", p, c->launchArgs, c->appDir, SW_SHOWNORMAL);
-        else {
+        p[MAX_PATH - 1] = L'\0';
+        if (!HubOpenApp(p, c->launchArgs, c->appDir)) {
             g_dynIdx = idx;
             SetFooterStatus(L"Fetching the latest build from GitHub...", 25);
             EnqueueTask(TASK_OPEN_OR_INSTALL_DYN);
@@ -91,6 +96,7 @@ static void HandleVerb(int idx, const wchar_t *verb) {
 
 static void InitCardDefinitions(void) {
     ZeroMemory(g_cards, sizeof(g_cards));
+    g_cardCount = BUILTIN_CARD_COUNT;
 
     g_cards[0].resIconId = RES_ICON_BTG;
     g_cards[0].title     = L"Bluetooth Guard";
@@ -101,7 +107,7 @@ static void InitCardDefinitions(void) {
     g_cards[0].btns[3]   = (ActionBtn){ ID_BTG_STOP,   L"Stop",   BTN_SECONDARY, 62, {0,0,0,0}, NULL, FALSE };
 
     g_cards[1].resIconId = RES_ICON_KBL;
-    g_cards[1].title     = L"Keyboard Lighting";
+    g_cards[1].title     = L"Prism Lighting";
     g_cards[1].btnCount  = 4;
     g_cards[1].btns[0]   = (ActionBtn){ ID_KBL_UPDATE,  L"Update",   BTN_SECONDARY, 74, {0,0,0,0}, NULL, FALSE };
     g_cards[1].btns[1]   = (ActionBtn){ ID_KBL_OPEN,    L"Open",     BTN_SECONDARY, 68, {0,0,0,0}, NULL, FALSE };
@@ -116,13 +122,9 @@ static void InitCardDefinitions(void) {
     g_cards[2].btns[2]   = (ActionBtn){ ID_HUD_REMOVE,  L"Remove",  BTN_SECONDARY, 74, {0,0,0,0}, NULL, FALSE };
     g_cards[2].btns[3]   = (ActionBtn){ ID_HUD_DISABLE, L"Disable", BTN_SECONDARY, 78, {0,0,0,0}, NULL, FALSE };
 
-    g_cards[3].resIconId = RES_ICON_ORCA;
-    g_cards[3].title     = L"OrcaSlicer Plugins";
-    g_cards[3].btnCount  = 4;
-    g_cards[3].btns[0]   = (ActionBtn){ ID_ORCA_UPDATE,  L"Update",  BTN_SECONDARY, 74, {0,0,0,0}, NULL, FALSE };
-    g_cards[3].btns[1]   = (ActionBtn){ ID_ORCA_FOLDER,  L"Folder",  BTN_SECONDARY, 68, {0,0,0,0}, NULL, FALSE };
-    g_cards[3].btns[2]   = (ActionBtn){ ID_ORCA_REMOVE,  L"Remove",  BTN_SECONDARY, 74, {0,0,0,0}, NULL, FALSE };
-    g_cards[3].btns[3]   = (ActionBtn){ ID_ORCA_DISABLE, L"Disable", BTN_SECONDARY, 78, {0,0,0,0}, NULL, FALSE };
+    InitOrcaCard(0);
+    InitOrcaCard(1);
+    g_cards[2].category = HUB_GROUP_MINECRAFT;
 
     g_cards[4].resIconId = RES_ICON_DNS;
     g_cards[4].title     = L"DNS Pilot";
@@ -148,7 +150,7 @@ static void InitCardDefinitions(void) {
     /* exeRepo/exeName/appDir so Install/Update/Open/Folder work for built-in
        cards. appDir is the suite folder for every card: it is where an install
        writes and where the status sweep looks, so the two can never disagree. */
-    static const struct { const char *repo; const char *name; const wchar_t *dir; } builtinExe[7] = {
+    static const struct { const char *repo; const char *name; const wchar_t *dir; } builtinExe[8] = {
         { "bluetooth-guard/BluetoothGuard.exe", "BluetoothGuard.exe", L"BluetoothGuard" },
         { "keyboard-lighting/KeyboardLighting.exe", "KeyboardLighting.exe", L"KeyboardLighting" },
         { NULL, NULL, L"SpatialHudUpdater" },
@@ -156,8 +158,9 @@ static void InitCardDefinitions(void) {
         { "dns-pilot/DnsPilot.exe", "DnsPilot.exe", L"DnsPilot" },
         { "agent-notes/AgentNotes.exe", "AgentNotes.exe", L"AgentNotes" },
         { "audio-switcher/AudioSwitcher.exe", "AudioSwitcher.exe", L"AudioSwitcher" },
+        { NULL, NULL, L"OrcaPlugins" },
     };
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < BUILTIN_CARD_COUNT; i++) {
         ProjectCard *c = &g_cards[i];
         if (builtinExe[i].repo) {
             c->exeRepo = PoolAdd(builtinExe[i].repo);
@@ -166,5 +169,7 @@ static void InitCardDefinitions(void) {
         if (builtinExe[i].dir && g_suiteDir[0])
             SuiteAppPath(c->appDir, MAX_PATH, builtinExe[i].dir);
     }
+    /* Keep the core Weather Report card present before any remote check. */
+    EnsureWeatherRadarCatalogCard(FALSE);
 }
 

@@ -18,6 +18,19 @@ static HICON LoadIconFilePx(const wchar_t *path) {
 
 static const wchar_t *PoolAdd(const char *utf8);
 
+/* File-loaded icons are owned, unlike the shared application icon. The quiet
+   catalog check runs repeatedly for the lifetime of the Hub: overwriting a
+   built-in card's handle without releasing it consumed seven USER handles per
+   successful refresh. Serialize replacement/discard with DrawIconEx so the
+   worker never destroys a handle while the UI is using it. */
+static void ReplaceCardIcon(ProjectCard *c, HICON replacement) {
+    EnterCriticalSection(&g_cs);
+    HICON previous = c->hIcon;
+    c->hIcon = replacement;
+    if (previous && previous != replacement) DestroyIcon(previous);
+    LeaveCriticalSection(&g_cs);
+}
+
 /* Cached download of a catalog icon. The cache file name carries a short
    hash of the catalog's icon path, so when an app's icon changes in the
    catalog the hub fetches the new art exactly once instead of showing the
@@ -39,8 +52,12 @@ static void LoadCardIcon(ProjectCard *c, const char *icon) {
         if (!DownloadRawRepoFile(branch, PoolAdd(icon), c->iconFile))
             c->iconFile[0] = L'\0';
     }
-    if (c->iconFile[0])
-        c->hIcon = LoadIconFilePx(c->iconFile);
+    if (c->iconFile[0]) {
+        HICON loaded = LoadIconFilePx(c->iconFile);
+        /* Keep the last good icon on a corrupt/missing cache file or temporary
+           USER-resource failure; the next normal refresh will retry. */
+        if (loaded) ReplaceCardIcon(c, loaded);
+    }
 }
 
 static wchar_t g_strPool[12288];
@@ -201,15 +218,17 @@ static int JsonGet(const char *obj, const char *key, char *out, int cap) {
     }
 }
 
+static void InitOrcaCard(int plugin);
+
 static int BuiltInSlot(const char *id) {
-    static const char *known[7] = { "btguard", "kbl", "hud", "orca", "dnspilot", "agentnotes", "audioswitcher" };
-    for (int i = 0; i < 7; i++) if (strcmp(id, known[i]) == 0) return i;
+    static const char *known[8] = { "btguard", "kbl", "hud", "orca", "dnspilot", "agentnotes", "audioswitcher", "unlayered-infill" };
+    for (int i = 0; i < BUILTIN_CARD_COUNT; i++) if (strcmp(id, known[i]) == 0) return i;
     return -1;
 }
 
 static int BuiltInBtnId(int slot, const char *verb) {
     /* verb -> the control id the existing WM_COMMAND switch understands */
-    static const struct { const char *verb; int id; } map[27] = {
+    static const struct { const char *verb; int id; } map[31] = {
         { "open",      ID_BTG_OPEN },     { "update",    ID_BTG_UPDATE },
         { "stop",      ID_BTG_STOP },     { "folder",    ID_BTG_FOLDER },
         { "open",      ID_KBL_OPEN },     { "unfreeze",  ID_KBL_RESTART },
@@ -225,10 +244,12 @@ static int BuiltInBtnId(int slot, const char *verb) {
         { "open",      ID_NOTES_OPEN },   { "update",    ID_NOTES_UPDATE },
         { "folder",    ID_NOTES_FOLDER },
         { "open",      ID_AUDIOSWITCHER_OPEN },  { "update",    ID_AUDIOSWITCHER_UPDATE },
-        { "folder",    ID_AUDIOSWITCHER_FOLDER }
+        { "folder",    ID_AUDIOSWITCHER_FOLDER },
+        { "update",    ID_INFILL_UPDATE }, { "folder", ID_INFILL_FOLDER },
+        { "remove",    ID_INFILL_REMOVE }, { "disable", ID_INFILL_DISABLE }
     };
-    static const int off[10] = { 0, 4, 8, 13, 18, 21, 24, 27, 27, 27 };
-    if (slot < 0 || slot > 6) return 0;
+    static const int off[10] = { 0, 4, 8, 13, 18, 21, 24, 27, 31, 31 };
+    if (slot < 0 || slot >= BUILTIN_CARD_COUNT) return 0;
     for (int i = off[slot]; i < off[slot + 1]; i++)
         if (strcmp(map[i].verb, verb) == 0) return map[i].id;
     return 0;
@@ -237,9 +258,22 @@ static int BuiltInBtnId(int slot, const char *verb) {
 static void FillBuiltInDef(int slot, const char *id, const char *title,
                            const char *blurb, const char *icon, const char *buttons) {
     if (slot < 0 || slot >= g_cardCount) return;
+    /* The old combined catalogue id remains an alias for Undahang. Pin both
+       plugin definitions so an old/missing catalogue cannot recombine them. */
+    if (slot == 3 || slot == 7) {
+        InitOrcaCard(slot == 3 ? 0 : 1);
+        /* Older catalogues used the same icon for both plugins. Keep each
+           approved identity pinned, including after branch/catalogue changes. */
+        LoadCardIcon(&g_cards[slot], slot == 3 ? "docs/brand/undahang-wave-v1.ico"
+                                             : "docs/brand/orca-plugins.ico");
+        return;
+    }
     ProjectCard *c = &g_cards[slot];
     MultiByteToWideChar(CP_UTF8, 0, id, -1, c->id, 23);
-    if (title[0]) c->title = PoolAdd(title);
+    if (slot == 1) {
+        c->title = L"Prism Lighting";
+        c->shortcutName = L"Prism Lighting";
+    } else if (title[0]) c->title = PoolAdd(title);
     if (blurb[0]) c->blurb = PoolAdd(blurb);
 
     /* Set exeRepo/exeName so install/update/open work for built-in cards.
@@ -340,7 +374,7 @@ static void FillBuiltInDef(int slot, const char *id, const char *title,
     }
 }
 
-static void AddCatalogCard(const char *obj) {
+static void AddCatalogCard(const char *obj, BOOL loadIcon) {
     char id[32], title[64], blurb[128], exe[128], dir[64], icon[128];
     char shortcut[64], buttons[256], args[64];
     if (!JsonGet(obj, "id", id, sizeof(id))) return;
@@ -358,19 +392,36 @@ static void AddCatalogCard(const char *obj) {
         return;
     }
     if (!exe[0]) return;
-    if (g_cardCount >= MAX_APPS) return;
+    /* First complete definition wins; duplicate ids (including retained
+       descriptors replayed below) never create another card or action id. */
+    wchar_t wid[24] = L"";
+    if (strlen(id) >= 24) return;
+    MultiByteToWideChar(CP_UTF8, 0, id, -1, wid, 24);
+    for (int i = BUILTIN_CARD_COUNT; i < g_cardCount; i++)
+        if (_wcsicmp(g_cards[i].id, wid) == 0) return;
+    BOOL weatherPresent = FALSE;
+    for (int i = BUILTIN_CARD_COUNT; i < g_cardCount; i++)
+        if (_wcsicmp(g_cards[i].id, L"weatherradar") == 0) weatherPresent = TRUE;
+    BOOL isWeatherRadar = strcmp(id, "weatherradar") == 0;
+    if (g_cardCount >= MAX_APPS ||
+        (!isWeatherRadar && !weatherPresent && g_cardCount >= MAX_APPS - 1))
+        return; /* reserve one slot so a missing catalog entry cannot drop Weather Report */
 
     ProjectCard *c = &g_cards[g_cardCount];
     ZeroMemory(c, sizeof(*c));
+    c->resIconId = isWeatherRadar ? RES_ICON_WEATHER : 0;
+    c->category = HUB_GROUP_GENERAL;
+    strncpy(c->catalogDef, obj, sizeof(c->catalogDef) - 1);
     MultiByteToWideChar(CP_UTF8, 0, id, -1, c->id, 23);
-    c->title = PoolAdd(title[0] ? title : id);
+    c->title = PoolAdd(isWeatherRadar ? "Weather Report" : (title[0] ? title : id));
     c->blurb = PoolAdd(blurb[0] ? blurb : "Suite app");
     c->exeRepo = PoolAdd(exe);
     {
         const char *bs = strrchr(exe, '/');
         c->exeName = PoolAdd(bs ? bs + 1 : exe);
     }
-    c->shortcutName = PoolAdd(shortcut[0] ? shortcut : (title[0] ? title : id));
+    c->shortcutName = PoolAdd(isWeatherRadar ? "Weather Report"
+                              : (shortcut[0] ? shortcut : (title[0] ? title : id)));
     c->launchArgs = args[0] ? PoolAdd(args) : NULL;
 
     /* Install dir: the suite folder, exactly like the built-ins. A stray copy
@@ -433,9 +484,31 @@ static void AddCatalogCard(const char *obj) {
         c->btnCount++;
     }
 
-    /* icon: cached download of the catalog icon, letter tile until it lands */
-    if (icon[0])
+    /* icon: cached download of the catalog icon, letter tile until it lands.
+       Startup fallback uses the embedded suite icon and must not block WM_CREATE
+       on a network request. */
+    if (icon[0] && loadIcon)
         LoadCardIcon(c, icon);
     g_cardCount++;
+}
+
+static const char kWeatherRadarFallbackJson[] =
+    "{\"id\":\"weatherradar\",\"title\":\"Weather Report\","
+    "\"blurb\":\"Honest rain odds + live radar\","
+    "\"exe\":\"weather-radar/WeatherRadar.exe\","
+    "\"dir\":\"WeatherRadar\","
+    "\"icon\":\"weather-radar/weather-radar.ico\","
+    "\"shortcut\":\"Weather Report\","
+    "\"buttons\":\"update:Update:74,open:Open:68,folder:Folder:68\"}";
+
+static BOOL HasWeatherRadarCatalogCard(void) {
+    for (int i = BUILTIN_CARD_COUNT; i < g_cardCount; i++)
+        if (_wcsicmp(g_cards[i].id, L"weatherradar") == 0) return TRUE;
+    return FALSE;
+}
+
+static void EnsureWeatherRadarCatalogCard(BOOL loadIcon) {
+    if (!HasWeatherRadarCatalogCard())
+        AddCatalogCard(kWeatherRadarFallbackJson, loadIcon);
 }
 

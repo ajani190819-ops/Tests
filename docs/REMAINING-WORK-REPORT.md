@@ -1,0 +1,136 @@
+# Remaining-work implementation report
+
+Hub backups and named-palette portability, a Notes reopen repair, the earlier
+Lighting fixes and a separate exported-toolpath viewer are implemented. This is
+**not** a claim that every reported Windows or physical-device problem is fixed.
+The exact released implementation is identified by [`.agent/RELEASED`](../.agent/RELEASED)
+on the active Arena branch; no merge to `main` is needed or authorized.
+
+## Current follow-up - Hub 2.8.76 and Notes reopen
+
+- **Approved backup/library scope:** Settings > Backups & palettes offers
+  versioned local backups first, optional separately approved cloud storage,
+  and preview plus default-No confirmation before restore. Only Hold,
+  keyboard Balance Colours and Steady Colours preferences are portable;
+  the existing named colour/palette library transfers names/RGB stops/widths,
+  not whole effects. [Use, exclusions and recovery limits](HUB-BACKUPS.md).
+- **Notes Open software repair:** Hub now requests an owning-UI reveal of the
+  existing Notes window or active dialog, with fully offscreen recovery and
+  freshness/input-cancellation checks. Both Hub and Notes need this update;
+  no restart workaround, new instance, security exception or queue reset.
+  The owner's actual Windows case remains unverified.
+- **Verified final source:** all eight forced Windows cross-builds, full uncached
+  repository checks in both dependency states, all **1877/1877** mutations
+  detected with zero survivors/stale/mutation or gate errors. **637** clean
+  tests passed before and after; all **476** snapshotted files were restored
+  byte-for-byte. All 1821 prior mutation entries are unchanged, with 45 vault
+  and 11 Notes additions; one worker, no verdict/compiler-artifact caches,
+  2008.061 seconds. Earlier interrupted audits are not counted as passes.
+- **Acceptance boundary:** actual vault cores and the Hub/Notes activation
+  replay passed ASan/UBSan/leak checks with portable I/O. The isolated Windows
+  vault file/INI/DPAPI fixture cross-compiles; native execution belongs to the
+  accompanying CI and is not inferred from cross-compilation. Only Hub's
+  929792-byte and Notes' 158720-byte EXEs change in this follow-up; the other
+  six, hosted Notes link, queues, keys and protected pending patches stay put.
+- **Cloud is optional:** its separate private backend is deployed once, not an
+  automatic app migration. At the latest actual checkpoint it contained zero
+  vaults and zero uploaded versions; owner pairing/upload/restore is not
+  claimed accepted. Offline use and GitHub delivery remain intact.
+
+## Prior published release - Lighting/viewer batch
+
+- Branch: **`arena/51a092d5-tests`**; Hub remains **2.8.75**.
+- Implementation: `771538814033e4644297aee63753fa1a42a69984`.
+- Separate release-marker commit: `d84ce2577782158fd71590224a82aa0b22363311`.
+- [Exact release Windows/Linux CI47720729424](https://github.com/ajani190819-ops/Tests/actions/runs/47720729424)
+  passed **both jobs/all22 steps**, including actual stock Windows PowerShell5.1
+  startup, master-channel and saved-state adapters. This is not desktop/hardware
+  acceptance. A later documentation-only commit does not change this marker.
+- Anonymous public download matched all462 implementation files, including8
+  EXEs, and the branch marker. Only Lighting's EXE changes; the hosted Notes
+  discovery link and other7 EXEs stay unchanged. No `main` merge.
+
+## Completed versus still open
+
+| Agreed work order | Completed in this follow-up | Still needs verification or implementation |
+|---|---|---|
+| **1. Physical PrintScreen / ordinary Snipping Tool — NEXT** | Retained the existing reserved-key prevention and audited the permitted source boundaries; no substitute capture/remap/launcher shipped. | **Not fixed or diagnosed.** The physical button must open ordinary Snipping Tool over suite main/modal windows; screenshot/full-screen/recording use needs a real Windows desktop. New slider capture cleanup is not proof of this. |
+| **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
+| **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
+| **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | Actual installed Windows save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |
+| **5. Independent legacy Tray audit** | Repaired `Tray.ps1` exact `MasterLevel` handling on load, merge/save, live output, full themes and startup. Unrelated apply no longer reads the rounded percentage slider back as the master. Only an explicit master action chooses a whole percent; quiet refresh does not. Old percentage-only files remain supported; stale live output is not startup authority. | Actual stock Windows PowerShell adapter tests passed in CI47720729424; source checks/native-panel tests alone are not that execution. Owner-installed refresh/resume/interaction and hardware remain unobserved. |
+| **6. Processed Orca preview** | Added a self-contained, read-only browser viewer of a chosen final `.gcode`: real non-planar Z, explicit layers, travel toggle, isometric/orthographic views, bounded XY/helical arcs, no uploads/file changes. Synthetic JS and real headless-browser checks exercise it. | **Partial delivery only.** Automatic/native preview of Orca's current slice **without exporting is still OPEN**. No established export/reload API, host/profile spoofing, mapped-file overwrite, host fork or new plugin capability. A processing comment is not freshness/execution proof. |
+
+## Use the delivered software
+
+- Update Prism Lighting through Project Hub with this session's existing Arena
+  branch selected. Keep the normal close/prove-stopped replacement procedure;
+  no reinstall, reset, security/UAC change or new startup action is needed.
+- For the separate viewer, open **`tools/processed-gcode-preview.html`** from the
+  repository download in a current browser, then choose the final processed
+  plain-text export. It is not a new Hub app and does not require Node, Python,
+  a service or an account to use. [Usage, supported commands and limits](PROCESSED-GCODE-PREVIEW.md).
+- No further Supabase setup, note resend or queue cleanup is part of this batch.
+  Prior Notes owner-delivery acceptance is retained; Notes and its queue/drafts/
+  original retry keys/Saved-versus-Read semantics were not changed.
+
+## Verification
+
+- **Windows build:** all eight targets forced through the Windows cross-compiler/linker; all passed. Only `KeyboardLighting.exe` changes among the eight EXEs (664,576 bytes). Its exact unchanged360,532-byte Aura engine remains embedded; the manifest and stock DLL set are unchanged.
+- **Repository checks:** full uncached `tools/check_all.py --no-cache` passed with and without optional NumPy/Shapely dependencies; map, version/config sync and context checks passed.
+- **Focused checks:**21 native-state/wiring methods plus7 actual JavaScript parser/UI methods passed. All17 native state scenarios also passed ASan+UBSan/leak checks. The original native persistence regressions failed before their fixes; the extrusion-origin edge case likewise failed before correction.
+- **Mutation audit:** all **1821/1821** deliberate breaks detected, zero survivors/stale/mutation or gate errors;626 clean tests before and after;463 snapshotted files byte-identical afterward. All1784 prior registry entries were retained verbatim, with37 additions. One worker, no verdict/compiler-artifact cache;1823.628 seconds. The earlier interrupted audit is not counted as a pass.
+- **Real browser:** the exact shipped viewer passed Linux headless Chromium checks at1280px and480px, including canvas rendering, views/layers/travel, fit, clearing/late-load cancellation and filename injection; zero page network requests, dialogs or page errors. Three existing export fixtures retain original bytes/hashes/mtime. This is not Windows/Orca integration or print acceptance.
+
+
+Native/adapted tests and a Linux browser cannot certify the owner's Windows
+session, Snipping Tool, LEDs, microphone/camera accuracy, print safety, or Orca's
+native callbacks. The actual PowerShell execution result stays visible in the
+branch's [Windows CI](https://github.com/ajani190819-ops/Tests/actions/workflows/ci.yml).
+
+## Supabase follow-up - owner approved implementation
+
+The later **"Go ahead then"** approved the earlier optional-backup proposal.
+Hub 2.8.76 adds the first narrow optional backup/restore step and portability
+for the existing named colour/palette library. The prior release and verification
+sections in this report remain historical evidence for the remaining-work batch,
+not tests of this follow-up. [Current scope, verification and activation](HUB-BACKUPS.md).
+
+Cloud is off by default, no snapshots upload automatically, and every restore
+requires a displayed preview and confirmation. Hardware mappings/calibration,
+camera/microphone consent, DNS/security and GitHub update sources stay local.
+Whole-effect presets, task panels, Orca history and diagnostics are not
+implemented by this approval. All20 IDs and physical acceptance boundaries
+below remain intact.
+
+## Notes feedback caught during this turn
+
+Two new owner notes were fetched, imported, actually read and acknowledged
+before publication: the Hub's Notes Open report and the question about reading
+notes during a turn. No note bodies, keys or receipts are published here.
+
+A production-code regression reproduced a real reopen gap: Hub only used
+foreign show/focus calls for resident Notes, without an app-owned reveal request.
+Hub now sends the same short-lived show-only protocol used by the suite, and
+Notes handles it on its own UI. Fully offscreen normal windows/dialogs recover
+to a connected work area; connected/partial/maximized placement is retained.
+Stale requests, newer input, closing windows and duplicate launches remain
+protected. Notes and Hub stay asInvoker; no security filter or input injection
+is added. Both EXEs need the accompanying update. The reported owner-PC case
+is not claimed diagnosed or accepted solely from mocked Win32 tests.
+
+During active work, Notes is checked between work batches, during long audits
+and before publication. Saved is storage, not Read; only an actual checkpoint
+read is acknowledged. A blocking tool, sleeping/finished Arena session, offline
+PC or service outage can delay this. There is no always-on agent or guaranteed
+instant interruption. Queues/drafts/history/original retry keys are unchanged;
+no reset, reinstall, re-pairing or resend is requested.
+
+## Retained plan and approvals
+
+All20 stable task IDs remain in the [Master To-Do List](https://docs.google.com/document/d/12TFZmyXuCWWt_-M-SjiW3AaHeoTtnq33Qw7jwfIw1cM/edit)
+and [offline state](../.agent/STATE.md); missing-request reconciliation stays OPEN.
+Save/M4/Open/startup/UAC current-use approvals stand. Fresh owner logs remain
+permanently optional, not a condition for more work. **Icons/renumbering are
+PAUSED, Orca research PARKED, optimization DEFERRED.** No queued/parked request
+has been silently marked complete, and this report requests no new diagnosis.

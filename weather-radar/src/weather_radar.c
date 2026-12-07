@@ -45,20 +45,20 @@
 #include <wchar.h>
 #include "../../shared/win32/hub_tray_host.h"
 
-#define APP_TITLE_W   L"Weather Radar"
+#define APP_TITLE_W   L"Weather Report"
 #define APP_DIRNAME_W L"WeatherRadar"
 #define MUTEX_NAME    L"Local\\Tests_WeatherRadar_SingleInstance_v1"
 #define SHOW_EVENT    L"Local\\Tests_WeatherRadar_Show_v1"
 #define HTTP_UA       L"TestsSuite-WeatherRadar/1.0 (personal desktop app; contact: owner)"
 
-#define WM_APP_DATA   (WM_APP + 7)     /* worker -> UI: staging result is ready */
+#define WM_APP_DATA   (WM_APP + 7)     /* UI inbox: a staged result is ready */
 #define WM_APP_STATUS (WM_APP + 8)     /* worker -> UI: status line text */
 #define WM_APP_SEARCH (WM_APP + 9)     /* edit Return -> UI search submit */
 #define WM_TRAYICON    (WM_APP + 10)    /* notification-area interaction */
 
 enum { BTN_SEARCH = 0, BTN_REFRESH, BTN_PLAY, BTN_PREV, BTN_NEXT,
-       BTN_KEEP, BTN_DROP, BTN_ZOOM, BTN_COUNT };
-enum { TIMER_EMBLEM = 1, TIMER_ANIM = 2, TIMER_REFRESH = 3, TIMER_TRAY_SYNC = 4 };
+       BTN_KEEP, BTN_DROP, BTN_ZOOM, BTN_LOCATION, BTN_LOCATION_SETTINGS, BTN_COUNT };
+enum { TIMER_EMBLEM = 1, TIMER_ANIM = 2, TIMER_REFRESH = 3, TIMER_TRAY_SYNC = 4, TIMER_LOCATION = 5 };
 enum { ID_TRAY_OPEN = 201, ID_TRAY_EXIT = 202 };
 #define ID_EDIT_SEARCH 101
 #define HINT_SEARCH    L"city or postcode - press Search"
@@ -82,29 +82,33 @@ enum { ID_TRAY_OPEN = 201, ID_TRAY_EXIT = 202 };
 #define MAX_SEARCH     8
 #define MAX_FRAMES     64
 #define MAX_PAST_FRAMES 24
-#define FC_HOURS       48
+#define FC_DAYS        5
+#define FC_HOURS       (FC_DAYS * 24 + 2) /* leave room for a local DST day */
 #define HOURLY_SHOWN   12
 #define MAX_MEMBERS    64
 #define GRID_TILES     3               /* 3x3 tiles per radar view */
 #define TILE_PX        256
 #define GRID_PX        (GRID_TILES * TILE_PX)
-/* RainViewer imagery is available only through host level 8 in this app's
-   route. Higher owner-selected levels are honest local detail crops from that
-   latest available imagery, not unsupported network requests masquerading as
-   more precise radar data. */
+/* RainViewer imagery is available through host level 7 in this app's route.
+   Higher owner-selected levels are honest local detail crops from that source,
+   not unsupported network requests masquerading as more precise radar data. */
 #define RADAR_TILE_ZOOM_MIN     7
-#define RADAR_TILE_ZOOM_MAX     8
+#define RADAR_TILE_ZOOM_MAX     7
 #define RADAR_DISPLAY_ZOOM_MAX  10
 
-/* Worker jobs. One thread, one queued job at a time: the UI never blocks and
-   a job always writes to staging, never to what is on screen. */
+/* Weather/map jobs run on one worker and publish staged results. JOB_LOCATION
+   is an inbox kind only: Windows geolocation uses foreground-UI async APIs,
+   never a worker permission prompt or a blocking provider wait. */
 enum { JOB_NONE = 0, JOB_GEOCODE, JOB_FORECAST, JOB_ENSEMBLE,
-       JOB_RADAR_CATALOG, JOB_TILES };
+       JOB_RADAR_CATALOG, JOB_TILES, JOB_LOCATION };
 
 typedef struct {
     wchar_t name[96];
     wchar_t region[96];       /* "Florida, United States" */
     double  lat, lon;
+    int     fromWindows;      /* explicit one-shot fix, never background tracking */
+    double  accuracyM;        /* provider-reported radius, not a GPS guarantee */
+    uint64_t fixEpoch;        /* UTC timestamp of that fix; persisted as a snapshot */
 } Place;
 
 typedef struct {
@@ -113,7 +117,14 @@ typedef struct {
     int       kind;           /* 0 = past (observed), 1 = nowcast (modelled) */
 } RadarFrame;
 
-/* One forecast API call: current conditions, today's daily row, hourly rows. */
+typedef struct {
+    wchar_t label[16];        /* local weekday/date, e.g. "Tue 11/17" */
+    double  maxF, minF, regionalPoP, rainSumIn;
+    double  cloudMean, windMaxMph;
+    int     firstHour, hourCount; /* indices into the forecast's now-relative series */
+} ForecastDay;
+
+/* One forecast API call: current conditions, five daily rows, hourly rows. */
 typedef struct {
     int     have;             /* 0 nothing, 1 partial, 2 complete */
     wchar_t fetched[24];      /* local HH:MM of the fetch */
@@ -121,11 +132,14 @@ typedef struct {
     double  tempF, feelsF, rh, windMph, windGustMph, cloudCover, precipIn;
     int     wcode;
     double  dMaxF, dMinF, dPoP, dSumIn;   /* today, straight from the API */
+    ForecastDay days[FC_DAYS];
+    int     dayN;
     double  hT[FC_HOURS], hPoP[FC_HOURS], hP[FC_HOURS];
-    int     hCode[FC_HOURS];
+    double  hCloud[FC_HOURS], hWindMph[FC_HOURS];
+    int     hCode[FC_HOURS], hDay[FC_HOURS];
     wchar_t hLabel[FC_HOURS][8];
     int     hN;
-    int     nowIdx;           /* index into the hourly arrays of "now" */
+    int     nowIdx;           /* source-hour offset of the first displayed hour */
 } Forecast;
 
 /* The ensemble member matrix, and the probabilities derived from it. */
@@ -193,14 +207,16 @@ static int        g_frameSel = 0;
 static int        g_playing = 0;
 static int        g_zoom = 8;           /* selected display detail: 7 through 10 */
 static wchar_t    g_radarHost[160] = L"";
-/* 1 = host fell back to its available level; 2 = local detail beyond host 8 */
+/* 2 = local display crop beyond the validated host level 7 */
 static int        g_radarNote = 0;
 
 /* decoded imagery: 768x768 each, owned by whoever the UI currently points at */
 static uint32_t *g_view = NULL;         /* composited radar over basemap */
 static uint32_t *g_viewStage = NULL;
 static uint32_t *g_base = NULL;         /* cached basemap grid */
-static int       g_baseKey[3] = { -1, -1, -1 };   /* zoom, tx, ty */
+static int       g_baseKey[3] = { -1, -1, -1 };   /* cached base: zoom, tx, ty */
+static int       g_viewKey[3] = { -1, -1, -1 };   /* published view: zoom, tx, ty */
+static DWORD     g_viewTicket = 0;      /* place generation used to build g_view */
 static int       g_viewReady = 0;
 
 
@@ -208,9 +224,9 @@ static int S(int px) {
     return MulDiv(MulDiv(px, (int)g_dpi, 96), g_fit, 100);
 }
 
-/* Keep network requests inside the known available imagery range. Display
-   levels 9 and 10 are deliberately local crops of level 8, preserving the
-   selected-place focus without claiming a non-existent finer radar source. */
+/* Keep network requests on the validated source level. Every display level
+   above 7 is a local crop of level-7 imagery, preserving the selected-place
+   focus without requesting a provider's unsupported placeholder tiles. */
 static int RadarTileZoomForDisplay(int displayZoom) {
     if (displayZoom > RADAR_TILE_ZOOM_MAX) return RADAR_TILE_ZOOM_MAX;
     if (displayZoom < RADAR_TILE_ZOOM_MIN) return RADAR_TILE_ZOOM_MIN;
@@ -227,6 +243,9 @@ static int RadarTileZoomForDisplay(int displayZoom) {
 #include "parts/radar.c"
 #include "parts/forecast.c"
 #include "parts/alerts.c"
+#include "parts/location_policy.c"
+#include "parts/location_winrt.c"
+#include "parts/location.c"
 #include "parts/workers.c"
 #include "../../shared/win32/suite_emblem.c"
 #include "parts/emblem.c"

@@ -1,0 +1,333 @@
+// Actual production detector/worker/selection/pixel copy and Frame, with
+// synthetic WinRT ABI objects. No camera, owner data, files or network.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class LightingHeadReplay {
+  static void Check(bool c,string why) { if(!c) throw new Exception("Lighting head: "+why); }
+  static void Until(Func<bool> predicate,string why) {
+    Stopwatch watch=Stopwatch.StartNew();
+    while(!predicate()) { if(watch.ElapsedMilliseconds>4000) throw new Exception("Lighting head timeout: "+why); Thread.Sleep(2); }
+  }
+  sealed class Native {
+    internal IntPtr P,V,Data;
+    internal int Refs=1,Kind;
+    internal bool Closed;
+    internal byte[] Pixels;
+    internal int Width,Height;
+    internal Native(int slots,int kind) {
+      Kind=kind;P=Marshal.AllocHGlobal(IntPtr.Size);V=Marshal.AllocHGlobal(slots*IntPtr.Size);
+      for(int i=0;i<slots;i++) Marshal.WriteIntPtr(V,i*IntPtr.Size,IntPtr.Zero);
+      Marshal.WriteIntPtr(P,V);Objects.Add(this);
+      Set(0,new HeadWinRt.Query(delegate(IntPtr p,ref Guid iid,out IntPtr value) { return Query(this,iid,out value); }));
+      Set(2,new HeadWinRt.NoArg(delegate(IntPtr p) { Check(Refs>0,"double native release");return --Refs; }));
+    }
+    internal void Set(int slot,Delegate call) { Roots.Add(call);Marshal.WriteIntPtr(V,slot*IntPtr.Size,Marshal.GetFunctionPointerForDelegate(call)); }
+  }
+  static readonly List<Native> Objects=new List<Native>();
+  static readonly List<Delegate> Roots=new List<Delegate>();
+  static readonly Dictionary<IntPtr,string> Strings=new Dictionary<IntPtr,string>();
+  static bool Supported=true,GraySupported=true,Hold,CancelCompletes=true,DetectionFailed;
+  static int Inits,Uninits,Creates,Detects,Cancels,Closes,ResultCalls;
+  static Native LastBitmap;
+  static HeadRect[] Faces=new HeadRect[0];
+  static readonly ManualResetEvent Finish=new ManualResetEvent(false);
+  static Native Find(IntPtr p) { foreach(Native n in Objects) if(n.P==p) return n;throw new Exception("unknown fake pointer"); }
+  static void Reset() {
+    foreach(Native n in Objects) {
+      Check(n.Refs==0,"leaked native reference kind "+n.Kind+" refs "+n.Refs);
+      if(n.Data!=IntPtr.Zero) Marshal.FreeHGlobal(n.Data);
+      Marshal.FreeHGlobal(n.V);Marshal.FreeHGlobal(n.P);
+    }
+    Check(Strings.Count==0&&Inits==Uninits,"unbalanced HSTRING/Ro initialization");
+    Objects.Clear();Roots.Clear();Supported=GraySupported=CancelCompletes=true;Hold=DetectionFailed=false;
+    Inits=Uninits=Creates=Detects=Cancels=Closes=ResultCalls=0;LastBitmap=null;Faces=new HeadRect[0];Finish.Reset();
+  }
+  public static int RoInitialize(uint kind) { Check(kind==1,"face apartment is not MTA");Inits++;return 0; }
+  public static void RoUninitialize() { Uninits++; }
+  public static int CreateString(string s,int length,out IntPtr text) {
+    Check(length==s.Length,"HSTRING length");text=Marshal.AllocHGlobal(1);Strings.Add(text,s);return 0;
+  }
+  public static int DeleteString(IntPtr text) { Check(Strings.Remove(text),"unknown HSTRING");Marshal.FreeHGlobal(text);return 0; }
+  static int Query(Native parent,Guid iid,out IntPtr value) {
+    Native n;
+    if(iid==new Guid("00000036-0000-0000-c000-000000000046")&&parent.Kind==4) {
+      n=new Native(11,5);
+      bool cancelled=false;
+      n.Set(7,new HeadWinRt.GetInt(delegate(IntPtr p,out int state) {
+        state=DetectionFailed&&Hold?3:cancelled&&CancelCompletes?2:Hold&&!Finish.WaitOne(0)?0:1;return 0;
+      }));
+      n.Set(8,new HeadWinRt.GetInt(delegate(IntPtr p,out int error) {error=unchecked((int)0x80004005);return 0;}));
+      n.Set(9,new HeadWinRt.NoArg(delegate(IntPtr p) { Cancels++;cancelled=true;return 0; }));
+      n.Set(10,new HeadWinRt.NoArg(delegate(IntPtr p) {
+        Check(!Hold||Finish.WaitOne(0)||cancelled&&CancelCompletes||DetectionFailed,"closed a running async operation");Closes++;return 0;
+      }));
+    } else if(iid==new Guid("905a0fef-bc53-11df-8c49-001e4fc686da")&&parent.Kind==7) {
+      n=new Native(4,8);n.Set(3,new HeadWinRt.GetObject(delegate(IntPtr p,out IntPtr data) { data=parent.Data;return 0; }));
+    } else if(iid==new Guid("30d5a829-7fa4-4026-83bb-d75bae4ea99e")&&parent.Kind==9) {
+      n=new Native(7,10);n.Set(6,new HeadWinRt.NoArg(delegate(IntPtr p) {
+        Check(!Hold||Finish.WaitOne(0)||CancelCompletes||DetectionFailed,"bitmap closed while async still reads it");parent.Closed=true;return 0;
+      }));
+    } else throw new Exception("unexpected native QI "+iid+" kind "+parent.Kind);
+    value=n.P;return 0;
+  }
+  static Native Operation(Func<Native> result) {
+    Native op=new Native(9,4);
+    op.Set(8,new HeadWinRt.GetObject(delegate(IntPtr p,out IntPtr value) { ResultCalls++;value=result().P;return 0; }));
+    return op;
+  }
+  public static int Factory(IntPtr text,ref Guid iid,out IntPtr value) {
+    string name=Strings[text];Native n;
+    if(name=="Windows.Media.FaceAnalysis.FaceDetector") {
+      Check(iid==new Guid("bc042d67-9047-33f6-881b-6746c1b218b8"),"FaceDetector statics IID");
+      n=new Native(10,1);
+      n.Set(9,new HeadWinRt.GetBool(delegate(IntPtr p,out byte answer) {answer=(byte)(Supported?1:0);return 0;}));
+      n.Set(8,new HeadWinRt.FormatSupported(delegate(IntPtr p,int format,out byte answer) {Check(format==62,"detector not Gray8");answer=(byte)(GraySupported?1:0);return 0;}));
+      n.Set(6,new HeadWinRt.GetObject(delegate(IntPtr p,out IntPtr op) {Creates++;op=Operation(NewDetector).P;return 0;}));
+    } else if(name=="Windows.Graphics.Imaging.SoftwareBitmap") {
+      Check(iid==new Guid("c99feb69-2d62-4d47-a6b3-4fdb6a07fdf8"),"bitmap factory IID");
+      n=new Native(7,2);n.Set(6,new HeadWinRt.CreateBitmap(delegate(IntPtr p,int format,int w,int h,out IntPtr bitmap) {
+        Check(format==62&&w>0&&w<=320&&h>0&&h<=240,"invalid synthetic bitmap dimensions");
+        Native image=new Native(18,9);image.Width=w;image.Height=h;LastBitmap=image;
+        image.Set(17,new HeadWinRt.ObjectArg(delegate(IntPtr a,IntPtr buffer) {
+          Native b=Find(buffer);Check(b.Pixels.Length==w*h,"bitmap input length");image.Pixels=new byte[w*h];Marshal.Copy(b.Data,image.Pixels,0,w*h);return 0;
+        }));
+        bitmap=image.P;return 0;
+      }));
+    } else {
+      Check(name=="Windows.Storage.Streams.Buffer"&&iid==new Guid("71af914d-c10f-484b-bc50-14bc623b3a27"),"buffer factory IID");
+      n=new Native(7,3);n.Set(6,new HeadWinRt.CreateBuffer(delegate(IntPtr p,uint capacity,out IntPtr buffer) {
+        Check(capacity>0&&capacity<=320*240,"unbounded image buffer");Native b=new Native(9,7);
+        b.Data=Marshal.AllocHGlobal((int)capacity);b.Pixels=new byte[capacity];
+        b.Set(8,new HeadWinRt.SetLength(delegate(IntPtr a,uint length) { Check(length==capacity,"IBuffer length mismatch");return 0; }));
+        buffer=b.P;return 0;
+      }));
+    }
+    value=n.P;return 0;
+  }
+  static Native NewDetector() {
+    Native d=new Native(7,6);
+    d.Set(6,new HeadWinRt.Detect(delegate(IntPtr p,IntPtr bitmap,out IntPtr op) {
+      Native image=Find(bitmap);Check(image.Kind==9&&!image.Closed&&image.Pixels!=null,"invalid live SoftwareBitmap");
+      Detects++;op=Operation(NewFaces).P;return 0;
+    }));return d;
+  }
+  static Native NewFaces() {
+    Native v=new Native(8,11);
+    v.Set(7,new HeadWinRt.GetInt(delegate(IntPtr p,out int count) {count=Faces.Length;return 0;}));
+    v.Set(6,new HeadWinRt.AtIndex(delegate(IntPtr p,uint index,out IntPtr face) {
+      Check(index<Faces.Length,"vector index");Native f=new Native(7,12);HeadRect r=Faces[index];
+      f.Set(6,new HeadWinRt.Bounds(delegate(IntPtr a,out HeadRect box) {box=r;return 0;}));face=f.P;return 0;
+    }));return v;
+  }
+  static HeadRect Rect(uint x=10,uint y=8,uint w=20,uint h=24) { return new HeadRect {X=x,Y=y,Width=w,Height=h}; }
+  static HeadFrame Frame(byte value=0) {byte[] gray=new byte[100*80];gray[0]=value;return new HeadFrame(gray,100,80,RoomCamera.Clock());}
+  static bool Zero(byte[] pixels) { foreach(byte b in pixels) if(b!=0) return false;return true; }
+  static void PixelsAndSelection() {
+    int w=8,h=4,pitch=40;byte[] pixels=new byte[pitch*h];
+    for(int y=0;y<h;y++) for(int x=0;x<w;x++) {int at=y*pitch+x*4;pixels[at]=(byte)(20+y);pixels[at+1]=(byte)(40+x);pixels[at+2]=(byte)(80+y*5);pixels[at+3]=255;}
+    IntPtr memory=Marshal.AllocHGlobal(pixels.Length);
+    try {
+      Marshal.Copy(pixels,0,memory,pixels.Length);
+      foreach(int stride in new int[] {pitch,-pitch}) {
+        HeadFrame f=HeadFrame.Copy(memory,(uint)pixels.Length,w,h,stride,42);
+        Check(f.Width==w&&f.Height==h&&f.Stamp==42,"copy shape/stamp");
+        for(int y=0;y<h;y++) for(int x=0;x<w;x++) {
+          int sy=stride<0?h-1-y:y,at=sy*pitch+x*4;
+          int expected=(54*pixels[at+2]+183*pixels[at+1]+19*pixels[at]+128)>>8;
+          Check(f.Gray[y*w+x]==expected,"stride/channel/row orientation");
+        }
+        f.Clear();Check(Zero(f.Gray),"sensitive pixel clearing");
+      }
+      Check(HeadFrame.Copy(memory,159,w,h,pitch,42)==null&&HeadFrame.Copy(memory,160,w,h,31,42)==null,"short buffer/stride accepted");
+      Check(HeadFrame.Copy(IntPtr.Zero,160,w,h,pitch,42)==null&&HeadFrame.Copy(memory,160,4097,h,pitch,42)==null,"invalid pointer/size accepted");
+    } finally { Marshal.FreeHGlobal(memory); }
+    byte[] large=new byte[640*360*4];memory=Marshal.AllocHGlobal(large.Length);
+    try {Marshal.Copy(large,0,memory,large.Length);HeadFrame f=HeadFrame.Copy(memory,(uint)large.Length,640,360,640*4,1);Check(f.Width==320&&f.Height==180&&f.Gray.Length==57600,"aspect ratio or image cap");f.Clear();}
+    finally {Marshal.FreeHGlobal(memory);}
+    HeadSelection select=new HeadSelection();HeadRect[] pair={Rect(),Rect(60,15,30,30)};
+    Check(!select.Update(pair,100,80,1).Found,"one frame claimed tracking");
+    HeadSample head=select.Update(pair,100,80,1.25);Check(head.Found&&head.X==0.75&&head.Count==2,"largest initial face / normalized centre");
+    pair[0]=Rect(0,0,50,60);head=select.Update(pair,100,80,1.5);Check(head.Found&&head.X==0.75,"jumped to larger face");
+    Check(!select.Update(new HeadRect[0],100,80,1.75).Found,"no-face invented a tracked rectangle");
+    Check(!select.Update(new HeadRect[] {Rect()},100,80,2.2).Found,"new face inherited old acquisition");
+    Check(select.Update(new HeadRect[] {Rect()},100,80,2.45).Found,"reacquisition failed");
+    Check(!select.Update(pair,100,80,1).Found,"backward clock reused identity");
+    bool failed=false;try {select.Update(new HeadRect[] {Rect(99)},100,80,3);} catch(InvalidOperationException) {failed=true;}
+    Check(failed,"invalid detector rectangle accepted");
+  }
+  static void NativeABI() {
+    Reset();Faces=new HeadRect[] {Rect(),Rect(60,15,30,30)};
+    using(WindowsHeadDetector detector=new WindowsHeadDetector(new ManualResetEvent(false))) {
+      HeadFrame frame=Frame(99);HeadRect[] found=detector.Detect(frame,new ManualResetEvent(false));
+      Check(found.Length==2&&found[1].X==60&&LastBitmap.Pixels[0]==99&&LastBitmap.Closed,"actual ABI result/copy/close failed");
+      Check(Creates==1&&Detects==1&&ResultCalls==2&&Closes==2,"async operation protocol");frame.Clear();
+    }
+    Reset();Supported=false;bool rejected=false;
+    try {using(WindowsHeadDetector ignored=new WindowsHeadDetector(new ManualResetEvent(false))) {Check(false,"unsupported detector opened");}}
+    catch(NotSupportedException) {rejected=true;}
+    Check(rejected&&Creates==0,"unsupported face API retried or created detector");Reset();
+    GraySupported=false;rejected=false;
+    try {using(WindowsHeadDetector ignored=new WindowsHeadDetector(new ManualResetEvent(false))) {Check(false,"unsupported Gray8 opened");}}
+    catch(NotSupportedException) {rejected=true;}
+    Check(rejected&&Creates==0,"unsupported format fallback");Reset();
+  }
+  sealed class BlockingDetector : IHeadDetector {
+    internal readonly ManualResetEvent Enter=new ManualResetEvent(false),Exit=new ManualResetEvent(false);
+    internal int Calls,Disposed;
+    public HeadRect[] Detect(HeadFrame frame,ManualResetEvent stop) {Calls++;Enter.Set();Exit.WaitOne();return new HeadRect[] {Rect((uint)frame.Gray[0])};}
+    public void Dispose() {Disposed++;}
+  }
+  static void WorkerLifetime() {
+    BlockingDetector blocked=new BlockingDetector();int factories=0;
+    HeadWorker worker=new HeadWorker(delegate(ManualResetEvent stop) {factories++;return blocked;});
+    worker.Start();HeadFrame first=Frame(5);worker.Submit(first);Until(delegate{return blocked.Enter.WaitOne(0);},"worker did not enter");
+    HeadFrame dropped=Frame(11),latest=Frame(22);worker.Submit(dropped);worker.Submit(latest);
+    Check(Zero(dropped.Gray)&&blocked.Calls==1,"latest-only queue is unbounded or not wiped");
+    Stopwatch watch=Stopwatch.StartNew();worker.Stop();
+    Check(watch.ElapsedMilliseconds<200&&worker.Latest==null&&worker.State==6&&!worker.Stopped&&Zero(latest.Gray),"Off waited for detector or cleared Stopping early");
+    HeadFrame after=Frame(44);worker.Submit(after);Check(Zero(after.Gray),"Off accepted new frame");
+    blocked.Exit.Set();Until(delegate{return worker.Stopped;},"late result cleanup");
+    Check(worker.Latest==null&&worker.State==0&&Zero(first.Gray)&&factories==1&&blocked.Disposed==1,"late result resurrected tracking / ownership leak");
+    Reset();worker=new HeadWorker();worker.Start();Until(delegate{return worker.State==2;},"native worker opening");
+    Faces=new HeadRect[] {Rect()};worker.Submit(Frame(1));Until(delegate{return worker.State==7;},"first sighting");
+    worker.Submit(Frame(2));Until(delegate{return worker.State==3;},"two-sighting tracking");
+    Check(worker.Latest.Found&&worker.Latest.X==0.2,"actual worker normalized geometry");
+    Hold=true;CancelCompletes=false;Finish.Reset();worker.Submit(Frame(3));Until(delegate{return Detects==3;},"pending operation");
+    worker.Stop();Until(delegate{return Cancels>0;},"native Cancel");Check(!worker.Stopped&&worker.State==6,"released in-flight bitmap too soon");
+    Finish.Set();Until(delegate{return worker.Stopped;},"cancelled operation completion");
+    Check(worker.Latest==null&&LastBitmap.Closed,"post-Off native completion published a face");Reset();
+    Supported=false;worker=new HeadWorker();worker.Start();Until(delegate{return worker.State==4;},"unsupported state");
+    worker.Submit(Frame(3));Thread.Sleep(20);Check(Creates==0&&worker.Latest==null&&!worker.Stopped,"unavailable worker retried or pretended to track");
+    worker.Stop();Until(delegate{return worker.Stopped;},"unsupported stop");Reset();
+  }
+  static void ActualFrame() {
+    LampEngine e=new LampEngine();e.MotionTestInit("alive");e.Sys=null;
+    foreach(Zone g in e.Groups) {g.Speed=1;g.Mirror=g.Reverse=false;}
+    e.Inputs=new AliveOptions {Computer=false,Camera=true,HeadTracking=true,CameraMirror=false};
+    HeadWorker worker=new HeadWorker(delegate(ManualResetEvent stop) {throw new Exception("synthetic frame must not start a detector");});
+    e.Head=worker;worker.State=3;
+    Action<double> advance=delegate(double x) {
+      for(int i=0;i<120;i++) {worker.Latest=new HeadSample(x,0.4,0.2,0.3,RoomCamera.Clock(),1,true);e.MotionTestFrame(i/60.0,1.0/60);}
+    };
+    advance(0.1);Check(e.AliveHeadState==3&&e.Groups[0].Creature.Target==7&&e.Groups[0].Creature.Goal<0.2,"actual Frame ignored face position");
+    advance(0.9);Check(e.Groups[0].Creature.Target==7&&e.Groups[0].Creature.Goal>0.65,"actual Frame did not follow moving head");
+    Check(e.Groups[1].Creature.Goal>0.5&&e.Groups[1].Creature.Goal<0.75,"perimeter escaped front half");
+    e.Inputs.CameraMirror=true;advance(0.9);Check(e.Groups[0].Creature.Goal<0.4,"camera mirror missing");
+    e.Groups[0].Reverse=true;advance(0.9);Check(e.Groups[0].Creature.Goal<0.4,"saved Reverse double flipped the shared head mapping");
+    worker.Latest=new HeadSample(0.9,0.4,0.2,0.3,RoomCamera.Clock()-0.8,1,true);e.MotionTestFrame(10,0.1);
+    Check(e.AliveHeadState==8&&e.AliveHeadX<0&&e.Groups[0].Creature.TargetAge>0,"stale geometry claimed current tracking");
+    e.Inputs.HeadTracking=false;e.MotionTestFrame(11,0.001);
+    Check(e.AliveHeadX<0&&e.Groups[0].Creature.Target!=7&&e.Groups[1].Creature.Target!=7,"revocation waited for a lease");
+    e.Inputs.HeadTracking=true;e.Inputs.Camera=false;advance(0.1);
+    Check(e.AliveHeadX<0&&e.AliveHeadState==0&&e.Groups[0].Creature.Target!=7,"head permission bypassed camera consent");
+    e.Inputs.Camera=true;e.Groups[0].Master=e.Groups[1].Master=0;e.MotionTestFrame(12,0.1);
+    Check(e.AliveHeadX<0&&e.AliveHeadState==5&&!e.Groups[0].Creature.Ready,"manual Off retained head steering");
+  }
+  static void FaceOnly() {
+    BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+    double reference=-1;
+    foreach(int rate in new int[] {5,60,144,240}) foreach(int selected in new int[] {0,1,2}) {
+      LampEngine e=new LampEngine();e.MotionTestInit("facetrack");e.Sys=null;
+      e.Inputs=new AliveOptions {Computer=false,Camera=true,HeadTracking=true,CameraMirror=false};
+      if(selected<2) e.Groups[1-selected].Effect="static";
+      e.SharedTestPalette(0,255,0,0);e.SharedTestPalette(1,0,0,255);
+      HeadWorker worker=new HeadWorker(delegate(ManualResetEvent stop){throw new Exception("face-only replay must not acquire devices");});
+      e.Head=worker;worker.State=3;
+      AliveAgent face=(AliveAgent)typeof(LampEngine).GetField("faceFollow",hidden).GetValue(e);
+      for(int i=0;i<rate*12;i++) {
+        worker.Latest=new HeadSample(0.1,0.4,0.2,0.3,RoomCamera.Clock(),1,true);e.MotionTestFrame(i/(double)rate,1.0/rate);
+      }
+      Check(face.Ready&&face.Goal==0&&face.Position<0.000001,"face-only did not reach edge");
+      if(reference<0) reference=face.Position;else Check(Math.Abs(reference-face.Position)<1e-12,"face-only rate/owner dependent");
+      Check(!e.Groups[0].Creature.Ready&&!e.Groups[1].Creature.Ready,"face-only ran Alive");
+      Check(e.Groups[0].PalR[0]==255&&e.Groups[1].PalB[0]==255,"face-only shared another palette");
+      double[] before=e.MotionTestColours();
+      // Oklab palette conversion has sub-0.002 encoded-channel roundoff.
+      Check(before[0]>1&&before[1]<0.002&&before[2]<0.002,"Keys lost own red palette: "+before[0]+","+before[1]+","+before[2]+" rate="+rate+" selection="+selected);
+      Check(before[12]<0.002&&before[13]<0.002&&before[14]>0.1,"Bar lost own blue palette");
+      double position=face.Position;worker.Latest=new HeadSample(0,0,0,0,RoomCamera.Clock(),0,false);
+      e.MotionTestFrame(20,0.2);Check(face.Position==position&&face.Goal==position&&face.Velocity==0,"missing face kept moving");
+      double[] held=e.MotionTestColours();e.Inputs.Computer=e.Inputs.Playback=e.Inputs.Microphone=true;
+      for(int i=0;i<40;i++) e.MotionTestFrame(21+i,1);
+      double[] quiet=e.MotionTestColours();
+      for(int i=0;i<quiet.Length;i++) Check(quiet[i]==held[i],"face-only animated without a face");
+      byte[] buffer=new byte[2048];int offset=0;
+      typeof(LampEngine).GetMethod("WriteFaceTrace",hidden).Invoke(e,new object[] {buffer,offset});
+      Check(buffer[0]==10&&buffer[1]=='F'&&buffer[2]=='1',"face-only trace absent");
+      e.Inputs.HeadTracking=false;e.MotionTestFrame(62,0);Check(!face.Ready&&e.AliveHeadX<0,"face-only opt-out retained position");
+      e.Inputs.HeadTracking=true;e.Inputs.Camera=false;e.MotionTestFrame(63,0);Check(!face.Ready,"face-only bypassed Camera consent");
+      e.Inputs.Camera=true;e.HeadPaused=true;e.MotionTestFrame(64,0);Check(!face.Ready,"face-only bypassed session pause");
+      e.HeadPaused=false;foreach(Zone g in e.Groups) g.Master=0;e.MotionTestFrame(65,0);Check(!face.Ready,"face-only bypassed master zero");
+      foreach(double value in e.MotionTestColours()) Check(value==0,"face-only raised manual Off");
+    }
+    Console.WriteLine("Lighting actual C# independent Face Tracking Frame/palettes/rates/loss/revocation/trace passed (synthetic)");
+  }
+  static void RangeAndControl() {
+    foreach(double width in new double[] {0.2,0.6}) foreach(int rate in new int[] {5,240})
+    foreach(bool mirror in new bool[] {false,true}) foreach(int owner in new int[] {0,1}) foreach(int side in new int[] {0,1}) {
+      LampEngine e=new LampEngine();e.MotionTestInit("alive");e.Sys=null;
+      e.Groups[1-owner].Effect="static";e.Inputs=new AliveOptions {Computer=false,Camera=true,HeadTracking=true,CameraMirror=mirror,BarFront=125};
+      HeadWorker worker=new HeadWorker(delegate(ManualResetEvent stop) {throw new Exception("synthetic tracking must not start detector");});
+      e.Head=worker;worker.State=3;double x=side==0?width*0.5:1-width*0.5;
+      for(int i=0;i<14*rate;i++) {
+        worker.Latest=new HeadSample(x,0.4,width,0.3,RoomCamera.Clock(),1,true);e.MotionTestFrame(i/(double)rate,1.0/rate);
+      }
+      double end=(side==1)!=mirror?1:0;
+      Check(System.Math.Abs(e.Groups[0].Creature.Goal-end)<1e-5&&System.Math.Abs(e.Groups[0].Creature.Position-end)<0.002,"actual Frame face edge did not reach keyboard tracking bound");
+      Check(System.Math.Abs(e.Groups[1].Creature.Goal-(0.25+0.5*end))<1e-5&&System.Math.Abs(e.Groups[1].Creature.Position-(0.25+0.5*end))<0.001,"actual Frame face edge did not reach bar front bound");
+      Check(e.AliveHeadX==x&&e.AliveHeadW==width&&e.Inputs.CameraMirror==mirror,"steering normalization rewrote sample/consent");
+      double before=e.Groups[0].Creature.Position;e.Inputs.HeadTracking=false;e.MotionTestFrame(15,1.0/240);
+      Check(e.Groups[0].Creature.Target!=7&&System.Math.Abs(e.Groups[0].Creature.Position-before)<0.001,"revocation snapped the edge pose or retained face target");
+    }
+    MethodInfo steer=typeof(AliveAgent).GetMethod("Steer",BindingFlags.Instance|BindingFlags.NonPublic);
+    foreach(int side in new int[] {0,1}) {
+      AliveAgent a=new AliveAgent();a.Mode=2;a.Target=7;a.Position=0.5;a.Goal=side;a.Velocity=side==0?0.18:-0.18;
+      double peak=a.Position;
+      for(int i=0;i<120*12;i++) {
+        steer.Invoke(a,new object[] {1.0/120,false,0.18});
+        Check(a.Position>=0&&a.Position<=1&&System.Math.Abs(a.Velocity)<=0.18,"actual PD pose/rate limit failed");
+        peak=side==0?System.Math.Max(peak,a.Position):System.Math.Min(peak,a.Position);
+      }
+      Check(System.Math.Abs(a.Position-a.Goal)<0.0001&&System.Math.Abs(peak-0.5)<0.04,"actual PD overshot reversal/failed to settle");
+      a.Goal=1-side;for(int i=0;i<120;i++) steer.Invoke(a,new object[] {1.0/120,false,0.18});
+      Check(System.Math.Abs(a.Position-side)>0.1,"actual PD accumulated edge wind-up");
+      a.Reset();Check(a.Position==0.5&&a.Velocity==0&&a.Target==0,"PD state survived reset");
+    }
+    Console.WriteLine("Lighting actual C# face travel normalization/front endpoints/mirror/PD/revocation passed (synthetic rectangles, both owners)");
+  }
+  // Probe the unmodified assembly on Windows with a blank, synthetic image.
+  // Unsupported OS/API is reported, not replaced by fabricated detections.
+  public static void ProbeOS(Assembly original) {
+    Exception failure=null;bool available=false;ManualResetEvent stop=new ManualResetEvent(false);
+    Thread thread=new Thread(delegate() {
+      IDisposable detector=null;
+      try {
+        Type type=original.GetType("WindowsHeadDetector",true);
+        detector=(IDisposable)Activator.CreateInstance(type,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,new object[] {stop},null);
+        Type frameType=original.GetType("HeadFrame",true);
+        object frame=Activator.CreateInstance(frameType,new object[] {new byte[137*111],137,111,0.0});
+        Array faces=(Array)type.GetMethod("Detect").Invoke(detector,new object[] {frame,stop});
+        Check(faces.Length==0,"Windows blank image invented faces");available=true;
+      } catch(Exception error) {
+        while(error is TargetInvocationException&&error.InnerException!=null) error=error.InnerException;
+        COMException com=error as COMException;
+        bool unsupported=error is NotSupportedException||error is DllNotFoundException||error is EntryPointNotFoundException||
+          com!=null&&(com.ErrorCode==unchecked((int)0x80040154)||com.ErrorCode==unchecked((int)0x80004001));
+        if(!unsupported) failure=error;
+      } finally {if(detector!=null) detector.Dispose();}
+    });
+    thread.IsBackground=true;thread.SetApartmentState(ApartmentState.MTA);thread.Start();
+    if(!thread.Join(10000)) {stop.Set();Check(thread.Join(3000),"Windows face API failed to finish cancellation");throw new Exception("Windows face API exceeded synthetic probe budget");}
+    stop.Close();if(failure!=null) throw new Exception("Windows synthetic face ABI probe failed",failure);
+    Console.WriteLine("Windows built-in face API synthetic blank-image probe: "+(available?"supported / no faces":"unsupported / opt-in fallback required")+"; no camera opened");
+  }
+  public static void Run() {
+    PixelsAndSelection();NativeABI();WorkerLifetime();ActualFrame();RangeAndControl();FaceOnly();
+    Console.WriteLine("Lighting actual C# face-position pixels/selection/WinRT ABI/worker/Frame regressions passed (synthetic only; no identity or physical capture)");
+  }
+}

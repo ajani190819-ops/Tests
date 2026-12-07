@@ -4,9 +4,10 @@ Every desktop application in this repository shares one calm, approachable, unif
 
 - **Project Hub** (`project-hub/ProjectHub.exe`, icon: `project-hub/hub.ico`)
 - **Bluetooth Guard** (`bluetooth-guard/BluetoothGuard.exe`, icon: `bluetooth-guard/btguard.ico`)
-- **Keyboard Lighting** (`keyboard-lighting/Tray.ps1` + `keyboard-lighting/ui_controls.cs.txt`, icon: `keyboard-lighting/app.ico`)
+- **Prism Lighting** (`keyboard-lighting/Tray.ps1` + `keyboard-lighting/ui_controls.cs.txt`, icon: `keyboard-lighting/app.ico`) — public Hub label; own-app branding unchanged. The owner removed the fresh-log edit prerequisite; this does not expand the current flicker-repair scope.
 - **Spatial HUD** (`docs/brand/spatial-hud.ico`)
-- **OrcaSlicer Plugins** (`docs/brand/orca-plugins.ico`)
+- **Undahang** (`docs/brand/undahang-wave-v1.ico`)
+- **Unlayered Infill** (`docs/brand/orca-plugins.ico`, unchanged legacy asset path)
 - **Arena Link Windows** (`arena-link-windows/`, icon: `arena-link-windows/assets/icon.ico`)
 
  Suite icon family preview: [`docs/brand/suite-icons-preview.png`](brand/suite-icons-preview.png) · Master suite emblem: [`docs/brand/suite-emblem.png`](brand/suite-emblem.png)
@@ -26,18 +27,20 @@ Every desktop application in this repository shares one calm, approachable, unif
 3. **Native Header Emblem Engine (One Source, No Forks):**
    - Native Win32 headers use [`shared/win32/suite_emblem.c`](../shared/win32/suite_emblem.c), included once by the app's unity-build root and called through a tiny app-local placement adapter.
    - The engine owns the analytic geometry, supersampled cache, thirty-second time helper, palette choice, alpha compositing, and cache release. Dark slate headers use the canonical Platinum-Ice/Soft-Sky gradient; light themes use the app's accessible accent-to-text gradient.
+   - Rotate at the destination's actual DPI-scaled size, map source/destination pixel centres consistently, and filter the pixel footprint: four quarter-pixel bilinear samples (16 source taps) from the 4x analytic cache. Merely increasing a point-sampled source does not antialias thin rotating strokes. The cache stays straight-alpha; filtering accumulates premultiplied colour and composites/rounds once, without a new per-frame allocation.
    - Header paint code must initialize a 32-bit DIB with `SuiteEmblemDibPixel(COL_BG)`, never a raw `COLORREF`. This preserves transparent compositing and prevents the opaque brown/gold square regression.
-   - A future native app adds an adapter and the source include; it must not copy SDF, cache, rotation, or pixel-blending math. Add the engine to that target's `TARGET_SHARED_SOURCES` build-cache entry too.
+   - A future native app adds an adapter and the source include; it must not copy SDF, cache, rotation, or pixel-blending math. Add the engine to that target's `TARGET_SHARED_SOURCES` build-cache entry too. All seven animated headers and App Review's static header use this path; no native app retains a legacy raster/rotation copy. Pixel/Windows verification boundaries: [shared emblem checks](../.agent/runbooks/test-suite-emblem.md).
 4. **Cohesive App Icon Suite (`tools/generate_suite_icons.py`):**
    - Every app icon is built on the **exact same brushed dark slate Windows 11 superellipse squircle** with a subtle recessed Tri-Spoke Core motif, soft top-left studio lighting, and a distinct per-app Fluent accent color:
      - **Project Hub:** Platinum-Ice & Soft Sky (`#93C5FD` / `#F8FAFC`) — full Tri-Spoke Core Medallion
      - **Bluetooth Guard:** Soft Cobalt-Sky (`#60A5FA` -> `#2563EB`) — rounded Bluetooth shield badge
-     - **Keyboard Lighting:** Soft Violet-Sky Aura (`#A78BFA` -> `#38BDF8` + warm amber underglow) — rounded keycap & lightbar glyph
+     - **Prism Lighting:** Soft Violet-Sky Aura (`#A78BFA` -> `#38BDF8` + warm amber underglow) — rounded keycap & lightbar glyph
      - **Spatial HUD:** Warm Amber-Gold (`#FDE68A` -> `#D97706`) — soft isometric 3D cube
-     - **OrcaSlicer Plugins:** Soft Mint-Emerald (`#6EE7B7` -> `#10B981`) — non-planar wave ribbons
+     - **Undahang:** Mint–Ice Cyan — abstract rising wave-overhang stroke with a shorter underside echo; owner-approved artwork, not a literal print sample
+     - **Unlayered Infill:** Soft Mint-Emerald (`#6EE7B7` -> `#10B981`) — existing three non-planar wave ribbons, unchanged
      - **Arena Link:** Soft Teal-Mint (`#5EEAD4` -> `#14B8A6`) — rounded interlocking link glyph
 5. **Calm, Natural Typography:**
-   - Use natural **Title Case** (`Project Hub`, `Bluetooth Guard`, `Keyboard Lighting`) and plain human sentences rather than shouty wide-spaced all-caps strings or raw `C:\Users\...` file paths.
+   - Use natural **Title Case** (`Project Hub`, `Bluetooth Guard`, `Prism Lighting`) and plain human sentences rather than shouty wide-spaced all-caps strings or raw `C:\Users\...` file paths.
 
 ---
 
@@ -70,3 +73,11 @@ python3 tools/generate_suite_icons.py
 ```
 
 This regenerates all multi-resolution `.ico` files (`256, 64, 48, 32, 24, 16` in 32-bit RGBA), PNG previews, `docs/brand/emblem.ico`, and `docs/brand/suite-icons-preview.png`. Recompile `ProjectHub.exe` and `BluetoothGuard.exe` afterward so their embedded `.rc` icon resources update inside the standalone `.exe` binaries too.
+
+Undahang's approved lossless source is `docs/brand/icon-undahang-wave-v1.png`.
+`build_icon_undahang` samples this RGBA master for each ICO frame; the generator
+never overwrites the approved source with an enlarged derivative. Other icons
+retain their existing analytic builders. Keep Undahang's two-stroke silhouette
+distinct from Unlayered Infill's three ribbons, preserve the transparent outer
+margin, and keep the shared native header emblem engine unchanged. The family
+preview grows with the icon list so new entries are not clipped off the sheet.

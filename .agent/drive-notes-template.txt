@@ -1,13 +1,15 @@
-Agent Notes - Tests repo (arena/e895b94f-tests)
+Agent Notes - Tests repo (active Arena branch)
 
-Drop anything here while the agent is working. At the start of every turn the agent reads this document before doing anything else.
+Append new requests at the bottom. Do not edit an acknowledged entry; append a correction.
 
-Good things to put here:
-- New requests or changed priorities
-- Bugs you noticed (what you saw, where, which app)
-- Screenshots described in words or attached to this doc
-- "skip X" / "do Y instead" corrections
+[NEW]
+Your request or correction
+[END]
 
----
+Use [URGENT] for changed priority. The agent checks at task start, between work batches,
+during background verification, and before publishing. Docs Saved is not Read.
+Only an explicit [READ] acknowledgement identifying the note means read, not implemented.
+Blocking tools cannot be interrupted instantly; no polling is promised after the active session.
+Use the Arena conversation to wake a new turn. Direct Agent Notes receipts stay separate.
 
-(Notes below - newest at the bottom)
+--- Live notes below (newest at the bottom) ---

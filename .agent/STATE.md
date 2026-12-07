@@ -1,80 +1,85 @@
 # Repository Current State
 
-**Active branch:** read with `git rev-parse --abbrev-ref HEAD`; never hardcode it.
-**Last updated:** 2026-11-16. Git is authoritative for implementation, tests,
-release records, and compact offline safety facts. Drive holds extended narrative.
+**Active branch:** `git branch --show-current`; never hardcode.
 
-## Released work
+## Owner / next
 
-- **Project Hub 2.8.56:** the Tri-Spoke tray, alerts, and default-on branch
-  discovery (5–60 minute retries; six-hour cache) remain. Remote probes pin a
-  release snapshot; Update appears only for changed local content. `Update Hub`
-  needs a verified newer build; tray-hidden Agent Notes can be revealed.
-- **Keyboard Lighting M4/M5:** the panel follows the 1%/30 ms glide without
-  echoing rounded samples to the engine and saves the settled level.
-- **Agent Notes waiting receipts:** implementation `ad9232009b9f38c287727123ddd404b204ce26e1`,
-  released by marker `5343e54`. The direct local outbox records **Saved** only
-  after the live receiver flushes `.agent/INBOX.md`, then **Read** only after an
-  agent checkpoint captured before that inbox read. A running app hides to the
-  Windows notification area and shows a native visual "agent is waiting" alert;
-  sound is persistent opt-in (default off), and no Run key/task/service is added.
-- **Shared Tri-Spoke engine:** `shared/win32/suite_emblem.c` is the sole native
-  renderer for Project Hub, Agent Notes, Audio Switcher, and Weather Radar.
-  Consumers use `SuiteEmblemDibPixel` for raw DIB backgrounds, own placement,
-  and release their shared cache at shutdown.
-- **Weather Radar rain watch:** implementation `1be38f40f8612835ac539b9958528231da1c854b`,
-  released by marker `59794dc`. A running Weather Radar hides to its notification
-  area on close and sends a native Windows shell alert only at **66%+ exact-point
-  ensemble odds in 3 hours**. The three-hour cooldown and persisted episode latch
-  suppress duplicates while rain is under way. Regional coverage odds never alert.
-- **Documentation archive:** full text for 29 human-facing files remains in
-  [Drive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk);
-  `39f71df` left compact Git stubs plus current changelogs, version anchors,
-  installers, tests, config, and runtime assets.
+Save/M4 confirmed. No additional log request. PrintScreen next.
 
-## Efficiency system and completed audit
+**Focus / monitor (20 IDs):**
+- **PLAN-01 CURRENT:** Save fixed; no more Config collection.
+  Wave0.0.58 default/fallback0.5/S127 cap; 0.0.53 history; wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
+  12V; PWM is not voltage conversion. Preview after Prism (native preferred/
+  separate acceptable); renumbering paused. Process-only; printer/filament
+  read-only, E manual/no autosave; controls visible.
+  `docs/ORCA-SETTINGS-SETUP.md`.
+- **APP-01 Owner-reported good:** Lighting Open fine; prior "nothing visible"; offscreen unproven.
+  `test-hub-open-to-front.md`.
+- **APP-03 CURRENT:** spin sharpness fixed; Windows appearance OPEN.
+  All7 spins16-tap; `test-suite-emblem.md`.
+  4K: `exports/tri-spoke-profile/`.
+- **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
+  Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
+- **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
+  not a security-policy diagnosis/change approval.
+- **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
+  Doing/State/Energy/Interest/Why + both Current/Destination lanes.
+  Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
+  effect intact.32-entry library; pre-gain RGB/own correction, X-only Bar
+  mirror. Full face/front bounds, damped PD/I0/revoke.
+  LED white/front/order/flicker OPEN. One Keys-owned creature; own gains/
+  Off; saved settings restore. Interest renews, not Energy; boredom internal.
+  CPU/GPU slow warmth, no heat guess; sound delays rest, not spikes.
+  Frozen223-param; Camera+face opt-in/2hits/750ms/pause/Stopping/
+  no-overlap. Computer ON; others OFF. Keep5..240/s, exact master/curve,
+  HID lock/pacing/PinGate/single-engine, ASCII/C#5.
+  Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
+  Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
+  Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
+  Export viewer; automatic current-slice preview OPEN.
+  Next: PrintScreen -> direction/LEDs -> acceptance.
+  Icons PAUSED; Hub backups/palettes; no whole effects.
 
-- Default agent orientation is `AGENTS.md`, this state file, and
-  `.agent/rules/execution.md`, plus a topic file only when needed. Generated
-  CODEMAP, Drive narrative, history, and topic facts are on demand.
-- `tools/check_context_budget.py`, run by `tools/check_all.py`, caps the four
-  orientation files at 15,000 total characters and forbids a mandatory CODEMAP
-  read. This reduces avoidable context without weakening focused review/tests.
-- The final size sweep removed six unreferenced byte-identical brand aliases;
-  regeneration now removes them too. The canonical spin/web assets and suite
-  icons remain unchanged, saving about 26 MiB per clone/download.
-- Repository audit: all tracked Python files compile; shell syntax, Windows
-  build, check suite, mutation suite, generated artifacts, and Git diff checks
-  pass. The Spatial HUD needs JDK 25; its GitHub workflow provisions it, while
-  this sandbox has no Java runtime, so an in-sandbox Gradle build is impossible.
+## Released / owner-reported good
 
-## Next approved work
+- **Hub:** Arena2.8.76/main2.8.56; APP-02 longevity/group/static good, spin/soak OPEN.
+  Keep placement/single-instance/update gates.
+- **BT-01:** use good. Keep Guard OFF + Auto ON
+  earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
+  address-only actions, enabled profiles, independent 5..60s retries, honest
+  colours. Pause/button wording recorded, not fixed or newly prioritized.
+- **APP-04:** AppReview0.1.0; no target input/config/launch. Hub/Guard120DPI
+  images/use good; fixture manual/unrun/CI deferred; approval!=execution.
+  Snipping OPEN; capture-key guard is not a fix. `test-windows-snipping.md`;
+  `test-app-review.md`.
+- **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
+  Keep exact-point odds/attribution/cache/staging.
+- **HUD-01:** owner-reported good. Source: Purple Panel,
+  not the original Classic Affine/Captured Mesh/World-Space Texture. Do not claim
+  those restored/tested or reopen scope without a decision. `test-spatial-hud-f5w.md`.
+- **ORCA-01/02/03:** prior approvals retained; new Wave feedback above does not
+  certify callbacks/exact output. T2/T3 have Infill 0.4.8 rewrites, not controls. Keep
+  independent plugins/APIs. ORCA-04/05 research stays PARKED, not approved.
+- **NAME-01:** naming good (Hub Weather Report/Prism Lighting, Undahang0.0.52);
+  own lighting brand unchanged. Keep Wave package/capabilities/presets/aliases
+  and Infill/Guard names.
+- **PLAN-01:** retain20 IDs/APP-05; missing-request reconciliation OPEN.
+  **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 
-1. Weather Radar five-day planner: equal rain, temperature, cloud, and wind
-   daily categories; selected day/category gives hourly detail, compact trend,
-   and plain-English reading. Rain remains primary; exact ensemble odds stay
-   distinct from regional coverage; humidity stays supporting.
-3. Keyboard Lighting only against a fresh owner `engine.log`; preserve its
-   exclusive-lock, pacing, and single-engine safeguards.
+## Safety / delivery
 
-## Offline safety facts
-
-- `.agent/RELEASED` blesses one finished implementation SHA. Move it only in a
-  second release-marker commit after build/check success; remote probes/downloads
-  resolve that commit, not an unfinished tip.
-- Never show a current app's Update action or an unnecessary Update Hub control.
-  Close and verify an app stopped before replacing its EXE.
-- Preserve Weather Radar attribution, local cache, async worker/UI handoff, and
-  zoom-8-to-7 tile fallback. Late forecast/ensemble replies are generation-gated
-  and must never overwrite a newly selected place.
-- Every behavioral change needs focused regression coverage and a mutation entry.
-  Before commit run `python3 tools/build_windows.py && python3 tools/check_all.py`;
-  run `python3 tools/mutate.py` for behavioral work and regenerate the code map
-  after mapped C/Python layout changes.
-
-## Git / Drive boundary
-
-Git retains code, build/runtime inputs, tests, safety/release facts, current
-state, and concise public entry points. Drive is extensive readable orientation,
-history, product narrative, and the documentation archive. Update Drive only
-from verified Git; it never overrides Git.
+- Guard Windows225/no-UAC history is no malware/false-positive/resolution verdict.
+  Do not retry blocked launch, Allow/Restore,
+  exclude, disable security, repackage to evade detection, bypass policy or elevate
+  to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
+- Notes: paired; original16 Saved/Read; two new notes Read.
+  Hub Open repair; owner desktop OPEN. Queues/keys retained; `agent-notes/README.md`.
+  User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
+- One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
+  `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
+- `.agent/RELEASED` moves only in a second commit blessing verified work;
+  download that SHA. Current apps never offer Update; prove stopped
+  before EXE replacement. No main merge/force-push/workflow-permission bypass.
+- Gates: `AGENTS.md`; HUD JDK25. Sync Guide/Master, no source/raw-owner mirrors.
+  Matrices are reference, not rerun requests.
+  Context<=15,000; map/Drive on demand.

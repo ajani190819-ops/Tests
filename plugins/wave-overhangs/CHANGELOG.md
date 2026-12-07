@@ -1,6 +1,88 @@
-# Changelog — Wave Overhangs
+# Changelog — Undahang
 
-The in-app Check setup view carries these three current releases. Full version history is preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk).
+The Plugins → Config page and Check setup report carry the three newest releases. Orca's native Changelog tab is cloud-backed and is not populated by these local .py installs. Full version history is preserved below and in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk).
+
+## 0.0.58 — 2026-11-16
+
+* Sets the shipped fan request and missing/invalid-value fallbacks explicitly
+  to 0.5 (50%), instead of auto/full-duty fallback. The existing code-level
+  ceiling still limits primary M106 output to S127 without a settings save,
+  including legacy higher/auto values, original commands and restoration.
+* Keeps lower/off requests and other fan channels intact; profiles and saved
+  settings are not forcibly overwritten. Wall/toolpath safeguards are retained.
+* The owner reports Save still does not work after 0.0.57. It remains unresolved;
+  this is the requested built-in fan workaround, not another Save-fix claim.
+* Adds real temporary-file export regressions with config saves refused or
+  raising, plus explicit-default/fallback checks. Native Orca persistence,
+  wiring, physical print quality and curl causation are not certified.
+
+## 0.0.57 — 2026-11-16
+
+* Fixes Save plugin settings in Orca's sandbox: a direct button click sends
+  the config instead of waiting for a form-submit event the host blocks.
+* Applies to both existing capability Config pages and global/preset scopes.
+  Keeps typed/unknown values, validation, read-only checks and host acknowledgments;
+  preset overrides still require saving the preset in Orca.
+* Adds actual-click regressions and browser checks using the pinned host
+  JavaScript bridge. Browser round trips use a simulated native store, not
+  native Orca disk-persistence or physical-print acceptance. Print behavior,
+  fan/wall safeguards, tuning defaults, setup permissions and identities stay unchanged.
+
+## 0.0.56 — 2026-11-16
+
+* Adds Changelog — recent changes directly to Plugins → Config, with the
+  installed version and a jump link on both existing capability pages.
+* Displays the newest three entries from this changelog as read-only text,
+  including without a configuration bridge. Check setup notes and the
+  Description's current-release summary stay synchronized from the same file.
+* Makes the local .py/cloud-backed native Changelog-tab limitation explicit.
+  No toolpath, fan, tuning-default, preset or capability-identity changes;
+  automated source/DOM coverage is not a native Orca visibility test.
+
+## 0.0.55 — 2026-11-16
+
+* Keeps speed-segmented overhanging walls intact after the waves: standalone
+  G0/G1 F changes no longer split a continuous wall's retract/wipe feature.
+* Matches copied wall retraction to the source entry state, carries that
+  state between moved walls, and primes at the wave resume point. Preserves
+  original wall commands, entry/exit feed and net extrusion without leaving
+  a ghost retract/wipe cycle at the old seam.
+* Refuses unknown firmware/tool retraction state, mixed XY/E retract plumbing,
+  unbalanced primes, unsafe feeds and absolute/nonprimed insertion points.
+* The owner's older 0.0.53 output confirms the missed speed-segmented case.
+  Exact wall-block diagnostics and synthetic fresh-export checks are not a
+  new owner export, native-host trial or physical print/curl acceptance.
+  The existing S127 primary fan ceiling and preset read-only policy remain.
+
+## 0.0.54 — 2026-11-16
+
+* Moves eligible whole overhanging wall loops after the waves even when only
+  a small portion of the loop is unsupported; removes the 25%-of-loop blind spot.
+* Caps enabled export-pass primary part-fan M106 requests at S127 (below 50%
+  of 255): Auto, explicit values, restoration and original slicer commands.
+  Lower/off requests survive; unrelated fan channels are not changed.
+* Preserves layer Z, balanced retract/wipe plumbing, final wipe XY and modal
+  feed at wall handoffs. Unsupported fan syntax/write failures refuse export
+  rather than reporting an uncapped success.
+* PWM duty is NOT voltage conversion or 12 V fan protection. Curl's cause and
+  the owner's exact failing strand remain unconfirmed; no physical fix claimed.
+
+## 0.0.53 — 2026-11-16
+
+* Adds a grouped settings form with every tuning control visible, units,
+  inline guidance, explicit global/preset scope and a value-preserving JSON fallback.
+* Settings guide and setup check report active prerequisites without inventing
+  universal process fixes. Printer/filament profiles remain read-only; no
+  selection rewiring, automatic preset saves or toolpath experiments.
+* Labels backed-up guide values honestly and keeps engines, tuning defaults,
+  identities and slicing callbacks unchanged. No native UI/print claim.
+
+## 0.0.52 — 2026-11-16
+
+* Introduces Undahang branding in the description, setup report and logs while
+  preserving the Wave Overhangs package/capability identities used by presets.
+* Keeps Python/storage paths, settings recovery, output stamps, attribution and
+  all toolpath behavior unchanged; Unlayered Infill stays separate.
 
 ## 0.0.51 — 2026-10-20
 

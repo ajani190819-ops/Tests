@@ -56,11 +56,13 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
     radioOn = g_radioOn;
     if (count > 0) memcpy(snap, g_devices, sizeof(DeviceEntry) * (size_t)count);
     LeaveCriticalSection(&g_lock);
-    int visCount = 0;
+    int visCount = 0, trustedCount = 0, reviewCount = 0;
     for (int i = 0; i < count; i++) {
-        if (!snap[i].visible) continue;
+        if (!DeviceIsListed(&snap[i])) continue;
         visCount++;
-        if (!snap[i].allowAuto) blockedCount++;
+        if (DeviceNeedsReview(&snap[i])) reviewCount++;
+        if (snap[i].visible) trustedCount++;
+        if (snap[i].denied || (snap[i].visible && !snap[i].allowAuto)) blockedCount++;
     }
 
     /* Header Suite Tri-Spoke Core Emblem + natural title + calm subtitle */
@@ -94,11 +96,13 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
 
     wchar_t subHdr[96];
     if (!g_guardOn)
-        wcsncpy(subHdr, L"Trusted-device rules paused; unknown links still blocked", 95);
+        wcsncpy(subHdr, L"Guard paused; explicitly denied links stay blocked", 95);
     else if (!radioOn)
         wcsncpy(subHdr, L"Bluetooth radio is off", 95);
+    else if (reviewCount)
+        _snwprintf(subHdr, 95, L"%d paired device(s) need your decision", reviewCount);
     else
-        _snwprintf(subHdr, 95, L"Audio protection  \x00B7  %d protected (%d trusted)", blockedCount, visCount);
+        _snwprintf(subHdr, 95, L"Audio protection  \x00B7  %d protected (%d trusted)", blockedCount, trustedCount);
 
     SelectObject(mem, fSub);
     SetTextColor(mem, COL_TELEMETRY);
@@ -110,7 +114,7 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
     /* Scrollable device cards region */
     int listTop = headerH + S(14, dpi);
     int listBottom = footerTop;
-    int cardH = S(82, dpi);
+    int cardH = S(108, dpi);
     int gap = S(11, dpi);
     g_contentH = visCount * (cardH + gap);
     int maxScroll = g_contentH - (listBottom - listTop);
@@ -131,32 +135,25 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
         SelectObject(mem, fBody);
         SetTextColor(mem, COL_MUTED);
         RECT er = { emptyR.left + S(24, dpi), emptyR.top, emptyR.right - S(18, dpi), emptyR.bottom };
-        DrawTextW(mem, L"No trusted devices yet. Connect a paired device in Windows Bluetooth Settings; it appears only after that connection.",
+        DrawTextW(mem, L"No saved Bluetooth devices found. Pair your earbuds in Windows Settings, then click Refresh.",
                   -1, &er, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     } else {
         int y = listTop - g_scrollY;
         for (int i = 0; i < count; i++) {
             DeviceEntry *d = &snap[i];
-            /* hidden entries take no row space - the hit index below stays
-               the raw snapshot index so clicks still land correctly */
-            if (!d->visible) continue;
+            /* Review candidates are visible but are not trusted. Bind every
+               action to the painted address, never the mutable array index. */
+            if (!DeviceIsListed(d)) continue;
             RECT cr = { M, y, M + CW, y + cardH };
             if (cr.bottom >= listTop && cr.top <= listBottom) {
                 SmoothRoundRect(px, W, H, &cr, (float)S(10, dpi), COL_CARD, COL_BORDER, listTop, listBottom);
 
-                COLORREF barCol = COL_IDLE_SLATE, tagFg = COL_MUTED, tagBg = COL_PILL_MUTED;
-                const wchar_t *tagTxt = L"Auto On";
-                if (d->connected) {
-                    barCol = COL_GOOD; tagFg = COL_GOOD; tagBg = COL_GOOD_BG;
-                    tagTxt = !d->allowAuto ? L"Manual Session" : L"Connected";
-                } else if (!d->allowAuto) {
-                    barCol = COL_ACCENT; tagFg = COL_ACCENT; tagBg = COL_ACCENT_BG;
-                    tagTxt = L"Phone Safe";
-                }
+                BtDeviceVisual visual;
+                DescribeDevice(d, radioOn, GetTickCount64(), &visual);
 
                 /* Soft rounded left accent capsule + Suite Bluetooth icon */
                 RECT barRc = { cr.left + S(1, dpi), cr.top + S(16, dpi), cr.left + S(5, dpi), cr.bottom - S(16, dpi) };
-                SmoothRoundRect(px, W, H, &barRc, (float)S(2, dpi), barCol, barCol, listTop, listBottom);
+                SmoothRoundRect(px, W, H, &barRc, (float)S(2, dpi), visual.statusFg, visual.statusFg, listTop, listBottom);
                 if (hCardIco) {
                     DrawIconEx(mem, cr.left + S(18, dpi), (cr.top + cr.bottom - cardIcoSz) / 2,
                                hCardIco, cardIcoSz, cardIcoSz, 0, NULL, DI_NORMAL);
@@ -164,12 +161,12 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
 
                 /* Top-right smooth status pill */
                 DrawStatusTag(mem, px, W, H, fBadge, cr.right - S(16, dpi), cr.top + S(11, dpi),
-                              tagTxt, tagFg, tagBg, dpi, listTop, listBottom);
+                              visual.status, visual.statusFg, visual.statusBg, dpi, listTop, listBottom);
 
                 /* Clean natural-case device name */
                 SelectObject(mem, fCard);
                 SetTextColor(mem, COL_TEXT);
-                RECT nr = { cr.left + S(72, dpi), cr.top + S(13, dpi), cr.right - S(176, dpi), cr.top + S(37, dpi) };
+                RECT nr = { cr.left + S(72, dpi), cr.top + S(13, dpi), cr.right - S(196, dpi), cr.top + S(37, dpi) };
                 DrawTextW(mem, d->name, -1, &nr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 
                 /* Right bottom controls: smooth pill switch [Auto-Connect] + rounded [Connect / Disconnect] */
@@ -179,36 +176,32 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
                 RECT autoTogR  = { connBtnR.left - S(156, dpi), btnTopY, connBtnR.left - S(8, dpi), btnBottomY };
                 RECT forgetR   = { autoTogR.left - S(96, dpi), btnTopY, autoTogR.left - S(8, dpi), btnBottomY };
 
-                const wchar_t *subTxt = NULL;
-                if (d->connected && !d->allowAuto)
-                    subTxt = L"Connected manually  \x00B7  Re-locks after disconnect";
-                else if (d->connected)
-                    subTxt = L"Connected audio session";
-                else if (!d->allowAuto)
-                    subTxt = L"Auto-connect off  \x00B7  Click Connect anytime";
-                else
-                    subTxt = L"Auto-connect on  \x00B7  Connects automatically in range";
-
+                /* Full-width observation line, then a separate saved preference.
+                   Status never substitutes Auto-on/paused for a real connection. */
                 SelectObject(mem, fBody);
                 SetTextColor(mem, COL_MUTED);
-                RECT sr = { cr.left + S(72, dpi), cr.top + S(39, dpi), forgetR.left - S(14, dpi), cr.bottom - S(12, dpi) };
-                DrawTextW(mem, subTxt, -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                RECT sr = { cr.left + S(72, dpi), cr.top + S(38, dpi), cr.right - S(16, dpi), cr.top + S(60, dpi) };
+                DrawTextW(mem, visual.detail, -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                SetTextColor(mem, visual.preferenceFg);
+                RECT pr = { cr.left + S(72, dpi), btnTopY, forgetR.left - S(14, dpi), btnBottomY };
+                DrawTextW(mem, visual.preference, -1, &pr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 
                 int hitAuto = g_hitCount;
-                AddHit(autoTogR, HIT_DEV_AUTO_TOGGLE, i);
+                AddDeviceHit(autoTogR, HIT_DEV_AUTO_TOGGLE, d->address, listTop, listBottom);
                 DrawPillToggle(mem, px, W, H, fBtn, autoTogR, L"Auto-Connect",
                                d->allowAuto, g_hoverIdx == hitAuto, dpi, listTop, listBottom);
 
                 int hitConn = g_hitCount;
-                AddHit(connBtnR, HIT_DEV_CONNECT_BTN, i);
+                AddDeviceHit(connBtnR, HIT_DEV_CONNECT_BTN, d->address, listTop, listBottom);
                 DrawActionBtn(mem, px, W, H, fBtn, connBtnR,
-                              d->connected ? L"Disconnect" : L"Connect",
-                              d->connected ? 2 : 3,
+                              !d->visible ? L"Accept" : (d->connected ? L"Disconnect" : L"Connect"),
+                              d->visible && d->connected ? 2 : 3,
                               g_hoverIdx == hitConn, dpi, listTop, listBottom);
 
                 int hitForget = g_hitCount;
-                AddHit(forgetR, HIT_DEV_FORGET_BTN, i);
-                DrawActionBtn(mem, px, W, H, fBtn, forgetR, L"Forget", 2,
+                AddDeviceHit(forgetR, DeviceNeedsReview(d) ? HIT_DEV_DENY_BTN : HIT_DEV_FORGET_BTN,
+                             d->address, listTop, listBottom);
+                DrawActionBtn(mem, px, W, H, fBtn, forgetR, DeviceNeedsReview(d) ? L"Deny" : L"Forget", 2,
                               g_hoverIdx == hitForget, dpi, listTop, listBottom);
             }
             y += cardH + gap;
@@ -254,7 +247,7 @@ static void RenderWindow(HWND hwnd, HDC targetDc) {
 static void HandleHitClick(int hitIdx) {
     if (hitIdx < 0 || hitIdx >= g_hitCount) return;
     int kind = g_hits[hitIdx].kind;
-    int di   = g_hits[hitIdx].index;
+    ULONGLONG target = g_hits[hitIdx].address;
 
     if (kind == HIT_TOGGLE_GUARD) {
         g_guardOn = !g_guardOn;
@@ -273,14 +266,16 @@ static void HandleHitClick(int hitIdx) {
     } else if (kind == HIT_DEV_AUTO_TOGGLE) {
         ULONGLONG addr = 0;
         wchar_t dkind[16] = L"Audio", dname[128] = L"", dmac[24] = L"";
-        BOOL nowAllow = TRUE, wasConn = FALSE;
+        BOOL nowAllow = FALSE, wasConn = FALSE, valid = FALSE;
         EnterCriticalSection(&g_lock);
-        if (di >= 0 && di < g_devCount && g_devices[di].visible && !g_devices[di].forgotten) {
+        int di = FindDeviceIndexByAddress(target);
+        if (di >= 0 && DeviceIsListed(&g_devices[di])) {
             DeviceEntry *d = &g_devices[di];
-            d->allowAuto = !d->allowAuto;
-            d->sessionAllowed = FALSE;
-            d->seenConnected = FALSE;
-            nowAllow = d->allowAuto;
+            valid = TRUE;
+            nowAllow = !d->allowAuto;
+            /* Turning Auto-Connect on is an explicit approval, not scan trust. */
+            ApproveDevice(d, nowAllow, GetTickCount64());
+            if (!nowAllow) d->sessionAllowed = FALSE;
             wasConn = d->connected;
             addr = d->address;
             wcsncpy(dkind, d->kind, 15);
@@ -288,43 +283,73 @@ static void HandleHitClick(int hitIdx) {
             wcsncpy(dmac, d->mac, 23);
         }
         LeaveCriticalSection(&g_lock);
-        SaveRules();
-        if (!nowAllow && wasConn && g_guardOn) {
-            EnqueueWork(1, addr, dmac, dkind, dname);
+        if (valid) {
+            SaveRules();
+            if (nowAllow && !wasConn) EnqueueWork(2, addr, dmac, dkind, dname);
+            else if (!nowAllow && wasConn && g_guardOn) EnqueueWork(4, addr, dmac, dkind, dname);
+            ReleaseSemaphore(g_qSem, 1, NULL);
         }
         InvalidateRect(g_hwnd, NULL, FALSE);
     } else if (kind == HIT_DEV_CONNECT_BTN) {
         ULONGLONG addr = 0;
         wchar_t dkind[16] = L"Audio", dname[128] = L"", dmac[24] = L"";
-        BOOL wasConn = FALSE, valid = FALSE;
+        BOOL changed = FALSE;
+        int op = 0;
         EnterCriticalSection(&g_lock);
-        if (di >= 0 && di < g_devCount && g_devices[di].visible && !g_devices[di].forgotten) {
+        int di = FindDeviceIndexByAddress(target);
+        if (di >= 0 && DeviceIsListed(&g_devices[di])) {
             DeviceEntry *d = &g_devices[di];
-            valid = TRUE;
-            wasConn = d->connected;
             addr = d->address;
             wcsncpy(dkind, d->kind, 15);
             wcsncpy(dname, d->name, 127);
             wcsncpy(dmac, d->mac, 23);
-            if (wasConn) {
-                d->sessionAllowed = FALSE;
-                d->seenConnected = FALSE;
-                d->connected = FALSE;
+            if (!d->visible || d->denied) {
+                /* Accept keeps a live link, or connects a disconnected pair.
+                   It does not turn on future automatic connections. */
+                ApproveDevice(d, FALSE, GetTickCount64());
+                changed = TRUE;
+                op = d->connected ? 0 : 2;
+            } else if (d->connected) {
+                SetManualConnectionChoice(d, FALSE, GetTickCount64());
+                op = 1;
             } else {
-                d->sessionAllowed = TRUE;
-                d->seenConnected = FALSE;
-                d->sessionStartTick = GetTickCount64();
+                SetManualConnectionChoice(d, TRUE, GetTickCount64());
+                op = 2;
             }
         }
         LeaveCriticalSection(&g_lock);
-        if (valid) EnqueueWork(wasConn ? 1 : 2, addr, dmac, dkind, dname);
+        if (changed) SaveRules();
+        if (op) EnqueueWork(op, addr, dmac, dkind, dname);
+        ReleaseSemaphore(g_qSem, 1, NULL);
+        InvalidateRect(g_hwnd, NULL, FALSE);
+    } else if (kind == HIT_DEV_DENY_BTN) {
+        ULONGLONG addr = 0;
+        wchar_t dkind[16] = L"Audio", dname[128] = L"", dmac[24] = L"";
+        BOOL valid = FALSE;
+        EnterCriticalSection(&g_lock);
+        int di = FindDeviceIndexByAddress(target);
+        if (di >= 0 && DeviceNeedsReview(&g_devices[di])) {
+            DeviceEntry *d = &g_devices[di];
+            addr = d->address;
+            wcsncpy(dkind, d->kind, 15);
+            wcsncpy(dname, d->name, 127);
+            wcsncpy(dmac, d->mac, 23);
+            DenyDevice(d);
+            valid = TRUE;
+        }
+        LeaveCriticalSection(&g_lock);
+        if (valid) {
+            SaveRules();
+            EnqueueWork(4, addr, dmac, dkind, dname);
+        }
         InvalidateRect(g_hwnd, NULL, FALSE);
     } else if (kind == HIT_DEV_FORGET_BTN) {
         ULONGLONG addr = 0;
         wchar_t dkind[16] = L"Audio", dname[128] = L"", dmac[24] = L"";
         BOOL valid = FALSE;
         EnterCriticalSection(&g_lock);
-        if (di >= 0 && di < g_devCount && g_devices[di].visible && !g_devices[di].forgotten) {
+        int di = FindDeviceIndexByAddress(target);
+        if (di >= 0 && DeviceIsListed(&g_devices[di])) {
             DeviceEntry *d = &g_devices[di];
             valid = TRUE;
             addr = d->address;
@@ -333,12 +358,15 @@ static void HandleHitClick(int hitIdx) {
             wcsncpy(dmac, d->mac, 23);
             d->visible = FALSE;   /* drop it from every surface at once */
             d->forgotten = TRUE;  /* persisted tombstone blocks stale OS history */
+            d->denied = FALSE;
             d->transient = FALSE;
             d->connected = FALSE;
             d->allowAuto = FALSE;
             d->sessionAllowed = FALSE;
             d->seenConnected = FALSE;
             d->blockPending = FALSE;
+            d->autoPaused = FALSE;
+            ResetConnectRequest(d);
         }
         LeaveCriticalSection(&g_lock);
         if (valid) {
@@ -385,21 +413,31 @@ static BOOL ApplyHubExit(void) {
 }
 
 static void ShowTrayMenu(void) {
+    if (g_trayMenuTracking) return;
+    g_trayMenuTracking = TRUE;
     HMENU hMenu = CreatePopupMenu();
+    if (!hMenu) { g_trayMenuTracking = FALSE; return; }
+    ZeroMemory(g_trayDeviceAddresses, sizeof(g_trayDeviceAddresses));
     AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, L"Open Bluetooth Guard");
     AppendMenuW(hMenu, MF_STRING | (g_guardOn ? MF_CHECKED : 0), IDM_TRAY_PAUSE, L"Guard Enabled");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, NULL);
 
     EnterCriticalSection(&g_lock);
-    for (int i = 0; i < g_devCount && i < 20; i++) {
+    int shown = 0, review = 0;
+    for (int i = 0; i < g_devCount; i++) {
+        if (DeviceNeedsReview(&g_devices[i])) review++;
+        if (shown >= 20) continue;
         if (!g_devices[i].visible || g_devices[i].forgotten) continue;
         wchar_t label[300];
         _snwprintf(label, 299, L"%s  %s",
                    g_devices[i].connected ? L"Disconnect" : L"Connect",
                    g_devices[i].name);
-        AppendMenuW(hMenu, MF_STRING, IDM_TRAY_DEV0 + i, label);
+        g_trayDeviceAddresses[shown] = g_devices[i].address;
+        AppendMenuW(hMenu, MF_STRING, IDM_TRAY_DEV0 + shown, label);
+        shown++;
     }
     LeaveCriticalSection(&g_lock);
+    if (review) AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, L"Review paired devices awaiting approval");
 
     AppendMenuW(hMenu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(hMenu, MF_STRING, IDM_TRAY_QUIT, L"Quit Bluetooth Guard");
@@ -409,9 +447,11 @@ static void ShowTrayMenu(void) {
     SetForegroundWindow(g_hwnd);
     TrackPopupMenu(hMenu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, g_hwnd, NULL);
     DestroyMenu(hMenu);
+    g_trayMenuTracking = FALSE;
 }
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (HandleHubPanelReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = FALSE;
         BluetoothTraySync();
@@ -419,6 +459,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     switch (msg) {
     case WM_CREATE:
+        EnableHubPanelReveal(hwnd);
         ApplyModernWindowFrame(hwnd);
         SetTimer(hwnd, 1, 700, NULL);
         SetTimer(hwnd, 3, 50, NULL);    /* emblem spin repaint */
@@ -475,8 +516,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_COMMAND: {
         int id = LOWORD(wp);
         if (id == IDM_TRAY_OPEN) {
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-            SetForegroundWindow(hwnd);
+            RevealPanel(hwnd);
         } else if (id == IDM_TRAY_PAUSE) {
             g_guardOn = !g_guardOn;
             SaveRules();
@@ -485,12 +525,13 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_quitting = TRUE;
             DestroyWindow(hwnd);
         } else if (id >= IDM_TRAY_DEV0 && id < IDM_TRAY_DEV0 + MAX_DEVICES) {
-            int di = id - IDM_TRAY_DEV0;
+            ULONGLONG target = g_trayDeviceAddresses[id - IDM_TRAY_DEV0];
             ULONGLONG addr = 0;
             wchar_t dkind[16] = L"Audio", dname[128] = L"", dmac[24] = L"";
             BOOL wasConn = FALSE, valid = FALSE;
             EnterCriticalSection(&g_lock);
-            if (di < g_devCount && g_devices[di].visible && !g_devices[di].forgotten) {
+            int di = FindDeviceIndexByAddress(target);
+            if (di >= 0 && di < g_devCount && g_devices[di].visible && !g_devices[di].forgotten && !g_devices[di].denied) {
                 DeviceEntry *d = &g_devices[di];
                 valid = TRUE;
                 wasConn = d->connected;
@@ -498,14 +539,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 wcsncpy(dkind, d->kind, 15);
                 wcsncpy(dname, d->name, 127);
                 wcsncpy(dmac, d->mac, 23);
-                if (wasConn) {
-                    d->sessionAllowed = FALSE;
-                    d->seenConnected = FALSE;
-                } else {
-                    d->sessionAllowed = TRUE;
-                    d->seenConnected = FALSE;
-                    d->sessionStartTick = GetTickCount64();
-                }
+                SetManualConnectionChoice(d, !wasConn, GetTickCount64());
             }
             LeaveCriticalSection(&g_lock);
             if (valid) EnqueueWork(wasConn ? 1 : 2, addr, dmac, dkind, dname);
@@ -525,8 +559,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (ApplyHubExit()) return 0;
         CheckForegroundManualIntent();
         if (g_showEvent && WaitForSingleObject(g_showEvent, 0) == WAIT_OBJECT_0) {
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-            SetForegroundWindow(hwnd);
+            RevealPanel(hwnd);
         }
         WriteHeartbeat();
         return 0;
@@ -542,6 +575,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         /* Clear active sessions & disconnect guarded earbuds before Restart / Fast Startup hibernate */
         InterlockedExchange64(&g_manualGraceUntil, 0);
         EnterCriticalSection(&g_lock);
+        g_suspendAutoConnect = (msg != WM_ENDSESSION || wp != 0);
         for (int i = 0; i < g_devCount; i++) {
             g_devices[i].sessionAllowed = FALSE;
             g_devices[i].seenConnected = FALSE;
@@ -554,6 +588,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == PBT_APMSUSPEND) {
             InterlockedExchange64(&g_manualGraceUntil, 0);
             EnterCriticalSection(&g_lock);
+            g_suspendAutoConnect = TRUE;
             for (int i = 0; i < g_devCount; i++) {
                 g_devices[i].sessionAllowed = FALSE;
                 g_devices[i].seenConnected = FALSE;
@@ -561,6 +596,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             LeaveCriticalSection(&g_lock);
             DisconnectGuardedDevicesNow();
         } else if (wp == PBT_APMRESUMEAUTOMATIC || wp == PBT_APMRESUMESUSPEND) {
+            EnterCriticalSection(&g_lock);
+            g_suspendAutoConnect = FALSE;
+            LeaveCriticalSection(&g_lock);
             InterlockedExchange64(&g_manualGraceUntil, 0);
             ArmFastBurstWindow(30000ULL);
             ReleaseSemaphore(g_qSem, 1, NULL);
@@ -569,8 +607,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_TRAYICON:
         if (lp == WM_LBUTTONDBLCLK || lp == WM_LBUTTONUP) {
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-            SetForegroundWindow(hwnd);
+            RevealPanel(hwnd);
         } else if (lp == WM_RBUTTONUP || lp == WM_CONTEXTMENU) {
             ShowTrayMenu();
         }
@@ -592,6 +629,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        ReleaseBluetoothGuardEmblem();
+        EnterCriticalSection(&g_lock);
+        g_suspendAutoConnect = TRUE;
+        LeaveCriticalSection(&g_lock);
         UnregisterBluetoothNotifications();
         if (g_trayVisible) Shell_NotifyIconW(NIM_DELETE, &g_nid);
         g_trayVisible = FALSE;
@@ -647,6 +688,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     HANDLE hMutex = CreateMutexW(NULL, TRUE, SINGLE_MUTEX_NAME);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         if (!silent) {
+            HWND running = FindWindowW(L"TestsBluetoothGuardModernWnd", NULL);
+            DWORD pid = 0;
+            if (running) GetWindowThreadProcessId(running, &pid);
+            if (pid) AllowSetForegroundWindow(pid);
             HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
             if (ev) { SetEvent(ev); CloseHandle(ev); }
         }
@@ -704,9 +749,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     HANDLE hThread = CreateThread(NULL, 0, WorkerThread, NULL, 0, NULL);
 
     if (!silent) {
-        ShowWindow(g_hwnd, SW_SHOWNORMAL);
+        RevealPanel(g_hwnd);
         UpdateWindow(g_hwnd);
-        SetForegroundWindow(g_hwnd);   /* an explicit Open must take focus */
     }
 
     MSG msg;

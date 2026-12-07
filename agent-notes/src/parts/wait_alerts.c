@@ -6,15 +6,6 @@
    notification policy, so the UI calls the state "alert shown", never an
    impossible guarantee that a disconnected/sleeping device displayed it. */
 
-typedef struct {
-    int linkFound;
-    int statusOk;
-    int waiting;
-    wchar_t waitId[80];
-    wchar_t readReceipts[HIST_MAX][80];
-    int readCount;
-} StatusPollResult;
-
 /* The unified Project Hub icon is opt-in by presence, not a new startup
    facility. If Hub is not running (or it crashes), this app restores its own
    normal tray fallback on the next watcher tick. */
@@ -70,6 +61,7 @@ static void AgentNotesTrayRemove(void) {
    when it owns the tray. No question text or note content crosses this local
    handoff. The legacy Agent Notes icon still alerts whenever Hub is absent. */
 static void PublishHubWaitRelay(const wchar_t *waitId) {
+    if (!g_storageReady) return;
     WritePrivateProfileStringW(L"HubRelay", L"WaitId", waitId ? waitId : L"", g_cfgPath);
 }
 
@@ -107,115 +99,212 @@ static void ShowAgentNotesTrayMenu(HWND hwnd) {
     PostMessageW(hwnd, WM_NULL, 0, 0);
 }
 
-static int JsonBoolTrue(const char *json, const char *field) {
-    char needle[64];
-    _snprintf(needle, sizeof(needle) - 1, "\"%s\":true", field);
-    needle[sizeof(needle) - 1] = '\0';
-    return json && strstr(json, needle) != NULL;
-}
+/* ---------------- UI-owned single-flight coordinator ---------------- */
+static HANDLE g_networkThread = NULL;
+static HANDLE g_networkStop = NULL;
+static StatusPollResult *g_networkJob = NULL;
+static int g_flushRequested = 0;
+static int g_receiptCursor = 0;
+static ULONGLONG g_discoveryAt = 0, g_retryNotBefore = 0;
+static wchar_t g_discoveryBranch[64] = L"";
+static NotesConnectionIssue g_discoveryIssue;
+static wchar_t g_connectionDetail[256] = L"";
 
-static DWORD WINAPI StatusPollThread(LPVOID unused) {
-    (void)unused;
-    StatusPollResult *result = (StatusPollResult *)calloc(1, sizeof(*result));
-    if (!result) { InterlockedExchange(&g_statusPollActive, 0); return 0; }
-
-    /* A persisted link proves only that a previous session existed. Poll the
-       committed branch address too, so a fresh Arena sandbox can replace a
-       dead saved endpoint without asking the owner to copy anything. */
-    if (LinkDiscoveryTick()) result->linkFound = 1;
-    wchar_t link[256];
-    wcsncpy(link, g_link, 255);
-    link[255] = L'\0';
-    if (link[0]) {
+static DWORD WINAPI StatusPollThread(LPVOID parameter) {
+    StatusPollResult *result = (StatusPollResult *)parameter;
+    result->startedAt = GetTickCount64();
+    /* A saved address is only last-known. Discovery must also run when a
+       previous sandbox's non-empty saved link no longer answers. */
+    if (LinkDiscoveryTick(result)) result->linkFound = 1;
+    if (NotesOriginValid(result->link) && !NotesWorkStopped(result)) {
         wchar_t url[384];
-        char body[256];
-        _snwprintf(url, 383, L"%s/status", link);
+        char body[256], id8[NOTES_ID_CAP];
+        _snwprintf(url, 384, L"%ls/status", result->link);
         url[383] = L'\0';
-        if (HttpGetText(url, body, sizeof(body)) > 0) {
-            result->statusOk = 1;
-            result->waiting = JsonBoolTrue(body, "waiting");
-            char id8[80];
-            if (result->waiting && JsonStringField(body, "wait_id", id8, sizeof(id8))) {
-                MultiByteToWideChar(CP_UTF8, 0, id8, -1, result->waitId, 80);
-                result->waitId[79] = L'\0';
-            } else {
-                result->waiting = 0;  /* never alert on a malformed response */
-            }
-
-            /* Receipt polling is intentionally bounded by local history. No
-               note contents travel here; only opaque receiver tokens do. */
-            for (int i = 0; i < g_histN && result->readCount < HIST_MAX; i++) {
-                if (!g_hist[i].receipt[0] || g_hist[i].read) continue;
-                char receipt8[80], receiptBody[192];
-                if (WideCharToMultiByte(CP_UTF8, 0, g_hist[i].receipt, -1,
-                                        receipt8, sizeof(receipt8), NULL, NULL) <= 0)
-                    continue;
-                _snwprintf(url, 383, L"%s/receipt/%hs", link, receipt8);
-                url[383] = L'\0';
-                if (HttpGetText(url, receiptBody, sizeof(receiptBody)) > 0 &&
-                    JsonFieldEquals(receiptBody, "state", "read")) {
-                    wcsncpy(result->readReceipts[result->readCount], g_hist[i].receipt, 79);
-                    result->readReceipts[result->readCount][79] = L'\0';
-                    result->readCount++;
-                }
-            }
+        if (HttpGetText(url, body, sizeof(body), result, NOTES_STAGE_STATUS) > 0) {
+            int waiting = NotesWaitingReply(body, id8, sizeof(id8));
+            int paired = NotesHostedBase(result->link) ? NotesPairReply(body, result->pairCode, sizeof(result->pairCode)) : 1;
+            if (waiting >= 0 && paired >= 0) {
+                result->paired = paired;
+                result->statusOk = 1;
+                result->waiting = waiting;
+                if (waiting) MultiByteToWideChar(CP_UTF8, 0, id8, -1, result->waitId, NOTES_ID_CAP);
+            } else NotesRequestFailed(result, NOTES_ISSUE_REPLY, 0);
         }
+        if (!result->statusOk) result->receiverIssue = result->requestIssue;
+        /* Delivery precedes the bounded receipt queries, so a long history
+           cannot hold a newly queued note behind 20 network timeouts. */
+        if (result->flush && !NotesWorkStopped(result)) FlushOutbox(result);
+        for (int i = 0; result->statusOk && i < result->queryCount && !NotesWorkStopped(result); i++) {
+            char receipt8[NOTES_ID_CAP], reply[384];
+            if (WideCharToMultiByte(CP_UTF8, 0, result->queryReceipts[i], -1,
+                                    receipt8, sizeof(receipt8), NULL, NULL) <= 0 ||
+                !NotesIdValid(receipt8, "r_")) continue;
+            _snwprintf(url, 384, L"%ls/receipt/%ls", result->link, result->queryReceipts[i]);
+            url[383] = L'\0';
+            if (HttpGetText(url, reply, sizeof(reply), result, NOTES_STAGE_RECEIPT) > 0 && NotesReadReply(reply, receipt8))
+                wcscpy(result->readReceipts[result->readCount++], result->queryReceipts[i]);
+        }
+    } else if (!NotesWorkStopped(result)) {
+        if (result->link[0]) {
+            NotesRequestBegin(result, NOTES_STAGE_STATUS);
+            NotesRequestFailed(result, NOTES_ISSUE_ADDRESS, 0);
+            result->receiverIssue = result->requestIssue;
+        }
+        /* Local cleanup with an already durable proof also works offline. */
+        result->link[0] = L'\0';
+        if (result->flush) FlushOutbox(result);
     }
-    InterlockedExchange(&g_statusPollActive, 0);
-    if (g_quitting || !g_hwnd || !PostMessageW(g_hwnd, WM_NOTES_STATUS, (WPARAM)result, 0))
-        free(result);
+    result->left = OutboxCountAt(result->outboxDir);
+    /* This is only a wake-up, never a heap pointer. A failed/early post cannot
+       leak the job, race free(), or clear the busy gate before thread exit. */
+    if (WaitForSingleObject(result->stopEvent, 0) == WAIT_TIMEOUT)
+        PostMessageW(result->notifyWindow, WM_NOTES_STATUS, 0, 0);
     return 0;
 }
 
 static void StartStatusPoll(void) {
-    if (InterlockedCompareExchange(&g_statusPollActive, 1, 0) != 0) return;
-    HANDLE h = CreateThread(NULL, 0, StatusPollThread, NULL, 0, NULL);
-    if (h) CloseHandle(h);
-    else InterlockedExchange(&g_statusPollActive, 0);
+    if (g_quitting || g_networkThread || !g_storageReady) return;
+    if (!g_networkStop) g_networkStop = CreateEventW(NULL, TRUE, FALSE, NULL);
+    StatusPollResult *result = g_networkStop ? (StatusPollResult *)calloc(1, sizeof(*result)) : NULL;
+    if (!result) {
+        wcsncpy(g_status, L"Background delivery could not start. Notes stay queued; retry is automatic.", 255);
+        g_status[255] = L'\0';
+        g_lastOk = 0;
+        return;
+    }
+    result->notifyWindow = g_hwnd;
+    result->stopEvent = g_networkStop;
+    wcscpy(result->link, g_link);
+    wcscpy(result->deviceKey, g_deviceKey);
+    wcscpy(result->outboxDir, g_outboxDir);
+    wcscpy(result->receiptDir, g_receiptDir);
+    NotesReadHubBranch(result->branch, 64);
+    wcscpy(result->discoveryBranch, g_discoveryBranch);
+    result->discoveryAt = g_discoveryAt;
+    result->discoveryIssue = g_discoveryIssue;
+    result->retryNotBefore = g_retryNotBefore;
+    result->flush = g_flushRequested || OutboxCount() > 0;
+    g_flushRequested = 0;
+    for (int seen = 0; seen < g_histN && result->queryCount < NOTES_RECEIPT_POLL_MAX; seen++) {
+        int i = (g_receiptCursor + seen) % g_histN;
+        if (!g_hist[i].read && NotesReceiptValidW(g_hist[i].receipt))
+            wcscpy(result->queryReceipts[result->queryCount++], g_hist[i].receipt);
+    }
+    if (g_histN) g_receiptCursor = (g_receiptCursor + NOTES_RECEIPT_POLL_MAX) % g_histN;
+    g_sending = result->flush;
+    g_networkJob = result;
+    g_networkThread = CreateThread(NULL, 0, StatusPollThread, result, 0, NULL);
+    if (!g_networkThread) {
+        g_flushRequested = result->flush;
+        g_networkJob = NULL;
+        g_sending = 0;
+        free(result);
+        g_lastOk = 0;
+        wcsncpy(g_status, L"Background delivery could not start. Your queued notes are retained.", 255);
+        g_status[255] = L'\0';
+    }
+}
+
+static void StartFlush(void) {
+    /* Sending while a poll is active schedules a follow-up; it never edits a
+       running job or makes an additional concurrent network writer. */
+    g_flushRequested = 1;
+    StartStatusPoll();
 }
 
 static void HandleStatusPoll(StatusPollResult *result) {
-    if (!result) return;
+    g_discoveryAt = result->discoveryAt;
+    g_discoveryIssue = result->discoveryIssue;
+    wcscpy(g_discoveryBranch, result->discoveryBranch);
+    g_retryNotBefore = result->retryNotBefore;
     if (result->linkFound) {
-        wcsncpy(g_status, L"Agent session found - queued notes will deliver automatically.", 255);
-        g_status[255] = L'\0';
-        if (OutboxCount() > 0 && !g_sending) StartFlush();
+        wcscpy(g_link, result->link);
+        SaveConfig();
+        wcsncpy(g_status, L"Agent session found - notes will deliver automatically.", 255);
+    }
+    g_sessionOnline = result->statusOk;
+    /* A failed new-session discovery is more useful than the stale saved
+       receiver's error. A POST failure still matters after a good status poll.
+       Do not let later receipt requests or historical Saved hide that cause. */
+    const NotesConnectionIssue *issue = NULL;
+    if (!result->statusOk || result->networkFailed)
+        issue = !result->statusOk && result->discoveryIssue.kind
+                  ? &result->discoveryIssue : &result->receiverIssue;
+    HistRefreshSaved();
+    int left = OutboxCount();
+    NotesConnectionIssue backoff = { NOTES_STAGE_POST, NOTES_ISSUE_HTTP, 429 };
+    if (!issue && left && GetTickCount64() < g_retryNotBefore) issue = &backoff;
+    NotesIssueText(issue, g_connectionDetail, 256);
+    if (result->flush) {
+        if (result->sent > 0) {
+            g_lastOk = 1;
+            _snwprintf(g_status, 256,
+                       L"Saved %d note(s) at the receiver; %d queued. Read is a separate checkpoint.",
+                       result->sent, left);
+        } else if (result->localFailed) {
+            g_lastOk = 0;
+            _snwprintf(g_status, 256,
+                       L"%d queued. A local file needs attention; nothing was truncated or discarded. Fallback is below.", left);
+        } else if (left) {
+            g_lastOk = 0;
+            _snwprintf(g_status, 256,
+                       L"%d queued safely on this PC. Delivery will retry; the shared Notes fallback is below.", left);
+        }
     }
     if (result->statusOk) {
         if (result->waiting) {
-            wcsncpy(g_activeWait, result->waitId, 79);
-            g_activeWait[79] = L'\0';
+            wcscpy(g_activeWait, result->waitId);
             PublishHubWaitRelay(result->waitId);
             if (wcscmp(result->waitId, g_seenWait) != 0) {
-                /* When the Hub owns the tray it relays this same generic
-                   wait through its one icon. If Hub is not available, our
-                   restored fallback icon preserves the existing alert. */
                 ShowAgentWaitingAlert();
-                wcsncpy(g_seenWait, result->waitId, 79);
-                g_seenWait[79] = L'\0';
+                wcscpy(g_seenWait, result->waitId);
                 SaveConfig();
             }
-            if (!g_sending) {
-                wcsncpy(g_status, L"Agent is waiting for your input in Arena.", 255);
-                g_status[255] = L'\0';
-            }
-        } else if (g_activeWait[0]) {
+            if (!left) wcsncpy(g_status, L"Agent is waiting for your input in Arena.", 255);
+        } else {
             g_activeWait[0] = L'\0';
             PublishHubWaitRelay(L"");
         }
-        UpdateAgentNotesTrayTip();
-
         int changed = 0;
+        HistEnt before[HIST_MAX];
+        memcpy(before, g_hist, sizeof(before));
         for (int i = 0; i < result->readCount; i++)
             if (HistMarkReceiptRead(result->readReceipts[i])) changed = 1;
         if (changed) {
-            HistSave();
-            if (!g_sending) {
+            if (HistSave()) {
                 wcsncpy(g_status, L"Agent read your note at its inbox checkpoint.", 255);
-                g_status[255] = L'\0';
+            } else {
+                memcpy(g_hist, before, sizeof(before));
+                wcsncpy(g_status, L"A read receipt could not be saved locally; it will be checked again.", 255);
             }
         }
+    } else {
+        /* A previously observed wait is not proof the agent is still waiting
+           through an outage. Persisted SeenWait still prevents duplicate alerts. */
+        g_activeWait[0] = L'\0';
+        PublishHubWaitRelay(L"");
     }
+    if (NotesHostedBase(result->link) && result->statusOk && !result->paired && result->pairCode[0]) {
+        wcsncpy(g_connectionDetail, L"One-time connection approval needed. Your notes stay queued.", 255);
+        _snwprintf(g_status, 256, L"Send pairing code %hs to this Arena chat. No password or API key is needed.", result->pairCode);
+        g_lastOk = 0;
+    }
+    UpdateAgentNotesTrayTip();
+    g_status[255] = L'\0';
+    if (result->moreQueued && result->sent > 0 && !result->networkFailed && !result->localFailed &&
+        left > 0 && GetTickCount64() >= g_retryNotBefore) g_flushRequested = 1;
     InvalidateRect(g_hwnd, NULL, FALSE);
+}
+
+static void CollectStatusPoll(void) {
+    if (!g_networkThread || WaitForSingleObject(g_networkThread, 0) != WAIT_OBJECT_0) return;
+    CloseHandle(g_networkThread);
+    g_networkThread = NULL;
+    StatusPollResult *result = g_networkJob;
+    g_networkJob = NULL;
+    g_sending = 0;
+    if (!g_quitting) HandleStatusPoll(result);
     free(result);
+    if (g_flushRequested && !g_quitting) StartStatusPoll();
 }

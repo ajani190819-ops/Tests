@@ -1,4 +1,4 @@
-# Optional runtime dependencies required to exercise Wave Overhangs geometry tests
-# (tests/test_wave_gcode.py and tools/check_all.py --strict).
+# Development dependencies for Wave geometry and Alive offline policy validation.
+# Lighting inference itself uses embedded C# constants, never NumPy/Python.
 numpy>=2.0
 shapely>=2.0

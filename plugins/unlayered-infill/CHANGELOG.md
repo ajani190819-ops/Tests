@@ -1,6 +1,39 @@
 # Changelog — Unlayered Infill
 
-The in-app Check setup view carries these three current releases. Full version history is preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk).
+The Plugins → Config page and Check setup report carry the three newest releases. Orca's native Changelog tab is cloud-backed and is not populated by these local .py installs. Full version history is preserved below and in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk).
+
+## 0.4.13 — 2026-11-16
+
+* Fixes Save plugin settings in Orca's sandbox: a direct button click sends
+  the config instead of waiting for a form-submit event the host blocks.
+* Applies to both existing capability Config pages and global/preset scopes.
+  Keeps typed/unknown values, validation, read-only checks and host acknowledgments;
+  preset overrides still require saving the preset in Orca.
+* Adds actual-click regressions and browser checks using the pinned host
+  JavaScript bridge. Browser round trips use a simulated native store, not
+  native Orca disk-persistence or physical-print acceptance. Engine behavior,
+  tuning defaults, setup permissions and identities stay unchanged.
+
+## 0.4.12 — 2026-11-16
+
+* Adds Changelog — recent changes directly to Plugins → Config, with the
+  installed version and a jump link on both existing capability pages.
+* Displays the newest three entries from this changelog as read-only text,
+  including without a configuration bridge. Check setup notes and the
+  Description's current-release summary stay synchronized from the same file.
+* Makes the local .py/cloud-backed native Changelog-tab limitation explicit.
+  No infill engine, tuning-default, preset or capability-identity changes;
+  automated source/DOM coverage is not a native Orca visibility test.
+
+## 0.4.11 — 2026-11-16
+
+* Adds a grouped settings form with every tuning control visible, units,
+  inline guidance, explicit global/preset scope and a value-preserving JSON fallback.
+* Check setup offers an exact, confirmed process-only arc-fitting diff when
+  needed. Relative E remains printer-profile advice only; no printer/filament
+  edits, selection rewiring or automatic preset saves.
+* Keeps engines, tuning defaults, migration/recovery and slicing callbacks
+  unchanged; setup/DOM tests are not native Orca or physical-print validation.
 
 ## 0.4.10 — 2026-10-20
 

@@ -1,0 +1,340 @@
+// Execute the actual AudioCap topology, COM call sequence, worker lifecycle,
+// format decoder, FFT, feature merge and Music renderers with in-memory COM
+// substitutes. No actual endpoint, microphone, game process or owner file.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public partial class AudioCap {
+  internal static AudioCap PlaybackTestEndpoint(string id) {
+    AudioCap a = new AudioCap(id); a.run = true; return a;
+  }
+  internal static AudioCap PlaybackTestMicrophone() {
+    AudioCap a = new AudioCap(true); a.run = true; return a;
+  }
+  internal bool PlaybackTestOpen() { return Open(); }
+  internal void PlaybackTestSample(byte[] data) { PlaybackTestSample(data, 1); }
+  internal void PlaybackTestSample(byte[] data, int frames) {
+    IntPtr p = Marshal.AllocHGlobal(data.Length);
+    try { Marshal.Copy(data, 0, p, data.Length); Ingest(p, frames); }
+    finally { Marshal.FreeHGlobal(p); }
+  }
+  internal double PlaybackTestLast { get { return ring[(ringPos + N - 1) % N]; } }
+  internal void PlaybackTestMerge(params AudioCap[] items) {
+    outputs.Clear(); run = true;
+    for (int i = 0; i < items.Length; i++) outputs.Add(i.ToString(), items[i]);
+    MixPlayback();
+  }
+  internal void PlaybackTestFresh(double seconds) {
+    Interlocked.Exchange(ref signalAt, Stopwatch.GetTimestamp() - (long)(seconds * Stopwatch.Frequency));
+  }
+  internal void PlaybackTestFeedStopped() { run = false; }
+}
+
+public static class LightingPlaybackReplay {
+  static readonly object Gate = new object();
+  static readonly Dictionary<string, Spec> Devices = new Dictionary<string, Spec>(StringComparer.Ordinal);
+  static string[] Ids = new string[0];
+  static bool DiscoveryError;
+  static Spec Input;
+  static int DefaultCalls, WrongFlow;
+  sealed class Spec {
+    public readonly string Id;
+    public int Tag = 3, Channels = 2, Bits = 32, Rate = 48000, Align, Extra = 22, Valid = 32;
+    public Guid Sub = new Guid("00000003-0000-0010-8000-00AA00389B71");
+    public int Opens, Starts, Live, MaxLive, Packets, Releases, PacketError, PacketThrow, InterfaceReleases;
+    public bool Microphone;
+    public string Block = "initialize";
+    public int SetupAfterOff;
+    public volatile bool OffRequested, Play;
+    public readonly ManualResetEvent OpenGate = new ManualResetEvent(true), CloseGate = new ManualResetEvent(true);
+    public readonly ManualResetEvent Entered = new ManualResetEvent(false), Closing = new ManualResetEvent(false);
+    public Spec(string id) { Id = id; }
+    public void Stage(string stage) {
+      if (OffRequested) Interlocked.Increment(ref SetupAfterOff);
+      if (stage == Block) { Entered.Set(); Check(OpenGate.WaitOne(6000), "test open gate expired: " + stage); }
+    }
+    public int Stride { get { return Align != 0 ? Align : Channels * (Bits / 8); } }
+    public byte[] Samples(int frames) {
+      byte[] bytes = new byte[frames * Stride];
+      for (int f = 0; f < frames; f++) {
+        double value = frames == 1 ? -0.5 : 0.35 * Math.Sin(2 * Math.PI * 93.75 * f / Rate);
+        // Surround-only channel verifies it is not assumed to be stereo/front.
+        int at = f * Stride + (Channels - 1) * (Bits / 8);
+        byte[] sample;
+        if (Tag == 3 || (Tag == 0xfffe && Sub == new Guid("00000003-0000-0010-8000-00AA00389B71"))) sample = BitConverter.GetBytes((float)value);
+        else if (Bits == 16) sample = BitConverter.GetBytes((short)(value * 32768));
+        else if (Bits == 24) { int raw = (int)(value * 8388608); sample = new byte[] {(byte)raw, (byte)(raw >> 8), (byte)(raw >> 16)}; }
+        else sample = BitConverter.GetBytes((int)(value * 2147483648.0));
+        Buffer.BlockCopy(sample, 0, bytes, at, sample.Length);
+      }
+      return bytes;
+    }
+  }
+  static void Check(bool ok, string message) { if (!ok) throw new Exception("Lighting C# playback: " + message); }
+  static void Wait(Func<bool> condition, string message) {
+    Stopwatch watch = Stopwatch.StartNew();
+    while (!condition() && watch.ElapsedMilliseconds < 6000) Thread.Sleep(10);
+    Check(condition(), message);
+  }
+  static void Topology(params Spec[] specs) {
+    lock (Gate) {
+      List<string> ids = new List<string>();
+      foreach (Spec spec in specs) { Devices[spec.Id] = spec; ids.Add(spec.Id); }
+      Ids = ids.ToArray(); DiscoveryError = false;
+    }
+  }
+  internal static IMMDeviceEnumerator NewEnumerator() { return new Enumerator(); }
+  internal static int Release(object value) {
+    Client client = value as Client; if (client != null) client.Released();
+    return Marshal.IsComObject(value) ? Marshal.ReleaseComObject(value) : 0;
+  }
+  sealed class Enumerator : IMMDeviceEnumerator {
+    public int EnumAudioEndpoints(int flow, int mask, out IMMDeviceCollection collection) {
+      lock (Gate) {
+        if (flow != 0 || mask != 1) Interlocked.Increment(ref WrongFlow);
+        collection = DiscoveryError ? null : new Collection((string[])Ids.Clone()); return DiscoveryError ? -1 : 0;
+      }
+    }
+    public int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device) {
+      Interlocked.Increment(ref DefaultCalls);
+      Spec spec;
+      lock (Gate) { spec = Input; device = flow == 1 && role == 0 && spec != null ? new Device(spec) : null; }
+      if (device != null) spec.Stage("default");
+      return device == null ? -1 : 0;
+    }
+    public int GetDevice(string id, out IMMDevice device) {
+      lock (Gate) { Spec spec; device = Devices.TryGetValue(id, out spec) ? new Device(spec) : null; return device == null ? -1 : 0; }
+    }
+  }
+  sealed class Collection : IMMDeviceCollection {
+    readonly string[] ids;
+    public Collection(string[] values) { ids = values; }
+    public int GetCount(out uint count) { count = (uint)ids.Length; return 0; }
+    public int Item(uint index, out IMMDevice device) { return new Enumerator().GetDevice(ids[index], out device); }
+  }
+  sealed class Device : IMMDevice {
+    readonly Spec spec;
+    public Device(Spec value) { spec = value; }
+    public int Activate(ref Guid iid, int context, IntPtr parameters, out object value) {
+      Check(iid == new Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), "wrong audio client IID");
+      value = new Client(spec); spec.Stage("activate"); return 0;
+    }
+    public int OpenPropertyStore(int access, out IntPtr properties) { properties = IntPtr.Zero; return -1; }
+    public int GetId(out IntPtr id) { id = Marshal.StringToCoTaskMemUni(spec.Id); return 0; }
+    public int GetState(out int state) { state = 1; return 0; }
+  }
+  sealed class Client : IAudioClient, IAudioCaptureClient {
+    readonly Spec spec;
+    bool closed;
+    IntPtr pending;
+    long nextPacket;
+    public Client(Spec value) {
+      spec = value;
+      lock (Gate) { spec.Opens++; spec.Live++; spec.MaxLive = Math.Max(spec.MaxLive, spec.Live); }
+    }
+    public int GetMixFormat(out IntPtr format) {
+      byte[] data = new byte[40];
+      Action<int, byte[]> put = delegate(int at, byte[] bytes) { Buffer.BlockCopy(bytes, 0, data, at, bytes.Length); };
+      put(0, BitConverter.GetBytes((ushort)spec.Tag)); put(2, BitConverter.GetBytes((ushort)spec.Channels));
+      put(4, BitConverter.GetBytes(spec.Rate)); put(12, BitConverter.GetBytes((ushort)spec.Stride));
+      put(14, BitConverter.GetBytes((ushort)spec.Bits)); put(16, BitConverter.GetBytes((ushort)spec.Extra));
+      put(18, BitConverter.GetBytes((ushort)spec.Valid)); put(24, spec.Sub.ToByteArray());
+      format = Marshal.AllocCoTaskMem(data.Length); Marshal.Copy(data, 0, format, data.Length); spec.Stage("format"); return 0;
+    }
+    public int Initialize(int share, int flags, long duration, long period, IntPtr format, IntPtr session) {
+      Check(share == 0 && flags == (spec.Microphone ? 0 : 0x00020000), "loopback/input flags crossed");
+      spec.Stage("initialize"); return 0;
+    }
+    public int GetService(ref Guid iid, out object value) { value = this; spec.Stage("service"); return 0; }
+    public int Start() { Interlocked.Increment(ref spec.Starts); return 0; }
+    public void Released() { Interlocked.Increment(ref spec.InterfaceReleases); }
+    public int Stop() {
+      if (closed) return 0;
+      spec.Closing.Set(); Check(spec.CloseGate.WaitOne(6000), "test close gate expired");
+      closed = true; lock (Gate) { spec.Live--; }
+      if (pending != IntPtr.Zero) { Marshal.FreeHGlobal(pending); pending = IntPtr.Zero; }
+      return 0;
+    }
+    public int GetNextPacketSize(out uint frames) {
+      if (Interlocked.Exchange(ref spec.PacketThrow, 0) != 0) throw new COMException("synthetic packet failure");
+      int error = Interlocked.Exchange(ref spec.PacketError, 0);
+      frames = spec.Play && Stopwatch.GetTimestamp() >= nextPacket ? 1024u : 0u;
+      return error;
+    }
+    public int GetBuffer(out IntPtr data, out uint frames, out uint flags, out long device, out long stamp) {
+      Check(pending == IntPtr.Zero, "packet still owned before GetBuffer");
+      byte[] bytes = spec.Samples(1024); pending = Marshal.AllocHGlobal(bytes.Length);
+      Marshal.Copy(bytes, 0, pending, bytes.Length); data = pending; frames = 1024; flags = 0; device = stamp = 0;
+      Interlocked.Increment(ref spec.Packets); return 0;
+    }
+    public int ReleaseBuffer(uint frames) {
+      Check(frames == 1024 && pending != IntPtr.Zero, "wrong packet release");
+      Marshal.FreeHGlobal(pending); pending = IntPtr.Zero;
+      Interlocked.Increment(ref spec.Releases); nextPacket = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 50; return 0;
+    }
+    public int GetBufferSize(out uint value) { value = 0; return 0; }
+    public int GetStreamLatency(out long value) { value = 0; return 0; }
+    public int GetCurrentPadding(out uint value) { value = 0; return 0; }
+    public int IsFormatSupported(int share, IntPtr format, IntPtr closest) { return 0; }
+    public int GetDevicePeriod(out long first, out long second) { first = second = 0; return 0; }
+    public int Reset() { return 0; }
+    public int SetEventHandle(IntPtr handle) { return 0; }
+  }
+  static AudioCap Begin() { AudioCap a = new AudioCap(); Check(a.Start(), "manager did not start"); return a; }
+  static void End(AudioCap a, params Spec[] specs) {
+    a.Stop(); Wait(delegate { return a.Stopped; }, "manager outlived teardown"); a.Stop();
+    Check(!a.Ok && !a.SignalFresh && a.PlaybackDevices == 0 && a.Level == 0, "stop retained summary");
+    foreach (Spec s in specs) Check(s.Live == 0 && s.Packets == s.Releases && s.MaxLive <= 1, "client leaked, overlapped or lost a buffer: " + s.Id);
+  }
+  static void NonDefaultGame() {
+    Spec silent = new Spec("silent-default"), game = new Spec("nondefault-game") {Play = true};
+    Spec unsupported = new Spec("unsupported-output") {Tag = 2};
+    Topology(silent, game, game, unsupported); AudioCap a = Begin();
+    try {
+      Wait(delegate { return a.PlaybackDevices == 2 && a.Level > 0.1f && a.Bass > 0.1f; }, "nondefault game did not feed combined analyser");
+      Check(silent.Opens == 1 && game.Opens == 1, "duplicate IDs created duplicate workers");
+      Check(unsupported.Starts == 0 && a.Ok, "unsupported endpoint blocked another output");
+      MusicRender(a);
+      int opens = game.Opens; lock (Gate) { DiscoveryError = true; }
+      Thread.Sleep(1200); Check(a.Ok && game.Opens == opens && game.Live == 1, "discovery error tore down a healthy output");
+      lock (Gate) { DiscoveryError = false; }
+    } finally { End(a, silent, game, unsupported); }
+  }
+  static void MusicRender(AudioCap audio) {
+    Wait(delegate { return audio.Beat > 0.1f; }, "game signal did not produce an analysed bass hit");
+    // Hold only actual analyser outputs so render-clock timing cannot miss a hit.
+    AudioCap held = AudioCap.PlaybackTestEndpoint("held"); held.Ok = true;
+    held.Level = audio.Level; held.Bass = audio.Bass; held.Beat = audio.Beat;
+    held.Bands = (float[])audio.Bands.Clone(); held.PlaybackTestFresh(0);
+    foreach (string effect in new string[] {"spectrum", "vumeter", "beat", "pulsebass"}) {
+      LampEngine quiet = LightingColourReplay.Fixture(0, 255, false), loud = LightingColourReplay.Fixture(0, 255, false);
+      quiet.MotionTestInit(effect); loud.MotionTestInit(effect); loud.Audio = audio;
+      loud.Audio = held;
+      quiet.MotionTestFrame(0.4, 0.4); loud.MotionTestFrame(0.4, 0.4);
+      double[] q = quiet.MotionTestColours(), l = loud.MotionTestColours(); bool different = false;
+      for (int i = 0; i < q.Length; i++) if (Math.Abs(q[i] - l[i]) > 0.01) different = true;
+      Check(different, effect + " renderer ignored game playback");
+      Check(loud.Groups[0].Master == 0.565 && loud.Groups[1].Master == 0.565, "music changed saved master");
+      LightingColourReplay.Send(loud, false, 0);
+    }
+  }
+  static void Merge() {
+    AudioCap a = AudioCap.PlaybackTestEndpoint("a"), b = AudioCap.PlaybackTestEndpoint("b"), root = new AudioCap();
+    a.Ok = b.Ok = true; a.Level = 0.7f; b.Level = 0.2f; a.Bass = 0.3f; b.Bass = 0.8f; b.Beat = 1;
+    a.Bands[0] = 0.6f; b.Bands[15] = 0.9f; a.PlaybackTestFresh(0); b.PlaybackTestFresh(0);
+    root.PlaybackTestMerge(a, b);
+    Check(root.Level == 0.7f && root.Bass == 0.8f && root.Beat == 1 && root.Bands[0] == 0.6f && root.Bands[15] == 0.9f, "simultaneous features diluted or lost");
+    root.PlaybackTestMerge(a, a); Check(root.Level == 0.7f, "mirrored playback doubled response");
+    b.PlaybackTestFresh(5); root.PlaybackTestMerge(a, b); Check(root.Bass == 0.3f && root.Beat == 0, "stale endpoint retained old features");
+    a.Ok = false; root.PlaybackTestMerge(a, b); Check(root.Level == 0 && !root.SignalFresh, "failed endpoint retained response");
+    a.Ok = true; a.PlaybackTestFeedStopped(); b.PlaybackTestFresh(0); b.PlaybackTestFeedStopped();
+    root.PlaybackTestMerge(a, b); Check(!root.Ok && root.PlaybackDevices == 0 && root.Level == 0, "closing endpoint contributed"); root.Stop();
+  }
+  static void Hotplug() {
+    Spec first = new Spec("hot-first") {Play = true}, next = new Spec("hot-next") {Play = true};
+    Topology(); AudioCap a = Begin();
+    try {
+      Wait(delegate { return a.Status == "unavailable"; }, "empty startup claims available");
+      Topology(first); Wait(delegate { return a.Level > 0.1f; }, "endpoint arriving after startup ignored");
+      Topology(next); Wait(delegate { return first.Live == 0 && next.Live == 1 && a.Level > 0.1f; }, "hotplug did not reconcile outputs");
+      int opens = next.Opens; Interlocked.Exchange(ref next.PacketError, unchecked((int)0x88890004));
+      Wait(delegate { return next.Opens > opens && a.Level > 0.1f; }, "invalidated endpoint did not recover");
+      opens = next.Opens; Interlocked.Exchange(ref next.PacketError, -1);
+      Wait(delegate { return next.Opens > opens && a.Level > 0.1f; }, "failed packet endpoint never reopened");
+      opens = next.Opens; Interlocked.Exchange(ref next.PacketThrow, 1);
+      Wait(delegate { return next.Opens > opens && a.Level > 0.1f; }, "throwing packet client never reopened");
+      Topology(); Wait(delegate { return next.Live == 0 && !a.Ok && a.Level == 0 && !a.SignalFresh; }, "removed device retained features");
+    } finally { End(a, first, next); }
+  }
+  static void BlockedOpen() {
+    Spec healthy = new Spec("healthy") {Play = true}, blocked = new Spec("blocked-open"); blocked.OpenGate.Reset();
+    Topology(healthy, blocked); AudioCap a = Begin();
+    try {
+      Check(blocked.Entered.WaitOne(4000), "slow worker never entered open");
+      Wait(delegate { return a.Level > 0.1f; }, "one blocked driver stalled another output");
+      Stopwatch watch = Stopwatch.StartNew(); a.Stop();
+      Check(watch.ElapsedMilliseconds < 1500 && !a.Stopped && !a.Ok && a.Status == "stopping", "stop blocked supervisor or hid living child");
+    } finally { blocked.OpenGate.Set(); End(a, healthy, blocked); }
+    Check(blocked.Starts == 0, "cancelled open started late");
+  }
+  static void SlowClose() {
+    Spec spec = new Spec("slow-close") {Play = true}; Topology(spec); AudioCap a = Begin();
+    try {
+      Wait(delegate { return a.Level > 0.1f; }, "slow-close fixture not open");
+      spec.CloseGate.Reset(); Topology(); Check(spec.Closing.WaitOne(4000), "worker did not enter close");
+      Topology(spec); Thread.Sleep(1200); Check(spec.Opens == 1, "closing endpoint was overlapped after reconnect");
+      spec.CloseGate.Set(); Wait(delegate { return spec.Opens == 2 && a.Level > 0.1f; }, "closed endpoint never restarted");
+    } finally { spec.CloseGate.Set(); End(a, spec); }
+  }
+  static void Formats() {
+    foreach (int bits in new int[] {16, 24, 32}) foreach (int channels in new int[] {1, 2, 8}) {
+      Spec spec = new Spec("pcm-" + bits + "-" + channels) {Tag = 1, Bits = bits, Channels = channels}; Topology(spec);
+      AudioCap a = AudioCap.PlaybackTestEndpoint(spec.Id);
+      try { Check(a.PlaybackTestOpen(), "PCM open failed"); a.PlaybackTestSample(spec.Samples(1));
+        Check(Math.Abs(a.PlaybackTestLast - (-0.5 / channels)) < 1e-9, "PCM sign/stride/surround downmix");
+        a.PlaybackTestSample(spec.Samples(2), 2);
+        double expected = 0.35 * Math.Sin(2 * Math.PI * 93.75 / spec.Rate) / channels;
+        Check(Math.Abs(a.PlaybackTestLast - expected) < 0.00004, "PCM next-frame boundary"); }
+      finally { End(a, spec); }
+    }
+    foreach (bool extensible in new bool[] {false, true}) {
+      Spec spec = new Spec("float-" + extensible) {Tag = extensible ? 0xfffe : 3, Channels = 8, Rate = 96000}; Topology(spec);
+      AudioCap a = AudioCap.PlaybackTestEndpoint(spec.Id);
+      try { Check(a.PlaybackTestOpen(), "float/extensible open failed"); a.PlaybackTestSample(spec.Samples(1)); Check(a.PlaybackTestLast == -0.0625, "float surround decode");
+        foreach (float invalid in new float[] {float.NaN, float.PositiveInfinity, float.NegativeInfinity}) {
+          byte[] data = spec.Samples(1); Buffer.BlockCopy(BitConverter.GetBytes(invalid), 0, data, data.Length - 4, 4);
+          a.PlaybackTestSample(data); Check(a.PlaybackTestLast == 0, "nonfinite sample poisoned analyser");
+        }
+      }
+      finally { End(a, spec); }
+    }
+    for (int which = 0; which < 5; which++) {
+      Spec spec = new Spec("invalid-" + which) {Tag = 0xfffe};
+      if (which == 0) spec.Sub = new Guid("00000003-0000-0010-8000-00AA00389B72");
+      if (which == 1) spec.Extra = 21;
+      if (which == 2) spec.Valid = 33;
+      if (which == 3) spec.Align = 6;
+      if (which == 4) spec.Tag = 2;
+      Topology(spec); AudioCap a = AudioCap.PlaybackTestEndpoint(spec.Id);
+      try { Check(!a.PlaybackTestOpen() && spec.Starts == 0, "unsupported format guessed or started"); }
+      finally { End(a, spec); }
+    }
+  }
+  static void MicrophoneSeparation() {
+    Spec spec = new Spec("explicit-test-input") {Microphone = true, Tag = 1, Bits = 24, Channels = 1};
+    lock (Gate) { Input = spec; }
+    AudioCap.AudioTestUseRealOpen = true; AudioCap a = new AudioCap(true);
+    try {
+      Check(a.Start(), "explicit input worker did not start");
+      Wait(delegate { return a.Ok && spec.Starts == 1; }, "explicit microphone no longer uses shared default capture");
+      a.PlaybackTestSample(spec.Samples(1)); Check(a.PlaybackTestLast == -0.5, "shared input decoder changed sign");
+      Check(DefaultCalls >= 1, "microphone looked up a render endpoint");
+      spec.CloseGate.Reset(); a.Stop();
+      Check(!a.Stopped && !a.Ok && a.Status == "stopping" && spec.InterfaceReleases == 0, "slow mic release hidden as Off or freed on supervisor");
+      Stopwatch watch = Stopwatch.StartNew(); a.Stop(); Check(watch.ElapsedMilliseconds < 300, "repeated mic Off waited again on the same driver");
+    } finally { spec.CloseGate.Set(); End(a, spec); lock (Gate) { Input = null; } AudioCap.AudioTestUseRealOpen = false; }
+    Check(a.Status == "off" && spec.InterfaceReleases == 2, "microphone Off retained its capture/client COM references");
+    foreach (string stage in new string[] {"default", "activate", "format", "initialize", "service"}) {
+      Spec blocked = new Spec("cancelled-test-input-" + stage) {Microphone = true, Block = stage}; blocked.OpenGate.Reset();
+      lock (Gate) { Input = blocked; }
+      AudioCap.AudioTestUseRealOpen = true; AudioCap opening = new AudioCap(true);
+      try {
+        Check(opening.Start() && blocked.Entered.WaitOne(3000), "actual microphone setup never entered: " + stage);
+        blocked.OffRequested = true; opening.Stop();
+        Check(!opening.Stopped && opening.Status == "stopping", "blocked microphone falsely claimed released: " + stage);
+      } finally { blocked.OpenGate.Set(); End(opening, blocked); lock (Gate) { Input = null; } AudioCap.AudioTestUseRealOpen = false; }
+      int expectedReleases = stage == "default" ? 0 : (stage == "service" ? 2 : 1);
+      Check(blocked.Starts == 0 && blocked.SetupAfterOff == 0 && blocked.InterfaceReleases == expectedReleases && opening.Status == "off", "late microphone acquisition or reference leak after Off: " + stage);
+    }
+  }
+
+  public static void Run() {
+    NonDefaultGame(); Merge(); Hotplug(); BlockedOpen(); SlowClose(); Formats();
+    Check(DefaultCalls == 0 && WrongFlow == 0, "all-output capture selected a default/input/disabled endpoint");
+    MicrophoneSeparation();
+    Console.WriteLine("Lighting actual C# all-playback regressions passed (synthetic COM, game routing, hotplug, isolation, teardown and formats)");
+  }
+}

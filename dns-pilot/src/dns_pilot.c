@@ -29,6 +29,7 @@
 #include <math.h>
 #include <stdint.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/suite_emblem.c"
 
 #ifndef GGI_MARK_NONEXISTING_GLYPHS
 #define GGI_MARK_NONEXISTING_GLYPHS 1

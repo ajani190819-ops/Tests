@@ -1,10 +1,9 @@
 /* AgentNotes - quick notes from the owner straight to the agent workspace.
  *
- * No Google middleman: this suite app POSTs notes directly to the active
- * session's notes server. While the receiver is unavailable, notes stay in
- * %LOCALAPPDATA%\AgentNotes\outbox and retry automatically. A successful
- * receiver write produces a durable inbox receipt; the agent later marks that
- * receipt read only after its required INBOX checkpoint.
+ * Notes use a discovered receiver: a paired hosted inbox, or the legacy
+ * session bridge. Unavailable/unapproved receivers leave the durable outbox
+ * on this PC. Saved means receiver persistence, not an agent read; Read needs
+ * a later real inbox checkpoint and explicit acknowledgement.
  *
  * Agent Notes also watches the same session while it is running. When the
  * agent publishes a generic waiting-for-input state, a notification-area
@@ -26,6 +25,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/window_reveal.h"
 
 #define APP_TITLE_W   L"Agent Notes"
 #define MUTEX_NAME    L"Local\\Tests_AgentNotes_SingleInstance_v1"
@@ -84,6 +84,8 @@ enum { BTN_SEND = 0, BTN_COUNT };
 enum { TIMER_FLUSH = 1, TIMER_SPIN = 2, TIMER_WATCH = 3, TIMER_TRAY_SYNC = 4 };
 enum { ID_TRAY_OPEN = 201, ID_TRAY_SOUND = 202, ID_TRAY_EXIT = 203 };
 #define ID_EDIT_NOTE   102
+#define ID_OPEN_FALLBACK 103
+#define NOTES_FALLBACK_URL L"https://docs.google.com/document/d/1XRzQ4yhq2slvH1E2r2t9c7uK-vGcI1EBAxQOmSZArN8/edit"
 /* Project Hub sends this standard WM_COMMAND before it replaces the EXE.
    Keep it equal to the tray Exit command so hidden watcher windows exit too. */
 #define AGENT_NOTES_EXIT_COMMAND ID_TRAY_EXIT
@@ -96,6 +98,7 @@ enum { ID_TRAY_OPEN = 201, ID_TRAY_SOUND = 202, ID_TRAY_EXIT = 203 };
 
 static HINSTANCE g_hInst;
 static HWND      g_hwnd, g_hNote;
+static HWND      g_hFallback;
 static HFONT     g_fontUI, g_fontTitle, g_fontBtn;
 static HBRUSH    g_bgBrush;
 static UINT      g_dpi = 96;
@@ -106,11 +109,15 @@ static NOTIFYICONDATAW g_nid;
 static int       g_trayVisible = 0;  /* Hub owns the one suite icon when present */
 
 static wchar_t   g_link[256] = L"";
+static wchar_t   g_deviceKey[80] = L""; /* user-profile capability; never diagnostics */
 static wchar_t   g_cfgDir[MAX_PATH] = L"";
 static wchar_t   g_cfgPath[MAX_PATH] = L"";
 static wchar_t   g_histPath[MAX_PATH] = L"";
 static wchar_t   g_outboxDir[MAX_PATH] = L"";
-static wchar_t   g_status[256] = L"No live session yet - notes queue safely here and deliver on the agent's next turn.";
+static wchar_t   g_receiptDir[MAX_PATH] = L"";
+static int       g_storageReady = 0;
+static int       g_sessionOnline = 0;
+static wchar_t   g_status[256] = L"Ready to keep notes locally; direct delivery depends on a reachable active session.";
 static int       g_lastOk = -1;          /* -1 unknown, 0 failed, 1 delivered */
 static int       g_sending = 0;
 static int       g_noteHint = 1;         /* note box is showing the hint */
@@ -118,8 +125,6 @@ static int       g_quitting = 0;
 static int       g_waitSound = 0;        /* off until the owner explicitly opts in */
 static wchar_t   g_seenWait[80] = L"";   /* persisted: avoids alerting again on restart */
 static wchar_t   g_activeWait[80] = L"";
-static volatile LONG g_statusPollActive = 0;
-static wchar_t   g_lastSent[16] = L"";
 
 static int S(int px) {
     return MulDiv(MulDiv(px, (int)g_dpi, 96), g_fit, 100);
@@ -158,10 +163,14 @@ static UINT GetWinDpi(HWND h) {
       parts/ and is textually included here IN ORIGINAL ORDER, so agent_notes.c
       is still ONE translation unit. Edit the part files; the build compiles
       this one file. ---- */
+#include "parts/notes_protocol.h"
+#include "parts/notes_network.h"
 #include "parts/config_outbox.c"
 #include "parts/http_agent.c"
+#include "parts/outbox_delivery.c"
 #include "parts/wait_alerts.c"
 #include "../../shared/win32/suite_emblem.c"
 #include "parts/emblem.c"
+#include "parts/window_activation.c"
 #include "parts/ui.c"
 #include "parts/entry.c"

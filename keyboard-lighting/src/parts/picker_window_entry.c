@@ -48,6 +48,7 @@ static void PickSwatchColor(HWND hwnd, int idx) {
     g_pickOrig = cg->swatches[idx];
     g_pickLast = cg->swatches[idx];
     g_pickIdx  = idx;
+    g_colourSwatch = idx;
     g_pickLive = FALSE;
     if (ChooseColorW(&cc)) {
         cg->swatches[idx] = cc.rgbResult;
@@ -135,6 +136,8 @@ static void EnsureLogonTask(void) {
 }
 
 static void HandleHitAction(HWND hwnd, int hitIdx) {
+    SyncMasterBrightness();
+    SyncExternalPanelCfg();
     if (hitIdx < 0 || hitIdx >= g_hitCount) return;
     int kind = g_hits[hitIdx].kind;
     int idx  = g_hits[hitIdx].index;
@@ -160,6 +163,12 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
         g_cfg.link = !g_cfg.link;
         SyncLinkedZone();
         FlushLiveApply();
+    } else if (kind == HIT_PICK_UPDATE) {
+        OpenUpdateRatePopup(hwnd, rc);
+        return;
+    } else if (kind >= HIT_INPUT_COMPUTER && kind <= HIT_INPUT_OPTIONS) {
+        HandleAliveControl(hwnd, kind, rc);
+        return;
     } else if (kind == HIT_PICK_EFFECT) {
         OpenEffectPopup(hwnd, rc);
         return;
@@ -199,6 +208,12 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
         g_cfg.overlay = !g_cfg.overlay;
         SavePanelCfg();
         if (!g_wantOff) StartEngine();
+    } else if (kind == HIT_COLOUR_LIBRARY || kind == HIT_SAVE_PALETTE) {
+        OpenColourLibrary(hwnd, kind == HIT_SAVE_PALETTE);
+        return;
+    } else if (kind == HIT_WHITE_RESET) {
+        for (int c = 0; c < 3; c++) cg->white[c] = 100;
+        FlushLiveApply();
     } else if (kind == HIT_FOOT_SAVEP) {
         int slot = g_presetIdx;
         if (slot < 0) {
@@ -296,6 +311,7 @@ static void ShowTrayContextMenu(HWND hwnd) {
 }
 
 static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (HandleHubLightingReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = FALSE;
         KeyboardTraySync();
@@ -304,8 +320,10 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_CREATE:
         ApplyModernWindowFrame(hwnd);
+        EnableHubLightingReveal(hwnd);
         SetTimer(hwnd, 1, 45, NULL);  /* 22 FPS live preview & slider debounce */
         SetTimer(hwnd, 2, 600, NULL); /* Heartbeat, show.flag & engine watchdog */
+        SetTimer(hwnd, 3, 15, NULL);  /* fine M4/M5 token pump and key learning */
         return 0;
 
     case WM_ERASEBKGND:
@@ -345,7 +363,9 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             int k = g_hits[i].kind;
             if (PtInRect(&g_hits[i].rect, pt) &&
                 (k == HIT_SLIDER_MASTER || k == HIT_SLIDER_SPEED ||
-                 k == HIT_SLIDER_BRIGHT || (k >= HIT_WIDTH_0 && k < HIT_WIDTH_0 + 8))) {
+                 k == HIT_SLIDER_BRIGHT || k == HIT_SLIDER_UPDATE ||
+                 (k >= HIT_WHITE_RED && k <= HIT_WHITE_BLUE) ||
+                 (k >= HIT_WIDTH_0 && k < HIT_WIDTH_0 + 8))) {
                 g_dragKind = k;
                 g_dragIdx  = g_hits[i].index;
                 g_dragRect = g_hits[i].rect;
@@ -376,13 +396,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_LBUTTONUP: {
-        if (g_dragKind != HIT_NONE) {
-            g_dragKind = HIT_NONE;
-            ReleaseCapture();
-            FlushLiveApply();
-            InvalidateRect(hwnd, NULL, FALSE);
-            return 0;
-        }
+        if (EndSliderDrag(hwnd, TRUE)) return 0;
         POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
         for (int i = 0; i < g_hitCount; i++) {
             if (PtInRect(&g_hits[i].rect, pt)) {
@@ -393,16 +407,33 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
 
+    case WM_CANCELMODE:
+        EndSliderDrag(hwnd, TRUE);
+        return 0;
+    case WM_CAPTURECHANGED:
+        EndSliderDrag(hwnd, FALSE);
+        return 0;
+
     case WM_HOTKEY:
         if (wp == 1) StepMasterBrightness(1);
         else if (wp == 2) StepMasterBrightness(-1);
         return 0;
 
     case WM_COMMAND: {
+        SyncMasterBrightness();
+        SyncExternalPanelCfg();
         int id = LOWORD(wp);
+        if (id >= IDM_SENSOR_BASE && id < IDM_SENSOR_BASE + 128) {
+            HandleAliveMenu(hwnd, id - IDM_SENSOR_BASE);
+            return 0;
+        }
         if (id >= IDM_EFF_BASE && id < IDM_EFF_BASE + EFFECT_COUNT) {
             CurGroup()->effectIdx = id - IDM_EFF_BASE;
             SyncLinkedZone();
+            FlushLiveApply();
+            InvalidateRect(hwnd, NULL, FALSE);
+        } else if (id >= IDM_HZ_BASE && id < IDM_HZ_BASE + UPDATE_HZ_PRESET_COUNT) {
+            g_cfg.updateHz = kUpdateHzPresets[id - IDM_HZ_BASE];
             FlushLiveApply();
             InvalidateRect(hwnd, NULL, FALSE);
         } else if (id >= IDM_PAT_BASE && id < IDM_PAT_BASE + PRESET_MAX) {
@@ -427,8 +458,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 InvalidateRect(hwnd, NULL, FALSE);
             }
         } else if (id == IDM_TRAY_OPEN) {
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-            SetForegroundWindow(hwnd);
+            RevealLightingPanel(hwnd);
         } else if (id == IDM_TRAY_TOGGLE) {
             if (g_wantOff) StartEngine(); else TurnAllLightsOff();
             InvalidateRect(hwnd, NULL, FALSE);
@@ -470,7 +500,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_POWERBROADCAST:
         if ((wp == PBT_APMRESUMEAUTOMATIC || wp == PBT_APMRESUMESUSPEND) && !g_wantOff) {
-            if (IsEngineAlive()) { WriteThemeJson(); WriteLiveBrightness(); }
+            if (IsEngineAlive()) { SyncMasterBrightness(); SyncExternalPanelCfg(); WriteThemeJson(); }
             else StartEngine();
         }
         return TRUE;
@@ -483,37 +513,39 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == 1) {
             if (g_applyPending && GetTickCount64() >= g_applyAtTick) FlushLiveApply();
             PollFnBrightness();
-            WatchBrightTokens();
-            HoldPump();
             if (IsWindowVisible(hwnd)) {
                 PollLivePreviewFrame();
                 InvalidateRect(hwnd, NULL, FALSE);
             }
         } else if (wp == 2) {
+            ReapMicrophoneProbe();
+            WriteHoldDiagnostics(FALSE);
             KeyboardTraySync();
             ApplyHubLightingToggle();
             if (ApplyHubExit()) return 0;
             WriteHeartbeat();
+            PollSensorStatus();
             PollFnBrightness();
+            SyncExternalPanelCfg();
             if (FileExistsW(g_showPath)) {
                 DeleteFileW(g_showPath);
-                ShowWindow(hwnd, SW_SHOWNORMAL);
-                SetForegroundWindow(hwnd);
+                RevealLightingPanel(hwnd);
             }
             if (g_showEvent && WaitForSingleObject(g_showEvent, 0) == WAIT_OBJECT_0) {
-                ShowWindow(hwnd, SW_SHOWNORMAL);
-                SetForegroundWindow(hwnd);
+                RevealLightingPanel(hwnd);
             }
             if (!g_wantOff && !IsEngineAlive() && InterlockedCompareExchange(&g_downloading, 0, 0) == 0) {
                 StartEngine();
             }
+        } else if (wp == 3) {
+            WatchBrightTokens();
+            HoldPump();
         }
         return 0;
 
     case WM_TRAYICON:
         if (lp == WM_LBUTTONDBLCLK || lp == WM_LBUTTONUP) {
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-            SetForegroundWindow(hwnd);
+            RevealLightingPanel(hwnd);
         } else if (lp == WM_RBUTTONUP || lp == WM_CONTEXTMENU) {
             ShowTrayContextMenu(hwnd);
         }
@@ -535,7 +567,15 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        CancelMicrophoneProbe();
+        KillTimer(hwnd, 1);
+        KillTimer(hwnd, 2);
+        KillTimer(hwnd, 3);
+        ReleaseKeyboardLightingEmblem();
+        SyncMasterBrightness();
         FlushPendingBrightnessCfg();
+        SavePanelCfg();
+        g_applyPending = FALSE;
         if (g_trayVisible) Shell_NotifyIconW(NIM_DELETE, &g_nid);
         g_trayVisible = FALSE;
         StopEngine(TRUE);
@@ -563,6 +603,7 @@ static void InitKblPaths(void) {
     _snwprintf(g_livePath,   MAX_PATH, L"%s\\live.txt", g_cfgDir);
     _snwprintf(g_framePath,  MAX_PATH, L"%s\\frame.txt", g_cfgDir);
     _snwprintf(g_layoutPath, MAX_PATH, L"%s\\layout.txt", g_cfgDir);
+    _snwprintf(g_sensorPath, MAX_PATH, L"%s\\sensor-status.json", g_cfgDir);
     _snwprintf(g_lockPath,   MAX_PATH, L"%s\\running.lock", g_cfgDir);
     _snwprintf(g_showPath,   MAX_PATH, L"%s\\show.flag", g_cfgDir);
     _snwprintf(g_engPidPath, MAX_PATH, L"%s\\engine.pid", g_cfgDir);
@@ -621,10 +662,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     }
 
     /* Brightness taps for the M4/M5 G-Helper 'Custom' actions: a second
-       instance writes a one-shot token the engine turns into a paced master
-       step and exits immediately - no window, no single-instance bounce.
-       The token is a millisecond stamp so a held key's repeat taps are each
-       seen; the engine paces them into a smooth sweep. */
+       instance writes a unique press token and exits immediately - no window,
+       UAC prompt or single-instance bounce. The native controller consumes it
+       once; raw reports confirm holds without rewriting these press flags.
+       Standalone legacy engines still accept the opaque token. */
     /* Hold-mode switch for the M4/M5 brightness taps: the engine reads
        hold_mode.txt every tick, so this changes behavior with no restart.
        Usage: -HoldMode latch (default) | burst | tap */
@@ -639,14 +680,16 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     }
     if (cmdLine && (wcsstr(cmdLine, L"-BrightUp") != NULL || wcsstr(cmdLine, L"--bright-up") != NULL)) {
         char tok[32];
-        _snprintf(tok, 32, "%llu", (unsigned long long)GetTickCount64());
+        _snprintf(tok, 32, "%llu:%lu", (unsigned long long)GetTickCount64(),
+                  (unsigned long)GetCurrentProcessId());
         tok[31] = '\0';
         WriteAtomicUtf8(g_brightUpPath, tok);
         return 0;
     }
     if (cmdLine && (wcsstr(cmdLine, L"-BrightDown") != NULL || wcsstr(cmdLine, L"--bright-down") != NULL)) {
         char tok[32];
-        _snprintf(tok, 32, "%llu", (unsigned long long)GetTickCount64());
+        _snprintf(tok, 32, "%llu:%lu", (unsigned long long)GetTickCount64(),
+                  (unsigned long)GetCurrentProcessId());
         tok[31] = '\0';
         WriteAtomicUtf8(g_brightDownPath, tok);
         return 0;
@@ -659,6 +702,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     HANDLE hMutex = CreateMutexW(NULL, TRUE, SINGLE_MUTEX_NAME);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         if (!silent) {
+            HWND running = FindWindowW(L"TestsKeyboardLightingSuiteWnd", NULL);
+            DWORD pid = 0;
+            if (running) GetWindowThreadProcessId(running, &pid);
+            if (pid) AllowSetForegroundWindow(pid);
             WriteAtomicUtf8(g_showPath, "1");
             HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
             if (ev) { SetEvent(ev); CloseHandle(ev); }
@@ -732,6 +779,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
        previously called before CreateWindowExW, i.e. with a NULL hwnd, so raw
        input never arrived and the hook was doing all the work. */
     InitRawInput(g_hwnd);
+    WriteHoldDiagnostics(TRUE);
 
     ZeroMemory(&g_nid, sizeof(g_nid));
     g_nid.cbSize           = sizeof(g_nid);
@@ -746,9 +794,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     StartEngine();
 
     if (!silent) {
-        ShowWindow(g_hwnd, SW_SHOWNORMAL);
+        RevealLightingPanel(g_hwnd);
         UpdateWindow(g_hwnd);
-        SetForegroundWindow(g_hwnd);   /* an explicit Open must take focus */
     }
 
     MSG msg;

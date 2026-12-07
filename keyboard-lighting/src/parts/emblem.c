@@ -1,160 +1,17 @@
-/* Tri-Spoke Core Emblem - analytic sub-pixel SDF renderer, ported 1:1
-   from tools/generate_suite_icons.py (trispoke_sdf_alpha + header
-   gradient). The mark is drawn straight at cache resolution, so the
-   spinning emblem is razor sharp at any DPI with no bitmap upscaling. */
-#define EMB_SDF_SCALE 0.92
-#define EMB_SDF_BOOST 0.012
+/* Placement/palette only: the shared engine owns rendering and caching. */
+static SuiteEmblemEngine g_keyboardLightingEmblem = { 0 };
 
-static void EmbRasterize(uint32_t *dst, int n, COLORREF bg) {
-    (void)bg;
-    const double scale = EMB_SDF_SCALE, b = EMB_SDF_BOOST;
-    const double pxSize = 2.0 / (double)n;
-    const double aa = (pxSize * 1.35 > 1e-4) ? (pxSize * 1.35) : 1e-4;
-    const double deg = 0.017453292519943295;
-    static const double gaps[3] = { -90.0, 30.0, 150.0 };
-    static const double nrm[3] = { 90.0, -150.0, -30.0 };
-    for (int j = 0; j < n; j++) {
-        double y0 = ((double)j + 0.5) / (double)n;
-        double y = -1.0 + 2.0 * y0;
-        for (int i = 0; i < n; i++) {
-            double x0 = ((double)i + 0.5) / (double)n;
-            double x = -1.0 + 2.0 * x0;
-            double r = sqrt(x * x + y * y) / scale;
-            double ang = atan2(y, x) / deg;
-            double dOuter = fabs(r - 0.895) - (0.022 + b * 0.45);
-            double dRad   = fabs(r - 0.742) - (0.056 + b * 0.5);
-            double dGap = 180.0;
-            for (int k = 0; k < 3; k++) {
-                double m = fmod(ang - gaps[k] + 180.0, 360.0);
-                if (m < 0) m += 360.0;
-                double diff = fabs(m - 180.0);
-                if (diff < dGap) dGap = diff;
-            }
-            double dCut  = (12.5 - dGap) * deg * 0.742;
-            double dArcs = (dRad > dCut) ? dRad : dCut;
-            double dSpokes = 10.0;
-            double pMid = 0.052 + b * 0.12, pHw = 0.024 + b * 0.42;
-            double sMid = 0.5 * (0.258 + 0.722), sHw = 0.5 * (0.722 - 0.258);
-            for (int k = 0; k < 3; k++) {
-                double rad = gaps[k] * deg;
-                double ux = cos(rad), uy = sin(rad);
-                double proj = (x * ux + y * uy) / scale;
-                double perp = fabs(-x * uy + y * ux) / scale;
-                double dAlong = fabs(proj - sMid) - sHw;
-                double dBars  = fabs(perp - pMid) - pHw;
-                double dThis  = (dAlong > dBars) ? dAlong : dBars;
-                if (dThis < dSpokes) dSpokes = dThis;
-            }
-            double dHubOut = r - (0.224 + b * 0.25);
-            double dTri = -10.0;
-            for (int k = 0; k < 3; k++) {
-                double rad = nrm[k] * deg;
-                double dHalf = (x * cos(rad) + y * sin(rad)) / scale - 0.074;
-                if (dHalf > dTri) dTri = dHalf;
-            }
-            double dHub = (dHubOut > -dTri) ? dHubOut : -dTri;
-            double u1 = (dOuter < dArcs) ? dOuter : dArcs;
-            double u2 = (dSpokes < dHub) ? dSpokes : dHub;
-            double u  = (u1 < u2) ? u1 : u2;
-            double alpha = 0.5 - (u * scale) / aa;
-            if (alpha < 0) alpha = 0; else if (alpha > 1) alpha = 1;
-            double t = x0 * 0.3 + y0 * 0.7;
-            if (t < 0) t = 0; else if (t > 1) t = 1;
-            double fr = 246.0 * (1 - t) + 196.0 * t;
-            double fg = 249.0 * (1 - t) + 212.0 * t;
-            double fb = 254.0 * (1 - t) + 234.0 * t;
-            /* Store colour + REAL alpha in the top byte; the blit blends
-               over whatever is behind, so no flat cache box can ever show
-               as a demarcation square around the emblem. */
-            dst[j * n + i] = RGB((int)(fr + 0.5), (int)(fg + 0.5), (int)(fb + 0.5)) |
-                             ((DWORD)(int)(alpha * 255.0 + 0.5) << 24);
-        }
-    }
+static void DrawSuiteEmblemIcon(uint32_t *pixels, int width, int height,
+                                int x, int y, int size) {
+    COLORREF nearColor, farColor;
+    SuiteEmblemResolvePalette(COL_BG, COL_ACCENT, COL_TEXT, &nearColor, &farColor);
+    SuiteEmblemDraw(&g_keyboardLightingEmblem, pixels, width, height, x, y, size,
+                    SuiteEmblemAngleNow(GetTickCount64(), 30000ULL),
+                    nearColor, farColor);
 }
 
-/* Emblem cache: rasterized once at 4x by the SDF renderer; every paint
-   only rotates it with bilinear sampling - smooth at any angle, and
-   nothing at all is allocated per frame. */
-typedef struct EmbCache {
-    int      sz;        /* on-screen size */
-    int      srcSz;     /* 4x supersample */
-    uint32_t *src;      /* srcSz * srcSz colour rows, pre-blended on bg */
-} EmbCache;
-static EmbCache g_embCache = { 0, 0, NULL };
-
-static void EmbCacheEnsure(int sz, COLORREF bg) {
-    if (g_embCache.src && g_embCache.sz == sz) return;
-    free(g_embCache.src);
-    g_embCache.src = NULL;
-    g_embCache.sz = 0;
-    if (sz < 8 || sz > 512) return;
-    int srcSz = sz * 4;
-    uint32_t *src = (uint32_t *)malloc((size_t)srcSz * srcSz * sizeof(uint32_t));
-    if (!src) return;
-    EmbRasterize(src, srcSz, bg);
-    g_embCache.sz    = sz;
-    g_embCache.srcSz = srcSz;
-    g_embCache.src   = src;
-}
-
-static void EmbSpinDraw(uint32_t *px, int W, int H, int x, int y, int sz, COLORREF bg) {
-    EmbCacheEnsure(sz, bg);
-    const uint32_t *src = g_embCache.src;
-    if (!src) return;
-    int srcSz = g_embCache.srcSz;
-    /* One full turn every 30 seconds: slow enough to read as alive,
-       slow enough to never pull the eye off the controls. */
-    double ang = ((double)(GetTickCount64() % 30000ULL) / 30000.0) * 6.283185307179586;
-    double ca = cos(ang), sa = sin(ang);
-    double c = (sz - 1) * 0.5;
-    double sc = (double)(srcSz - 1) / (double)(sz > 1 ? sz : 1);
-    int maxs = srcSz - 1;
-    for (int dy = 0; dy < sz; dy++) {
-        int ty = y + dy;
-        if (ty < 0 || ty >= H) continue;
-        double v = dy - c;
-        for (int dx = 0; dx < sz; dx++) {
-            int tx = x + dx;
-            if (tx < 0 || tx >= W) continue;
-            double u = dx - c;
-            double fx = (ca * u + sa * v + c) * sc;
-            double fy = (-sa * u + ca * v + c) * sc;
-            if (fx < 0) fx = 0; else if (fx > maxs) fx = maxs;
-            if (fy < 0) fy = 0; else if (fy > maxs) fy = maxs;
-            int x0 = (int)fx, y0 = (int)fy;
-            double ax = fx - x0, ay = fy - y0;
-            double w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay);
-            double w01 = (1 - ax) * ay,       w11 = ax * ay;
-            const uint32_t *p00 = &src[y0 * srcSz + x0];
-            uint32_t c00 = p00[0];
-            uint32_t c10 = (x0 < maxs) ? p00[1] : c00;
-            const uint32_t *p01 = (y0 < maxs) ? p00 + srcSz : p00;
-            uint32_t c01 = p01[0];
-            uint32_t c11 = (x0 < maxs) ? p01[1] : c01;
-            double r = (c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11;
-            double g = ((c00 >> 8) & 255) * w00 + ((c10 >> 8) & 255) * w10 +
-                       ((c01 >> 8) & 255) * w01 + ((c11 >> 8) & 255) * w11;
-            double b = ((c00 >> 16) & 255) * w00 + ((c10 >> 16) & 255) * w10 +
-                       ((c01 >> 16) & 255) * w01 + ((c11 >> 16) & 255) * w11;
-            double a = ((c00 >> 24) & 255) * w00 + ((c10 >> 24) & 255) * w10 +
-                       ((c01 >> 24) & 255) * w01 + ((c11 >> 24) & 255) * w11;
-            int ai = (int)(a + 0.5);
-            uint32_t d = px[ty * W + tx];
-            if (ai >= 255) {
-                px[ty * W + tx] = RGB((int)(r + 0.5), (int)(g + 0.5), (int)(b + 0.5));
-            } else if (ai > 0) {
-                int dr = (int)(d & 255), dg = (int)((d >> 8) & 255), db = (int)((d >> 16) & 255);
-                px[ty * W + tx] = RGB(((int)(r + 0.5) * ai + dr * (255 - ai) + 127) / 255,
-                                      ((int)(g + 0.5) * ai + dg * (255 - ai) + 127) / 255,
-                                      ((int)(b + 0.5) * ai + db * (255 - ai) + 127) / 255);
-            }
-        }
-    }
-}
-
-static void DrawSuiteEmblemIcon(uint32_t *px, int W, int H, int x, int y, int sz) {
-    EmbCacheEnsure(sz, COL_BG);
-    EmbSpinDraw(px, W, H, x, y, sz, COL_BG);
+static void ReleaseKeyboardLightingEmblem(void) {
+    SuiteEmblemRelease(&g_keyboardLightingEmblem);
 }
 
 static void AddHit(RECT r, int kind, int index) {
@@ -163,6 +20,88 @@ static void AddHit(RECT r, int kind, int index) {
         g_hits[g_hitCount].kind  = kind;
         g_hits[g_hitCount].index = index;
         g_hitCount++;
+    }
+}
+
+/* Mirrored owner-facing loop, retaining canonical lamp IDs/positions. */
+static void DrawBarPreview(uint32_t *px,int W,int H,int kn,int bn,
+                           float ringCx,float ringCy,float ringR,float dotR,
+                           int dpi,int clipTop,int clipBottom) {
+    if (bn > 0) SmoothRingTrack(px, W, H, ringCx, ringCy, ringR, (float)S(3, dpi),
+                    COL_BORDER, clipTop, clipBottom);
+    for (int i = 0; i < bn; i++) {
+        /* Place each lamp at its established ring angle (layout.txt), so the
+           dots show the real loop order the engine's effects travel through.
+           Without the layout the ring falls back to even index order. */
+        int lamp = kn + i;
+        double frac = (double)i / (double)bn;
+        if (i < g_barLayoutN) {
+            lamp = g_barOrder[i];
+            if (lamp < 0 || lamp >= 64) lamp = kn + i;
+            frac = g_barQ[i];
+        }
+        double ang = -1.5707963267948966 + 6.283185307179586 * frac;
+        /* Owner-facing horizontal mirror ONLY. Do not reverse lamp order,
+           physical output, saved geometry or the already-mirrored camera. */
+        float dx = ringCx - ringR * (float)cos(ang);
+        float dy = ringCy + ringR * (float)sin(ang);
+        SmoothCircle(px, W, H, dx, dy, dotR,
+                     g_liveCols[lamp], COL_BORDER, clipTop, clipBottom);
+    }
+}
+
+/* The first two panels are output colours; the third is shared Alive state.
+   Pure geometry is exercised with the same DPI/width/scroll values as paint. */
+typedef struct { RECT keyboard, bar, activity, master; } LightingOverview;
+static LightingOverview LightingOverviewLayout(int left,int top,int right,int dpi) {
+    int gap=S(12,dpi),middle=left+(right-left-gap)/2;
+    LightingOverview v;
+    v.keyboard=(RECT){left,top,middle,top+S(184,dpi)};
+    v.bar=(RECT){middle+gap,top,right,v.keyboard.bottom};
+    v.activity=(RECT){left,v.keyboard.bottom+gap,right,v.keyboard.bottom+gap+S(334,dpi)};
+    v.master=(RECT){left,v.activity.bottom+gap,right,v.activity.bottom+gap+S(68,dpi)};
+    return v;
+}
+
+static void DrawOutputPreviews(HDC dc,uint32_t *px,int W,int H,LightingOverview v,
+                                HFONT titleFont,HFONT font,int dpi,int clipTop,int clipBottom) {
+    int kn = g_hasLiveFrame ? g_liveKbdN : 0;
+    int bn = g_hasLiveFrame ? g_liveBarN : 0;
+    for(int output=0;output<2;output++) {
+        RECT panel=output?v.bar:v.keyboard;
+        const GroupCfg *cfg=output?&g_cfg.bar:&g_cfg.kbd;
+        BOOL off=g_wantOff || !cfg->on || cfg->brightness<=0 || g_cfg.masterBrightness<=0;
+        SmoothRoundRect(px,W,H,&panel,(float)S(14,dpi),COL_CARD,COL_BORDER,clipTop,clipBottom);
+        SelectObject(dc,titleFont);SetTextColor(dc,COL_TEXT);
+        RECT title={panel.left+S(16,dpi),panel.top+S(10,dpi),panel.right-S(16,dpi),panel.top+S(34,dpi)};
+        DrawTextW(dc,output?L"Light Bar":L"Keyboard",-1,&title,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+        SelectObject(dc,font);SetTextColor(dc,COL_MUTED);
+        RECT subtitle={title.left,panel.top+S(36,dpi),title.right,panel.top+S(54,dpi)};
+        DrawTextW(dc,L"Palette preview (before RGB correction)",-1,&subtitle,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
+        if(!off && g_hasLiveFrame && (output?bn:kn)>0) {
+            if(output) {
+                float ringCx=(float)((panel.left+panel.right)/2),ringCy=(float)(panel.top+S(102,dpi));
+                float ringR=(float)S(38,dpi),dotR=(float)S(8,dpi);
+                DrawBarPreview(px,W,H,kn,bn,ringCx,ringCy,ringR,dotR,dpi,clipTop,clipBottom);
+            } else for(int i=0;i<kn;i++) {
+                int width=panel.right-panel.left-S(32,dpi);
+                int x0=panel.left+S(16,dpi)+width*i/kn;
+                int x1=panel.left+S(16,dpi)+width*(i+1)/kn-S(3,dpi);
+                RECT lamp={x0,panel.top+S(86,dpi),x1,panel.top+S(116,dpi)};
+                SmoothRoundRect(px,W,H,&lamp,(float)S(6,dpi),g_liveCols[i],COL_BORDER,clipTop,clipBottom);
+            }
+        } else {
+            RECT empty={title.left,panel.top+S(72,dpi),title.right,panel.top+S(132,dpi)};
+            DrawTextW(dc,off?L"Lights Off":L"Waiting for a fresh frame",-1,&empty,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
+        }
+        wchar_t text[96];
+        if(off) _snwprintf(text,95,L"Off / manual brightness limits");
+        else if(!g_hasLiveFrame) _snwprintf(text,95,L"No fresh lamp colours");
+        else if(output) _snwprintf(text,95,L"Bar - %d lamps / mirrored loop",bn);
+        else _snwprintf(text,95,L"Keyboard - %d zones",kn);
+        RECT caption={title.left,panel.top+S(154,dpi),title.right,panel.top+S(176,dpi)};
+        SetTextColor(dc,COL_MUTED);
+        DrawTextW(dc,text,-1,&caption,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
     }
 }
 
@@ -226,9 +165,12 @@ static void DrawSmoothSlider(HDC hdc, uint32_t *px, int W, int H, HFONT fLabel, 
     SmoothRoundRect(px, W, H, &groove, (float)barH * 0.5f, RGB(22, 26, 35), COL_BORDER, ct, cb);
 
     int thumbR = S(hot ? 9 : 8, dpi);
-    int usable = (groove.right - groove.left) - thumbR * 2;
+    /* The center must not move just because hover grows the thumb by 1px.
+       Input uses this same fixed, DPI-scaled maximum-radius inset. */
+    int inset = S(9, dpi);
+    int usable = (groove.right - groove.left) - inset * 2;
     if (usable < 1) usable = 1;
-    int cx = groove.left + thumbR + (int)(norm01 * usable);
+    int cx = groove.left + inset + (int)floor(norm01 * usable + 0.5);
 
     RECT fillR = { groove.left, groove.top, cx, groove.bottom };
     SmoothRoundRect(px, W, H, &fillR, (float)barH * 0.5f, COL_ACCENT_STRONG, COL_ACCENT, ct, cb);
@@ -236,6 +178,8 @@ static void DrawSmoothSlider(HDC hdc, uint32_t *px, int W, int H, HFONT fLabel, 
     RECT thumb = { cx - thumbR, cy - thumbR, cx + thumbR, cy + thumbR };
     SmoothRoundRect(px, W, H, &thumb, (float)thumbR, RGB(248, 250, 252), COL_ACCENT, ct, cb);
 }
+
+#include "alive_inspector.c"
 
 static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     RECT cli;
@@ -323,8 +267,12 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
     int listTop = headerH + S(12, dpi);
     int listBot = footerTop - S(2, dpi);
     int gap = S(12, dpi);
-    int hCard1 = S(180, dpi), hCard2 = S(118, dpi), hCard3 = S(118, dpi), hCard4 = S(148, dpi);
-    g_contentH = hCard1 + hCard2 + hCard3 + hCard4 + gap * 3 + S(16, dpi);
+    LightingOverview overview=LightingOverviewLayout(M,0,M+CW,dpi);
+    int hOverview=overview.master.bottom;
+    int hCard2 = S(118, dpi), hCard3 = S(158, dpi), hCard4 = S(226, dpi);
+    int hBalance = S(136,dpi);
+    int hCard5 = S(252, dpi);
+    g_contentH = hOverview + hCard2 + hCard3 + hCard4 + hCard5 + hBalance + gap * 5 + S(16, dpi);
     int maxSc = g_contentH - (listBot - listTop);
     if (maxSc < 0) maxSc = 0;
     if (g_scrollY > maxSc) g_scrollY = maxSc;
@@ -335,102 +283,26 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
 
     int y = listTop - g_scrollY;
     GroupCfg *cg = CurGroup();
-    BOOL alive = IsEngineAlive();
 
-    /* ---- CARD 1: Live ROG Strix G16 Preview + Master Brightness ---- */
-    RECT c1 = { M, y, M + CW, y + hCard1 };
-    SmoothRoundRect(px, W, H, &c1, (float)S(14, dpi), COL_CARD, COL_BORDER, listTop, listBot);
+    /* ---- OVERVIEW: Keyboard / Light Bar, then one shared Alive panel ---- */
+    overview=LightingOverviewLayout(M,y,M+CW,dpi);
+    DrawOutputPreviews(mem,px,W,H,overview,fCard,fSmall,dpi,listTop,listBot);
+    SmoothRoundRect(px,W,H,&overview.activity,(float)S(14,dpi),COL_CARD,COL_BORDER,listTop,listBot);
+    RECT inspector={overview.activity.left+S(16,dpi),overview.activity.top+S(12,dpi),
+                    overview.activity.right-S(16,dpi),overview.activity.bottom-S(12,dpi)};
+    DrawAliveInspector(mem,px,W,H,inspector,fCard,fSmall,dpi,listTop,listBot);
 
-    COLORREF stCol = g_wantOff ? COL_IDLE_SLATE : (alive ? COL_GOOD : COL_WARN);
-    COLORREF stBg  = g_wantOff ? COL_PILL_MUTED : (alive ? COL_GOOD_BG : COL_WARN_BG);
-    const wchar_t *stTxt = g_wantOff ? L"Lights Off" : (alive ? L"Engine Active" : L"Preview Ready");
-
-    RECT bar1 = { c1.left + S(1, dpi), c1.top + S(16, dpi), c1.left + S(5, dpi), c1.bottom - S(16, dpi) };
-    SmoothRoundRect(px, W, H, &bar1, (float)S(2, dpi), stCol, stCol, listTop, listBot);
-
-    int icoSz = S(38, dpi);
-    HICON hAppIco = (HICON)LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(RES_ICON_APP),
-                                      IMAGE_ICON, icoSz, icoSz, LR_DEFAULTCOLOR);
-    if (hAppIco) {
-        DrawIconEx(mem, c1.left + S(16, dpi), c1.top + S(12, dpi), hAppIco, icoSz, icoSz, 0, NULL, DI_NORMAL);
-        DestroyIcon(hAppIco);
-    }
-
-    SelectObject(mem, fCard);
-    SetTextColor(mem, COL_TEXT);
-    RECT c1Title = { c1.left + S(64, dpi), c1.top + S(14, dpi), c1.right - S(150, dpi), c1.top + S(38, dpi) };
-    DrawTextW(mem, L"ROG Strix G16 Live Strip", -1, &c1Title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-
-    /* Status Pill on Card 1 */
-    SelectObject(mem, fBadge);
-    SIZE bsz = {0, 0};
-    GetTextExtentPoint32W(mem, stTxt, (int)wcslen(stTxt), &bsz);
-    int pillW = bsz.cx + S(26, dpi), pillH = S(22, dpi);
-    RECT pill1 = { c1.right - S(16, dpi) - pillW, c1.top + S(12, dpi), c1.right - S(16, dpi), c1.top + S(12, dpi) + pillH };
-    SmoothRoundRect(px, W, H, &pill1, (float)pillH * 0.5f, stBg, stBg, listTop, listBot);
-    int d6 = S(6, dpi);
-    RECT pDot = { pill1.left + S(9, dpi), pill1.top + (pillH - d6)/2, pill1.left + S(9, dpi) + d6, pill1.top + (pillH - d6)/2 + d6 };
-    SmoothRoundRect(px, W, H, &pDot, (float)d6 * 0.5f, stCol, stCol, listTop, listBot);
-    RECT pTxt = { pill1.left + S(18, dpi), pill1.top, pill1.right - S(6, dpi), pill1.bottom };
-    SetTextColor(mem, stCol);
-    DrawTextW(mem, stTxt, -1, &pTxt, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-
-    /* 4-Zone Keyboard strip + 12-Zone Light Bar ring. The bar is a closed
-       loop on the real machine: its last lamp sits right next to its first,
-       so the preview draws it as a ring (clockwise from the top). The old
-       straight strip hid the seam and read the zones out of order. */
-    int stripY = c1.top + S(82, dpi), stripH = S(28, dpi);
-    int innerW = CW - S(32, dpi);
-    int splitGap = S(12, dpi);
-    int kbdStripW = (innerW - splitGap) * 32 / 100;
-    int barStripW = innerW - splitGap - kbdStripW;
-    int cellGap = S(3, dpi);
-
-    int kn = g_liveKbdN > 0 ? g_liveKbdN : 4;
-    for (int i = 0; i < kn; i++) {
-        int x0 = c1.left + S(16, dpi) + (kbdStripW * i) / kn;
-        int x1 = c1.left + S(16, dpi) + (kbdStripW * (i + 1)) / kn - cellGap;
-        RECT zr = { x0, stripY, x1, stripY + stripH };
-        SmoothRoundRect(px, W, H, &zr, (float)S(6, dpi), g_liveCols[i], COL_BORDER, listTop, listBot);
-    }
-
-    int bn = g_liveBarN > 0 ? g_liveBarN : 12;
-    if (bn < 1) bn = 1;
-    int barLeft = c1.left + S(16, dpi) + kbdStripW + splitGap;
-    float ringCx = (float)(barLeft + barStripW / 2);
-    float ringCy = (float)(c1.top + S(96, dpi));
-    float ringR  = (float)S(44, dpi);
-    float dotR   = (float)S(9, dpi);
-    SmoothRingTrack(px, W, H, ringCx, ringCy, ringR, (float)S(3, dpi),
-                    COL_BORDER, listTop, listBot);
-    for (int i = 0; i < bn; i++) {
-        /* Place each lamp at its established ring angle (layout.txt), so the
-           dots show the real loop order the engine's effects travel through.
-           Without the layout the ring falls back to even index order. */
-        int lamp = kn + i;
-        double frac = (double)i / (double)bn;
-        if (i < g_barLayoutN) {
-            lamp = g_barOrder[i];
-            if (lamp < 0 || lamp >= 64) lamp = kn + i;
-            frac = g_barQ[i];
-        }
-        double ang = -1.5707963267948966 + 6.283185307179586 * frac;
-        float dx = ringCx + ringR * (float)cos(ang);
-        float dy = ringCy + ringR * (float)sin(ang);
-        SmoothCircle(px, W, H, dx, dy, dotR,
-                     g_liveCols[lamp], COL_BORDER, listTop, listBot);
-    }
-
-    /* Master Brightness Slider */
+    /* Shared manual brightness is a control, not part of either lamp image. */
+    SmoothRoundRect(px,W,H,&overview.master,(float)S(14,dpi),COL_CARD,COL_BORDER,listTop,listBot);
     wchar_t mbVal[16];
-    _snwprintf(mbVal, 15, L"%d%%", g_cfg.masterBrightness);
-    RECT slMaster = { c1.left + S(16, dpi), c1.top + S(152, dpi), c1.right - S(16, dpi), c1.top + S(176, dpi) };
-    int iMas = g_hitCount; AddHit(slMaster, HIT_SLIDER_MASTER, 0);
-    DrawSmoothSlider(mem, px, W, H, fBadge, fBadge, slMaster, L"Master Brightness (Fn F2 / F3)", mbVal,
-                     (double)g_cfg.masterBrightness / 100.0,
-                     g_hoverIdx == iMas || g_dragKind == HIT_SLIDER_MASTER, dpi, listTop, listBot);
-
-    y += hCard1 + gap;
+    _snwprintf(mbVal,15,L"%d%%",g_cfg.masterBrightness);
+    RECT slMaster={overview.master.left+S(16,dpi),overview.master.top+S(30,dpi),
+                   overview.master.right-S(16,dpi),overview.master.top+S(54,dpi)};
+    int iMas=g_hitCount;AddHit(slMaster,HIT_SLIDER_MASTER,0);
+    DrawSmoothSlider(mem,px,W,H,fBadge,fBadge,slMaster,L"Master Brightness - both outputs (Fn F2 / F3)",mbVal,
+                     (double)g_cfg.masterBrightness/100.0,
+                     g_hoverIdx==iMas || g_dragKind==HIT_SLIDER_MASTER,dpi,listTop,listBot);
+    y=overview.master.bottom+gap;
 
     /* ---- CARD 2: Zone Tabs + Effect Picker ---- */
     RECT c2 = { M, y, M + CW, y + hCard2 };
@@ -539,7 +411,40 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         DrawSuiteBtn(mem, px, W, H, fCard, remR, L"-", 0, g_hoverIdx == hRem, dpi, listTop, listBot);
     }
 
+    RECT libraryR={c3.left+S(16,dpi),c3.top+S(116,dpi),c3.left+S(164,dpi),c3.top+S(146,dpi)};
+    int libHit=g_hitCount;AddHit(libraryR,HIT_COLOUR_LIBRARY,0);
+    DrawSuiteBtn(mem,px,W,H,fBtn,libraryR,L"Colour library...",0,g_hoverIdx==libHit,dpi,listTop,listBot);
+    RECT savePaletteR={libraryR.right+S(8,dpi),libraryR.top,libraryR.right+S(148,dpi),libraryR.bottom};
+    int saveHit=g_hitCount;AddHit(savePaletteR,HIT_SAVE_PALETTE,0);
+    DrawSuiteBtn(mem,px,W,H,fBtn,savePaletteR,L"Save palette...",0,g_hoverIdx==saveHit,dpi,listTop,listBot);
+    SelectObject(mem,fSmall);SetTextColor(mem,COL_MUTED);
+    RECT libraryHint={savePaletteR.right+S(12,dpi),libraryR.top,c3.right-S(16,dpi),libraryR.bottom};
+    DrawTextW(mem,L"Colours / widths only; no effect or brightness change.",-1,&libraryHint,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
     y += hCard3 + gap;
+
+    /* Hardware balance belongs to each output, not to Link or a saved look. */
+    RECT balanceCard={M,y,M+CW,y+hBalance};
+    SmoothRoundRect(px,W,H,&balanceCard,(float)S(14,dpi),COL_CARD,COL_BORDER,listTop,listBot);
+    SelectObject(mem,fCard);SetTextColor(mem,COL_TEXT);
+    RECT balanceTitle={M+S(16,dpi),y+S(10,dpi),M+CW-S(140,dpi),y+S(34,dpi)};
+    DrawTextW(mem,g_tab==1?L"Output white balance - Bar":L"Output white balance - Keyboard",-1,&balanceTitle,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
+    RECT resetWhite={M+CW-S(124,dpi),y+S(9,dpi),M+CW-S(16,dpi),y+S(37,dpi)};
+    int resetHit=g_hitCount;AddHit(resetWhite,HIT_WHITE_RESET,0);
+    DrawSuiteBtn(mem,px,W,H,fBtn,resetWhite,L"Reset RGB",0,g_hoverIdx==resetHit,dpi,listTop,listBot);
+    const wchar_t *rgbNames[]={L"Red",L"Green",L"Blue"};
+    int gainW=(CW-S(64,dpi))/3;
+    for(int channel=0;channel<3;channel++) {
+        int x=M+S(16,dpi)+channel*(gainW+S(16,dpi));
+        RECT slider={x,y+S(66,dpi),x+gainW,y+S(90,dpi)};
+        wchar_t value[16];_snwprintf(value,15,L"%d%%",cg->white[channel]);
+        int hit=g_hitCount;AddHit(slider,HIT_WHITE_RED+channel,channel);
+        DrawSmoothSlider(mem,px,W,H,fSmall,fBadge,slider,rgbNames[channel],value,cg->white[channel]/100.0,
+                         g_hoverIdx==hit || g_dragKind==HIT_WHITE_RED+channel,dpi,listTop,listBot);
+    }
+    SelectObject(mem,fSmall);SetTextColor(mem,COL_MUTED);
+    RECT balanceHint={M+S(16,dpi),y+S(99,dpi),M+CW-S(16,dpi),y+S(123,dpi)};
+    DrawTextW(mem,L"Check Solid colour / white. Keep the weakest channel at 100%; reduce the others. No brightness boost.",-1,&balanceHint,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
+    y += hBalance + gap;
 
     /* ---- CARD 4: Speed, Zone Brightness & Motion Switches ---- */
     RECT c4 = { M, y, M + CW, y + hCard4 };
@@ -580,6 +485,77 @@ static void RenderKblWindow(HWND hwnd, HDC targetDc) {
         DrawPillSwitch(mem, px, W, H, fBtn, orRc, opts[o].lbl, opts[o].val,
                        g_hoverIdx == hO, dpi, listTop, listBot);
     }
+
+    /* Global delivery cadence, not a per-zone effect speed. */
+    wchar_t hzText[24];
+    _snwprintf(hzText, 23, L"%d /s", g_cfg.updateHz);
+    RECT slHz = {c4.left + S(16, dpi), c4.top + S(172, dpi),
+                 c4.right - S(164, dpi), c4.top + S(196, dpi)};
+    int iHz = g_hitCount; AddHit(slHz, HIT_SLIDER_UPDATE, 0);
+    DrawSmoothSlider(mem, px, W, H, fBadge, fBadge, slHz, L"Target updates / second", hzText,
+                     (g_cfg.updateHz - 5) / 235.0,
+                     g_hoverIdx == iHz || g_dragKind == HIT_SLIDER_UPDATE, dpi, listTop, listBot);
+    RECT hzPick = {c4.right - S(144, dpi), c4.top + S(164, dpi),
+                   c4.right - S(16, dpi), c4.top + S(198, dpi)};
+    int iHzPick = g_hitCount; AddHit(hzPick, HIT_PICK_UPDATE, 0);
+    DrawSuiteBtn(mem, px, W, H, fBtn, hzPick, L"Rate Presets", 0,
+                 g_hoverIdx == iHzPick, dpi, listTop, listBot);
+    SelectObject(mem, fSmall);
+    SetTextColor(mem, COL_MUTED);
+    RECT hzHint = {c4.left + S(16, dpi), c4.top + S(200, dpi),
+                   c4.right - S(16, dpi), c4.top + S(222, dpi)};
+    DrawTextW(mem, L"Both zones. Speed stays the same. Device limits and overload protection apply.",
+              -1, &hzHint, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+    /* ---- CARD 5: explicit input permissions and independent room dimming ---- */
+    RECT c5 = {M, c4.bottom + gap, M + CW, c4.bottom + gap + hCard5};
+    SmoothRoundRect(px, W, H, &c5, (float)S(14, dpi), COL_CARD, COL_BORDER, listTop, listBot);
+    SelectObject(mem, fCard); SetTextColor(mem, COL_TEXT);
+    RECT sTitle = {c5.left + S(16, dpi), c5.top + S(10, dpi), c5.right - S(16, dpi), c5.top + S(34, dpi)};
+    DrawTextW(mem, L"Face Tracking / Alive / room inputs", -1, &sTitle, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    int sensorW = (CW - S(48, dpi)) / 3;
+    struct { int kind; const wchar_t *label; int on; } sensors[] = {
+        {HIT_INPUT_COMPUTER, L"Computer", g_cfg.inputs.computer},
+        {HIT_INPUT_PLAYBACK, L"Playback", g_cfg.inputs.playback},
+        {HIT_INPUT_MIC, L"Microphone", g_cfg.inputs.microphone},
+        {HIT_INPUT_CAMERA, L"Camera", g_cfg.inputs.camera},
+        {HIT_INPUT_AUTO, L"Room brightness", g_cfg.inputs.automatic},
+        {HIT_INPUT_OPTIONS, L"Options / Front", 0}
+    };
+    for (int n = 0; n < 6; n++) {
+        int sx = c5.left + S(16, dpi) + (n % 3) * (sensorW + S(8, dpi));
+        int sy = c5.top + S(42 + (n / 3) * 38, dpi);
+        RECT sr = {sx, sy, sx + sensorW, sy + S(32, dpi)};
+        int hit = g_hitCount; AddHit(sr, sensors[n].kind, 0);
+        if (n == 5) DrawSuiteBtn(mem, px, W, H, fBtn, sr, sensors[n].label, 0, g_hoverIdx == hit, dpi, listTop, listBot);
+        else DrawPillSwitch(mem, px, W, H, fBtn, sr, sensors[n].label, sensors[n].on, g_hoverIdx == hit, dpi, listTop, listBot);
+    }
+    SelectObject(mem, fSmall); SetTextColor(mem, COL_MUTED);
+    RECT sHint = {c5.left + S(16, dpi), c5.top + S(122, dpi), c5.right - S(16, dpi), c5.top + S(146, dpi)};
+    DrawTextW(mem, L"Darker room = brighter lights. Limits are % of master; manual Off always wins.", -1, &sHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    RECT sMeterHint = {c5.left + S(16, dpi), c5.top + S(148, dpi), c5.right - S(16, dpi), c5.top + S(168, dpi)};
+    DrawTextW(mem, L"Live response (relative, not CPU %, volume or lux). Face Tracking uses face position only.",
+              -1, &sMeterHint, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+    /* Draw from the newest preview snapshot, not the 600ms lifecycle poll. */
+    g_sensorActivity = g_cfg.inputs.computer ? (g_aliveTraceLive ? g_aliveTrace.live[0] : -1) : 0;
+    g_sensorSound = g_cfg.inputs.playback || g_cfg.inputs.microphone ? (g_aliveTraceLive ? g_aliveTrace.live[1] : -1) : 0;
+    g_sensorMovement = g_cfg.inputs.camera ? (g_aliveTraceLive ? g_aliveTrace.live[2] : -1) : 0;
+    struct { const wchar_t *label; int value; } meters[] = {
+        {L"Computer", g_sensorActivity}, {L"Sound", g_sensorSound}, {L"Movement", g_sensorMovement}
+    };
+    for (int n = 0; n < 3; n++) {
+        int sx = c5.left + S(16, dpi) + n * (sensorW + S(8, dpi));
+        wchar_t text[48];
+        if (meters[n].value < 0) _snwprintf(text, 47, L"%s --", meters[n].label);
+        else _snwprintf(text, 47, L"%s %d%%", meters[n].label, (meters[n].value + 5) / 10);
+        RECT label = {sx, c5.top + S(170, dpi), sx + sensorW, c5.top + S(190, dpi)};
+        SetTextColor(mem, meters[n].value > 0 ? COL_TELEMETRY : COL_MUTED);
+        DrawTextW(mem, text, -1, &label, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+
+    }
+    RECT sStatus = {c5.left + S(16, dpi), c5.top + S(198, dpi), c5.right - S(16, dpi), c5.top + S(238, dpi)};
+    SetTextColor(mem, g_sensorCamera == 3 || g_sensorMic == 3 ? COL_WARN : COL_TELEMETRY);
+    DrawTextW(mem, g_sensorText, -1, &sStatus, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
 
     RestoreDC(mem, saved);
 

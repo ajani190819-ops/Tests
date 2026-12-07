@@ -1,0 +1,222 @@
+// Actual RoomCamera worker/setup/teardown with only native COM factories
+// replaced. Independent other-app leases are never owned by Prism. No device.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class LightingSensorReleaseReplay {
+  static World current;
+  const int Failed = unchecked((int)0x80004005);
+  static void Check(bool value, string message) { if (!value) throw new Exception("Lighting sensor release: " + message); }
+  static void Wait(Func<bool> condition, string message) {
+    Stopwatch clock = Stopwatch.StartNew();
+    while (!condition() && clock.ElapsedMilliseconds < 5000) Thread.Sleep(5);
+    Check(condition(), message);
+  }
+  sealed class Native : IDisposable {
+    readonly World world;
+    public readonly string Kind;
+    public readonly IntPtr Pointer, Table;
+    public int Refs = 1;
+    public Action LastRelease;
+    readonly List<Delegate> keep = new List<Delegate>();
+    public Native(World owner, string kind) {
+      world = owner; Kind = kind;
+      Pointer = Marshal.AllocHGlobal(IntPtr.Size); Table = Marshal.AllocHGlobal(48 * IntPtr.Size);
+      for (int i = 0; i < 48; i++) Marshal.WriteIntPtr(Table, i * IntPtr.Size, IntPtr.Zero);
+      Marshal.WriteIntPtr(Pointer, Table); Put(2, new RoomMf.NoArg(Release)); world.Objects.Add(this);
+    }
+    public void Put(int slot, Delegate method) { keep.Add(method); Marshal.WriteIntPtr(Table, slot * IntPtr.Size, Marshal.GetFunctionPointerForDelegate(method)); }
+    public int Release(IntPtr pointer) {
+      Refs--; world.Releases++;
+      if (Refs == 0 && LastRelease != null) LastRelease();
+      return Refs;
+    }
+    public void Dispose() { Marshal.FreeHGlobal(Pointer); Marshal.FreeHGlobal(Table); GC.KeepAlive(keep); }
+  }
+  sealed class World : IDisposable {
+    public readonly List<Native> Objects = new List<Native>();
+    public readonly ManualResetEvent Entered = new ManualResetEvent(false), Resume = new ManualResetEvent(true);
+    public readonly ManualResetEvent SessionEnded = new ManualResetEvent(false), ReadEntered = new ManualResetEvent(false), ShutdownEntered = new ManualResetEvent(false), ShutdownResume = new ManualResetEvent(true);
+    public string Block = "", Failure = "";
+    public volatile bool OffRequested;
+    public int SetupAfterOff, Releases, Activations, Readers, Reads, Shutdowns, Deactivations, Startup, ShutdownMf, ComStart, ComEnd;
+    public int PrismCameraLease, OtherAppCameraLease = 1, OtherAppMicrophoneLease = 1;
+    public bool Cached;
+    public Native Source, Activation, CallbackObject;
+    public RoomCamera Camera;
+    public World() { Check(current == null, "overlapping synthetic worlds"); current = this; }
+    public int Step(string stage) {
+      if (OffRequested) Interlocked.Increment(ref SetupAfterOff);
+      if (stage == Block) { Entered.Set(); if (!Resume.WaitOne(5000)) return Failed; }
+      return stage == Failure ? Failed : 0;
+    }
+    public Native Attributes() {
+      Native attrs = new Native(this, "attributes"); Native held = null;
+      attrs.Put(21, new RoomMf.SetNumber(delegate(IntPtr p, ref Guid key, uint value) { return 0; }));
+      attrs.Put(24, new RoomMf.ByGuid(delegate(IntPtr p, ref Guid key, ref Guid value) { return 0; }));
+      attrs.Put(27, new RoomMf.SetObject(delegate(IntPtr p, ref Guid key, IntPtr value) {
+        held = CallbackObject; held.Refs++; return 0;
+      }));
+      attrs.LastRelease = delegate { if (held != null) held.Release(held.Pointer); };
+      return attrs;
+    }
+    public Native MediaType() {
+      Native type = Attributes();
+      type.Put(8, new RoomMf.GetSize(delegate(IntPtr p, ref Guid key, out ulong value) { value = (32UL << 32) | 18; return 0; }));
+      type.Put(7, new RoomMf.GetNumber(delegate(IntPtr p, ref Guid key, out uint value) { value = 128; return 0; }));
+      return type;
+    }
+    public Native Device() {
+      Native activation = new Native(this, "activation");
+      activation.Put(33, new RoomMf.Activate(delegate(IntPtr p, ref Guid iid, out IntPtr value) {
+        Activations++; Source = new Native(this, "source"); Source.Refs++;
+        Cached = true; PrismCameraLease++;
+        Source.Put(12, new RoomMf.NoArg(delegate(IntPtr source) {
+          Shutdowns++; ShutdownEntered.Set();
+          if (!ShutdownResume.WaitOne(5000)) return Failed;
+          PrismCameraLease = 0; return 0;
+        }));
+        value = Source.Pointer;
+        return Step("activate");
+      }));
+      activation.Put(34, new RoomMf.NoArg(delegate(IntPtr p) {
+        Deactivations++;
+        if (Cached) { Cached = false; Source.Release(Source.Pointer); }
+        return 0;
+      }));
+      return activation;
+    }
+    public Native Reader() {
+      Native reader = new Native(this, "reader"); Readers++; Source.Refs++; CallbackObject.Refs++;
+      reader.LastRelease = delegate { Source.Release(Source.Pointer); CallbackObject.Release(CallbackObject.Pointer); };
+      reader.Put(4, new RoomMf.Select(delegate(IntPtr p, uint stream, int select) { return Step("select"); }));
+      reader.Put(6, new RoomMf.ReaderType(delegate(IntPtr p, uint stream, out IntPtr type) { type = MediaType().Pointer; return 0; }));
+      reader.Put(7, new RoomMf.SetType(delegate(IntPtr p, uint stream, IntPtr reserved, IntPtr type) { return Step("type"); }));
+      reader.Put(9, new RoomMf.Read(delegate(IntPtr p, uint stream, uint flags, IntPtr actual, IntPtr streamFlags, IntPtr stamp, IntPtr sample) {
+        Reads++; int result = Step("read"); ReadEntered.Set(); return result;
+      }));
+      reader.Put(10, new RoomMf.Flush(delegate(IntPtr p, uint stream) { if (Camera != null) Camera.OnFlush(stream); return 0; }));
+      return reader;
+    }
+    public void Released() {
+      Check(PrismCameraLease == 0 && !Cached, "camera or IMFActivate cache still owns a lease");
+      Check(OtherAppCameraLease == 1 && OtherAppMicrophoneLease == 1, "another app's device use was changed");
+      foreach (Native obj in Objects) Check(obj.Refs == 0, "unbalanced " + obj.Kind + " refcount " + obj.Refs);
+      Check(Startup == ShutdownMf && ComStart == ComEnd, "native session lifetime unbalanced");
+    }
+    public void Dispose() {
+      Resume.Set(); ShutdownResume.Set();
+      if (Camera != null) { Camera.Stop(); Wait(delegate { return Camera.Stopped; }, "fixture worker did not end"); }
+      foreach (Native obj in Objects) obj.Dispose(); current = null;
+      Entered.Close(); Resume.Close(); SessionEnded.Close(); ReadEntered.Close(); ShutdownEntered.Close(); ShutdownResume.Close();
+    }
+  }
+  // Test-only replacements for RoomMf's eight native imports and CCW factory.
+  public static int CoInitializeEx(IntPtr p, uint flags) { current.ComStart++; return 0; }
+  public static void CoUninitialize() { current.ComEnd++; }
+  public static int MFStartup(int version, int flags) { current.Startup++; return 0; }
+  public static int MFShutdown() { current.ShutdownMf++; current.SessionEnded.Set(); return 0; }
+  public static int MFCreateAttributes(out IntPtr value, uint count) { value = current.Attributes().Pointer; return 0; }
+  public static int MFCreateMediaType(out IntPtr value) { value = current.MediaType().Pointer; return 0; }
+  public static int MFEnumDeviceSources(IntPtr attrs, out IntPtr list, out uint count) {
+    current.Activation = current.Device(); list = Marshal.AllocCoTaskMem(IntPtr.Size);
+    Marshal.WriteIntPtr(list, current.Activation.Pointer); count = 1; return 0;
+  }
+  public static int MFCreateSourceReaderFromMediaSource(IntPtr source, IntPtr attrs, out IntPtr reader) {
+    reader = current.Reader().Pointer; return current.Step("reader");
+  }
+  public static IntPtr Callback(RoomCamera camera) {
+    current.Camera = camera; current.CallbackObject = new Native(current, "callback"); return current.CallbackObject.Pointer;
+  }
+  public static int ReleaseCallback(IntPtr pointer) { return current.CallbackObject.Release(pointer); }
+  static RoomCamera Start(World world) { RoomCamera camera = new RoomCamera(); world.Camera = camera; camera.Start(); return camera; }
+  static void End(World world, RoomCamera camera) {
+    world.OffRequested = true; camera.Stop(); Wait(delegate { return camera.Stopped; }, "Off retained a live camera thread");
+    Check(camera.Status == "off" && camera.Latest == null, "finished Off retained capture state/data"); world.Released();
+  }
+  static void NormalStop() {
+    using (World world = new World()) {
+      RoomCamera camera = Start(world); Check(world.ReadEntered.WaitOne(3000), "camera never acquired/read");
+      End(world, camera);
+      Check(world.Shutdowns == 1 && world.Deactivations == 1, "Off omitted source shutdown or cached-object shutdown");
+      Check(world.SetupAfterOff == 0, "Off started another capture operation");
+    }
+  }
+  static void CancelledSetup() {
+    foreach (string stage in new string[] {"activate", "reader", "type"}) {
+      using (World world = new World()) {
+        world.Block = stage; world.Resume.Reset(); RoomCamera camera = Start(world);
+        Check(world.Entered.WaitOne(3000), "setup gate not entered: " + stage);
+        world.OffRequested = true; camera.Stop();
+        Check(!camera.Stopped && camera.Status == "stopping", "blocked setup falsely claimed Off");
+        world.Resume.Set(); Wait(delegate { return camera.Stopped; }, "cancelled setup did not clean up");
+        Check(world.SetupAfterOff == 0 && world.Reads == 0, "late setup/read after Off: " + stage);
+        End(world, camera);
+      }
+    }
+  }
+  static void PartialFailure() {
+    foreach (string stage in new string[] {"activate", "reader", "type"}) {
+      using (World world = new World()) {
+        world.Failure = stage; RoomCamera camera = Start(world);
+        Wait(delegate { return camera.Stopped; }, "failed/in-use source never finished");
+        Check(camera.Status == "unavailable" && world.Activations == 1, "failed source forced/reopened device");
+        world.Released(); End(world, camera);
+      }
+    }
+  }
+  static void SlowShutdown() {
+    using (World world = new World()) {
+      RoomCamera camera = Start(world); Check(world.ReadEntered.WaitOne(3000), "slow fixture never read");
+      world.ShutdownResume.Reset(); world.OffRequested = true;
+      Stopwatch clock = Stopwatch.StartNew(); camera.Stop();
+      Check(clock.ElapsedMilliseconds < 1800 && world.ShutdownEntered.WaitOne(1000), "stop blocked supervisor");
+      Check(!camera.Stopped && camera.Status == "stopping" && camera.Latest == null, "slow release hidden as Off");
+      clock.Restart(); camera.Stop(); Check(clock.ElapsedMilliseconds < 300, "repeated stop waited on the same slow driver");
+      world.ShutdownResume.Set(); End(world, camera);
+    }
+  }
+  static void SlowCallback() {
+    using (World world = new World())
+    using (ManualResetEvent entered = new ManualResetEvent(false))
+    using (ManualResetEvent resume = new ManualResetEvent(false)) {
+      Native sample = new Native(world, "sample"), buffer = new Native(world, "sample buffer");
+      IntPtr pixels = Marshal.AllocHGlobal(32 * 18 * 4);
+      sample.Put(41, new RoomMf.GetObject(delegate(IntPtr p, out IntPtr value) { buffer.Refs++; value = buffer.Pointer; return 0; }));
+      buffer.Put(3, new RoomMf.Lock(delegate(IntPtr p, out IntPtr bytes, out uint max, out uint length) {
+        bytes = pixels; max = length = 32 * 18 * 4; entered.Set();
+        return resume.WaitOne(5000) ? 0 : Failed;
+      }));
+      buffer.Put(4, new RoomMf.NoArg(delegate(IntPtr p) { return 0; }));
+      Thread callback = null;
+      try {
+        RoomCamera camera = Start(world); Check(world.ReadEntered.WaitOne(3000), "callback fixture never read");
+        callback = new Thread(delegate() { camera.OnReadSample(0, 0, 0, 0, sample.Pointer); }); callback.IsBackground = true; callback.Start();
+        Check(entered.WaitOne(3000), "callback did not acquire a buffer");
+        world.OffRequested = true; camera.Stop();
+        Check(world.ShutdownEntered.WaitOne(3000), "source shutdown never requested while callback draining");
+        Check(!world.SessionEnded.WaitOne(150) && !camera.Stopped && camera.Status == "stopping", "Off hid a callback's outstanding sample buffer");
+        resume.Set(); Check(callback.Join(3000), "callback never released its buffer");
+        sample.Release(sample.Pointer); buffer.Release(buffer.Pointer);
+        End(world, camera);
+      } finally {
+        resume.Set(); if (callback != null) Check(callback.Join(3000), "fixture callback still alive"); Marshal.FreeHGlobal(pixels);
+      }
+    }
+  }
+  static void OffBeforeStart() {
+    using (World world = new World()) {
+      RoomCamera camera = new RoomCamera(); world.Camera = camera; camera.Stop(); camera.Start();
+      Wait(delegate { return camera.Stopped; }, "already-cancelled worker stuck");
+      Check(world.ComStart == 0 && world.Objects.Count == 0, "Off still probed or activated a device");
+      End(world, camera);
+    }
+  }
+  public static void Run() {
+    NormalStop(); CancelledSetup(); PartialFailure(); SlowShutdown(); SlowCallback(); OffBeforeStart();
+    Console.WriteLine("Lighting actual C# camera release/cancellation regressions passed (synthetic COM; other-app leases untouched)");
+  }
+}

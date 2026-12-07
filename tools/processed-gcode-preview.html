@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Processed G-code preview</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;color:#e2e8f0;background:#151b26}*{box-sizing:border-box}body{max-width:1320px;margin:auto;padding:24px}h1{font-size:28px;margin:0}p{color:#b8c5d8;margin:8px 0 16px}.card{background:#202a39;border:1px solid #3c4a60;border-radius:16px;padding:18px;margin-top:18px}.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap}button,select,input::file-selector-button{font:inherit;color:inherit;background:#293c53;border:1px solid #60748e;border-radius:9px;padding:8px 12px;cursor:pointer}input[type=file]{max-width:100%}input[type=range]{min-width:160px;flex:1;accent-color:#67c8ef}input[type=checkbox]{accent-color:#67c8ef}button:disabled,input:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #67c8ef;outline-offset:3px}canvas{display:block;width:100%;height:550px;max-height:66vh;min-height:260px;background:#121924;border:1px solid #46536b;border-radius:12px;touch-action:none;cursor:grab}#status{white-space:pre-wrap;overflow-wrap:anywhere;min-height:48px}#status.error{color:#ffb4b4}.small{font-size:13px}label{display:flex;gap:7px;align-items:center}strong{color:#f2f5fa}.legend{color:#f6cc7c}#details{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:600px){body{padding:12px}.card{padding:12px}canvas{height:400px}h1{font-size:23px}}
+</style></head><body>
+<h1>Processed G-code preview</h1>
+<p>Inspect the actual exported toolpath locally, including non-planar Z. No installation, server, upload or printer connection.</p>
+<div class="card">
+<label for="file"><strong>Choose the processed .gcode export</strong></label>
+<input id="file" type="file" accept=".gcode,.gco,.gc,.txt,text/plain">
+<p class="small">This separate viewer does not replace Orca's built-in Preview, run either plugin, export the current plate, or modify a file. For your custom printer profile, export is still necessary. Choose the final output after all post-processors, not a screenshot or a 3MF/binary archive. A filename or processing comment cannot prove that the export is current.</p>
+<div id="status" role="status" aria-live="polite">No file loaded. Only explicitly chosen file bytes are read, and only into memory.</div>
+</div>
+<div class="card">
+<div class="controls">
+<label>View <select id="view"><option value="iso">Isometric</option><option value="top">Top (XY)</option><option value="front">Front (XZ)</option><option value="side">Side (YZ)</option></select></label>
+<label><input id="travel" type="checkbox"> Travel moves</label>
+<label><input id="single" type="checkbox"> Single layer</label>
+<button id="fit" type="button">Fit / reset view</button><button id="clear" type="button">Clear file</button>
+</div>
+<div class="controls" style="margin:14px 0"><label for="layer">Layer</label><input id="layer" type="range" min="0" max="0" value="0" disabled><output id="layerLabel">No layers</output></div>
+<canvas id="plot" aria-label="Read-only G-code toolpath. Drag to orbit; use the view selector for orthographic views." tabindex="0"></canvas>
+<p class="small"><span class="legend">Gold: positive-E spatial moves</span> · Grey: travel/retraction moves. Drag to orbit, wheel to zoom; Fit resets both. Layer selection follows explicit slicer comments, not each waved Z value. With no layer comments, the whole path is one unlabelled group.</p>
+<div id="details" class="small"></div>
+</div>
+<div class="card small"><strong>Scope, not a print-safety verdict</strong>
+<p>Plain-text, single-tool Cartesian G0/G1 and XY-plane G2/G3 (I/J or R, including helical Z) are supported. Arcs are sampled, not exact solids. G20/G21, G90/G91, M82/M83 and known-origin G92 offsets are handled. G90/G91 use Marlin-style E-mode reset. Unknown origins split the path; no home position is guessed. Unsupported motion, work offsets, tool changes, binary/malformed data or size limits reject the entire preview rather than drawing a plausible partial result.</p>
+<p>Machine bed levelling, firmware macros, tool/nozzle offsets, kinematics, extrusion width, material, timing, strength and collision clearance are not simulated. Temperature/fan/speed commands are not executed. Limits: 16 MiB, 500,000 lines, 200,000 plotted segments and 4,096 segments per arc. Clear or reload the page to discard the chosen content.</p></div>
+<script id="gcode-parser">
+'use strict';
+globalThis.GcodePreview = (function () {
+  const MAX_BYTES = 16 * 1024 * 1024, MAX_LINES = 500000, MAX_SEGMENTS = 200000;
+  const LIMIT = 1000000, EPS = 1e-7, TAU = Math.PI * 2;
+  const SAFE_M = new Set([0,1,17,18,73,75,77,84,104,105,106,107,109,117,118,140,141,190,191,201,203,204,205,220,221,400,420,900]);
+  function finite(n) { return Number.isFinite(n) && Math.abs(n) <= LIMIT; }
+  function sweep(a,b,cw) { let d = cw ? a-b : b-a; while (d <= EPS) d += TAU; return d; }
+  class Parser {
+    constructor() {
+      this.pos = [null,null,null]; this.offset = [0,0,0]; this.e = null;
+      this.absolute = true; this.relativeE = false; this.unit = 1; this.absoluteCenter = false;
+      this.segments = []; this.line = 0; this.layer = 0; this.marked = false; this.prelude = false; this.atMarker = 0;
+      this.markers = 0; this.unknownStarts = 0; this.unknownE = 0; this.arcCount = 0;
+    }
+    fail(message) { throw new Error('Line ' + this.line + ': ' + message + ' No partial preview is shown.'); }
+    add(from,to,extruding) {
+      if (!from.every(finite) || !to.every(finite)) { this.unknownStarts++; return; }
+      if (from.every((v,i) => Math.abs(v-to[i]) < EPS)) return;
+      if (this.segments.length >= MAX_SEGMENTS) this.fail('Segment limit exceeded.');
+      this.segments.push(from.concat(to,extruding ? 1 : 0,this.layer));
+    }
+    feed(raw) {
+      if (++this.line > MAX_LINES || raw.length > 65536) this.fail('Line/line-length limit exceeded.');
+      if (/^;\s*(?:wave-overhangs|unlayered-infill)(?:\s|$)/i.test(raw)) this.markers++;
+      if (/^;\s*(?:LAYER_CHANGE\s*$|LAYER:\s*-?\d+\s*$|layer_num\s*=\s*\d+\s*$)/i.test(raw)) {
+        if (!this.marked && this.segments.length) this.prelude = true;
+        if (this.segments.length > this.atMarker) this.layer++;
+        this.atMarker = this.segments.length; this.marked = true;
+        if (this.layer > 10000) this.fail('Layer limit exceeded.');
+      }
+      let code = raw.split(';',1)[0].trim();
+      if (!code) return;
+      if (/[\0-\x08\x0b\x0c\x0e-\x1f\ufffd]/.test(code)) this.fail('Not supported plain-text G-code.');
+      code = code.replace(/\([^()]*\)/g,' ').trim();
+      if (/[()]/.test(code)) this.fail('Unbalanced/nested parenthesis comment.');
+      if (/^N\d+|\*/i.test(code)) this.fail('Numbered/checksummed streams are not supported; use a plain export.');
+      if (!code) return;
+      const command = /^([GMT])\s*(\d+(?:\.\d+)?)/i.exec(code);
+      if (!command) this.fail('Unsupported command or archive.');
+      const kind = command[1].toUpperCase(), number = Number(command[2]);
+      if (kind === 'M') {
+        const tail = code.slice(command[0].length).trim();
+        if (number !== 117 && number !== 118 && (/[GM]/i.test(tail) || !/^(?:[A-Z]\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*)*$/i.test(tail))) this.fail('Unsupported/multiple M command parameters.');
+        if ((number === 82 || number === 83) && tail) this.fail('Unexpected extrusion-mode parameters.');
+        if (number === 82) this.relativeE = false;
+        else if (number === 83) this.relativeE = true;
+        else if (!SAFE_M.has(number)) this.fail('Unsupported M command ' + number + '.');
+        return;
+      }
+      if (kind === 'T') { if (number !== 0 || code.slice(command[0].length).trim()) this.fail('Tool changes are not supported.'); return; }
+      const args = Object.create(null); let rest = code.slice(command[0].length).trim();
+      while (rest) {
+        const token = /^([XYZEFIJKRPS])\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))/i.exec(rest);
+        if (!token) this.fail('Malformed/unsupported parameters.');
+        const key = token[1].toUpperCase(), value = Number(token[2]);
+        if (Object.prototype.hasOwnProperty.call(args,key) || !finite(value)) this.fail('Duplicate or out-of-range parameter.');
+        args[key] = value; rest = rest.slice(token[0].length).trim();
+      }
+      const has = key => Object.prototype.hasOwnProperty.call(args,key);
+      const only = allowed => Object.keys(args).every(key => allowed.includes(key));
+      if ([20,21,90,91,90.1,91.1,17].includes(number) && Object.keys(args).length) this.fail('Unexpected mode-command parameters.');
+      if (number === 20 || number === 21) { this.unit = number === 20 ? 25.4 : 1; return; }
+      if (number === 90 || number === 91) { this.absolute = number === 90; this.relativeE = number === 91; return; }
+      if (number === 90.1 || number === 91.1) { this.absoluteCenter = number === 90.1; return; }
+      if (number === 17) return;
+      if (number === 4) { if (!only('PS')) this.fail('Unsupported dwell parameters.'); return; }
+      if (number === 28) {
+        if (!only('XYZ')) this.fail('Unsupported homing parameters.');
+        ['X','Y','Z'].forEach((key,i) => { if (!Object.keys(args).length || has(key)) { this.pos[i]=null;this.offset[i]=0; } });
+        return;
+      }
+      if (number === 92) {
+        if (!only('XYZE') || !Object.keys(args).length) this.fail('Unsupported coordinate-reset parameters.');
+        ['X','Y','Z'].forEach((key,i) => {
+          if (!has(key)) return;
+          if (this.pos[i] === null) this.fail('G92 axis origin is unknown.');
+          this.offset[i] = this.pos[i] - args[key]*this.unit;
+        });
+        if (has('E')) this.e = args.E*this.unit;
+        return;
+      }
+      if (![0,1,2,3].includes(number)) this.fail('Unsupported motion/work-coordinate command G' + number + '.');
+      if (!(number < 2 ? only('XYZEF') : only('XYZEFIJKRP'))) this.fail('Unsupported move parameters.');
+      const from = this.pos.slice(), to = from.slice();
+      ['X','Y','Z'].forEach((key,i) => {
+        if (has(key)) to[i] = this.absolute ? args[key]*this.unit+this.offset[i] : from[i] === null ? null : from[i]+args[key]*this.unit;
+      });
+      if (!to.every(v => v === null || finite(v))) this.fail('Coordinate limit exceeded.');
+      if (has('E') && !this.relativeE && this.e === null) this.unknownE++;
+      const delta = has('E') ? this.relativeE ? args.E*this.unit : this.e === null ? 0 : args.E*this.unit-this.e : 0;
+      if (has('E')) this.e = this.relativeE ? this.e === null ? null : this.e+args.E*this.unit : args.E*this.unit;
+      if (this.e !== null && !finite(this.e)) this.fail('Extrusion coordinate limit exceeded.');
+      if (number < 2) this.add(from,to,delta > EPS);
+      else {
+        if (!from.every(finite) || !to.every(finite)) this.fail('Arc origin is unknown.');
+        if (has('K') || has('P') || (has('R') && (has('I') || has('J')))) this.fail('Unsupported/ambiguous arc parameters.');
+        let center, angle, turn; const cw = number === 2;
+        if (has('R')) {
+          const dx = to[0]-from[0], dy = to[1]-from[1], chord = Math.hypot(dx,dy), radius = Math.abs(args.R*this.unit);
+          if (chord < EPS || radius < chord/2-EPS) this.fail('Invalid radius arc.');
+          const height = Math.sqrt(Math.max(0,radius*radius-chord*chord/4));
+          for (const sign of [1,-1]) {
+            const candidate = [(from[0]+to[0])/2-sign*dy*height/chord,(from[1]+to[1])/2+sign*dx*height/chord];
+            const a = Math.atan2(from[1]-candidate[1],from[0]-candidate[0]);
+            const d = sweep(a,Math.atan2(to[1]-candidate[1],to[0]-candidate[0]),cw);
+            if ((args.R >= 0 && d <= Math.PI+EPS) || (args.R < 0 && d >= Math.PI-EPS)) { center=candidate;angle=a;turn=d;break; }
+          }
+        } else if (has('I') || has('J')) {
+          if (this.absoluteCenter && (!has('I') || !has('J'))) this.fail('Absolute arc centers require both I and J.');
+          center = [has('I') ? args.I*this.unit+(this.absoluteCenter?this.offset[0]:from[0]) : from[0],has('J') ? args.J*this.unit+(this.absoluteCenter?this.offset[1]:from[1]) : from[1]];
+          const radius = Math.hypot(from[0]-center[0],from[1]-center[1]);
+          if (radius < EPS || Math.abs(radius-Math.hypot(to[0]-center[0],to[1]-center[1])) > Math.max(0.02,radius*0.001)) this.fail('Inconsistent arc radii.');
+          angle = Math.atan2(from[1]-center[1],from[0]-center[0]);
+          turn = sweep(angle,Math.atan2(to[1]-center[1],to[0]-center[0]),cw);
+        }
+        if (!center) this.fail('Arc has no usable center.');
+        const radius = Math.hypot(from[0]-center[0],from[1]-center[1]);
+        const steps = Math.max(1,Math.ceil(turn/(Math.PI/90)),Math.ceil(radius*turn/0.5));
+        if (steps > 4096) this.fail('Arc sampling limit exceeded.');
+        let previous = from;
+        for (let step=1;step<=steps;step++) {
+          const fraction=step/steps, theta=angle+(cw?-1:1)*turn*fraction;
+          const point=step===steps?to:[center[0]+radius*Math.cos(theta),center[1]+radius*Math.sin(theta),from[2]+(to[2]-from[2])*fraction];
+          if (!point.every(finite)) this.fail('Arc coordinate limit exceeded.');
+          this.add(previous,point,delta>EPS); previous=point;
+        }
+        this.arcCount++;
+      }
+      this.pos = to;
+    }
+    finish() {
+      if (!this.segments.length) this.fail('No supported spatial moves found.');
+      return {segments:this.segments,layers:this.layer+1,marked:this.marked,prelude:this.prelude,markers:this.markers,unknownStarts:this.unknownStarts,unknownE:this.unknownE,arcCount:this.arcCount,lines:this.line};
+    }
+  }
+  function lines(text) {
+    if (text.length > MAX_BYTES || /\0|\ufffd/.test(text) || /^(?:GCDE|PK\x03\x04)/.test(text)) throw new Error('Unsupported binary, malformed UTF-8 or oversized file.');
+    const result=text.replace(/^\ufeff/,'').split(/\r\n|\n|\r/);
+    if (result.length > MAX_LINES) throw new Error('Line limit exceeded.');
+    return result;
+  }
+  function parse(text) { const parser=new Parser(); lines(text).forEach(line=>parser.feed(line)); return parser.finish(); }
+  return {Parser,lines,parse,MAX_BYTES,MAX_SEGMENTS};
+})();
+</script>
+<script id="gcode-ui">
+(function () {
+'use strict';
+const get=id=>document.getElementById(id), canvas=get('plot'), ctx=canvas.getContext('2d');
+let model=null, generation=0, yaw=-0.65, tilt=0.72, zoom=1, drag=null, scheduled=false;
+function status(message,error=false) { get('status').textContent=message;get('status').className=error?'error':''; }
+function reset() { drag=null;yaw=-0.65;tilt=0.72;zoom=1;get('view').value='iso';render(); }
+function clear() { generation++;drag=null;model=null;get('file').value='';get('layer').disabled=true;get('layerLabel').textContent='No layers';get('details').textContent='';status('No file loaded. Chosen content has been discarded.');render(); }
+function render() {
+  if (scheduled) return;scheduled=true;
+  requestAnimationFrame(function () {
+    scheduled=false;const dpr=Math.min(2,window.devicePixelRatio||1), width=Math.max(100,Math.min(2000,canvas.clientWidth))*dpr,height=Math.max(100,Math.min(1500,canvas.clientHeight))*dpr;
+    canvas.width=width;canvas.height=height;ctx.clearRect(0,0,width,height);
+    if (!model) return;
+    const layer=Number(get('layer').value), single=get('single').checked, travel=get('travel').checked;
+    const layerText=model.prelude&&layer===0?'Start G-code':String(layer+(model.prelude?0:1))+' / '+(model.layers-(model.prelude?1:0));
+    get('layerLabel').textContent=model.marked?(single?'Layer ':'Through layer ')+layerText:'No explicit layer comments';
+    const segments=model.segments.filter(s=>(travel||s[6])&&(!model.marked||(single?s[7]===layer:s[7]<=layer)));
+    if (!segments.length) { ctx.fillStyle='#b8c5d8';ctx.fillText('No visible moves in this selection.',16*dpr,30*dpr);return; }
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+    const project=(x,y,z)=>[x*cy-y*sy,(x*sy+y*cy)*st-z*ct];
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    segments.forEach(s=>{for(let i=0;i<6;i+=3){const p=project(s[i],s[i+1],s[i+2]);minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}});
+    const scale=Math.min((width-48*dpr)/Math.max(0.001,maxX-minX),(height-48*dpr)/Math.max(0.001,maxY-minY))*zoom;
+    ctx.lineWidth=1.25*dpr;ctx.lineCap='round';
+    for(const extruding of [0,1]) {
+      ctx.strokeStyle=extruding?'#f6cc7c':'#53677e';ctx.beginPath();
+      segments.forEach(s=>{if(s[6]!==extruding)return;const a=project(s[0],s[1],s[2]),b=project(s[3],s[4],s[5]);ctx.moveTo(width/2+(a[0]-(minX+maxX)/2)*scale,height/2+(a[1]-(minY+maxY)/2)*scale);ctx.lineTo(width/2+(b[0]-(minX+maxX)/2)*scale,height/2+(b[1]-(minY+maxY)/2)*scale);});ctx.stroke();
+    }
+  });
+}
+get('file').addEventListener('change',async function () {
+  const file=this.files[0], ticket=++generation;model=null;get('layer').disabled=true;get('layerLabel').textContent='No layers';get('details').textContent='';render();
+  if(!file)return;
+  try {
+    if(file.size>GcodePreview.MAX_BYTES)throw new Error('File exceeds the 16 MiB limit.');
+    status('Reading and parsing chosen file locally…');
+    const bytes=await file.arrayBuffer();if(ticket!==generation)return;
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes), lines=GcodePreview.lines(text), parser=new GcodePreview.Parser();
+    for(let first=0;first<lines.length;first+=2000) {
+      if(ticket!==generation)return;
+      lines.slice(first,first+2000).forEach(line=>parser.feed(line));
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    if(ticket!==generation)return;
+    model=parser.finish();get('layer').max=String(model.layers-1);get('layer').value=String(model.layers-1);get('layer').disabled=!model.marked;
+    status(file.name+' — '+file.size.toLocaleString()+' bytes; '+model.lines.toLocaleString()+' lines; '+model.segments.length.toLocaleString()+' plotted segments.');
+    get('details').textContent=model.arcCount+' sampled arcs. '+model.unknownStarts+' disconnected moves with an unknown starting position. '+model.unknownE+' initial absolute-E move(s) with unknown extrusion delta. '+model.markers+' recognized plugin comment markers (not proof of freshness, final pipeline order or execution). No print-safety evaluation.';
+    reset();
+  } catch(error) {if(ticket!==generation)return;model=null;get('layerLabel').textContent='No preview';status('Preview unavailable: '+error.message,true);render();}
+});
+get('view').addEventListener('change',function(){zoom=1;yaw=this.value==='side'?Math.PI/2:0;tilt=this.value==='top'?Math.PI/2:0;if(this.value==='iso'){yaw=-0.65;tilt=0.72;}render();});
+['layer','single','travel'].forEach(id=>get(id).addEventListener('input',render));
+get('fit').addEventListener('click',reset);get('clear').addEventListener('click',clear);window.addEventListener('resize',render);
+canvas.addEventListener('pointerdown',event=>{if(event.button!==0)return;drag=[event.clientX,event.clientY,yaw,tilt];canvas.setPointerCapture(event.pointerId);});
+canvas.addEventListener('pointermove',event=>{if(!drag)return;yaw=drag[2]+(event.clientX-drag[0])*0.008;tilt=Math.max(-Math.PI/2,Math.min(Math.PI/2,drag[3]+(event.clientY-drag[1])*0.008));get('view').value='iso';render();});
+['pointerup','pointercancel','lostpointercapture'].forEach(name=>canvas.addEventListener(name,()=>{drag=null;}));
+canvas.addEventListener('wheel',event=>{event.preventDefault();zoom=Math.max(0.2,Math.min(10,zoom*Math.exp(-event.deltaY*0.001)));render();},{passive:false});
+render();
+})();
+</script></body></html>

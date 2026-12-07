@@ -68,21 +68,64 @@ static BOOL WorkerInstallBluetoothGuard(BOOL launchAfter) {
     return TRUE;
 }
 
+static BOOL HubRequestAgentNotesExit(HWND notes) {
+    DWORD pid = 0;
+    if (!notes || !GetWindowThreadProcessId(notes, &pid) || !pid) return FALSE;
+
+    /* Hub runs asInvoker. Agent Notes still owns its own elevated manifest, so
+       do not send a cross-integrity WM_COMMAND from the unelevated Hub. Launch
+       the running image's documented --stop companion through runas instead;
+       the common close gate below still proves every managed copy is gone. */
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return FALSE;
+    wchar_t exePath[MAX_PATH] = L"";
+    DWORD pathLen = MAX_PATH;
+    BOOL havePath = QueryFullProcessImageNameW(process, 0, exePath, &pathLen);
+    CloseHandle(process);
+    if (!havePath || !exePath[0]) return FALSE;
+
+    wchar_t exeDir[MAX_PATH];
+    wcsncpy(exeDir, exePath, MAX_PATH - 1);
+    exeDir[MAX_PATH - 1] = L'\0';
+    wchar_t *slash = wcsrchr(exeDir, L'\\');
+    if (!slash || slash == exeDir) return FALSE;
+    *slash = L'\0';
+
+    SHELLEXECUTEINFOW stop;
+    ZeroMemory(&stop, sizeof(stop));
+    stop.cbSize = sizeof(stop);
+    stop.fMask = SEE_MASK_NOCLOSEPROCESS;
+    stop.lpVerb = L"runas";
+    stop.lpFile = exePath;
+    stop.lpParameters = L"--stop";
+    stop.lpDirectory = exeDir;
+    stop.nShow = SW_HIDE;
+    BOOL started = ShellExecuteExW(&stop);
+    if (started && stop.hProcess) {
+        WaitForSingleObject(stop.hProcess, 3000);
+        CloseHandle(stop.hProcess);
+    }
+    return started;
+}
+
 static void WorkerInstallNotes(BOOL launchAfter) {
     wchar_t branch[64];
     EnsureProbeRef(branch, 64);
     EnsureDirTree(g_notesDir);
 
     /* Agent Notes now stays resident when its ordinary window is closed so it
-       can watch for a waiting agent. Ask its explicit Exit command instead;
-       the common gate applies that command to every registered mirror and
-       then proves all image paths are gone before any write. */
+       can watch for a waiting agent. Ask the live image's explicit Exit route;
+       the common managed-copy gate then proves every image path is gone before
+       any write. */
     BOOL wasRunning = FALSE;
     HWND hNotes = FindWindowW(L"AgentNotesWnd", NULL);
     if (hNotes) {
         wasRunning = TRUE;
         SetFooterStatus(L"Stopping Agent Notes for a clean update...", 8);
-        PostMessageW(hNotes, WM_COMMAND, MAKEWPARAM(AGENT_NOTES_EXIT_COMMAND, 0), 0);
+        if (!HubRequestAgentNotesExit(hNotes)) {
+            SetFooterStatus(L"Could not request Agent Notes to exit. No update was applied.", 0);
+            return;
+        }
         Sleep(300);
     }
     if (!CloseManagedExeCopies(MIRROR_NOTES, g_notesDir, L"AgentNotes.exe",
@@ -201,7 +244,7 @@ static void WorkerInstallKeyboardLighting(void) {
         HWND wK = FindWindowW(L"TestsKeyboardLightingSuiteWnd", NULL);
         if (wK && IsWindowVisible(wK)) kblWasVisible = TRUE;
     }
-    SetFooterStatus(L"Stopping running Keyboard Lighting for clean update...", 10);
+    SetFooterStatus(L"Stopping running Prism Lighting for clean update...", 10);
     if (FileExistsW(kblExe)) {
         SHELLEXECUTEINFOW sei;
         ZeroMemory(&sei, sizeof(sei));
@@ -224,7 +267,7 @@ static void WorkerInstallKeyboardLighting(void) {
        proves no visible, trayed, or stray KeyboardLighting.exe remains before
        we delete or download any of its update files. */
     if (!CloseManagedExeCopies(MIRROR_KBL, g_kblDir, L"KeyboardLighting.exe",
-                               L"Keyboard Lighting", 0))
+                               L"Prism Lighting", 0))
         return;
     _snwprintf(uiDll, MAX_PATH, L"%s\\Ui.dll", g_kblDir);
     DeleteFileW(uiDll);
@@ -238,7 +281,7 @@ static void WorkerInstallKeyboardLighting(void) {
     int dlFail = 0;
     for (int i = 0; i < count; i++) {
         wchar_t msg[256], rel[128], dest[MAX_PATH];
-        _snwprintf(msg, 255, L"Downloading Keyboard Lighting (%d/%d): %s...", i + 1, count, files[i]);
+        _snwprintf(msg, 255, L"Downloading Prism Lighting (%d/%d): %s...", i + 1, count, files[i]);
         SetFooterStatus(msg, 15 + (i * 80) / count);
         _snwprintf(rel, 127, L"keyboard-lighting/%s", files[i]);
         _snwprintf(dest, MAX_PATH, L"%s\\%s", g_kblDir, files[i]);
@@ -254,11 +297,11 @@ static void WorkerInstallKeyboardLighting(void) {
     }
 
     if (FileExistsW(kblExe)) {
-        wchar_t desk[MAX_PATH], lnk[MAX_PATH];
+        wchar_t desk[MAX_PATH];
         if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_DESKTOPDIRECTORY, NULL, 0, desk))) {
-            _snwprintf(lnk, MAX_PATH, L"%s\\Keyboard Lighting.lnk", desk);
-            if (RepointDesktopShortcutIfPresent(lnk, kblExe, g_kblDir,
-                                                L"Keyboard Lighting - ROG Strix G16 RGB"))
+            if (RepointAppDesktopShortcutsIfPresent(desk, L"Prism Lighting", L"Keyboard Lighting",
+                                                    kblExe, g_kblDir,
+                                                    L"Prism Lighting - ROG Strix G16 RGB"))
                 SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL);
         }
         /* restore as it was: a visible window comes back to the front,
@@ -273,14 +316,14 @@ static void WorkerInstallKeyboardLighting(void) {
             /* never claim a clean update when helper files are missing */
             wchar_t warn[256];
             _snwprintf(warn, 255,
-                       L"Keyboard Lighting updated, but %d of %d files failed to download - press Update to retry.",
+                       L"Prism Lighting updated, but %d of %d files failed to download - press Update to retry.",
                        dlFail, count);
             warn[255] = L'\0';
             SetFooterStatus(warn, 0);
         } else {
             SetFooterStatus(kblWasVisible || !kblWasInstalled
-                                ? L"Keyboard Lighting updated and reopened!"
-                                : L"Keyboard Lighting updated - running quietly in the tray.", 0);
+                                ? L"Prism Lighting updated and reopened!"
+                                : L"Prism Lighting updated - running quietly in the tray.", 0);
         }
     } else {
         SetFooterStatus(L"Could not download KeyboardLighting.exe from GitHub.", 0);
@@ -346,107 +389,6 @@ static void WorkerInstallSpatialHud(void) {
         SetFooterStatus(msg, 0);
     } else {
         SetFooterStatus(L"Could not write JAR to mods folder (close Minecraft first).", 0);
-    }
-    if (g_hwnd) PostMessageW(g_hwnd, WM_HUB_REFRESH, 0, 0);
-}
-
-static void WorkerInstallOrcaPlugins(void) {
-    if (g_orcaDisabled) {
-        SetFooterStatus(L"OrcaSlicer Plugins are disabled - click Enable on the card first.", 0);
-        return;
-    }
-    wchar_t branch[64];
-    EnsureProbeRef(branch, 64);
-
-    SetFooterStatus(L"Downloading Wave Overhangs & Unlayered Infill...", 40);
-    EnsureDirTree(g_orcaBatDir);
-
-    wchar_t batPath[MAX_PATH], tmpWave[MAX_PATH], tmpInf[MAX_PATH];
-    _snwprintf(batPath, MAX_PATH, L"%s\\Orca-Plugins.bat", g_orcaBatDir);
-    _snwprintf(tmpWave, MAX_PATH, L"%s\\wave_overhangs_orca.py", g_hubCfgDir);
-    _snwprintf(tmpInf,  MAX_PATH, L"%s\\unlayered_infill_orca.py", g_hubCfgDir);
-
-    BOOL ok1 = DownloadRawRepoFile(branch, L"Orca-Plugins.bat", batPath);
-    BOOL ok2 = DownloadRawRepoFile(branch, L"plugins/wave-overhangs/wave_overhangs_orca.py", tmpWave);
-    BOOL ok3 = DownloadRawRepoFile(branch, L"plugins/unlayered-infill/unlayered_infill_orca.py", tmpInf);
-    if (!ok2 || !ok3) {
-        SetFooterStatus(L"Failed downloading OrcaSlicer plugins from GitHub.", 0);
-        return;
-    }
-
-    wchar_t searchOrca[MAX_PATH];
-    _snwprintf(searchOrca, MAX_PATH, L"%s\\OrcaSlicer*", g_roamApp);
-    WIN32_FIND_DATAW fd;
-    HANDLE hf = FindFirstFileW(searchOrca, &fd);
-    int targetsInstalled = 0;
-
-    if (hf != INVALID_HANDLE_VALUE) {
-        do {
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                wchar_t wDir[MAX_PATH], iDir[MAX_PATH], legacyDir[MAX_PATH], dst[MAX_PATH], statePath[MAX_PATH];
-                _snwprintf(wDir, MAX_PATH, L"%s\\%s\\orca_plugins\\wave-overhangs", g_roamApp, fd.cFileName);
-                _snwprintf(iDir, MAX_PATH, L"%s\\%s\\orca_plugins\\unlayered-infill", g_roamApp, fd.cFileName);
-                _snwprintf(legacyDir, MAX_PATH, L"%s\\%s\\plugins", g_roamApp, fd.cFileName);
-                EnsureDirTree(wDir); EnsureDirTree(iDir); EnsureDirTree(legacyDir);
-
-                _snwprintf(dst, MAX_PATH, L"%s\\wave_overhangs_orca.py", wDir);
-                CopyFileW(tmpWave, dst, FALSE);
-                _snwprintf(statePath, MAX_PATH, L"%s\\.install_state.json", wDir);
-                const char *stJson = "{\"enabled\": true}\n";
-                WriteBinaryFileAtomic(statePath, (const BYTE *)stJson, (DWORD)strlen(stJson));
-
-                _snwprintf(dst, MAX_PATH, L"%s\\unlayered_infill_orca.py", iDir);
-                CopyFileW(tmpInf, dst, FALSE);
-                _snwprintf(statePath, MAX_PATH, L"%s\\.install_state.json", iDir);
-                WriteBinaryFileAtomic(statePath, (const BYTE *)stJson, (DWORD)strlen(stJson));
-
-                _snwprintf(dst, MAX_PATH, L"%s\\wave_overhangs_orca.py", legacyDir);
-                CopyFileW(tmpWave, dst, FALSE);
-                _snwprintf(dst, MAX_PATH, L"%s\\unlayered_infill_orca.py", legacyDir);
-                CopyFileW(tmpInf, dst, FALSE);
-                targetsInstalled++;
-            }
-        } while (FindNextFileW(hf, &fd));
-        FindClose(hf);
-    }
-
-    if (targetsInstalled == 0) {
-        wchar_t wDir[MAX_PATH], iDir[MAX_PATH], legacyDir[MAX_PATH], dst[MAX_PATH], statePath[MAX_PATH];
-        _snwprintf(wDir, MAX_PATH, L"%s\\OrcaSlicer\\orca_plugins\\wave-overhangs", g_roamApp);
-        _snwprintf(iDir, MAX_PATH, L"%s\\OrcaSlicer\\orca_plugins\\unlayered-infill", g_roamApp);
-        _snwprintf(legacyDir, MAX_PATH, L"%s\\OrcaSlicer\\plugins", g_roamApp);
-        EnsureDirTree(wDir); EnsureDirTree(iDir); EnsureDirTree(legacyDir);
-        const char *stJson = "{\"enabled\": true}\n";
-        _snwprintf(dst, MAX_PATH, L"%s\\wave_overhangs_orca.py", wDir);
-        CopyFileW(tmpWave, dst, FALSE);
-        _snwprintf(statePath, MAX_PATH, L"%s\\.install_state.json", wDir);
-        WriteBinaryFileAtomic(statePath, (const BYTE *)stJson, (DWORD)strlen(stJson));
-        _snwprintf(dst, MAX_PATH, L"%s\\unlayered_infill_orca.py", iDir);
-        CopyFileW(tmpInf, dst, FALSE);
-        _snwprintf(statePath, MAX_PATH, L"%s\\.install_state.json", iDir);
-        WriteBinaryFileAtomic(statePath, (const BYTE *)stJson, (DWORD)strlen(stJson));
-        _snwprintf(dst, MAX_PATH, L"%s\\wave_overhangs_orca.py", legacyDir);
-        CopyFileW(tmpWave, dst, FALSE);
-        _snwprintf(dst, MAX_PATH, L"%s\\unlayered_infill_orca.py", legacyDir);
-        CopyFileW(tmpInf, dst, FALSE);
-    }
-
-    /* End-state honesty: CopyFileW fails silently while OrcaSlicer holds
-       locks, so verify the plugin files actually landed before claiming it. */
-    BOOL landed = TRUE;
-    if (targetsInstalled == 0) {
-        wchar_t chk[MAX_PATH];
-        _snwprintf(chk, MAX_PATH, L"%s\\OrcaSlicer\\orca_plugins\\wave-overhangs\\wave_overhangs_orca.py", g_roamApp);
-        landed = FileExistsW(chk);
-        _snwprintf(chk, MAX_PATH, L"%s\\OrcaSlicer\\orca_plugins\\unlayered-infill\\unlayered_infill_orca.py", g_roamApp);
-        landed = landed && FileExistsW(chk);
-    }
-    if (!landed) {
-        SetFooterStatus(L"OrcaSlicer plugin files could not be written - close OrcaSlicer and retry.", 0);
-    } else if (!ok1) {
-        SetFooterStatus(L"OrcaSlicer plugins updated, but Orca-Plugins.bat failed to download - restart OrcaSlicer to load.", 0);
-    } else {
-        SetFooterStatus(L"OrcaSlicer plugins updated — restart OrcaSlicer to load.", 0);
     }
     if (g_hwnd) PostMessageW(g_hwnd, WM_HUB_REFRESH, 0, 0);
 }

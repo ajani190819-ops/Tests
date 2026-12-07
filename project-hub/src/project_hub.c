@@ -22,9 +22,10 @@
 #include <string.h>
 #include <wchar.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/window_reveal.h"
 
-#define HUB_VERSION       "2.8.56"
-#define HUB_VERSION_W     L"2.8.56"
+#define HUB_VERSION       "2.8.76"
+#define HUB_VERSION_W     L"2.8.76"
 #define APP_TITLE         L"Project Hub"
 #define SINGLE_MUTEX_NAME L"Local\\Tests_ProjectHub_SingleInstance_v2"
 #define SHOW_EVENT_NAME   L"Local\\Tests_ProjectHub_ShowWindow_v2"
@@ -74,9 +75,11 @@
 #define RES_ICON_KBL         4
 #define RES_ICON_HUD         5
 #define RES_ICON_ORCA        6
+#define RES_ICON_WEATHER     7
 #define RES_ICON_DNS         8
 #define RES_ICON_NOTES       9
 #define RES_ICON_AUDIOSWITCHER 10
+#define RES_ICON_UNDAHANG     11
 
 /* Action IDs */
 #define ID_BTN_REFRESH_ALL   1001
@@ -113,6 +116,11 @@
 #define ID_ORCA_FOLDER       1403
 #define ID_ORCA_REMOVE       1405
 
+#define ID_INFILL_UPDATE     1501
+#define ID_INFILL_FOLDER     1503
+#define ID_INFILL_DISABLE    1504
+#define ID_INFILL_REMOVE     1505
+
 
 #define ID_DNS_OPEN          1701
 #define ID_DNS_UPDATE        1702
@@ -135,6 +143,9 @@
 /* Dynamic catalog button ids: ID_DYN_BASE + appIndex*10 + buttonIndex */
 #define ID_DYN_BASE          1800
 #define MAX_APPS             12
+#define BUILTIN_CARD_COUNT   8
+
+enum { HUB_GROUP_GENERAL, HUB_GROUP_ORCA, HUB_GROUP_MINECRAFT, HUB_GROUP_COUNT };
 
 /* Soft Slate Suite Palette (matches Keyboard Lighting, Bluetooth Guard & docs/UI_STYLE_GUIDE.md) */
 #define COL_BG               RGB(24, 27, 36)    /* #181B24 */
@@ -188,7 +199,8 @@ enum {
     TASK_OPEN_OR_INSTALL_BTG,
     TASK_INSTALL_KBL,
     TASK_INSTALL_HUD,
-    TASK_INSTALL_ORCA,
+    TASK_INSTALL_ORCA_WAVE,
+    TASK_INSTALL_ORCA_INFILL,
     TASK_INSTALL_DNS,
     TASK_OPEN_OR_INSTALL_DNS,
     TASK_INSTALL_NOTES,
@@ -211,6 +223,7 @@ typedef struct {
 
 typedef struct {
     int            resIconId;
+    int            category;
     const wchar_t *title;
     wchar_t        badge[48];
     int            badgeKind;
@@ -230,6 +243,7 @@ typedef struct {
     HICON          hIcon;
     DWORD          remSize;
     char           remSha[41];   /* git blob SHA-1 of the remote build, when known */
+    char           catalogDef[1024]; /* owned fallback when a response omits this extra */
 } ProjectCard;
 
 static HINSTANCE        g_hInst       = NULL;
@@ -263,7 +277,7 @@ static ActionBtn        g_topBtns[5] = {
 static RECT             g_rcEmblem    = {0, 0, 0, 0};
 
 static ProjectCard      g_cards[MAX_APPS];
-static int              g_cardCount = 7;   /* 7 built-ins + catalog extras */
+static int              g_cardCount = BUILTIN_CARD_COUNT;
 static int              g_dynIdx = 0;      /* target of TASK_*_DYN */
 static int              g_hoverId     = 0;
 static int              g_scrollY     = 0;
@@ -391,8 +405,10 @@ static void RebuildFontsAndIcons(HWND hwnd) {
                                     IMAGE_ICON, embPx, embPx, LR_DEFAULTCOLOR);
 
     int cardIcoPx = S(44, dpi);
-    const int ids[7] = { RES_ICON_BTG, RES_ICON_KBL, RES_ICON_HUD, RES_ICON_ORCA, RES_ICON_DNS, RES_ICON_NOTES, RES_ICON_AUDIOSWITCHER };
-    for (int i = 0; i < 7; i++) {
+    const int ids[9] = { RES_ICON_BTG, RES_ICON_KBL, RES_ICON_HUD, RES_ICON_ORCA,
+                         RES_ICON_DNS, RES_ICON_NOTES, RES_ICON_AUDIOSWITCHER,
+                         RES_ICON_WEATHER, RES_ICON_UNDAHANG };
+    for (int i = 0; i < 9; i++) {
         if (g_cardIcons[i]) { DestroyIcon(g_cardIcons[i]); g_cardIcons[i] = NULL; }
         g_cardIcons[i] = (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(ids[i]),
                                            IMAGE_ICON, cardIcoPx, cardIcoPx, LR_DEFAULTCOLOR);
@@ -406,6 +422,8 @@ static void HubTrayRestore(void);
 static void HubTrayEnsureLive(void);
 static void HubTrayRemove(void);
 static void HubTrayShowMenu(HWND hwnd);
+static BOOL HubTrayMeasureMenuItem(MEASUREITEMSTRUCT *measure);
+static BOOL HubTrayDrawMenuItem(const DRAWITEMSTRUCT *draw);
 static void HubTrayPollAgentWait(void);
 static void HubTrayPollWeatherAlert(void);
 static int HubTrayHandleCommand(HWND hwnd, int id);
@@ -420,7 +438,9 @@ static int HubTrayHandleCommand(HWND hwnd, int id);
 #include "parts/http_layer.c"
 #include "parts/version_probe_cache.c"
 #include "parts/install_folder.c"
+#include "parts/app_activation.c"
 #include "parts/catalog_icons_json.c"
+#include "parts/orca_plugins.c"
 #include "parts/builtin_card_text.c"
 #include "parts/card_defs_verbs.c"
 #include "parts/refresh_statuses.c"
@@ -428,6 +448,9 @@ static int HubTrayHandleCommand(HWND hwnd, int id);
 #include "parts/workers_install.c"
 #include "parts/enqueue_restart_prompts.c"
 #include "parts/ui_renderer.c"
+static void OpenVaultWindow(HWND owner);
 #include "parts/settings_page.c"
+#include "parts/vault_local.c"
+#include "parts/vault_window.c"
 #include "parts/branch_picker_entry.c"
 #include "parts/tray_unified.c"
