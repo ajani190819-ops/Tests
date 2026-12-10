@@ -18948,5 +18948,15 @@
   "tests": [
    "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
   ]
+ },
+ {
+  "id": "pilot-open-00",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        _wcsicmp(g_openRequest.identity->exeName, L\"DnsPilot.exe\") == 0)",
+  "new": "        (FALSE && _wcsicmp(g_openRequest.identity->exeName, L\"DnsPilot.exe\") == 0))",
+  "label": "Hub must request Pilot owning-UI reveal even when foreign show is blocked",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
  }
 ]

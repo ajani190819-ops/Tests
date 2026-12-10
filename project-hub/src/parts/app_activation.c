@@ -110,6 +110,11 @@ static void HubRevealWindow(HWND app) {
     if (g_openRequest.identity &&
         _wcsicmp(g_openRequest.identity->exeName, L"AgentNotes.exe") == 0)
         SuitePostWindowReveal(app);
+    /* Pilot can also be an elevated, tray-hidden resident. The existing
+       process must reveal itself; Open is not a DNS action or an admin retry. */
+    if (g_openRequest.identity &&
+        _wcsicmp(g_openRequest.identity->exeName, L"DnsPilot.exe") == 0)
+        SuitePostWindowReveal(app);
     ShowWindowAsync(app, IsIconic(app) ? SW_RESTORE : SW_SHOW);
     HWND target = GetLastActivePopup(app);
     if (!target || !IsWindowVisible(target)) target = app;

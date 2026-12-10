@@ -442,6 +442,11 @@ int main(void) {
     CHECK(HubOpenApp(notes, NULL, NULL));
     CHECK(foreground == unregisteredNotes && revealPosts == 0 && launchCalls == 0);
     registerOk = TRUE;
+    Reset("Pilot resident Open requests owning-UI reveal even before Pilot is updated");
+    HWND pilotRequest = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(revealPosts == 1 && launchCalls == 0 && !pilotRequest->visible);
 
     Reset("Notes Open requests an owning-UI reveal instead of only foreign show calls");
     HWND notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, TRUE);
@@ -715,7 +720,7 @@ int main(void) {
         HWND app = Window(1, g_openIdentities[i].windowClass, 11, FALSE, FALSE);
         CHECK(HubOpenApp(g_openIdentities[i].exeName, NULL, NULL));
         CHECK(launchCalls == 0 && foreground == app && lastShow == SW_SHOW && lastGranted == 11);
-        CHECK(revealPosts == ((i == 0 || i == 1 || i == 3) ? 1 : 0));
+        CHECK(revealPosts == (i <= 3 ? 1 : 0));
         HubPollOpen(); CHECK(!g_openRequest.active);
     }
     Reset("minimized window restores without normalizing its placement");

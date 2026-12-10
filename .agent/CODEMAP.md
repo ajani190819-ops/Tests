@@ -19,10 +19,10 @@
 - L69  f HubCancelOpen
 - L74  f HubBeginOpen
 - L95  f HubRevealWindow  — Use async show/position calls so a hung foreign UI cannot hang the Hub.
-- L121  f HubOpenMayTakeForeground
-- L132  f HubPollOpen
-- L178  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
-- L208  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
+- L126  f HubOpenMayTakeForeground
+- L137  f HubPollOpen
+- L183  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
+- L213  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
 - globals: g_openIdentities (L15), g_openRequest (L38), g_openSerial (L39)
 
 ## project-hub/src/parts/branch_picker_entry.c
