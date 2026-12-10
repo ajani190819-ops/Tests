@@ -776,10 +776,18 @@
 - L326  f HitBtn
 - L337  f UpdateStatusAfterTest
 - L385  f DoApplyFastest
-- L622  f RequestHubOneShot
-- L643  f RequestHubAutoToggle
-- L644  f RequestHubExit
+- L629  f ReportDnsStartupFailure
+- L640  f RequestHubOneShot
+- L661  f RequestHubAutoToggle
+- L662  f RequestHubExit
 - globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L131), g_fcW (L132)
+
+## dns-pilot/src/parts/window_activation.c
+
+- L4  f RecoverDnsWindowPosition
+- L21  f RevealDnsPanel
+- L32  f EnableHubDnsReveal
+- L37  f HandleHubDnsReveal
 
 ## agent-notes/src/agent_notes.c
 
@@ -1302,11 +1310,11 @@
 
 ## tools/build_windows.py
 
-- L64  f zig_version
-- L69  f target_key
-- L90  f ensure_zig_python
-- L106  f build_target
-- L142  f main
+- L65  f zig_version
+- L70  f target_key
+- L91  f ensure_zig_python
+- L107  f build_target
+- L143  f main
 
 ## tools/bump_version.py
 
@@ -1559,7 +1567,7 @@
 - L26  f WeatherReviewToolTests
 - L181  f OrcaExportEvidenceTests
 - L299  f OwnerHandoffContractTests
-- L432  f ProcessedGcodePreviewTests
+- L436  f ProcessedGcodePreviewTests
 
 ## tests/test_spatial_hud.py
 
@@ -1628,31 +1636,31 @@
 - L5509  f AudioSwitcherSessionSweepTests
 - L5650  f LightingInputTests
 - L5738  f AppOpenFocusTests
-- L5965  f HubLongevityTests
-- L6029  f HubGroupedEntriesTests
-- L6150  f BluetoothAudioEndpointTests
-- L6217  f BluetoothPanelTests
-- L6331  f RadarWindowsLocationTests
-- L6490  f SuiteEmblemRendererTests
-- L6601  f SafetyMutationPropertyTests
-- L6705  f GuardSecurityReportTests
-- L6877  f PublicNameRolloutTests
-- L7020  f LightingStateTests
-- L7220  f LightingColourTests
-- L7353  f LightingReportTests
-- L7440  f LightingMotionTests
-- L7519  f LightingUpdateUiTests
-- L7579  f LightingCadenceTests
-- L7687  f LightingAliveTests
-- L8076  f LightingAliveTraceTests
-- L8211  f LightingAlivePolicyTests
-- L8641  f LightingPlaybackTests
-- L8781  f LightingDeviceReleaseTests
-- L8886  f LightingHeadTrackingTests
-- L9066  f LightingColourLibraryTests
-- L9169  f LightingOutputBalanceTests
-- L9258  f LightingMicrophoneCapabilityTests
-- L9337  f LightingCaptureShortcutTests
+- L6031  f HubLongevityTests
+- L6095  f HubGroupedEntriesTests
+- L6216  f BluetoothAudioEndpointTests
+- L6283  f BluetoothPanelTests
+- L6397  f RadarWindowsLocationTests
+- L6556  f SuiteEmblemRendererTests
+- L6667  f SafetyMutationPropertyTests
+- L6771  f GuardSecurityReportTests
+- L6943  f PublicNameRolloutTests
+- L7086  f LightingStateTests
+- L7286  f LightingColourTests
+- L7419  f LightingReportTests
+- L7506  f LightingMotionTests
+- L7585  f LightingUpdateUiTests
+- L7645  f LightingCadenceTests
+- L7753  f LightingAliveTests
+- L8142  f LightingAliveTraceTests
+- L8277  f LightingAlivePolicyTests
+- L8707  f LightingPlaybackTests
+- L8847  f LightingDeviceReleaseTests
+- L8952  f LightingHeadTrackingTests
+- L9132  f LightingColourLibraryTests
+- L9235  f LightingOutputBalanceTests
+- L9324  f LightingMicrophoneCapabilityTests
+- L9403  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

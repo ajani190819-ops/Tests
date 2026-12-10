@@ -301,7 +301,8 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 #include "../../bluetooth-guard/src/parts/window_activation.c"
 #include "../../keyboard-lighting/src/parts/window_activation.c"
 #include "../../agent-notes/src/parts/window_activation.c"
-/* Exact WM_CREATE bodies extracted from all three production window procedures. */
+#include "../../dns-pilot/src/parts/window_activation.c"
+/* Exact WM_CREATE bodies extracted from all four production window procedures. */
 #include "hub_open_create_production.h"
 #include "../../project-hub/src/parts/app_activation.c"
 
@@ -311,15 +312,19 @@ static BOOL IsLighting(HWND window) {
 static BOOL IsNotes(HWND window) {
     return window->klass && wcscmp(window->klass, L"AgentNotesWnd") == 0;
 }
+static BOOL IsDns(HWND window) {
+    return window->klass && wcscmp(window->klass, L"KBLSuiteDnsPilotWindow") == 0;
+}
 static void EnableChildReveal(HWND window) {
     int before = childTimers;
     insideChild = TRUE;
-    CHECK((IsNotes(window) ? NotesWindowCreate(window) :
+    CHECK((IsDns(window) ? DnsWindowCreate(window) : IsNotes(window) ? NotesWindowCreate(window) :
            IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
     insideChild = FALSE;
-    CHECK(childTimers - before == (IsNotes(window) ? 0 : IsLighting(window) ? 3 : 2));
+    CHECK(childTimers - before == ((IsNotes(window) || IsDns(window)) ? 0 : IsLighting(window) ? 3 : 2));
 }
 static BOOL HandleChildReveal(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
+    if (IsDns(window)) return HandleHubDnsReveal(window, msg, wp, lp);
     if (IsNotes(window)) return HandleHubNotesReveal(window, msg, wp, lp);
     return IsLighting(window) ? HandleHubLightingReveal(window, msg, wp, lp)
                               : HandleHubPanelReveal(window, msg, wp, lp);
@@ -441,17 +446,18 @@ int main(void) {
     CHECK(filterCalls == 0 && !unregisteredNotes->revealEnabled && !HandleHubNotesReveal(unregisteredNotes, 0, 0, 0));
     CHECK(HubOpenApp(notes, NULL, NULL));
     CHECK(foreground == unregisteredNotes && revealPosts == 0 && launchCalls == 0);
-    registerOk = TRUE;
-    Reset("Pilot resident Open requests owning-UI reveal even before Pilot is updated");
-    HWND pilotRequest = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
-    applyShow = canFocus = FALSE;
+    Reset("Pilot registered-message failure cannot widen admission or start another copy");
+    HWND unregisteredPilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    EnableChildReveal(unregisteredPilot);
+    CHECK(filterCalls == 0 && !unregisteredPilot->revealEnabled && !HandleHubDnsReveal(unregisteredPilot, 0, 0, 0));
     CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
-    CHECK(revealPosts == 1 && launchCalls == 0 && !pilotRequest->visible);
+    CHECK(foreground == unregisteredPilot && revealPosts == 0 && launchCalls == 0);
+    registerOk = TRUE;
 
     Reset("Notes Open requests an owning-UI reveal instead of only foreign show calls");
     HWND notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, TRUE);
     EnableChildReveal(notesWindow);
-    CHECK(filterCalls == 1 && notesWindow->revealEnabled); /* Notes retains requireAdministrator. */
+    CHECK(filterCalls == 1 && notesWindow->revealEnabled); /* Explicit elevated compatibility remains. */
     HWND unrelated = Window(2, L"UnrelatedWindow", 13, TRUE, FALSE);
     CHECK(!unrelated->revealEnabled); /* Same process, no process-wide admission. */
     notesWindow->bounds = (RECT){5000, 200, 5800, 800};
@@ -489,11 +495,11 @@ int main(void) {
     CHECK(foreground == notesPopup && recoveryMoves == 1 && notesPopup->bounds.left == 760);
     CHECK(notesWindow->maximized && notesWindow->bounds.left == 100 && launchCalls == 0);
 
-    /* The actual Guard, Lighting and Notes receivers must pass the same safety,
-       placement, modal, freshness and fallback cases. */
-    for (int child = 0; child < 3; child++) {
-        const wchar_t *testClass = child == 2 ? L"AgentNotesWnd" : child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
-        const wchar_t *testImage = child == 2 ? notes : child ? L"KeyboardLighting.exe" : btg;
+    /* The actual Guard, Lighting, Notes and Pilot receivers must pass the same
+       safety, placement, modal, freshness and fallback cases. */
+    for (int child = 0; child < 4; child++) {
+        const wchar_t *testClass = child == 3 ? L"KBLSuiteDnsPilotWindow" : child == 2 ? L"AgentNotesWnd" : child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
+        const wchar_t *testImage = child == 3 ? L"DnsPilot.exe" : child == 2 ? notes : child ? L"KeyboardLighting.exe" : btg;
         Reset("cross-integrity reveal runs on the owning UI without a new launch");
         HWND guard = Window(1, testClass, 11, FALSE, TRUE);
         guard->maximized = TRUE; EnableChildReveal(guard);
@@ -584,6 +590,65 @@ int main(void) {
         CHECK(foreground == guard && revealPosts == 1 && childShows == 0 && !queuedWindow);
 
     }
+
+    for (int placement = 0; placement < 8; placement++) {
+        Reset("Pilot Open preserves connected/maximized/unknown placement, recovers only wholly offscreen");
+        HWND pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+        RECT original = placement == 0 ? (RECT){1850, 200, 2650, 800} :
+            placement == 1 ? (RECT){-1500, -100, -700, 500} : (RECT){5000, 200, 5800, 800};
+        pilot->bounds = original;
+        if (placement == 2) pilot->maximized = TRUE;
+        if (placement == 3) rectOk = FALSE;
+        if (placement == 4) monitorInfoOk = FALSE;
+        if (placement == 5) recoveryMonitor = NULL;
+        if (placement == 7) pilot->iconic = TRUE;
+        EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+        CHECK(filterCalls == 1 && pilot->revealEnabled && revealPosts == 1 && launchCalls == 0);
+        DeliverReveal();
+        CHECK(pilot->visible && !pilot->iconic && foreground == pilot);
+        CHECK(recoveryMoves == (placement >= 6 ? 1 : 0));
+        if (placement < 6) CHECK(!memcmp(&original, &pilot->bounds, sizeof(original)));
+        else CHECK(pilot->bounds.left == 560 && pilot->bounds.top == 220);
+        CHECK(lastShow == (placement == 7 ? SW_RESTORE : SW_SHOW));
+    }
+    Reset("Pilot recovers an offscreen active modal without normalizing or moving the maximized owner");
+    HWND pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, TRUE, FALSE); pilot->maximized = TRUE;
+    HWND pilotPopup = Window(2, L"Dialog", 14, TRUE, FALSE);
+    pilot->popup = pilotPopup; pilotPopup->owner = pilot; pilotPopup->bounds = (RECT){5000, 200, 5400, 500};
+    EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); DeliverReveal();
+    CHECK(pilot->maximized && pilot->bounds.left == 100 && foreground == pilotPopup);
+    CHECK(recoveryMoves == 1 && pilotPopup->bounds.left == 760 && launchCalls == 0);
+
+    for (int shape = 0; shape < 4; shape++) {
+        Reset("Pilot invalid dimensions stay put; oversized and nearest negative work area recover without resizing");
+        HWND unusual = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+        RECT original = shape == 0 ? (RECT){5000, 200, 5000, 800} :
+            shape == 1 ? (RECT){5000, 200, 5800, 200} :
+            shape == 2 ? (RECT){5000, 200, 7500, 1600} : (RECT){-5000, 200, -4200, 800};
+        unusual->bounds = original;
+        if (shape == 3) recoveryMonitor = &monitors[1];
+        EnableChildReveal(unusual); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); DeliverReveal();
+        CHECK(recoveryMoves == (shape >= 2 ? 1 : 0) && launchCalls == 0);
+        if (shape < 2) CHECK(!memcmp(&original, &unusual->bounds, sizeof(original)));
+        else if (shape == 2) CHECK(unusual->bounds.left == 0 && unusual->bounds.top == 0 &&
+                                  unusual->bounds.right == 2500 && unusual->bounds.bottom == 1400);
+        else CHECK(unusual->bounds.left == -1200 && unusual->bounds.top == 30);
+    }
+    Reset("Pilot ignores a queued reveal if its window no longer exists");
+    pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); pilot->exists = FALSE;
+    DeliverReveal(); CHECK(childShows == 0 && launchCalls == 0);
+
+    Reset("Pilot ignores a hidden former modal and reveals its existing owner instead");
+    pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    pilotPopup = Window(2, L"Dialog", 14, FALSE, FALSE); pilot->popup = pilotPopup; pilotPopup->owner = pilot;
+    EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); DeliverReveal();
+    CHECK(foreground == pilot && !pilotPopup->visible && childShows == 1 && launchCalls == 0);
 
     Reset("cross-integrity Lighting Open must not rely on foreign show or restart");
     HWND lighting = Window(1, L"TestsKeyboardLightingSuiteWnd", 12, FALSE, TRUE);

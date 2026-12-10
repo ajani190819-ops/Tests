@@ -9492,8 +9492,8 @@
  {
   "id": "emblem-integration-23",
   "file": "tools/build_windows.py",
-  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
-  "new": "    \"dnspilot\": (),",
+  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n                 ROOT / \"shared\" / \"win32\" / \"window_reveal.h\"),",
+  "new": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",),",
   "label": "dns-pilot: cache a stale EXE across shared renderer edits",
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
@@ -18957,6 +18957,386 @@
   "label": "Hub must request Pilot owning-UI reveal even when foreign show is blocked",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-01",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    InitializeCriticalSection(&g_watchCs);\n    InitializeCriticalSection(&g_statsCs);",
+  "new": "    InitializeCriticalSection(&g_watchCs);",
+  "label": "Pilot paint lock must be ready before window creation can reenter its procedure",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-02",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    InitializeCriticalSection(&g_watchCs);\n    InitializeCriticalSection(&g_statsCs);",
+  "new": "    InitializeCriticalSection(&g_statsCs);",
+  "label": "Pilot watch lock must be ready before a creation or destruction callback",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-03",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    InitializeCriticalSection(&g_watchCs);\n    InitializeCriticalSection(&g_statsCs);",
+  "new": "    /* old late initialization restored */",
+  "label": "Pilot must not return to the original uninitialized callback boundary",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-04",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        if (!hMu) return ReportDnsStartupFailure(L\"verify its single running instance\", GetLastError());",
+  "new": "        if (0) return ReportDnsStartupFailure(L\"verify its single running instance\", GetLastError());",
+  "label": "Denied single-instance ownership must not silently proceed to another Pilot",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-05",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (!RegisterClassExW(&wc)) {",
+  "new": "    if (RegisterClassExW(&wc) && 0) {",
+  "label": "Failed Pilot class registration must stop before invisible workers or probes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-06",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (!g_hwnd) {\n        DWORD error = GetLastError();",
+  "new": "    if (0) {\n        DWORD error = GetLastError();",
+  "label": "Failed Pilot window creation must stop rather than become an invisible resident",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-07",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"create its main window\", error);",
+  "new": "        return 0;",
+  "label": "Pilot window-creation failure must be visible and return failure",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-08",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"register its window class\", error);",
+  "new": "        return 0;",
+  "label": "Pilot window-class failure must be visible and return failure",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-09",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"create its main window\", error);",
+  "new": "        return ReportDnsStartupFailure(L\"create its main window\", GetLastError());",
+  "label": "Cleanup must not overwrite the original Pilot window-creation error",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-10",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"register its window class\", error);",
+  "new": "        return ReportDnsStartupFailure(L\"register its window class\", GetLastError());",
+  "label": "Cleanup must not overwrite the original Pilot class-registration error",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-11",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                SuitePostWindowReveal(other);",
+  "new": "                /* existing process show request lost */",
+  "label": "Direct Pilot Open must ask the existing owning UI to show, not start DNS work",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-12",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                if (pid) AllowSetForegroundWindow(pid);",
+  "new": "                (void)pid;",
+  "label": "Direct Pilot Open delegates foreground permission only to its existing process",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-13",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);",
+  "new": "                ShowWindowAsync(other, SW_RESTORE);",
+  "label": "Direct Pilot duplicate Open must not normalize a nonminimized or maximized window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-14",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);",
+  "new": "                ShowWindowAsync(other, SW_SHOW);",
+  "label": "Direct Pilot duplicate Open must restore its existing minimized window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-15",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;",
+  "new": "    if (0 && HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;",
+  "label": "Pilot production WndProc must dispatch the show-only request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-16",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        EnableHubDnsReveal(hwnd);",
+  "new": "        /* per-window opt-in removed */",
+  "label": "Pilot actual WM_CREATE must admit the one registered reveal request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-17",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    case WM_DESTROY:\n        g_quitting = 1;",
+  "new": "    case WM_DESTROY:\n        g_quitting = 0;",
+  "label": "Pilot closes reveal admission before destroying the watch state",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-18",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (g_quitting || !IsWindow(hwnd)) return;",
+  "new": "    if (!IsWindow(hwnd)) return;",
+  "label": "A closing Pilot must never reveal or focus from a queued Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-19",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (g_quitting || !IsWindow(hwnd)) return;",
+  "new": "    if (g_quitting) return;",
+  "label": "A queued Pilot Open cannot touch a window that no longer exists",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-20",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);",
+  "new": "    ShowWindow(hwnd, SW_SHOWNORMAL);",
+  "label": "Resident Pilot reveal must preserve maximized placement",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-21",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);",
+  "new": "    ShowWindow(hwnd, SW_SHOW);",
+  "label": "Resident Pilot reveal must restore the existing minimized instance",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-22",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!target || !IsWindowVisible(target)) target = hwnd;",
+  "new": "    target = hwnd;",
+  "label": "Pilot Open must focus its active visible modal instead of the owner",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-23",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!target || !IsWindowVisible(target)) target = hwnd;",
+  "new": "    if (!target) target = hwnd;",
+  "label": "A hidden former Pilot modal must not steal focus from its owner",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-24",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    RecoverDnsWindowPosition(target);",
+  "new": "    /* offscreen recovery removed */",
+  "label": "An existing wholly offscreen Pilot window needs app-owned recovery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-25",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) (void)hwnd;",
+  "label": "Pilot must admit the registered message on its own window across UIPI",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-26",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (SuiteWindowRevealIsCurrent(wp, lp)) RevealDnsPanel(hwnd);",
+  "new": "    (void)wp; (void)lp; RevealDnsPanel(hwnd);",
+  "label": "Busy Pilot cannot honor stale or newer-input reveal messages",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-27",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!message || msg != message) return FALSE;",
+  "new": "    if (!message || msg != message) return TRUE;",
+  "label": "Pilot reveal receiver cannot consume unrelated window messages",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-28",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "        MonitorFromRect(&rect, MONITOR_DEFAULTTONULL)) return;",
+  "new": "        FALSE) return;",
+  "label": "Connected Pilot placement, including negative coordinates, must not move",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-29",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "IsIconic(hwnd) || IsZoomed(hwnd) || !GetWindowRect(hwnd, &rect)",
+  "new": "IsIconic(hwnd) || !GetWindowRect(hwnd, &rect)",
+  "label": "Pilot offscreen recovery must not relocate a maximized window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-30",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "        rect.right <= rect.left || rect.bottom <= rect.top ||",
+  "new": "        rect.bottom <= rect.top ||",
+  "label": "Invalid Pilot window width cannot authorize a speculative relocation",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-31",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "        rect.right <= rect.left || rect.bottom <= rect.top ||",
+  "new": "        rect.right <= rect.left ||",
+  "label": "Invalid Pilot window height cannot authorize a speculative relocation",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-32",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!monitor || !GetMonitorInfoW(monitor, &info)) return;",
+  "new": "    if (!monitor) return; GetMonitorInfoW(monitor, &info);",
+  "label": "Failed Pilot monitor information cannot authorize a speculative move",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-33",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    HMONITOR monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);",
+  "new": "    HMONITOR monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONULL);",
+  "label": "Wholly offscreen Pilot recovery uses the nearest connected monitor",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-34",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "(spareX > 0 ? spareX / 2 : 0)",
+  "new": "spareX / 2",
+  "label": "An oversized Pilot retains a reachable work-area origin",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-35",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE",
+  "new": "SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE",
+  "label": "Pilot recovery moves only the origin and never changes window dimensions",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-36",
+  "file": "dns-pilot/src/manifest.xml",
+  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "new": "level=\"asInvoker\" uiAccess=\"false\"",
+  "label": "The show-only Pilot repair must not silently drop its privileged DNS contract",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-37",
+  "file": "dns-pilot/src/manifest.xml",
+  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "new": "level=\"requireAdministrator\" uiAccess=\"true\"",
+  "label": "Pilot Open repair must not gain UIAccess or weaken the desktop boundary",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-38",
+  "file": "tools/build_windows.py",
+  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n                 ROOT / \"shared\" / \"win32\" / \"window_reveal.h\"),",
+  "new": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
+  "label": "Pilot EXE cache key must follow the shared reveal protocol it now consumes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
   ]
  }
 ]

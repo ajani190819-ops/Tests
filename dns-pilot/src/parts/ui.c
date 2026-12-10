@@ -421,12 +421,16 @@ static void DoApplyFastest(int announce) {
 }
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = 0;
         DnsTraySync();
         return 0;
     }
     switch (msg) {
+    case WM_CREATE:
+        EnableHubDnsReveal(hwnd);
+        return 0;
     case WM_PAINT:
         PaintAll(hwnd);
         return 0;
@@ -593,6 +597,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        g_quitting = 1;
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
         KillTimer(hwnd, 3);
@@ -617,6 +622,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+/* Report a startup failure locally instead of leaving a windowless process.
+   Callers capture the original Windows code before cleanup can replace it. */
+static int ReportDnsStartupFailure(const wchar_t *stage, DWORD error) {
+    wchar_t details[384];
+    _snwprintf(details, 383,
+               L"DNS Pilot could not %ls.\n\nWindows error %lu.\n\n"
+               L"The app has stopped rather than continuing without a usable window.",
+               stage, (unsigned long)error);
+    details[383] = L'\0';
+    MessageBoxW(NULL, details, L"DNS Pilot - startup failed", MB_OK | MB_ICONERROR);
+    return 1;
 }
 
 static void RequestHubOneShot(const wchar_t *name) {
@@ -675,10 +693,15 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                                   wcsstr(cmdLine, L"-TakeOver") != NULL));
     if (!skipSingle) {
         HANDLE hMu = CreateMutexW(NULL, TRUE, SINGLE_MUTEX_NAME);
+        if (!hMu) return ReportDnsStartupFailure(L"verify its single running instance", GetLastError());
         if (GetLastError() == ERROR_ALREADY_EXISTS) {
             HWND other = FindWindowW(L"KBLSuiteDnsPilotWindow", NULL);
             if (other) {
-                ShowWindow(other, SW_RESTORE);
+                DWORD pid = 0;
+                GetWindowThreadProcessId(other, &pid);
+                if (pid) AllowSetForegroundWindow(pid);
+                SuitePostWindowReveal(other);
+                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);
                 SetForegroundWindow(other);
             }
             if (hMu) CloseHandle(hMu);
@@ -736,7 +759,6 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
         return 0;
     }
 
-    g_dpi = GetDeviceCaps(GetDC(NULL), LOGPIXELSX);
     {
         HDC sdc = GetDC(NULL);
         g_dpi = GetDeviceCaps(sdc, LOGPIXELSX);
@@ -745,6 +767,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_fontUI = CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
     g_fontTitle = CreateFontW(-S(19), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
     g_fontBtn = CreateFontW(-S(12), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
+
+    /* Window creation/show APIs can reenter WndProc. Paint takes g_statsCs
+       and shutdown uses g_watchCs, so both must exist BEFORE the first HWND. */
+    InitializeCriticalSection(&g_watchCs);
+    InitializeCriticalSection(&g_statsCs);
 
     WNDCLASSEXW wc;
     ZeroMemory(&wc, sizeof(wc));
@@ -756,7 +783,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1));
     wc.hIcon = g_hIcon;
     wc.lpszClassName = L"KBLSuiteDnsPilotWindow";
-    RegisterClassExW(&wc);
+    if (!RegisterClassExW(&wc)) {
+        DWORD error = GetLastError();
+        WSACleanup();
+        return ReportDnsStartupFailure(L"register its window class", error);
+    }
 
     RECT wrc = { 0, 0, S(980), S(780) };
     AdjustWindowRectEx(&wrc, WS_OVERLAPPEDWINDOW, FALSE, 0);
@@ -765,6 +796,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                              CW_USEDEFAULT, CW_USEDEFAULT,
                              wrc.right - wrc.left, wrc.bottom - wrc.top,
                              NULL, NULL, hInst, NULL);
+    if (!g_hwnd) {
+        DWORD error = GetLastError();
+        WSACleanup();
+        return ReportDnsStartupFailure(L"create its main window", error);
+    }
 
     /* dark title bar matching the background + smooth corners (dwmapi is
        loaded dynamically so the PE imports stay clean) */
@@ -786,13 +822,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     BOOL silent = (cmdLine && (wcsstr(cmdLine, L"-Silent") != NULL ||
                                wcsstr(cmdLine, L"--silent") != NULL));
     if (!silent) { ShowWindow(g_hwnd, SW_SHOW); SetForegroundWindow(g_hwnd); }
-    InitializeCriticalSection(&g_watchCs);
     SetTimer(g_hwnd, 1, 10000, NULL);
     SetTimer(g_hwnd, 2, 50, NULL);     /* emblem spin repaint */
     SetTimer(g_hwnd, 3, 2000, NULL);   /* lightweight unified-tray fallback */
 
     /* live stats strip: 1 Hz, one worker thread, ping + passive counters */
-    InitializeCriticalSection(&g_statsCs);
     HANDLE hS = CreateThread(NULL, 0, StatsThread, NULL, 0, NULL);
     if (hS) CloseHandle(hS);
 

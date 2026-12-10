@@ -1,8 +1,81 @@
-# APP-01 - Bluetooth Guard and Keyboard Lighting Open
+# APP-01 - suite Open (Pilot current; Guard/Lighting history retained)
 
-## Current owner clarification and scope
+## Current owner report - Pilot not opening
 
-The latest owner report says **Lighting is fine**, UAC/account-control prompts
+The owner reports that some apps do not open at all, naming **Pilot**. APP-01
+is current for DNS Pilot; the installed build/path/launch route and actual cause
+are unknown. A successful publication or CI run is not installed acceptance.
+The earlier Lighting Open approval remains; no new Guard outcome or failure of
+every app is inferred. The new UAC-consent report separately reopened OPS-01;
+restricted protected setup is approved but not implemented by this repair.
+No new owner test/log request or diagnosis prerequisite is added.
+
+Pilot/Hub 2.8.78 correct two controlled source-level failure paths:
+
+- The production entry point initialized its paint/watch critical sections
+  **after** creating/showing its window. A deterministic legal window-callback
+  replay fails the old production entry point before either lock is ready.
+  Both locks now exist before the first HWND. Window-class/creation failure
+  and denied mutex ownership produce a local startup error and stop instead of
+  proceeding to a windowless worker/message loop. Cleanup retains the original
+  Windows error. This is a reentrancy contract, not a reproduced installed crash.
+- Hub did not post the show-only cooperation request to Pilot; Pilot had no
+  receiver or per-window admission. The old production Hub fails a controlled
+  blocked-foreign-show case. The repair sends the existing fresh scalar
+  request; Pilot admits only that registered message on its main window and
+  handles reveal on its owning UI thread. An active modal receives focus;
+  maximized/connected placement stays; only wholly offscreen normal placement
+  recovers. Direct duplicate Open grants foreground permission to the existing
+  PID and posts the same request with asynchronous legacy show fallback.
+
+Reveal does not test/apply DNS, reset settings, alter startup, start workers,
+restart a process or change privilege. Existing cold/silent benchmark behavior,
+explicit ApplyNow/stop/Hub commands, DNS administrator manifest and UAC/security
+policy stay unchanged. Failed admission/post uses only the existing fallback;
+no global message filter, security bypass or duplicate restart is introduced.
+Installed Pilot Open and physical PrintScreen remain OPEN. The controlled
+replays do not reproduce or diagnose the owner's installed failure.
+
+### Completed automated verification - 2.8.78
+
+All eight forced Windows cross-builds and full uncached repository checks in
+both optional-dependency states pass. Nineteen focused startup/activation/
+handoff methods pass. The real production startup entry point's 13 scenarios
+and production Hub/four-child reveal harness pass ASan/UBSan with leak checks;
+all task, network, device, DNS, window and monitor I/O in those replays is mocked.
+The two original-source negative replays fail at runtime; cleanly compiled
+error-clobber variants independently fail the original-error assertions too.
+These are not actual Windows desktop, foreground/UIPI or installed-PC tests.
+
+The scoped campaign detects 40/40; the full registered campaign detects
+**1934/1934**, with zero survivors, stale entries, mutation errors or gate
+errors. All **643** clean tests pass before and after, with no skips or
+infrastructure failures; one worker, no verdict/compiler-artifact cache,
+2013.221 seconds. Independent readback restores all **481** candidate payload
+hashes exactly. All 1895 previous IDs/order remain: only renderer-dependency
+case `emblem-integration-23` migrates to preserve its original renderer-only
+fault while retaining the new reveal dependency. The other 1894 definitions are
+unchanged; 39 Pilot startup/reveal/security-boundary cases are added.
+
+Only Hub and Pilot EXEs change; the other six, all source manifests, shared
+reveal protocol and both protected pending patches remain byte-identical.
+Subsequent edits record verification and correct the stale Snipping manifest
+reference, not app behavior. Required build/check gates still precede each
+logical app-C commit and the separate release-marker commit. The marker, not
+this paragraph or an unreleased tip, governs delivery.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| project-hub/ProjectHub.exe | 929792 | `40b959d61a23ff883c2ce97efcdcf7fa53081f1c4812181ac6d37e9a8f65dce7` |
+| dns-pilot/DnsPilot.exe | 204800 | `26b392d59b0b7ca6486167087cc7dfca4c6684fb8707309fa932b392b9d73f2c` |
+
+Next: Pilot/Open + UAC -> physical PrintScreen/ordinary Snipping -> supported
+mic direction -> LEDs/Bar -> Balance/Steady -> Tray -> automatic slice preview.
+Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
+
+## Earlier owner clarification - Lighting approval retained
+
+The earlier owner report says **Lighting is fine**, UAC/account-control prompts
 seem fixed and startup is working now. APP-01 is **owner-reported good for
 Lighting current use**, not an independently executed Windows matrix or proof
 of the original cause. No new Guard outcome or installed-build identity was

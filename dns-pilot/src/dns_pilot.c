@@ -29,6 +29,7 @@
 #include <math.h>
 #include <stdint.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/window_reveal.h"
 #include "../../shared/win32/suite_emblem.c"
 
 #ifndef GGI_MARK_NONEXISTING_GLYPHS
@@ -67,4 +68,5 @@
 #include "parts/elevation.c"
 #include "parts/config.c"
 #include "parts/auto_watch.c"
+#include "parts/window_activation.c"
 #include "parts/ui.c"

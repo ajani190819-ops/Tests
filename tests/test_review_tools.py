@@ -336,9 +336,13 @@ class OwnerHandoffContractTests(unittest.TestCase):
         checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
         rows = dict(re.findall(r"(?m)^\| [^|]+ \| ([A-Z]+-[0-9]{2}) \| ([^|]+) \|$", checklist))
         self.assertEqual(len(rows), 20)
-        for ident in ("APP-01", "OPS-01", "KBL-01", "BT-01", "APP-02", "APP-03", "APP-04",
+        for ident in ("APP-01", "KBL-01", "BT-01", "APP-02", "APP-03", "APP-04",
                       "WX-01", "WX-02", "WX-03", "APP-05"):
             self.assertIn("Owner-reported good", rows[ident])
+        self.assertIn("CURRENT: Pilot will not open", rows["APP-01"])
+        self.assertIn("Lighting retained", rows["APP-01"])
+        self.assertIn("CURRENT: repeated UAC consent", rows["OPS-01"])
+        self.assertIn("restricted protected setup approved, not implemented", rows["OPS-01"])
         self.assertIn("no new Guard outcome", rows["APP-01"])
         self.assertIn("no separately executed physical-hold test", rows["KBL-01"])
         for ident in ("ORCA-04", "ORCA-05"):

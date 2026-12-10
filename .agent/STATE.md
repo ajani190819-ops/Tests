@@ -4,7 +4,7 @@
 
 ## Owner / next
 
-Save/M4 confirmed. No additional log request. UAC next.
+Save/M4 confirmed. No additional log request. Pilot/UAC next.
 
 **Focus / monitor (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -13,17 +13,18 @@ Save/M4 confirmed. No additional log request. UAC next.
   separate acceptable); renumbering paused. Process-only; printer/filament
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
-- **APP-01 Owner-reported good:** Lighting Open fine; prior "nothing visible"; offscreen unproven.
+- **APP-01 CURRENT:** Pilot won't open; cause/route unknown. Lock/show source fix.
+  Lighting good; old nothing visible/offscreen != diagnosis; native OPEN.
   `test-hub-open-to-front.md`.
-- **APP-03 CURRENT:** spin sharpness fixed; Windows appearance OPEN.
+- **APP-03 CURRENT:** spin sharpness fixed; Windows look OPEN.
   All7 spins16-tap; `test-suite-emblem.md`.
   4K: `exports/tri-spoke-profile/`.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 CURRENT:** UAC confirmed; protected setup approved.
-  Per-user slice verified; release marker governs delivery; launcher OPEN.
+  2.8.77 per-user slice released; privileged launcher OPEN.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
-  Doing/State/Energy/Interest/Why + both Current/Destination lanes.
+  Doing/State/Energy/Interest/Why + both Current/Destination.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
   effect intact.32-entry library; pre-gain RGB/own correction, X-only Bar
   mirror. Full face/front bounds, damped PD/I0/revoke.
@@ -36,18 +37,18 @@ Save/M4 confirmed. No additional log request. UAC next.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
   Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
-  Export viewer; automatic current-slice preview OPEN.
+  Export viewer; automatic slice preview OPEN.
   Next: UAC -> PrintScreen -> direction/LEDs -> acceptance.
   Icons PAUSED; Hub backups/palettes; no whole effects.
 
 ## Released / owner-reported good
 
-- **Hub:** source2.8.77; marker governs release. APP-02 good; spin/soak OPEN.
-  Keep placement/instance/update gates.
+- **Hub:** source2.8.78; marker governs release. APP-02 good; spin/soak OPEN.
+  Keep placement/instance/update safety.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest
-  colours. Pause/button wording recorded, not fixed or newly prioritized.
+  colours. Pause/button wording recorded; not fixed/prioritized.
 - **APP-04:** AppReview0.1.0; no target input/config/launch. Hub/Guard120DPI
   images/use good; fixture manual/unrun/CI deferred; approval!=execution.
   Snipping OPEN; capture-key guard is not a fix. `test-windows-snipping.md`;
@@ -79,7 +80,7 @@ Save/M4 confirmed. No additional log request. UAC next.
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;
   download that SHA. Current apps never offer Update; prove stopped
-  before EXE replacement. No main merge/force-push/workflow-permission bypass.
+  before EXE replacement. No main merge/force-push/permission bypass.
 - Gates: `AGENTS.md`; HUD JDK25. Sync Guide/Master, no source/raw-owner mirrors.
-  Matrices are reference, not rerun requests.
+  Matrices are reference only.
   Context<=15,000; map/Drive on demand.

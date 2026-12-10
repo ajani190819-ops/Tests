@@ -36,11 +36,13 @@ until native ordinary-tool evidence exists; a successful build/test is not it.
   user intent, uses HWND_TOP (not TOPMOST), and targets the active modal popup.
   Lighting's OSD is TOPMOST but NOACTIVATE; microphone polling does not repeatedly
   foreground its dialog. This is not a universal runtime focus proof.
-- Notes, Audio, Guard, DNS and Weather manifests request administrator. Lighting
-  has an asInvoker manifest but normally requests runtime `runas` for HID.
-  Hub/AppReview are asInvoker. No actual installed process token was observed;
-  manifest strings do not prove current integrity or the cause of the failure.
-  Existing elevation/startup approvals and security boundaries are unchanged.
+- Current source since the 2.8.77 per-user repair: Guard/DNS manifests still
+  request administrator; Hub/Notes/Audio/Weather/AppReview are asInvoker with
+  UIAccess false. Lighting remains asInvoker with conditional runtime `runas`
+  for HID. Pilot's 2.8.78 startup/reveal repair changes none of these contracts.
+  No actual installed token was observed; manifests do not prove current
+  integrity or the capture cause. UAC remains enabled and the restricted
+  protected launcher is still open. This fact correction is not a Snipping fix.
 - Community reports about Print Screen over elevated windows are a hypothesis,
   not Microsoft confirmation or an owner reproduction. Official S=image and
   R=video shortcut guidance is not proof those routes work on this machine.
@@ -71,6 +73,8 @@ The review independently exposed a **Notes Open** gap: its elevated manifest
 was inconsistent with the preceding repair's same-integrity assumption. The
 separate show-only admission correction does not handle PrintScreen or change
 capture/elevation settings and must not be represented as a Snipping fix.
+That finding predates 2.8.77's separately scoped per-user manifest repair;
+neither that change nor Pilot's 2.8.78 reveal is physical PrintScreen evidence.
 Linux has no real Windows desktop here; the native plan below is still unrun.
 
 ## Automated checks and their limits

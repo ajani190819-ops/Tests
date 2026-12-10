@@ -4,6 +4,21 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Pilot Open/startup repair (2.8.78)
+
+Hub now sends resident DNS Pilot the same fresh, show-only request used by the
+other cooperating panels. Pilot reveals its existing window or active dialog,
+preserves maximized/connected placement and recovers wholly offscreen normal
+placement. Open does not restart Pilot, run a DNS action or alter settings.
+Direct duplicate Open also delegates foreground permission to the existing PID.
+
+Pilot initializes its paint/watch locks before window creation and reports
+failed window startup locally instead of continuing without a usable window.
+These are controlled source corrections, not a confirmed diagnosis of the
+owner's installed failure. Pilot retains its administrator requirement; the
+protected UAC launcher and physical PrintScreen remain separate open work.
+[Scope and verification](../.agent/runbooks/test-hub-open-to-front.md).
+
 ## Per-user UAC repair (2.8.77; privileged work still open)
 
 Notes, Audio and Weather Report no longer request administrator rights merely

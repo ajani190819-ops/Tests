@@ -5757,7 +5757,7 @@ class AppOpenFocusTests(unittest.TestCase):
         ("dns-pilot/src/dns_pilot.c",
          r"if \(!silent\) \{\s*ShowWindow\(g_hwnd, SW_SHOW\);\s*"
          r"SetForegroundWindow\(g_hwnd\);\s*\}",
-         r"FindWindowW\(L\"KBLSuiteDnsPilotWindow\", NULL\)[\s\S]{0,200}?"
+         r"FindWindowW\(L\"KBLSuiteDnsPilotWindow\", NULL\)[\s\S]{0,500}?"
          r"SetForegroundWindow\(other\);"),
         ("agent-notes/src/agent_notes.c",
          r"ShowWindow\(g_hwnd, SW_SHOW\);\s*UpdateWindow\(g_hwnd\);\s*"
@@ -5769,6 +5769,35 @@ class AppOpenFocusTests(unittest.TestCase):
          r"ShowWindow\(hwnd, SW_SHOWNORMAL\);\s*SetForegroundWindow\(hwnd\);",
          r"case WM_ASW_SHOW:[\s\S]{0,420}?SetForegroundWindow\(hwnd\);"),
     ]
+
+    def test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work(self):
+        """Run the actual entry point; all task/network/DNS I/O is stubbed.
+        A reentrant paint callback is permitted during native window creation.
+        This is a startup-order contract, not an installed-PC diagnosis."""
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            self.skipTest("portable C compiler is unavailable")
+        ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
+        self.assertRegex(ui, r"case WM_PAINT:\s*PaintAll\(hwnd\);")
+        self.assertIn("EnterCriticalSection(&g_statsCs);", ui)
+        subject = ui[ui.index("int WINAPI wWinMain("):]
+        if "static int ReportDnsStartupFailure(" in ui:
+            start = ui.index("static int ReportDnsStartupFailure(")
+            subject = ui[start:ui.index("\n}\n", start) + 3] + subject
+        with tempfile.TemporaryDirectory(prefix="dns-startup-") as td:
+            folder = Path(td)
+            (folder / "dns_startup_production.h").write_text(subject)
+            exe = folder / "dns-startup"
+            built = subprocess.run(
+                [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function",
+                 "-I", str(folder), str(ROOT / "tests/native/dns_startup_harness.c"), "-o", str(exe)],
+                capture_output=True, text=True, timeout=30)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertIn("DNS Pilot startup: 13 scenarios passed", ran.stdout)
 
     def test_hub_open_executes_real_activation_policy_with_mocked_win32_io(self):
         """Exercise hidden/minimized/modal/offscreen, startup, double-click,
@@ -5785,7 +5814,8 @@ class AppOpenFocusTests(unittest.TestCase):
             for app, entry, function, end in (
                     ("bluetooth-guard", "window_entry.c", "GuardWindowCreate", "WM_ERASEBKGND"),
                     ("keyboard-lighting", "picker_window_entry.c", "LightingWindowCreate", "WM_ERASEBKGND"),
-                    ("agent-notes", "ui.c", "NotesWindowCreate", "WM_PAINT")):
+                    ("agent-notes", "ui.c", "NotesWindowCreate", "WM_PAINT"),
+                    ("dns-pilot", "ui.c", "DnsWindowCreate", "WM_PAINT")):
                 source = (ROOT / app / "src/parts" / entry).read_text()
                 start = source.index("    case WM_CREATE:") + len("    case WM_CREATE:")
                 body = source[start:source.index("    case " + end + ":", start)]
@@ -5944,6 +5974,42 @@ class AppOpenFocusTests(unittest.TestCase):
                           "SendMessage", "ShellExecute", "CreateProcess", "SendInput", "SetWindowsHookEx",
                           "RegSet", "RegCreate"):
             self.assertNotIn(forbidden, source)
+
+    def test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract(self):
+        import xml.etree.ElementTree as ET
+        main = (ROOT / "dns-pilot/src/dns_pilot.c").read_text()
+        self.assertIn('#include "../../shared/win32/window_reveal.h"', main)
+        self.assertLess(main.index('#include "parts/window_activation.c"'), main.index('#include "parts/ui.c"'))
+        ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
+        proc = ui[ui.index("static LRESULT CALLBACK WndProc("):ui.index("static int ReportDnsStartupFailure(")]
+        self.assertRegex(proc, r"if \(HandleHubDnsReveal\(hwnd, msg, wp, lp\)\) return 0;")
+        create = proc[proc.index("    case WM_CREATE:"):proc.index("    case WM_PAINT:")]
+        self.assertRegex(create, r"(?m)^[ \t]*EnableHubDnsReveal\(hwnd\);[ \t]*$")
+        destroy = proc[proc.index("    case WM_DESTROY:"):]
+        self.assertLess(destroy.index("g_quitting = 1;"), destroy.index("DeleteCriticalSection(&g_watchCs);"))
+        helper = (ROOT / "dns-pilot/src/parts/window_activation.c").read_text()
+        source = re.sub(r"/\*.*?\*/|//[^\n]*", "", helper, flags=re.S)
+        self.assertIn("if (g_quitting || !IsWindow(hwnd)) return;", source)
+        self.assertIn("if (SuiteWindowRevealIsCurrent(wp, lp)) RevealDnsPanel(hwnd);", source)
+        self.assertIn("if (!message || msg != message) return FALSE;", source)
+        self.assertIn("if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);", source)
+        self.assertEqual(source.count("ChangeWindowMessageFilterEx("), 1)
+        for forbidden in ("ChangeWindowMessageFilter(", "WM_COMMAND", "WM_CLOSE", "WM_APP", "MSGFLT_ADD",
+                          "SendMessage", "ShellExecute", "CreateProcess", "SendInput", "SetWindowsHookEx",
+                          "RegSet", "RegCreate", "ApplyDns", "StartTest", "SetTimer", "EnsureAutostart",
+                          "SaveConfig", "g_auto", "g_intervalMin", "g_curV4", "g_curV6", "ASFW_ANY",
+                          "AttachThreadInput", "HWND_TOPMOST", "WinHttp", "CreateThread", "DeleteFile"):
+            self.assertNotIn(forbidden, source)
+        manifest = ET.parse(ROOT / "dns-pilot/src/manifest.xml")
+        requested = manifest.find(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+        self.assertIsNotNone(requested)
+        self.assertEqual(requested.attrib, {"level": "requireAdministrator", "uiAccess": "false"})
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("pilot_reveal_builder", ROOT / "tools/build_windows.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        self.assertIn(ROOT / "shared/win32/window_reveal.h", builder.TARGET_SHARED_SOURCES["dnspilot"])
+        self.assertEqual(set(re.findall(r"\bg_[A-Za-z0-9_]+\b", source)), {"g_quitting"})
 
     def test_explicit_open_shows_and_foregrounds_the_window(self):
         for rel, first, _second in self.APPS:
