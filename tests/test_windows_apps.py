@@ -434,21 +434,56 @@ class WindowsDesktopAppsTests(unittest.TestCase):
                 )
 
     def test_project_hub_starts_without_elevation_but_children_keep_their_boundaries(self):
-        hub = (ROOT / "project-hub" / "src" / "manifest.xml").read_text(encoding="utf-8")
-        self.assertIn('level="asInvoker"', hub,
-                      "opening Project Hub still asks for administrator consent")
-        self.assertNotIn("requireAdministrator", hub,
-                         "Project Hub still has a launch-time administrator requirement")
+        import xml.etree.ElementTree as ET
+        # The explicit UAC repair removes blanket elevation only from apps
+        # whose operations are per-user. Hardware/DNS boundaries stay intact.
+        levels = {
+            "project-hub": "asInvoker", "keyboard-lighting": "asInvoker",
+            "agent-notes": "asInvoker", "audio-switcher": "asInvoker",
+            "weather-radar": "asInvoker", "app-review": "asInvoker",
+            "bluetooth-guard": "requireAdministrator", "dns-pilot": "requireAdministrator",
+        }
+        for app, level in levels.items():
+            with self.subTest(app=app):
+                manifest = ET.parse(ROOT / app / "src/manifest.xml")
+                requested = manifest.findall(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+                self.assertEqual(len(requested), 1)
+                self.assertEqual(requested[0].attrib, {"level": level, "uiAccess": "false"},
+                                 "normal app Open must not elevate or relax UIAccess")
 
-        for rel in ("bluetooth-guard/src/manifest.xml", "dns-pilot/src/manifest.xml",
-                    "agent-notes/src/manifest.xml", "weather-radar/src/manifest.xml"):
-            with self.subTest(app=rel):
-                self.assertIn('level="requireAdministrator"',
-                              (ROOT / rel).read_text(encoding="utf-8"),
-                              f"{rel} lost its app-owned elevation boundary")
-        kbl = (ROOT / "keyboard-lighting" / "src" / "manifest.xml").read_text(encoding="utf-8")
-        self.assertIn('level="asInvoker"', kbl,
-                      "Keyboard Lighting must remain unelevated for M4/M5 token launches")
+    def test_per_user_apps_keep_local_data_and_have_no_runtime_admin_relaunch(self):
+        for app, main, local in (("agent-notes", "agent_notes.c", "LOCALAPPDATA"),
+                                 ("audio-switcher", "audio_switcher.c", "CSIDL_LOCAL_APPDATA"),
+                                 ("weather-radar", "weather_radar.c", "CSIDL_LOCAL_APPDATA")):
+            with self.subTest(app=app):
+                source = read_c_inlined(app + "/src/" + main)
+                self.assertIn(local, source)
+                for forbidden in ('L"runas"', "HKEY_LOCAL_MACHINE", "AdjustTokenPrivileges(",
+                                  "OpenSCManager", "CreateServiceW(", "ShellExecuteExW("):
+                    self.assertNotIn(forbidden, source,
+                                     "a per-user app regained a hidden administrative launch/write path")
+
+    def test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice(self):
+        setup = (ROOT / "audio-switcher/Setup.ps1").read_text(encoding="ascii")
+        self.assertIn("if (-not $NoAutostart) {", setup)
+        section = setup[setup.index("if (-not $NoAutostart) {"):setup.index("if (-not $NoLaunch) {")]
+        self.assertIn("-LogonType Interactive -RunLevel Limited", section)
+        self.assertIn("Register-ScheduledTask -TaskName $TaskName", section)
+        self.assertIn("-Principal $prin -Settings $set", section)
+        self.assertNotIn("RunLevel Highest", setup)
+        self.assertNotIn("Unregister-ScheduledTask", setup,
+                         "a failed per-user migration must not first delete an existing startup task")
+        self.assertNotIn("-Verb RunAs", setup)
+        self.assertIn("-Force -ErrorAction Stop | Out-Null", section)
+        self.assertLess(section.index("Register-ScheduledTask -TaskName $TaskName"),
+                        section.index("Remove-ItemProperty -Path 'HKCU:"),
+                        "failed task registration must retain the old Run-key fallback")
+        batch = (ROOT / "audio-switcher/Setup.bat").read_bytes()
+        self.assertEqual(batch.count(b"\n"), batch.count(b"\r\n"))
+        self.assertIn(b'-File ".\\Setup.ps1" %*', batch)
+        self.assertIn(b"exit /b %errorlevel%", batch)
+        for forbidden in (b"RunAs", b"net session", b"Invoke-WebRequest", b"-NoElevate"):
+            self.assertNotIn(forbidden.lower(), batch.lower())
 
     def test_native_windows_gui_executables_are_valid_x64_gui_pe_binaries(self):
         import struct
@@ -502,14 +537,16 @@ class WindowsDesktopAppsTests(unittest.TestCase):
             self.assertEqual(subsystem, 2, f"{rel} must use IMAGE_SUBSYSTEM_WINDOWS_GUI (no console window)")
             self.assertIn(b"PerMonitorV2", data, f"{rel} must embed PerMonitorV2 DPI manifest")
             self.assertIn(b"Microsoft.Windows.Common-Controls", data, f"{rel} must embed ComCtl32 v6 manifest")
-            if rel in ("project-hub/ProjectHub.exe", "keyboard-lighting/KeyboardLighting.exe"):
+            if rel in ("project-hub/ProjectHub.exe", "keyboard-lighting/KeyboardLighting.exe",
+                        "agent-notes/AgentNotes.exe", "audio-switcher/AudioSwitcher.exe",
+                        "weather-radar/WeatherRadar.exe"):
                 self.assertIn(b'level="asInvoker"', data,
                               f"{rel} must run asInvoker rather than require elevation at launch")
                 self.assertNotIn(b"requireAdministrator", data,
                                  f"{rel} requires administrator again")
             else:
                 self.assertIn(b"requireAdministrator", data,
-                              f"{rel} must preserve its own action-level elevation boundary")
+                              f"{rel} must preserve its hardware/DNS elevation boundary")
 
             imp_rva, _ = struct.unpack_from("<II", data, opt_off + 112 + 8)
             sec_off = opt_off + struct.unpack_from("<H", data, pe_off + 20)[0]
@@ -4020,16 +4057,19 @@ class SuiteFolderInstallTests(unittest.TestCase):
                              f"Hub startup can open Agent Notes through {forbidden}")
 
     def test_hub_agent_notes_update_uses_the_app_owned_elevated_exit_route(self):
-        """An asInvoker Hub must not send a UIPI-blocked WM_COMMAND into the
-        elevated Agent Notes window. Its explicit --stop companion requests exit;
-        the existing all-copy process gate remains authoritative before writes."""
+        """Use the running Notes token, not a blanket administrator request.
+        Legacy elevated Notes still needs its explicit --stop companion; the
+        all-copy process gate remains authoritative before any update writes."""
         workers = (ROOT / "project-hub" / "src" / "parts" / "workers_install.c").read_text(encoding="utf-8")
         helper_start = workers.index("static BOOL HubRequestAgentNotesExit(HWND notes)")
         helper_end = workers.index("\n}\n", helper_start)
         helper = workers[helper_start:helper_end]
         self.assertIn("QueryFullProcessImageNameW", helper)
-        self.assertIn('stop.lpVerb = L"runas";', helper,
-                      "the stop companion no longer reaches the running app's integrity level")
+        self.assertIn("OpenProcessToken(process, TOKEN_QUERY, &token)", helper)
+        self.assertIn("GetTokenInformation(token, TokenElevation, &elevation,", helper)
+        self.assertIn("if (!haveElevation) return FALSE;", helper)
+        self.assertIn('stop.lpVerb = elevation.TokenIsElevated ? L"runas" : L"open";', helper,
+                      "normal Notes must stop without UAC; only a verified elevated token uses runas")
         self.assertIn('stop.lpParameters = L"--stop";', helper,
                       "the helper no longer uses Agent Notes' explicit real-exit route")
 
@@ -4041,6 +4081,30 @@ class SuiteFolderInstallTests(unittest.TestCase):
                       "an elevated stop request replaced the close-and-prove gate")
         self.assertNotIn("PostMessageW(hNotes", worker,
                          "the unelevated Hub still sends a cross-integrity WM_COMMAND")
+
+    def test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries(self):
+        """Run the real helper against normal/legacy elevated tokens and
+        failures. Mocked token/shell I/O is not a native UAC acceptance pass."""
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            self.skipTest("portable C compiler is unavailable")
+        workers = (ROOT / "project-hub/src/parts/workers_install.c").read_text()
+        start = workers.index("static BOOL HubRequestAgentNotesExit(HWND notes)")
+        subject = workers[start:workers.index("\n}\n", start) + 3]
+        with tempfile.TemporaryDirectory(prefix="notes-exit-token-") as td:
+            folder = Path(td)
+            (folder / "notes_exit_subject.h").write_text(subject)
+            exe = folder / "notes-exit"
+            compiled = subprocess.run(
+                [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function",
+                 "-I", str(folder), str(ROOT / "tests/native/notes_exit_harness.c"), "-o", str(exe)],
+                capture_output=True, text=True, timeout=60)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+            ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertIn("13 scenarios passed", ran.stdout)
 
     def test_hub_open_reveals_a_running_agent_notes_window(self):
         """Notes shares the Hub-owned reveal route instead of spawning a
@@ -4458,11 +4522,11 @@ class SuiteFolderInstallTests(unittest.TestCase):
                             "Agent Notes silently added a sign-in/service startup path")
 
         # The tray watcher must have an explicit updater exit route. Ordinary
-        # WM_CLOSE now hides it, so Hub asks the app-owned elevated --stop
-        # companion and still applies the managed-copy verification gate.
+        # WM_CLOSE now hides it, so Hub asks the app-owned --stop companion
+        # at the verified running token and keeps the managed-copy gate.
         self.assertIn("AGENT_NOTES_EXIT_COMMAND", hub)
         self.assertIn("HubRequestAgentNotesExit(hNotes)", workers)
-        self.assertIn('stop.lpVerb = L"runas";', workers)
+        self.assertIn('stop.lpVerb = elevation.TokenIsElevated ? L"runas" : L"open";', workers)
         self.assertIn('stop.lpParameters = L"--stop";', workers)
         self.assertIn('L\"Agent Notes\", AGENT_NOTES_EXIT_COMMAND', workers)
         self.assertIn('wcsstr(cmdLine, L"--stop")', entry_c)
@@ -5859,7 +5923,9 @@ class AppOpenFocusTests(unittest.TestCase):
 
     def test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation(self):
         import xml.etree.ElementTree as ET
-        for app, expected in (("agent-notes", "requireAdministrator"), ("project-hub", "asInvoker")):
+        # The show-only helper is unchanged; the separately reviewed UAC
+        # repair now makes both ordinary per-user processes asInvoker.
+        for app, expected in (("agent-notes", "asInvoker"), ("project-hub", "asInvoker")):
             manifest = ET.parse(ROOT / app / "src/manifest.xml")
             requested = manifest.find(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
             self.assertIsNotNone(requested)

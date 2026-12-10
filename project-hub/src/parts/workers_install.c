@@ -72,17 +72,31 @@ static BOOL HubRequestAgentNotesExit(HWND notes) {
     DWORD pid = 0;
     if (!notes || !GetWindowThreadProcessId(notes, &pid) || !pid) return FALSE;
 
-    /* Hub runs asInvoker. Agent Notes still owns its own elevated manifest, so
-       do not send a cross-integrity WM_COMMAND from the unelevated Hub. Launch
-       the running image's documented --stop companion through runas instead;
-       the common close gate below still proves every managed copy is gone. */
+    /* Notes now runs asInvoker. Use its ordinary --stop companion unless the
+       actual running token is elevated (for example an older Notes build).
+       A failed token query is not permission to guess or elevate. The common
+       all-copy close gate below still proves the app stopped before writes. */
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!process) return FALSE;
     wchar_t exePath[MAX_PATH] = L"";
     DWORD pathLen = MAX_PATH;
     BOOL havePath = QueryFullProcessImageNameW(process, 0, exePath, &pathLen);
+    if (!havePath || !pathLen || pathLen >= MAX_PATH || !exePath[0]) {
+        CloseHandle(process);
+        return FALSE;
+    }
+    HANDLE token = NULL;
+    TOKEN_ELEVATION elevation = {0};
+    DWORD tokenBytes = 0;
+    BOOL haveElevation = OpenProcessToken(process, TOKEN_QUERY, &token);
+    if (haveElevation) {
+        haveElevation = GetTokenInformation(token, TokenElevation, &elevation,
+                                            sizeof(elevation), &tokenBytes) &&
+                        tokenBytes == sizeof(elevation);
+        CloseHandle(token);
+    }
     CloseHandle(process);
-    if (!havePath || !exePath[0]) return FALSE;
+    if (!haveElevation) return FALSE;
 
     wchar_t exeDir[MAX_PATH];
     wcsncpy(exeDir, exePath, MAX_PATH - 1);
@@ -95,7 +109,7 @@ static BOOL HubRequestAgentNotesExit(HWND notes) {
     ZeroMemory(&stop, sizeof(stop));
     stop.cbSize = sizeof(stop);
     stop.fMask = SEE_MASK_NOCLOSEPROCESS;
-    stop.lpVerb = L"runas";
+    stop.lpVerb = elevation.TokenIsElevated ? L"runas" : L"open";
     stop.lpFile = exePath;
     stop.lpParameters = L"--stop";
     stop.lpDirectory = exeDir;

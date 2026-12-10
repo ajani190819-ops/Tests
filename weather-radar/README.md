@@ -12,6 +12,16 @@ The rain card also gives an approximate ETA for the selected place: the first ho
 
 The five-day planner groups the forecast into one row per local date, with aligned rain, high/low temperature, cloud-cover, and wind values instead of a separate box for every measure. Select a value to see a larger hourly chart with time/value axes and a plain-English reading. Rain values keep exact-point ensemble odds (only members reporting the full day count) separate from regional coverage-blended PoP; the six-hour point-rain card remains the headline. Humidity stays supporting current-conditions context.
 
+## Ordinary launch
+
+The UAC repair accompanying Hub 2.8.77 changes this app to `asInvoker` with
+`uiAccess=false`. Reading weather, saving per-user places/caches and requesting
+Windows location consent do not require blanket administrator rights. An
+ordinary launch no longer asks for admin through the app manifest; explicitly
+elevated callers can still pass their own token. Providers, selected-place
+state, rain-watch behavior and Windows privacy choices are unchanged.
+[Suite scope, remaining privileged work and Windows acceptance](../.agent/runbooks/test-suite-uac.md).
+
 ## Use my location
 
 Search results are **city/postcode coordinates**, not necessarily your physical position. **Use my location** explicitly asks Windows for one position, after its location-permission check. The asynchronous request leaves the window responsive. It never runs at startup, on weather refresh, or as background tracking; another click cancels, and selecting a place, hiding/minimizing the window, or quitting cancels an outstanding request.

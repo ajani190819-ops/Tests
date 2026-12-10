@@ -151,6 +151,18 @@ Maintainer checks and the remaining Windows acceptance plan are in
 archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk)
 preserves the earlier narrative; Git is canonical.
 
+## Ordinary launch without blanket administrator rights
+
+The explicit UAC repair accompanying Hub 2.8.77 makes Notes `asInvoker` with
+`uiAccess=false`: per-user storage and HTTPS do not require administrator
+consent merely to open the composer. Hub uses the actual running Notes token
+for update stop, elevating only to stop a verified old/explicitly elevated
+instance. Unknown tokens fail closed; stopped-image gates remain unchanged.
+The show-only admission below is retained for elevated compatibility, not
+widened or used to issue commands. No queue/draft/history/receipt/key migration,
+startup, sound, hosted deployment or new pairing. Installed acceptance remains
+open; [suite scope and checks](../.agent/runbooks/test-suite-uac.md).
+
 ## Hub Open follow-up
 
 The update accompanying Hub 2.8.76 adds an app-owned, show-only Hub reopen
@@ -161,7 +173,7 @@ The older async reveal remains a compatibility fallback. Hub 2.8.76 or newer
 provides this request; the admission correction below changes only Notes' EXE.
 If that Hub is installed, update only Notes normally through the current branch;
 no queue reset, resend or new pairing is needed.
-The subsequent reveal-admission correction retains Notes' existing
+That subsequent reveal-admission correction retained Notes' then-existing
 `requireAdministrator` manifest and Hub's `asInvoker` manifest. Notes now allows
 only `Tests.Suite.RevealWindow.v1` on its own main window with
 `ChangeWindowMessageFilterEx`; otherwise Windows UIPI can block Hub's request.

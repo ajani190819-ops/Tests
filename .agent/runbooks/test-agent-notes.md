@@ -6,13 +6,16 @@ The owner needs an editable composer while processing, with a clear Drive
 fallback. Keep durable local **Queued**, receiver-persisted **Saved**, and an
 actual-checkpoint **Read** separate. No log/owner-diagnosis prerequisite, new
 sign-in behavior, stronger notification promise, elevation-policy change or
-unattended-service guarantee. Existing manifests, startup/update stop gates,
-opt-in sound and the owner-launched watcher remain in place.
+unattended-service guarantee. Startup/update stop gates, opt-in sound and the
+owner-launched watcher remain in place. The explicit UAC repair accompanying
+Hub 2.8.77 makes Notes asInvoker; per-user storage/HTTPS do not need blanket
+admin. The prior admission correction below is historical and its show-only
+compatibility guard remains. [Current UAC scope](test-suite-uac.md).
 
-## Hub reopen admission correction
+## Prior Hub reopen admission correction (2.8.76)
 
 The release accompanying Hub 2.8.76 added the correct app-owned show receiver,
-but incorrectly assumed Notes was `asInvoker`. Its shipped manifest requests
+but incorrectly assumed Notes was `asInvoker`. Its then-shipped manifest requested
 `requireAdministrator`; Hub requests `asInvoker`. Windows UIPI can therefore
 refuse the registered `PostMessageW` without the destination's opt-in. This is
 a demonstrated source/configuration mismatch, not an observed installed token

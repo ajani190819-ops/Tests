@@ -4,6 +4,22 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Per-user UAC repair (2.8.77; privileged work still open)
+
+Notes, Audio and Weather Report no longer request administrator rights merely
+through their manifests when opened by an ordinary caller. Hub also stops an
+ordinary Notes instance for update without unconditional `runas`; only the
+actual verified elevated legacy/explicit token keeps that migration route.
+Unknown tokens fail closed and the existing stopped-image gates still apply.
+No UAC/security setting, startup preference, Notes delivery state or protected
+hardware behavior is changed. New Audio setup uses limited per-user startup.
+
+This is a **partial OPS-01 repair**, not a no-prompt guarantee for Guard, DNS or
+Lighting. The owner approved a protected setup path if needed, but no new
+privileged persistence is installed by this release. A highest task pointing
+at writable scripts/DLLs is not a protected solution. Installed Windows
+acceptance and that follow-up remain open. [Scope and checks](../.agent/runbooks/test-suite-uac.md).
+
 ## Optional backups and named palettes (2.8.76)
 
 **Settings > Backups & palettes** saves local versions of the supported Prism
@@ -145,8 +161,9 @@ clicks reuse the pending request.
 The Hub retries a slow window on a short, bounded UI timer, not a blocking
 wait. Switching to another app cancels deferred focus so a late startup does
 not pull you back. Failed/inaccessible launches are reported, not silently
-retried as extra instances. Child elevation contracts, update close-and-prove
-gates, and Keyboard Lighting's engine are unchanged. Native Windows validation
+retried as extra instances. Those original reveal releases did not change
+child elevation contracts. The later 2.8.77 per-user UAC repair is scoped above;
+update close-and-prove gates and Keyboard Lighting's engine remain unchanged. Native Windows validation
 remains separate from the automated checks; see
 `.agent/runbooks/test-hub-open-to-front.md`.
 

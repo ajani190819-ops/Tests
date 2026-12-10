@@ -4,7 +4,7 @@
 
 ## Owner / next
 
-Save/M4 confirmed. No additional log request. PrintScreen next.
+Save/M4 confirmed. No additional log request. UAC next.
 
 **Focus / monitor (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -20,8 +20,8 @@ Save/M4 confirmed. No additional log request. PrintScreen next.
   4K: `exports/tri-spoke-profile/`.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
-- **OPS-01 Owner-reported good:** UAC seems fixed; prior prompt unidentified,
-  not a security-policy diagnosis/change approval.
+- **OPS-01 CURRENT:** UAC confirmed; protected setup approved.
+  Per-user slice verified; GitHub TLS blocks publish; launcher OPEN.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination lanes.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
@@ -37,13 +37,13 @@ Save/M4 confirmed. No additional log request. PrintScreen next.
   Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
   Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
   Export viewer; automatic current-slice preview OPEN.
-  Next: PrintScreen -> direction/LEDs -> acceptance.
+  Next: UAC -> PrintScreen -> direction/LEDs -> acceptance.
   Icons PAUSED; Hub backups/palettes; no whole effects.
 
 ## Released / owner-reported good
 
-- **Hub:** Arena/main2.8.76; APP-02 longevity/group/static good, spin/soak OPEN.
-  Keep placement/single-instance/update gates.
+- **Hub:** source2.8.77; marker governs release. APP-02 good; spin/soak OPEN.
+  Keep placement/instance/update gates.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest

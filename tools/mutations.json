@@ -1432,9 +1432,9 @@
  {
   "id": "hub-notes-stop-00",
   "file": "project-hub/src/parts/workers_install.c",
-  "old": "stop.lpVerb = L\"runas\";",
+  "old": "stop.lpVerb = elevation.TokenIsElevated ? L\"runas\" : L\"open\";",
   "new": "stop.lpVerb = L\"open\";",
-  "label": "Hub Notes update tries a UIPI-blocked stop instead of elevating the helper",
+  "label": "Legacy elevated Notes still needs the verified-token stop companion",
   "tests": [
    "tests.test_windows_apps.SuiteFolderInstallTests.test_hub_agent_notes_update_uses_the_app_owned_elevated_exit_route"
   ]
@@ -18832,9 +18832,9 @@
  {
   "id": "notes-open-17",
   "file": "agent-notes/src/manifest.xml",
-  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
-  "new": "level=\"asInvoker\" uiAccess=\"false\"",
-  "label": "Reveal repair must not silently change Notes elevation contract",
+  "old": "level=\"asInvoker\" uiAccess=\"false\"",
+  "new": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "label": "Per-user Notes regains an unnecessary administrator requirement at Open",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation"
   ]
@@ -18842,11 +18842,111 @@
  {
   "id": "notes-open-18",
   "file": "agent-notes/src/manifest.xml",
-  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
-  "new": "level=\"requireAdministrator\" uiAccess=\"true\"",
-  "label": "Reveal repair must not grant UIAccess or alter privileged input boundaries",
+  "old": "level=\"asInvoker\" uiAccess=\"false\"",
+  "new": "level=\"asInvoker\" uiAccess=\"true\"",
+  "label": "Per-user Notes must not acquire UIAccess while repairing UAC prompts",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation"
+  ]
+ },
+ {
+  "id": "uac-per-user-00",
+  "file": "audio-switcher/src/manifest.xml",
+  "old": "level=\"asInvoker\"",
+  "new": "level=\"requireAdministrator\"",
+  "label": "Audio must not elevate merely to open the current user mixer",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_project_hub_starts_without_elevation_but_children_keep_their_boundaries"
+  ]
+ },
+ {
+  "id": "uac-per-user-01",
+  "file": "weather-radar/src/manifest.xml",
+  "old": "level=\"asInvoker\"",
+  "new": "level=\"requireAdministrator\"",
+  "label": "Weather must not elevate merely to read weather and per-user saved places",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_project_hub_starts_without_elevation_but_children_keep_their_boundaries"
+  ]
+ },
+ {
+  "id": "uac-per-user-02",
+  "file": "audio-switcher/Setup.ps1",
+  "old": "-LogonType Interactive -RunLevel Limited",
+  "new": "-LogonType Interactive -RunLevel Highest",
+  "label": "Audio startup must not create a privileged per-user mixer task",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "uac-per-user-03",
+  "file": "audio-switcher/Setup.bat",
+  "old": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \".\\Setup.ps1\" %*",
+  "new": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process powershell.exe -Verb RunAs\"",
+  "label": "Audio setup wrapper must not reintroduce an admin/downloaded-script launch",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "uac-per-user-04",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "stop.lpVerb = elevation.TokenIsElevated ? L\"runas\" : L\"open\";",
+  "new": "stop.lpVerb = L\"runas\";",
+  "label": "Ordinary Notes update stop must not always ask for admin",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-05",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "if (!haveElevation) return FALSE;",
+  "new": "if (0) return FALSE;",
+  "label": "Unknown Notes token must fail closed rather than launch or elevate",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-06",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "tokenBytes == sizeof(elevation);",
+  "new": "TRUE;",
+  "label": "A short token result must not be treated as verified elevation",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-07",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "GetTokenInformation(token, TokenElevation, &elevation,\n                                            sizeof(elevation), &tokenBytes) &&",
+  "new": "(GetTokenInformation(token, TokenElevation, &elevation,\n                                            sizeof(elevation), &tokenBytes), TRUE) &&",
+  "label": "A failed token query must not be accepted solely because it filled bytes",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-08",
+  "file": "audio-switcher/Setup.ps1",
+  "old": "-Force -ErrorAction Stop | Out-Null",
+  "new": "-Force | Out-Null",
+  "label": "Audio must not falsely report a rejected limited-task migration as success",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "uac-per-user-09",
+  "file": "audio-switcher/Setup.ps1",
+  "old": "        Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trg `\n            -Principal $prin -Settings $set -Description 'Audio Switcher auto-start' -Force -ErrorAction Stop | Out-Null\n        Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name $RunName -ErrorAction SilentlyContinue",
+  "new": "        Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name $RunName -ErrorAction SilentlyContinue\n        Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trg `\n            -Principal $prin -Settings $set -Description 'Audio Switcher auto-start' -Force -ErrorAction Stop | Out-Null",
+  "label": "Audio must retain its legacy Run fallback until task registration succeeds",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
   ]
  }
 ]

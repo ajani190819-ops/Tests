@@ -7,9 +7,50 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current follow-up - Notes reveal admission / PrintScreen investigation
+## Current follow-up - repeated UAC (OPS-01 remains OPEN)
 
-A concrete gap in the preceding Notes repair is corrected: Notes' manifest is
+The owner explicitly reopened UAC, confirmed the real Windows administrator
+consent dialog and approved a protected setup launcher if needed. This
+supersedes only the earlier UAC-good report, not other current-use approvals.
+Source/history review established that the earlier fix changed **Hub**, not
+all child launches. The exact prompting app/installed route remains unknown.
+
+The first safe repair accompanying **Hub 2.8.77** removes unnecessary blanket
+admin requirements from **Notes, Audio and Weather Report**. All three use
+`asInvoker`, `uiAccess=false`, preserving per-user data and existing operations.
+Hub's Notes update-stop companion uses `open` for an ordinary running token;
+only a verified old/explicitly elevated token uses `runas`. Failed/short token
+queries stand down without a launch, retry or update write. New Audio setup
+uses a limited per-user task and a local non-elevating wrapper; it respects
+NoAutostart/NoLaunch and does not pre-delete an existing task on migration.
+
+This is **partial**, not completion of OPS-01: Guard/DNS manifest requirements
+and Lighting's runtime elevation/startup behavior remain unchanged. No new
+privileged launcher, task, security-policy change or UAC-disabling workaround
+has been delivered. Lighting's writable script/DLL/external-process dependencies
+need a genuinely protected boundary before a persistent approval is safe.
+Notes queues/drafts/history/receipts/retry keys and hosted services are untouched.
+[Exact source scope, regression and Windows acceptance](../.agent/runbooks/test-suite-uac.md).
+
+The production Notes-stop regression fails the previous unconditional `runas`
+path for an ordinary token and passes 13 deterministic scenarios after the fix.
+All eight forced Windows cross-builds, full uncached checks in both dependency
+states, 159 focused tests and 13 production-helper ASan/UBSan/leak scenarios pass.
+The scoped campaign detected 14/14 and the full campaign **1895/1895** mutations,
+zero survivors/stale/mutation or gate errors, with **641** clean tests before
+and after, no skips/infrastructure failures and **479** independently restored
+candidate files. One worker, no verdict/compiler-artifact cache; 1995.791 seconds.
+All 1885 prior IDs/order remain: three definitions explicitly migrate to the
+approved policy, the other 1882 are unchanged, and ten are added. Only Hub,
+Notes, Audio and Weather EXEs change; all four others and protected pending
+patches are unchanged. The three per-user app code sections stay identical;
+the embedded manifests match source. Native installed UAC/function acceptance
+remains OPEN, and this slice is not a PrintScreen repair. Local verification is
+not proof of publication: the branch's release marker remains authoritative.
+
+## Prior follow-up - Notes reveal admission / PrintScreen investigation
+
+At that release a concrete gap in the preceding Notes repair was corrected: Notes' manifest was
 `requireAdministrator`, not the `asInvoker` assumed by that repair's comments
 and harness. Hub is `asInvoker`, so Windows UIPI can block its registered reveal
 request. Notes now admits only the existing show-only registered message on its
@@ -97,7 +138,8 @@ No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../
 
 | Agreed work order | Completed in this follow-up | Still needs verification or implementation |
 |---|---|---|
-| **1. Physical PrintScreen / ordinary Snipping Tool — NEXT** | Retained the existing reserved-key prevention and audited the permitted source boundaries; no substitute capture/remap/launcher shipped. | **Not fixed or diagnosed.** The physical button must open ordinary Snipping Tool over suite main/modal windows; screenshot/full-screen/recording use needs a real Windows desktop. New slider capture cleanup is not proof of this. |
+| **UAC / OPS-01 — CURRENT** | Removed blanket admin manifests for Notes/Audio/Weather and unconditional elevated Notes stop; new Audio setup is per-user. | Partial source repair only. Protected hardware/DNS launch implementation and installed Windows acceptance remain OPEN; UAC stays enabled. |
+| **1. Physical PrintScreen / ordinary Snipping Tool — after UAC** | Retained the existing reserved-key prevention and audited the permitted source boundaries; no substitute capture/remap/launcher shipped. | **Not fixed or diagnosed.** The physical button must open ordinary Snipping Tool over suite main/modal windows; screenshot/full-screen/recording use needs a real Windows desktop. New slider capture cleanup is not proof of this. |
 | **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
 | **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
 | **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | Actual installed Windows save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |
@@ -175,7 +217,7 @@ no reset, reinstall, re-pairing or resend is requested.
 
 All20 stable task IDs remain in the [Master To-Do List](https://docs.google.com/document/d/12TFZmyXuCWWt_-M-SjiW3AaHeoTtnq33Qw7jwfIw1cM/edit)
 and [offline state](../.agent/STATE.md); missing-request reconciliation stays OPEN.
-Save/M4/Open/startup/UAC current-use approvals stand. Fresh owner logs remain
+Save/M4/Open/startup current-use approvals stand; UAC/OPS-01 alone was explicitly reopened. Fresh owner logs remain
 permanently optional, not a condition for more work. **Icons/renumbering are
 PAUSED, Orca research PARKED, optimization DEFERRED.** No queued/parked request
 has been silently marked complete, and this report requests no new diagnosis.
