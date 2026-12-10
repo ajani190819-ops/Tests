@@ -4,9 +4,51 @@ Hub backups and named-palette portability, a Notes reopen repair, the earlier
 Lighting fixes and a separate exported-toolpath viewer are implemented. This is
 **not** a claim that every reported Windows or physical-device problem is fixed.
 The exact released implementation is identified by [`.agent/RELEASED`](../.agent/RELEASED)
-on the active Arena branch; no merge to `main` is needed or authorized.
+on the active Arena branch. PR #17 was explicitly authorized and merged at
+`60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current follow-up - Hub 2.8.76 and Notes reopen
+## Current follow-up - Notes reveal admission / PrintScreen investigation
+
+A concrete gap in the preceding Notes repair is corrected: Notes' manifest is
+`requireAdministrator`, not the `asInvoker` assumed by that repair's comments
+and harness. Hub is `asInvoker`, so Windows UIPI can block its registered reveal
+request. Notes now admits only the existing show-only registered message on its
+own main window. Manifests, UIAccess and UAC policy do not change; no process-wide
+filter, command/data channel, input injection, elevation retry or new instance.
+Registration/admission failure keeps the existing bounded compatibility route.
+The same freshness, modal, placement and newer-input safeguards apply; freshness
+is not sender authentication. [Details and limits](../agent-notes/README.md#hub-open-follow-up).
+
+The corrected test executes Notes' actual `WM_CREATE` instead of silently
+pre-enabling delivery. It fails the preceding implementation before the fix.
+**Verified:** all eight forced Windows cross-builds; full uncached repository
+checks in both dependency states; 80 focused tests; production activation replay
+under ASan/UBSan with leak checks. All **1885/1885** mutations were detected,
+with zero survivors, stale entries, mutation or gate errors; **638** clean tests
+passed before and after, and all **476** snapshotted files were byte-identical
+after restoration. All 1877 previous entries remain unchanged, with eight
+admission/manifest regressions added. One worker, no verdict/compiler-artifact
+cache; 1969.406 seconds. The focused 19/19 campaign also passed.
+
+Only `AgentNotes.exe` changes: **158720 bytes**, SHA-256
+`e79d6235b2a859b4fde2de54bb1f066b01ef3e6ad9ab839f142a15fcf836dd01`.
+Hub remains 2.8.76 and all other seven EXEs, both complete embedded manifests,
+protected pending patches, queues/drafts/history/receipts/retry keys, hosted
+Notes and vault backend are unchanged. With Hub 2.8.76 already installed, only
+the normal Notes update is needed; no reset, resend, migration or new pairing.
+Installed-owner focus/reopen acceptance is still OPEN; portable I/O replays and
+cross-builds do not prove actual Windows integrity or foreground behavior.
+
+**PrintScreen remains OPEN:** review of raw-input dispatch, main/modal handlers,
+reveal timers, legacy key handlers and all eight shipped import tables has not
+established a new input blocker or a root cause. This Linux workspace has no
+real Windows desktop; no physical PrintScreen, ordinary screenshot/full-screen/
+recording, clipboard or actual integrity-token result is claimed. The existing
+reserved-key guard is preventive only. No alternate chord, remap, capture button,
+launcher, policy change, input hook or elevated capture helper is substituted.
+No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../.agent/runbooks/test-windows-snipping.md).
+
+## Prior released follow-up - Hub 2.8.76 and Notes reopen
 
 - **Approved backup/library scope:** Settings > Backups & palettes offers
   versioned local backups first, optional separately approved cloud storage,
@@ -17,8 +59,9 @@ on the active Arena branch; no merge to `main` is needed or authorized.
 - **Notes Open software repair:** Hub now requests an owning-UI reveal of the
   existing Notes window or active dialog, with fully offscreen recovery and
   freshness/input-cancellation checks. Both Hub and Notes need this update;
-  no restart workaround, new instance, security exception or queue reset.
-  The owner's actual Windows case remains unverified.
+  no restart workaround, new instance or queue reset. That release omitted
+  cross-integrity admission; the current correction above closes the source
+  gap, not the owner's still-unverified Windows acceptance.
 - **Verified final source:** all eight forced Windows cross-builds, full uncached
   repository checks in both dependency states, all **1877/1877** mutations
   detected with zero survivors/stale/mutation or gate errors. **637** clean
@@ -115,9 +158,11 @@ Hub now sends the same short-lived show-only protocol used by the suite, and
 Notes handles it on its own UI. Fully offscreen normal windows/dialogs recover
 to a connected work area; connected/partial/maximized placement is retained.
 Stale requests, newer input, closing windows and duplicate launches remain
-protected. Notes and Hub stay asInvoker; no security filter or input injection
-is added. Both EXEs need the accompanying update. The reported owner-PC case
-is not claimed diagnosed or accepted solely from mocked Win32 tests.
+protected. That release added no filter exception and incorrectly described
+both apps asInvoker. Notes actually retains requireAdministrator; the current
+admission correction above addresses that missing route without changing either
+manifest or injecting input. The reported owner-PC case is not claimed diagnosed
+or accepted solely from mocked Win32 tests.
 
 During active work, Notes is checked between work batches, during long audits
 and before publication. Saved is storage, not Read; only an actual checkpoint

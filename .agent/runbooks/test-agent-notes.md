@@ -9,6 +9,63 @@ sign-in behavior, stronger notification promise, elevation-policy change or
 unattended-service guarantee. Existing manifests, startup/update stop gates,
 opt-in sound and the owner-launched watcher remain in place.
 
+## Hub reopen admission correction
+
+The release accompanying Hub 2.8.76 added the correct app-owned show receiver,
+but incorrectly assumed Notes was `asInvoker`. Its shipped manifest requests
+`requireAdministrator`; Hub requests `asInvoker`. Windows UIPI can therefore
+refuse the registered `PostMessageW` without the destination's opt-in. This is
+a demonstrated source/configuration mismatch, not an observed installed token
+or a diagnosis of the owner's precise desktop failure. The old portable harness
+hid it by pre-enabling Notes delivery instead of running its creation body.
+
+- `WM_CREATE` now calls `EnableHubNotesReveal`. Only the suite's registered,
+  scalar-tick show message is allowed on that main window with
+  `ChangeWindowMessageFilterEx`. Nothing is admitted process-wide, and no
+  command, pointer, close, file, capture, queue or network action is exposed.
+  This show request is not authenticated; recency/input checks only bound focus.
+- Both manifests and UIAccess stay unchanged. Registration/admission failure
+  keeps the existing asynchronous compatibility route and deadline, not a wider
+  exception, elevation retry, restart or second writer. Active modal, minimized,
+  maximized, offscreen, stale/newer-input and closing guards are retained.
+- The real Notes `WM_CREATE` body joins Guard/Lighting in the portable replay.
+  The corrected test fails the published Notes initialization, then passes the
+  narrow admission. It also checks denied admission plus blocked foreign show
+  timing out without a restart. Win32/UIPI I/O is still modeled, not observed.
+- Eight additional `notes-open-11..18` mutations cover creation wiring, omitted/
+  wrong-window/wrong-message/reset admission, failed registration, and unchanged
+  elevation/UIAccess. Existing mutations are preserved.
+
+For maintainers with a safe real Windows desktop, observe the actual Hub/Notes
+tokens and same-PID main/modal reopen using existing security settings. A build,
+manifest or mock cannot certify foreground policy or owner acceptance. Do not
+request new owner logs, elevate Hub, change UAC or reset Notes to obtain a pass.
+Physical PrintScreen/ordinary Snipping remains a separate OPEN task.
+
+### Verified software record for the admission correction
+
+- The corrected production-initialization replay fails the preceding Notes
+  implementation at its missing filter admission, not at compilation. All 80
+  focused Notes/Open/capture-shortcut tests then pass. The production activation
+  harness passes ASan/UBSan/leak checking with exact creation bodies for Notes,
+  Guard and Lighting. API/desktop I/O remains mocked.
+- All eight targets pass forced cross-compilation. Only Notes' 158720-byte EXE
+  changes, SHA-256 `e79d6235b2a859b4fde2de54bb1f066b01ef3e6ad9ab839f142a15fcf836dd01`.
+  The complete embedded manifest is byte-identical. Hub stays 2.8.76; the other
+  seven EXEs, protected patches, discovery link and hosted backends are unchanged.
+- Full uncached checks pass with/without optional geometry dependencies. Scoped
+  19/19 and full 1885/1885 mutations are detected, zero survivors/stale/mutation
+  or gate errors. Both full clean gates run 638 tests; independent hashing proves
+  all 476 candidate files restored exactly. All 1877 prior entries are retained;
+  eight new admissions/manifest cases. One worker/no verdict/compiler-artifact
+  cache; full 1969.406s, scoped 123.230s. Only documentation
+  records are filled afterward; no product/test behavior changes after the audit.
+
+Microsoft's [PostMessageW UIPI contract](https://github.com/MicrosoftDocs/sdk-api/blob/docs/sdk-api-src/content/winuser/nf-winuser-postmessagew.md)
+explains the supported boundary; it does not establish installed process tokens
+or prove the owner's specific failure. Native foreground/modal and physical
+PrintScreen acceptance remain OPEN, not replaced by these software checks.
+
 ## Architecture and failure boundaries
 
 - The UI owns composer/history/preferences/config and the worker handle. Startup

@@ -5718,12 +5718,14 @@ class AppOpenFocusTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="hub-open-") as td:
             exe = Path(td) / "hub-open"
             creates = []
-            for app, entry, function in (("bluetooth-guard", "window_entry.c", "GuardWindowCreate"),
-                                         ("keyboard-lighting", "picker_window_entry.c", "LightingWindowCreate")):
+            for app, entry, function, end in (
+                    ("bluetooth-guard", "window_entry.c", "GuardWindowCreate", "WM_ERASEBKGND"),
+                    ("keyboard-lighting", "picker_window_entry.c", "LightingWindowCreate", "WM_ERASEBKGND"),
+                    ("agent-notes", "ui.c", "NotesWindowCreate", "WM_PAINT")):
                 source = (ROOT / app / "src/parts" / entry).read_text()
                 start = source.index("    case WM_CREATE:") + len("    case WM_CREATE:")
-                body = source[start:source.index("    case WM_ERASEBKGND:", start)]
-                creates.append("static int " + function + "(HWND hwnd) {" + body + "}\n")
+                body = source[start:source.index("    case " + end + ":", start)]
+                creates.append("static int " + function + "(HWND hwnd) {(void)hwnd;" + body + "}\n")
             (Path(td) / "hub_open_create_production.h").write_text("\n".join(creates))
             build = subprocess.run(
                 [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", td,
@@ -5850,10 +5852,32 @@ class AppOpenFocusTests(unittest.TestCase):
         builder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(builder)
         self.assertIn(ROOT / "shared/win32/window_reveal.h", builder.TARGET_SHARED_SOURCES["agentnotes"])
-        for forbidden in ("ChangeWindowMessageFilter", "CreateFile", "ShellExecute", "CreateProcess", "SendInput",
+        for forbidden in ("ChangeWindowMessageFilter(", "CreateFile", "ShellExecute", "CreateProcess", "SendInput",
                           "AttachThreadInput", "HWND_TOPMOST", "ASFW_ANY", "StartStatusPoll", "StartFlush",
                           "SaveConfig", "HistSave", "SetWindowText", "DeleteFile", "Crypt", "WinHttp"):
             self.assertNotIn(forbidden, helper)
+
+    def test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation(self):
+        import xml.etree.ElementTree as ET
+        for app, expected in (("agent-notes", "requireAdministrator"), ("project-hub", "asInvoker")):
+            manifest = ET.parse(ROOT / app / "src/manifest.xml")
+            requested = manifest.find(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+            self.assertIsNotNone(requested)
+            self.assertEqual(requested.attrib, {"level": expected, "uiAccess": "false"})
+        ui = (ROOT / "agent-notes/src/parts/ui.c").read_text()
+        create = ui[ui.index("    case WM_CREATE:"):ui.index("    case WM_PAINT:")]
+        self.assertRegex(create, r"(?m)^[ \t]*EnableHubNotesReveal\(hwnd\);[ \t]*$")
+        helper = (ROOT / "agent-notes/src/parts/window_activation.c").read_text()
+        source = re.sub(r"/\*.*?\*/|//[^\n]*", "", helper, flags=re.S)
+        admission = source[source.index("static void EnableHubNotesReveal("):
+                           source.index("static BOOL HandleHubNotesReveal(")]
+        self.assertIn("UINT message = SuiteWindowRevealMessage();", admission)
+        self.assertIn("if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);", admission)
+        self.assertEqual(source.count("ChangeWindowMessageFilterEx("), 1)
+        for forbidden in ("ChangeWindowMessageFilter(", "WM_COMMAND", "WM_CLOSE", "WM_APP", "MSGFLT_ADD",
+                          "SendMessage", "ShellExecute", "CreateProcess", "SendInput", "SetWindowsHookEx",
+                          "RegSet", "RegCreate"):
+            self.assertNotIn(forbidden, source)
 
     def test_explicit_open_shows_and_foregrounds_the_window(self):
         for rel, first, _second in self.APPS:

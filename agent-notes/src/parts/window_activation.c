@@ -27,6 +27,14 @@ static void RevealNotesPanel(HWND hwnd) {
                  SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
     SetForegroundWindow(target);
 }
+/* Notes retains its requireAdministrator manifest. Admit just the registered,
+   pointer-free show request on this window, as Guard and Lighting already do.
+   Failure leaves the legacy Hub route/timeout; no wider filter or elevation. */
+static void EnableHubNotesReveal(HWND hwnd) {
+    UINT message = SuiteWindowRevealMessage();
+    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);
+}
+
 static BOOL HandleHubNotesReveal(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     UINT message = SuiteWindowRevealMessage();
     if (!message || msg != message) return FALSE;

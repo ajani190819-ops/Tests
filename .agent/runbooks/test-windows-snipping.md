@@ -6,8 +6,9 @@ The owner means the ordinary Windows Snipping Tool, including its screenshot,
 recording and full-screen choices, not an AppReview report or a new in-app
 Screenshot button. Print Screen reportedly does not open capture with suite
 apps foreground; starting elsewhere and switching back works. Main windows and
-modal dialogs (including microphone capability) are in scope. Exact invocation,
-failing stage and independently affected modes have not been established.
+modal dialogs (including microphone capability) are in scope. The physical
+PrintScreen button itself must open the ordinary tool; another chord is not a
+substitute. Failing stage and independently affected modes remain unestablished.
 Do not narrow the report to a hotkey, black-image or overlay diagnosis.
 
 The only product change here is **reserved-shortcut hardening in Lighting**.
@@ -47,6 +48,30 @@ until native ordinary-tool evidence exists; a successful build/test is not it.
   handler, registry setting workaround or elevated capture helper is shipped.
   Such a fallback can change Windows-owned behavior or launch privilege and
   does not establish compatibility with every image/recording mode.
+
+## Subsequent focused investigation (no capture fix)
+
+The main Lighting procedure forwards `WM_INPUT` to `DefWindowProcW`; its three
+UI timers have no PrintScreen launch/consume route. Legacy show-event/flag
+branches are reopen-request paths, not paint/raw-input handlers; this does not
+rule out stale flags or blocked I/O in an installed profile. Microphone metadata
+and colour-library dialogs return unhandled messages to the normal dialog loop;
+the microphone timer updates status without foregrounding. The legacy Tray
+key handler handles Escape, not PrintScreen. Guard's legacy KeyPreview
+has no key-suppression handler. These are source findings, not real delivery or
+permanent-focus guarantees; no new cause is established by absence of a call.
+
+All eight shipped executable import tables were also inspected for static
+input-hook/blocking/exclusion/injection APIs: none of those reviewed imports
+appeared. Only Lighting imports RegisterHotKey/RegisterRawInputDevices, plus
+ordinary slider SetCapture. This does not audit dynamically loaded dependencies,
+third-party software or the installed running processes/tokens.
+
+The review independently exposed a **Notes Open** gap: its elevated manifest
+was inconsistent with the preceding repair's same-integrity assumption. The
+separate show-only admission correction does not handle PrintScreen or change
+capture/elevation settings and must not be represented as a Snipping fix.
+Linux has no real Windows desktop here; the native plan below is still unrun.
 
 ## Automated checks and their limits
 

@@ -18768,5 +18768,85 @@
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_notes_open_uses_its_own_fresh_show_only_ui_without_touching_delivery"
   ]
+ },
+ {
+  "id": "notes-open-11",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "        EnableHubNotesReveal(hwnd);",
+  "new": "        if (FALSE) EnableHubNotesReveal(hwnd);",
+  "label": "Notes WM_CREATE must enable its own cross-integrity show-only delivery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-12",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    (void)message;",
+  "label": "Elevated Notes cannot silently omit per-window show-message admission",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-13",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) ChangeWindowMessageFilterEx(NULL, message, MSGFLT_ALLOW, NULL);",
+  "label": "Notes show admission must target only its owning window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-14",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) ChangeWindowMessageFilterEx(hwnd, message + 1, MSGFLT_ALLOW, NULL);",
+  "label": "Notes admission must use the exact suite-registered reveal message",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-15",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "label": "Failed reveal-message registration cannot admit a zero or unrelated message",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-16",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, 0, NULL);",
+  "label": "Notes must allow the show message rather than reset its per-window filter",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-17",
+  "file": "agent-notes/src/manifest.xml",
+  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "new": "level=\"asInvoker\" uiAccess=\"false\"",
+  "label": "Reveal repair must not silently change Notes elevation contract",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation"
+  ]
+ },
+ {
+  "id": "notes-open-18",
+  "file": "agent-notes/src/manifest.xml",
+  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "new": "level=\"requireAdministrator\" uiAccess=\"true\"",
+  "label": "Reveal repair must not grant UIAccess or alter privileged input boundaries",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation"
+  ]
  }
 ]

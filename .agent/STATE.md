@@ -42,7 +42,7 @@ Save/M4 confirmed. No additional log request. PrintScreen next.
 
 ## Released / owner-reported good
 
-- **Hub:** Arena2.8.76/main2.8.56; APP-02 longevity/group/static good, spin/soak OPEN.
+- **Hub:** Arena/main2.8.76; APP-02 longevity/group/static good, spin/soak OPEN.
   Keep placement/single-instance/update gates.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
@@ -73,7 +73,7 @@ Save/M4 confirmed. No additional log request. PrintScreen next.
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
 - Notes: paired; original16 Saved/Read; two new notes Read.
-  Hub Open repair; owner desktop OPEN. Queues/keys retained; `agent-notes/README.md`.
+  Open admission corrected; desktop OPEN. Queues/keys kept; `agent-notes/README.md`.
   User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
 - One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.

@@ -19,10 +19,10 @@
 - L69  f HubCancelOpen
 - L74  f HubBeginOpen
 - L95  f HubRevealWindow  — Use async show/position calls so a hung foreign UI cannot hang the Hub.
-- L120  f HubOpenMayTakeForeground
-- L131  f HubPollOpen
-- L177  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
-- L207  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
+- L121  f HubOpenMayTakeForeground
+- L132  f HubPollOpen
+- L178  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
+- L208  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
 - globals: g_openIdentities (L15), g_openRequest (L38), g_openSerial (L39)
 
 ## project-hub/src/parts/branch_picker_entry.c
@@ -884,7 +884,8 @@
 
 - L4  f RecoverNotesWindowPosition
 - L20  f RevealNotesPanel
-- L30  f HandleHubNotesReveal
+- L33  f EnableHubNotesReveal
+- L38  f HandleHubNotesReveal
 
 ## audio-switcher/src/audio_switcher.c
 
@@ -1627,31 +1628,31 @@
 - L5445  f AudioSwitcherSessionSweepTests
 - L5586  f LightingInputTests
 - L5674  f AppOpenFocusTests
-- L5875  f HubLongevityTests
-- L5939  f HubGroupedEntriesTests
-- L6060  f BluetoothAudioEndpointTests
-- L6127  f BluetoothPanelTests
-- L6241  f RadarWindowsLocationTests
-- L6400  f SuiteEmblemRendererTests
-- L6511  f SafetyMutationPropertyTests
-- L6615  f GuardSecurityReportTests
-- L6787  f PublicNameRolloutTests
-- L6930  f LightingStateTests
-- L7130  f LightingColourTests
-- L7263  f LightingReportTests
-- L7350  f LightingMotionTests
-- L7429  f LightingUpdateUiTests
-- L7489  f LightingCadenceTests
-- L7597  f LightingAliveTests
-- L7986  f LightingAliveTraceTests
-- L8121  f LightingAlivePolicyTests
-- L8551  f LightingPlaybackTests
-- L8691  f LightingDeviceReleaseTests
-- L8796  f LightingHeadTrackingTests
-- L8976  f LightingColourLibraryTests
-- L9079  f LightingOutputBalanceTests
-- L9168  f LightingMicrophoneCapabilityTests
-- L9247  f LightingCaptureShortcutTests
+- L5899  f HubLongevityTests
+- L5963  f HubGroupedEntriesTests
+- L6084  f BluetoothAudioEndpointTests
+- L6151  f BluetoothPanelTests
+- L6265  f RadarWindowsLocationTests
+- L6424  f SuiteEmblemRendererTests
+- L6535  f SafetyMutationPropertyTests
+- L6639  f GuardSecurityReportTests
+- L6811  f PublicNameRolloutTests
+- L6954  f LightingStateTests
+- L7154  f LightingColourTests
+- L7287  f LightingReportTests
+- L7374  f LightingMotionTests
+- L7453  f LightingUpdateUiTests
+- L7513  f LightingCadenceTests
+- L7621  f LightingAliveTests
+- L8010  f LightingAliveTraceTests
+- L8145  f LightingAlivePolicyTests
+- L8575  f LightingPlaybackTests
+- L8715  f LightingDeviceReleaseTests
+- L8820  f LightingHeadTrackingTests
+- L9000  f LightingColourLibraryTests
+- L9103  f LightingOutputBalanceTests
+- L9192  f LightingMicrophoneCapabilityTests
+- L9271  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

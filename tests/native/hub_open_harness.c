@@ -82,7 +82,7 @@ static int errorDialogs, failLaunchCall;
 static BOOL failErrorFormat, longErrorFormat, shellSetsError;
 static wchar_t errorDetails[1600];
 static int lastShow, revealPosts, childShows, filterCalls, childTimers;
-static BOOL insideChild, g_quitting, postOk, registerOk = TRUE, inputOk;
+static BOOL insideChild, g_quitting, postOk, filterOk, registerOk = TRUE, inputOk;
 static HWND queuedWindow;
 static UINT queuedMessage;
 static WPARAM queuedWp;
@@ -180,7 +180,10 @@ static UINT RegisterWindowMessageW(const wchar_t *name) {
 }
 static BOOL ChangeWindowMessageFilterEx(HWND window, UINT message, DWORD action, void *change) {
     CHECK(IsWindow(window) && message == 0xC123 && action == MSGFLT_ALLOW && !change);
-    filterCalls++; window->revealEnabled = TRUE; return TRUE;
+    CHECK(insideChild);
+    filterCalls++;
+    if (!filterOk) return FALSE;
+    window->revealEnabled = TRUE; return TRUE;
 }
 static BOOL PostMessageW(HWND window, UINT message, WPARAM wp, LPARAM lp) {
     CHECK(IsWindow(window) && message == 0xC123);
@@ -298,7 +301,7 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 #include "../../bluetooth-guard/src/parts/window_activation.c"
 #include "../../keyboard-lighting/src/parts/window_activation.c"
 #include "../../agent-notes/src/parts/window_activation.c"
-/* Exact WM_CREATE bodies extracted from the two production window procedures. */
+/* Exact WM_CREATE bodies extracted from all three production window procedures. */
 #include "hub_open_create_production.h"
 #include "../../project-hub/src/parts/app_activation.c"
 
@@ -309,13 +312,12 @@ static BOOL IsNotes(HWND window) {
     return window->klass && wcscmp(window->klass, L"AgentNotesWnd") == 0;
 }
 static void EnableChildReveal(HWND window) {
-    /* Same-integrity Notes needs no ChangeWindowMessageFilterEx exception. */
-    if (IsNotes(window)) { window->revealEnabled = TRUE; return; }
     int before = childTimers;
     insideChild = TRUE;
-    CHECK((IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
+    CHECK((IsNotes(window) ? NotesWindowCreate(window) :
+           IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
     insideChild = FALSE;
-    CHECK(childTimers - before == (IsLighting(window) ? 3 : 2));
+    CHECK(childTimers - before == (IsNotes(window) ? 0 : IsLighting(window) ? 3 : 2));
 }
 static BOOL HandleChildReveal(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
     if (IsNotes(window)) return HandleHubNotesReveal(window, msg, wp, lp);
@@ -355,7 +357,7 @@ static void Reset(const char *name) {
     shellSetsError = TRUE;
     errorDetails[0] = L'\0';
     revealPosts = childShows = filterCalls = childTimers = 0;
-    insideChild = g_quitting = FALSE; postOk = inputOk = TRUE;
+    insideChild = g_quitting = FALSE; postOk = filterOk = inputOk = TRUE;
     queuedWindow = NULL;
     lastFocused = lastPositioned = NULL; footer[0] = L'\0';
     shellPids[1] = 77; shellPids[2] = 88;
@@ -433,11 +435,20 @@ int main(void) {
     CHECK(filterCalls == 0 && !HandleHubLightingReveal(unregisteredLighting, 0, 0, 0));
     CHECK(HubOpenApp(L"KeyboardLighting.exe", NULL, NULL));
     CHECK(foreground == unregisteredLighting && revealPosts == 0 && launchCalls == 0);
+    Reset("Notes registered-message failure keeps the legacy path without a filter exception");
+    HWND unregisteredNotes = Window(1, L"AgentNotesWnd", 13, FALSE, FALSE);
+    EnableChildReveal(unregisteredNotes);
+    CHECK(filterCalls == 0 && !unregisteredNotes->revealEnabled && !HandleHubNotesReveal(unregisteredNotes, 0, 0, 0));
+    CHECK(HubOpenApp(notes, NULL, NULL));
+    CHECK(foreground == unregisteredNotes && revealPosts == 0 && launchCalls == 0);
     registerOk = TRUE;
 
     Reset("Notes Open requests an owning-UI reveal instead of only foreign show calls");
     HWND notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, TRUE);
-    notesWindow->revealEnabled = TRUE; /* Notes and Hub run asInvoker; no UIPI exception. */
+    EnableChildReveal(notesWindow);
+    CHECK(filterCalls == 1 && notesWindow->revealEnabled); /* Notes retains requireAdministrator. */
+    HWND unrelated = Window(2, L"UnrelatedWindow", 13, TRUE, FALSE);
+    CHECK(!unrelated->revealEnabled); /* Same process, no process-wide admission. */
     notesWindow->bounds = (RECT){5000, 200, 5800, 800};
     applyShow = canFocus = FALSE;
     CHECK(HubOpenApp(notes, NULL, NULL));
@@ -445,7 +456,7 @@ int main(void) {
     DeliverReveal();
     CHECK(notesWindow->visible && !notesWindow->iconic && foreground == notesWindow);
     CHECK(recoveryMoves == 1 && notesWindow->bounds.left == 560 && notesWindow->bounds.top == 220);
-    CHECK(filterCalls == 0 && lastShow == SW_RESTORE);
+    CHECK(filterCalls == 1 && lastShow == SW_RESTORE);
     HubPollOpen(); CHECK(!g_openRequest.active && launchCalls == 0);
 
     for (int placement = 0; placement < 6; placement++) {
@@ -461,7 +472,7 @@ int main(void) {
         EnableChildReveal(notesWindow); applyShow = canFocus = FALSE;
         CHECK(HubOpenApp(notes, NULL, NULL)); DeliverReveal();
         CHECK(!recoveryMoves && !memcmp(&original, &notesWindow->bounds, sizeof(original)));
-        CHECK(lastShow == SW_SHOW && launchCalls == 0 && filterCalls == 0);
+        CHECK(lastShow == SW_SHOW && launchCalls == 0 && filterCalls == 1);
     }
     Reset("Notes recovers its active offscreen dialog, not its maximized main window");
     notesWindow = Window(1, L"AgentNotesWnd", 13, TRUE, FALSE); notesWindow->maximized = TRUE;
@@ -487,7 +498,7 @@ int main(void) {
         CHECK(launchCalls == 0 && g_openRequest.active);
         DeliverReveal();
         CHECK(foreground == guard && guard->visible && !guard->iconic && guard->maximized);
-        CHECK(childShows == 1 && lastShow == SW_RESTORE && filterCalls == (child == 2 ? 0 : 1));
+        CHECK(childShows == 1 && lastShow == SW_RESTORE && filterCalls == 1);
         HubPollOpen(); CHECK(!g_openRequest.active && launchCalls == 0);
 
         Reset("owning UI preserves a maximized window and focuses the active dialog");
@@ -544,6 +555,22 @@ int main(void) {
         EnableChildReveal(guard); inputOk = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL));
         CHECK(revealPosts == 0 && foreground == guard && launchCalls == 0);
+
+        Reset("failed per-window admission keeps legacy reveal without a wider permission fallback");
+        guard = Window(1, testClass, 11, FALSE, FALSE);
+        filterOk = FALSE; EnableChildReveal(guard);
+        CHECK(filterCalls == 1 && !guard->revealEnabled);
+        CHECK(HubOpenApp(testImage, NULL, NULL));
+        CHECK(foreground == guard && revealPosts == 1 && !queuedWindow && childShows == 0 && launchCalls == 0);
+        CHECK(filterCalls == 1);
+
+        Reset("denied admission and blocked foreign show time out without a restart or second launch");
+        guard = Window(1, testClass, 11, FALSE, TRUE);
+        filterOk = FALSE; EnableChildReveal(guard); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(testImage, NULL, NULL));
+        CHECK(revealPosts == 1 && !queuedWindow && !guard->visible && g_openRequest.active);
+        tick += HUB_OPEN_TIMEOUT_MS; HubPollOpen();
+        CHECK(!g_openRequest.active && !guard->visible && childShows == 0 && launchCalls == 0 && filterCalls == 1);
 
         Reset("blocked private post retains the normal legacy reveal");
         guard = Window(1, testClass, 11, FALSE, FALSE);

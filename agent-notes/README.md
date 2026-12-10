@@ -157,8 +157,22 @@ The update accompanying Hub 2.8.76 adds an app-owned, show-only Hub reopen
 handler. It reveals the existing Notes window or active dialog on its own UI
 and recovers wholly offscreen normal placement, without moving connected,
 partly visible or maximized windows. Requests expire and yield to newer input.
-The older async reveal remains a compatibility fallback. Update Hub and Notes
-through the current branch; no queue reset, resend or new pairing is needed.
-This repair does not change delivery, drafts, history, credentials, startup or
-notification preferences, and adds no security-filter or input-injection change.
-Production-code Win32 I/O replays are not owner-desktop acceptance.
+The older async reveal remains a compatibility fallback. Hub 2.8.76 or newer
+provides this request; the admission correction below changes only Notes' EXE.
+If that Hub is installed, update only Notes normally through the current branch;
+no queue reset, resend or new pairing is needed.
+The subsequent reveal-admission correction retains Notes' existing
+`requireAdministrator` manifest and Hub's `asInvoker` manifest. Notes now allows
+only `Tests.Suite.RevealWindow.v1` on its own main window with
+`ChangeWindowMessageFilterEx`; otherwise Windows UIPI can block Hub's request.
+This is a per-window, show-only exception, not a process-wide permission or a
+command/data channel. Registration/admission failure retains the bounded older
+route; no elevation retry, restart or second instance is added. Freshness is a
+focus guard, not sender authentication. No capture shortcut/settings change.
+
+The earlier release description incorrectly called both apps `asInvoker` and
+its harness pre-enabled Notes delivery without executing Notes' `WM_CREATE`.
+The corrected harness executes all three real child creation bodies, including
+failed registration/admission and blocked foreign show. Delivery, drafts,
+history, credentials, startup and notification preferences are unchanged.
+Production-code Win32 I/O replays are not owner-desktop or Snipping acceptance.

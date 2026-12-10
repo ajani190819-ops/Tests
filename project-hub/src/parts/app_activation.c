@@ -105,7 +105,8 @@ static void HubRevealWindow(HWND app) {
         SuitePostWindowReveal(app);
     /* Notes is also a resident tray app. Let its own UI perform the reveal
        and offscreen recovery; retain async fallback for older Notes builds.
-       Both apps are asInvoker, so no message-filter/security change is needed. */
+       Notes retains its elevation contract and admits only this registered
+       show request on its own window; no command or policy channel is added. */
     if (g_openRequest.identity &&
         _wcsicmp(g_openRequest.identity->exeName, L"AgentNotes.exe") == 0)
         SuitePostWindowReveal(app);
