@@ -21,7 +21,7 @@ Save/M4 confirmed. No additional log request. UAC next.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 CURRENT:** UAC confirmed; protected setup approved.
-  Per-user slice verified; GitHub TLS blocks publish; launcher OPEN.
+  Per-user slice verified; release marker governs delivery; launcher OPEN.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination lanes.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
