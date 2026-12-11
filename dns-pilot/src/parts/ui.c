@@ -198,7 +198,8 @@ static void PaintAll(HWND hwnd) {
 
     wchar_t autoLabel[48];
     wchar_t intLabel[48];
-    _snwprintf(autoLabel, 47, L"Auto-Pilot: %s", g_auto ? L"ON" : L"OFF");
+    BOOL applyPaused = InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0) != 0;
+    _snwprintf(autoLabel, 47, L"Auto-Pilot: %s", !g_auto ? L"OFF" : applyPaused ? L"PAUSED" : L"ON");
     autoLabel[47] = L'\0';
     if (g_intervalMin == 0) WCpy(intLabel, 48, L"Interval: Auto");
     else _snwprintf(intLabel, 47, L"Every %d min", g_intervalMin);
@@ -206,7 +207,7 @@ static void PaintAll(HWND hwnd) {
     DrawBtn(mem, BTN_TEST, L"Test & Rank", 1, 0);
     DrawBtn(mem, BTN_APPLY, L"Apply Fastest", 0, 0);
     DrawBtn(mem, BTN_SPEED, g_speedBusy ? L"Testing Speed..." : L"Speed Test", 0, g_speedBusy ? 1 : 0);
-    DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto);
+    DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto && !applyPaused);
     DrawBtn(mem, BTN_INTERVAL, intLabel, 0, 0);
     DrawBtn(mem, BTN_ADMIN, g_elevated ? L"Running as Admin" : L"Restart as Admin", 0, 0);
 
@@ -383,14 +384,14 @@ static void UpdateStatusAfterTest(void) {
 }
 
 static void DoApplyFastest(int announce) {
+    if (g_best4 < 0 && g_best6 < 0) {
+        wcsncpy(g_status, L"Run Test & Rank first - nothing to apply.", 511);
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
     if (!g_elevated) {
         wchar_t args[384], wv[5][128];
         const char *pick[5];
-        if (g_best4 < 0 && g_best6 < 0) {
-            wcsncpy(g_status, L"Run Test & Rank first - nothing to apply.", 511);
-            InvalidateRect(g_hwnd, NULL, FALSE);
-            return;
-        }
         pick[0] = g_best4 >= 0 ? g_rows[g_best4].ip : "-";
         pick[1] = (g_best4 >= 0 && SERVERS[g_rows[g_best4].srv].v4b[0]) ? SERVERS[g_rows[g_best4].srv].v4b : "-";
         pick[2] = g_best6 >= 0 ? g_rows[g_best6].ip : "-";
@@ -407,7 +408,7 @@ static void DoApplyFastest(int announce) {
     const char *v4b = (g_best4 >= 0 && SERVERS[g_rows[g_best4].srv].v4b[0]) ? SERVERS[g_rows[g_best4].srv].v4b : "";
     const char *v6a = g_best6 >= 0 ? g_rows[g_best6].ip : "";
     const char *v6b = (g_best6 >= 0 && SERVERS[g_rows[g_best6].srv].v6b[0]) ? SERVERS[g_rows[g_best6].srv].v6b : "";
-    ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b);
+    if (!ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b)) return;
     SaveConfig();
     if (announce) {
         wchar_t n4[64];
@@ -506,9 +507,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_APP_DONE:
         UpdateStatusAfterTest();
-        if (g_autoRun && g_intervalMin == 0) {
+        if (g_autoRun && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0) && g_intervalMin == 0) {
             RebuildWatch();
-        } else if (g_autoRun) {
+        } else if (g_autoRun && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) {
             int better = 0;
             if (g_best4 >= 0) {
                 Row *b = &g_rows[g_best4];
@@ -533,7 +534,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (ApplyHubExit()) return 0;
             return 0;
         }
-        if (wp == 1 && g_auto && g_elevated && !g_testing) {
+        if (wp == 1 && g_auto && g_elevated && !g_testing &&
+            !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) {
             ULONGLONG now = GetTickCount64();
             if (g_intervalMin == 0) {
                 /* live watch on a worker thread: cheap probes every tick and a
@@ -715,7 +717,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     g_elevated = IsElevated();
     LoadConfig();
-    EnsureAutostart();
+    /* A protected on-demand launch is not a new startup approval. Never
+       recreate the legacy task (or point it at another writable image) here. */
+    if (!cmdLine || !wcsstr(cmdLine, L"-ProtectedLaunch")) EnsureAutostart();
     BuildRows();
     FindActiveAdapter();
 
@@ -754,9 +758,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                 else
                     a[i][0] = '\0';
             }
-            ApplyDns(idx, a[1], a[2], a[3], a[4]);
+            return ApplyDns(idx, a[1], a[2], a[3], a[4]) ? 0 : 1;
         }
-        return 0;
     }
 
     {

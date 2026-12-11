@@ -27,18 +27,18 @@ static void RelaunchElevated(const wchar_t *args) {
 static void EnsureAutostart(void) {
     wchar_t exe[MAX_PATH];
     if (!GetModuleFileNameW(NULL, exe, MAX_PATH)) return;
+    wchar_t args[MAX_PATH * 2];
+    int count = _snwprintf(args, MAX_PATH * 2,
+               L"/Create /F /SC ONLOGON /TN \"TestsSuite-DnsPilot\" "
+               L"/TR \"\\\"%s\\\" -Silent\" /RL HIGHEST", exe);
+    if (count < 0 || count >= MAX_PATH * 2 ||
+        !RunDnsSystemTool(L"schtasks.exe", args)) return;
+    /* Retain the old fallback if registration was refused or failed. */
     HKEY k = NULL;
     if (RegCreateKeyExW(HKEY_CURRENT_USER,
                         L"Software\\Microsoft\\Windows\\CurrentVersion\\Run",
                         0, NULL, 0, KEY_SET_VALUE, NULL, &k, NULL) == ERROR_SUCCESS) {
-        RegDeleteValueW(k, L"TestsSuite-DnsPilot");   /* migrate away from the old Run entry */
+        RegDeleteValueW(k, L"TestsSuite-DnsPilot");
         RegCloseKey(k);
     }
-    wchar_t args[MAX_PATH * 2];
-    _snwprintf(args, MAX_PATH * 2 - 1,
-               L"/Create /F /SC ONLOGON /TN \"TestsSuite-DnsPilot\" "
-               L"/TR \"\\\"%s\\\" -Silent\" /RL HIGHEST", exe);
-    args[MAX_PATH * 2 - 1] = L'\0';
-    ShellExecuteW(NULL, L"open", L"schtasks.exe", args, NULL, SW_HIDE);
 }
-

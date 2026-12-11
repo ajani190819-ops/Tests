@@ -5736,6 +5736,34 @@ class LightingInputTests(unittest.TestCase):
 
 
 class AppOpenFocusTests(unittest.TestCase):
+    def test_production_dns_tools_validate_addresses_and_never_search_path(self):
+        import shutil
+        import tempfile
+        compiler = shutil.which("gcc") or shutil.which("cc")
+        self.assertIsNotNone(compiler)
+        elevation = (ROOT / "dns-pilot/src/parts/elevation.c").read_text()
+        with tempfile.TemporaryDirectory(prefix="dns-tools-") as directory:
+            directory = Path(directory)
+            (directory / "dns_startup_task_subject.h").write_text(elevation[elevation.index("static void EnsureAutostart"): ])
+            ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
+            (directory / "dns_apply_ui_subject.h").write_text(
+                ui[ui.index("static void DoApplyFastest("):ui.index("static LRESULT CALLBACK WndProc(")])
+            executable = directory / "dns-tools"
+            built = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(directory),
+                str(ROOT / "tests/native/dns_system_tools.c"), "-o", str(executable)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([str(executable)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("PASS DNS system-tool/address/startup policies", run.stdout)
+        source = (ROOT / "dns-pilot/src/parts/resolver_catalogue.c").read_text()
+        self.assertIn('LoadLibraryExW(L"dwmapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)', source)
+        # Also retain the automatic timer / already-queued completion admission.
+        self.assertIn('if (wp == 1 && g_auto && g_elevated && !g_testing &&\n            !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0))', ui)
+        complete = ui[ui.index('    case WM_APP_DONE:'):ui.index('    case WM_TIMER:')]
+        self.assertEqual(complete.count('!InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)'), 2)
+        self.assertIn('!g_auto ? L"OFF" : applyPaused ? L"PAUSED" : L"ON"', ui)
+        self.assertIn('DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto && !applyPaused);', ui)
+
     """The Hub reveals an existing instance and launches only an absent app.
     Exercise its actual activation code and routing, and retain app-side show
     contracts for direct/shortcut launches. Native Windows review is separate."""
@@ -5797,7 +5825,7 @@ class AppOpenFocusTests(unittest.TestCase):
             self.assertEqual(built.returncode, 0, built.stderr)
             ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
             self.assertEqual(ran.returncode, 0, ran.stderr)
-            self.assertIn("DNS Pilot startup: 13 scenarios passed", ran.stdout)
+            self.assertIn("DNS Pilot startup: 15 scenarios passed", ran.stdout)
 
     def test_hub_open_executes_real_activation_policy_with_mocked_win32_io(self):
         """Exercise hidden/minimized/modal/offscreen, startup, double-click,

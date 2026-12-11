@@ -692,9 +692,11 @@
 
 ## dns-pilot/src/parts/apply_dns.c
 
-- L1  S applying DNS (netsh with numeric ifIndex; needs elevation)
-- L2  f RunElevatedCmd  — ---- applying DNS (netsh with numeric ifIndex; needs elevation) ----
-- L19  f ApplyDns
+- L4  f RunDnsSystemTool
+- L31  f DnsAddressValid
+- L42  f DnsApplyFailure
+- L49  f ApplyDns
+- globals: g_dnsApplyPaused (L41)
 
 ## dns-pilot/src/parts/auto_watch.c
 
@@ -703,7 +705,7 @@
 - L75  f RebuildWatch
 - L81  f WatchSwitch
 - L119  f WatchTickBody
-- L185  f WatchTick
+- L187  f WatchTick
 - globals: g_watch (L24), g_watchN (L25), g_watchBusy (L26), g_watchCs (L27), g_lastSwitchAt (L28), g_switchedAt (L29), g_switchFam (L30), g_prevV4 (L31)
 
 ## dns-pilot/src/parts/benchmark.c
@@ -773,13 +775,13 @@
 - L108  f ShowTrayContextMenu
 - L124  f RowRect
 - L134  f PaintAll
-- L326  f HitBtn
-- L337  f UpdateStatusAfterTest
-- L385  f DoApplyFastest
-- L629  f ReportDnsStartupFailure
-- L640  f RequestHubOneShot
-- L661  f RequestHubAutoToggle
-- L662  f RequestHubExit
+- L327  f HitBtn
+- L338  f UpdateStatusAfterTest
+- L386  f DoApplyFastest
+- L631  f ReportDnsStartupFailure
+- L642  f RequestHubOneShot
+- L663  f RequestHubAutoToggle
+- L664  f RequestHubExit
 - globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L131), g_fcW (L132)
 
 ## dns-pilot/src/parts/window_activation.c
@@ -1636,31 +1638,31 @@
 - L5509  f AudioSwitcherSessionSweepTests
 - L5650  f LightingInputTests
 - L5738  f AppOpenFocusTests
-- L6031  f HubLongevityTests
-- L6095  f HubGroupedEntriesTests
-- L6216  f BluetoothAudioEndpointTests
-- L6283  f BluetoothPanelTests
-- L6397  f RadarWindowsLocationTests
-- L6556  f SuiteEmblemRendererTests
-- L6667  f SafetyMutationPropertyTests
-- L6771  f GuardSecurityReportTests
-- L6943  f PublicNameRolloutTests
-- L7086  f LightingStateTests
-- L7286  f LightingColourTests
-- L7419  f LightingReportTests
-- L7506  f LightingMotionTests
-- L7585  f LightingUpdateUiTests
-- L7645  f LightingCadenceTests
-- L7753  f LightingAliveTests
-- L8142  f LightingAliveTraceTests
-- L8277  f LightingAlivePolicyTests
-- L8707  f LightingPlaybackTests
-- L8847  f LightingDeviceReleaseTests
-- L8952  f LightingHeadTrackingTests
-- L9132  f LightingColourLibraryTests
-- L9235  f LightingOutputBalanceTests
-- L9324  f LightingMicrophoneCapabilityTests
-- L9403  f LightingCaptureShortcutTests
+- L6059  f HubLongevityTests
+- L6123  f HubGroupedEntriesTests
+- L6244  f BluetoothAudioEndpointTests
+- L6311  f BluetoothPanelTests
+- L6425  f RadarWindowsLocationTests
+- L6584  f SuiteEmblemRendererTests
+- L6695  f SafetyMutationPropertyTests
+- L6799  f GuardSecurityReportTests
+- L6971  f PublicNameRolloutTests
+- L7114  f LightingStateTests
+- L7314  f LightingColourTests
+- L7447  f LightingReportTests
+- L7534  f LightingMotionTests
+- L7613  f LightingUpdateUiTests
+- L7673  f LightingCadenceTests
+- L7781  f LightingAliveTests
+- L8170  f LightingAliveTraceTests
+- L8305  f LightingAlivePolicyTests
+- L8735  f LightingPlaybackTests
+- L8875  f LightingDeviceReleaseTests
+- L8980  f LightingHeadTrackingTests
+- L9160  f LightingColourLibraryTests
+- L9263  f LightingOutputBalanceTests
+- L9352  f LightingMicrophoneCapabilityTests
+- L9431  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

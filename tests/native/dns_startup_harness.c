@@ -142,9 +142,11 @@ static int WideCharToMultiByte(UINT code, DWORD flags, const wchar_t *from, int 
     return (int)count + 1;
 }
 #define CP_UTF8 65001
-static void ApplyDns(int index, const char *a, const char *b, const char *c, const char *d) {
+static int applyOk;
+static int ApplyDns(int index, const char *a, const char *b, const char *c, const char *d) {
     CHECK(a && b && c && d); applies++; applyIndex = index;
     strcpy(applyV4, a); strcpy(applyV6, c);
+    return applyOk;
 }
 static int S(int value) { return value; }
 static HDC GetDC(HWND window) { CHECK(!window); return (HDC)(uintptr_t)50; }
@@ -248,7 +250,7 @@ static void Reset(const char *name) {
     shows = foregrounds = frames = trays = timers = workers = tests = applies = 0;
     revealRequests = foregroundGrants = 0; priorIconic = FALSE;
     posts = sleeps = toggles = exits = dialogs = dispatches = 0;
-    applyIndex = 0; applyV4[0] = applyV6[0] = '\0'; dialogText[0] = L'\0';
+    applyOk = 1; applyIndex = 0; applyV4[0] = applyV6[0] = '\0'; dialogText[0] = L'\0';
 }
 static int Run(wchar_t *command) { return wWinMain((HINSTANCE)(uintptr_t)100, NULL, command, 1); }
 static void CheckNoDomainStart(void) {
@@ -326,6 +328,14 @@ int main(void) {
     CHECK(applies == 1 && applyIndex == 7 && strcmp(applyV4, "1.1.1.1") == 0);
     CHECK(strcmp(applyV6, "2606:4700:4700::1111") == 0 && !mutexCreates && !windowCreates && !initCalls);
     CHECK(!timers && !workers && !tests && !dialogs);
-    puts("DNS Pilot startup: 13 scenarios passed");
+    Reset("failed ApplyNow returns a failure without a false success or a new UI");
+    applyOk = 0;
+    wchar_t failedApply[] = L"-ApplyNow 7 1.1.1.1 - - -";
+    CHECK(Run(failedApply) == 1 && applies == 1 && !windowCreates && !workers && !timers);
+    Reset("protected on-demand start does not rewrite any legacy startup approval");
+    wchar_t protectedStart[] = L"-ProtectedLaunch -Silent";
+    CHECK(Run(protectedStart) == 0);
+    CHECK(!tasks && configs == 1 && tests == 1 && workers == 1 && !shows && !foregrounds);
+    puts("DNS Pilot startup: 15 scenarios passed");
     return 0;
 }

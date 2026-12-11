@@ -99,7 +99,7 @@ typedef HRESULT (WINAPI *PFN_DwmSetWindowAttribute)(HWND, DWORD, LPCVOID, DWORD)
 /* Title bar, border and corners in the exact same colours as Project Hub:
    the caption strip matches the background instead of the OS grey. */
 static void ApplyModernWindowFrame(HWND hwnd) {
-    HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+    HMODULE dwm = LoadLibraryExW(L"dwmapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!dwm) return;
     PFN_DwmSetWindowAttribute setAttr =
         (PFN_DwmSetWindowAttribute)(void *)GetProcAddress(dwm, "DwmSetWindowAttribute");

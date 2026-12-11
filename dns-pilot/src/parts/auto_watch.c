@@ -98,7 +98,7 @@ static void WatchSwitch(int fam, const char *ip, int srv, double chalMs, double 
         strncpy(g_prevV6, g_curV6, 63); g_prevV6[63] = '\0';
         v6a = ip; v6b = sec;
     }
-    ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b);
+    if (!ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b)) return;
     SaveConfig();
     g_lastSwitchAt = GetTickCount64();
     g_switchedAt = g_lastSwitchAt;
@@ -117,7 +117,8 @@ static void WatchSwitch(int fam, const char *ip, int srv, double chalMs, double 
 }
 
 static void WatchTickBody(void) {
-    if (InterlockedCompareExchange(&g_exitStop, 0, 0)) return;
+    if (InterlockedCompareExchange(&g_exitStop, 0, 0) ||
+        InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) return;
     if (g_watchN == 0) { RebuildWatch(); if (g_watchN == 0) return; }
     ULONGLONG now = GetTickCount64();
 
@@ -166,8 +167,9 @@ static void WatchTickBody(void) {
             if (c->misses >= 3) {
                 const char *prev = (g_switchFam == 4) ? g_prevV4 : g_prevV6;
                 if (prev[0]) {
-                    if (g_switchFam == 4) ApplyDns((int)g_ifIndex, prev, "", "", "");
-                    else ApplyDns((int)g_ifIndex, "", "", prev, "");
+                    int applied = g_switchFam == 4 ? ApplyDns((int)g_ifIndex, prev, "", "", "")
+                                                   : ApplyDns((int)g_ifIndex, "", "", prev, "");
+                    if (!applied) return;
                     SaveConfig();
                     wcsncpy(g_status, L"Auto-Pilot reverted - the new server failed its health check.", 511);
                     g_status[511] = L'\0';
