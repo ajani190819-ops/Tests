@@ -508,6 +508,8 @@ class WindowsDesktopAppsTests(unittest.TestCase):
             "bcrypt.dll",
             # Windows DPAPI protects the optional Hub vault key for this user.
             "crypt32.dll",
+            # Stock OLE Automation for the typed Task Scheduler definitions.
+            "oleaut32.dll",
         }
         # Project Hub and Keyboard Lighting run asInvoker. Hub only coordinates
         # user-profile installs; child apps keep their own elevation manifests,
@@ -537,15 +539,21 @@ class WindowsDesktopAppsTests(unittest.TestCase):
             self.assertEqual(subsystem, 2, f"{rel} must use IMAGE_SUBSYSTEM_WINDOWS_GUI (no console window)")
             self.assertIn(b"PerMonitorV2", data, f"{rel} must embed PerMonitorV2 DPI manifest")
             self.assertIn(b"Microsoft.Windows.Common-Controls", data, f"{rel} must embed ComCtl32 v6 manifest")
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("protected_pilot_pe_helpers", ROOT / "tests/test_protected_pilot.py")
+            helpers = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(helpers)
+            manifest_bytes = helpers.pe_resource(data, 24, 1)
+            self.assertEqual(manifest_bytes, (ROOT / rel.split("/")[0] / "src/manifest.xml").read_bytes())
             if rel in ("project-hub/ProjectHub.exe", "keyboard-lighting/KeyboardLighting.exe",
                         "agent-notes/AgentNotes.exe", "audio-switcher/AudioSwitcher.exe",
                         "weather-radar/WeatherRadar.exe"):
-                self.assertIn(b'level="asInvoker"', data,
+                self.assertIn(b'level="asInvoker"', manifest_bytes,
                               f"{rel} must run asInvoker rather than require elevation at launch")
-                self.assertNotIn(b"requireAdministrator", data,
+                self.assertNotIn(b"requireAdministrator", manifest_bytes,
                                  f"{rel} requires administrator again")
             else:
-                self.assertIn(b"requireAdministrator", data,
+                self.assertIn(b"requireAdministrator", manifest_bytes,
                               f"{rel} must preserve its hardware/DNS elevation boundary")
 
             imp_rva, _ = struct.unpack_from("<II", data, opt_off + 112 + 8)

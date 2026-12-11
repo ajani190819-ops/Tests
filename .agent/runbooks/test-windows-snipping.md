@@ -41,8 +41,9 @@ until native ordinary-tool evidence exists; a successful build/test is not it.
   UIAccess false. Lighting remains asInvoker with conditional runtime `runas`
   for HID. Pilot's 2.8.78 startup/reveal repair changes none of these contracts.
   No actual installed token was observed; manifests do not prove current
-  integrity or the capture cause. UAC remains enabled and the restricted
-  protected launcher is still open. This fact correction is not a Snipping fix.
+  integrity or the capture cause. UAC remains enabled. Hub 2.8.79 adds optional
+  protected Pilot source, not installed acceptance or token demotion; Guard,
+  Lighting and legacy tasks remain open. This is not a Snipping fix.
 - Community reports about Print Screen over elevated windows are a hypothesis,
   not Microsoft confirmation or an owner reproduction. Official S=image and
   R=video shortcut guidance is not proof those routes work on this machine.

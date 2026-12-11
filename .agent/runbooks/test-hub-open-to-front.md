@@ -7,10 +7,19 @@ is current for DNS Pilot; the installed build/path/launch route and actual cause
 are unknown. A successful publication or CI run is not installed acceptance.
 The earlier Lighting Open approval remains; no new Guard outcome or failure of
 every app is inferred. The new UAC-consent report separately reopened OPS-01;
-restricted protected setup is approved but not implemented by this repair.
+optional protected Pilot source is now available; installed acceptance is OPEN.
 No new owner test/log request or diagnosis prerequisite is added.
 
-Pilot/Hub 2.8.78 correct two controlled source-level failure paths:
+Hub 2.8.79 adds an optional, separately approved protected Pilot route:
+[setup, validation and remaining UAC boundary](test-protected-pilot.md).
+Existing windows/mutexes/processes are checked first; a protected cold Open
+runs verification on one worker, not the UI thread. Repeated Open retargets
+that request; expiry/newer input cancels focus without a fallback/duplicate.
+Setup is not automatic, does not launch Pilot and does not change startup
+preferences. Guard/Lighting/legacy tasks and installed results remain OPEN.
+DNS failure propagation and the session PAUSED status are not capture fixes.
+
+Prior Pilot/Hub 2.8.78 corrected two controlled source-level failure paths:
 
 - The production entry point initialized its paint/watch critical sections
   **after** creating/showing its window. A deterministic legal window-callback

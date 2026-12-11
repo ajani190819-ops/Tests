@@ -4,7 +4,8 @@
 administrator-consent prompts also remain current. APP-01 is reopened for
 Pilot, OPS-01 for UAC. Installed Pilot cause/build/path/route are unknown;
 publication/CI is not working-on-PC acceptance. Restricted protected setup is
-approved, not yet implemented. No owner log/diagnosis prerequisite.
+implemented for optional Pilot-only source; installed acceptance OPEN, with
+Guard/Lighting/legacy tasks unresolved. No owner log/diagnosis prerequisite.
 
 **Earlier approval retained:** Lighting Open and startup seemed fixed for
 current use. Record **owner-reported good**, not permanent/native certification. This supersedes the prior Lighting report of **nothing visible**
@@ -39,8 +40,9 @@ No repeated logs/matrix or invented fixture/security/hardware/print evidence.
   in [`test-hub-startup-tray.md`](test-hub-startup-tray.md), not new coding scope.
 - **OPS-01 CURRENT:** repeated UAC consent supersedes the earlier good report.
   The 2.8.77 Notes/Audio/Weather per-user slice is published; Guard/DNS privileges
-  and Lighting conditional elevation stay. Restricted protected setup approved,
-  not implemented. UAC remains enabled; no writable-code elevated persistence.
+  and Lighting conditional elevation stay. Optional protected Pilot source is
+  delivered; installed acceptance and legacy tasks remain OPEN. UAC stays
+  enabled; no writable-code task is adopted as protected approval.
 - **KBL-01 Owner-reported good:** Lighting generally fine; no separately executed
   physical-hold test claimed; fresh `engine-6.log` received and fully scanned.
   No new `input-status.txt` or engine-log request; do not repeat that loop.
@@ -209,8 +211,9 @@ verification boundary: [`test-app-review.md`](test-app-review.md).
 
 ## Monitoring, evidence limits and parked work
 
-- **OPS-01:** repeated UAC consent is current; protected setup is approved,
-  not implemented. No blanket elevation or policy change. The historical prompt
+- **OPS-01:** repeated UAC consent is current; restricted protected Pilot source
+  is delivered, installed acceptance OPEN; Guard/Lighting/legacy tasks unresolved.
+  No blanket elevation or policy change. The historical prompt
   identity is unknown, not a new collection request. Guard's earlier 225 case
   had no prompt; do not infer a shared cause or retry a blocked launch.
 - **KBL-01:** Lighting is generally fine for current use; the fresh log was
@@ -238,7 +241,7 @@ newly executed individual acceptance matrix or independently verified test.
 | Hub/Windows | APP-03 | Owner-reported good: current layout/icons |
 | Hub/Windows | APP-04 | Owner-reported good; separate native kit still manual/unrun |
 | Hub/Windows | APP-05 | **MONITOR / Owner-reported good:** startup currently working; earlier one-icon report retained, no lasting startup fix claimed |
-| Hub/Windows | OPS-01 | CURRENT: repeated UAC consent; per-user slice published; restricted protected setup approved, not implemented; prior good report superseded |
+| Hub/Windows | OPS-01 | CURRENT: repeated UAC consent; per-user slice published; restricted protected Pilot source delivered; installed acceptance OPEN; Guard/Lighting/legacy tasks unresolved; prior good report superseded |
 | Weather | WX-01 | Owner-reported good: planner |
 | Weather | WX-02 | Owner-reported good: live map/desktop |
 | Weather | WX-03 | Owner-reported good: actual-position experience; no new measurement claimed |

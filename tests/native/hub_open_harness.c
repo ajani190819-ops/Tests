@@ -304,6 +304,27 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 #include "../../dns-pilot/src/parts/window_activation.c"
 /* Exact WM_CREATE bodies extracted from all four production window procedures. */
 #include "hub_open_create_production.h"
+/* Native task/filesystem policy has its own production-function harness.
+   Here only its asynchronous I/O result is substituted for UI integration. */
+static BOOL ppConfigured, ppStartOk, ppDone, ppOk;
+static ULONG ppSerial;
+static int ppStarts, ppCancels;
+static BOOL PpConfigured(void) { return ppConfigured; }
+static void PpCancelLaunch(void) { if (ppSerial) ppCancels++; }
+static BOOL PpStartLaunch(const wchar_t *source, ULONG serial) {
+    CHECK(source && wcsstr(source, L"DnsPilot.exe")); ppStarts++;
+    if (ppStartOk) ppSerial = serial;
+    return ppStartOk;
+}
+static BOOL PpRetargetLaunch(ULONG oldSerial, ULONG newSerial) {
+    if (!ppSerial || ppSerial != oldSerial) return FALSE;
+    ppSerial = newSerial; return TRUE;
+}
+static BOOL PpPollLaunch(ULONG serial, BOOL *started, DWORD *error) {
+    if (!ppDone || ppSerial != serial) return FALSE;
+    *started = ppOk; *error = ppOk ? ERROR_SUCCESS : ERROR_ACCESS_DENIED;
+    ppSerial = 0; return TRUE;
+}
 #include "../../project-hub/src/parts/app_activation.c"
 
 static BOOL IsLighting(HWND window) {
@@ -349,6 +370,9 @@ static HWND Window(int i, const wchar_t *klass, DWORD pid, BOOL visible, BOOL ic
     return &windows[i];
 }
 static void Reset(const char *name) {
+    ppConfigured = ppDone = FALSE; ppStartOk = ppOk = TRUE;
+    ppSerial = 0; ppStarts = ppCancels = 0;
+
     scenario = name;
     memset(windows, 0, sizeof(windows)); memset(scans, 0, sizeof(scans));
     memset(&g_openRequest, 0, sizeof(g_openRequest));
@@ -913,6 +937,67 @@ int main(void) {
     fileExists = FALSE;
     CHECK(!HubOpenApp(notes, NULL, NULL)); CHECK(launchCalls == 0 && !g_openRequest.active);
     LaunchFailureScenarios();
+    Reset("configured Pilot performs only one asynchronous protected cold launch");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 1 && launchCalls == 0 && g_openRequest.launching);
+    tick += 100; HubPollOpen();
+    CHECK(g_openRequest.active && g_openRequest.launching && launchCalls == 0);
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 1 && g_openRequest.launching && ppSerial == g_openRequest.serial);
+    ppDone = TRUE;
+    HWND protectedPilot = Window(1, L"KBLSuiteDnsPilotWindow", 91, FALSE, FALSE);
+    EnableChildReveal(protectedPilot); HubPollOpen();
+    CHECK(!g_openRequest.launching && launchCalls == 0 && ppStarts == 1 && revealPosts == 1);
+    DeliverReveal(); HubPollOpen(); CHECK(!g_openRequest.active && foreground == protectedPilot);
+
+    Reset("protected Scheduler RPC has a bounded UI request without killing a worker");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    tick += HUB_OPEN_TIMEOUT_MS; HubPollOpen();
+    CHECK(!g_openRequest.active && launchCalls == 0 && ppCancels == 1);
+    ppDone = TRUE; HubPollOpen(); CHECK(focusCalls == 0 && launchCalls == 0);
+
+    Reset("a retargeted protected wait still cancels on newer foreground input");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 1 && g_openRequest.launching && g_openRequest.protectedLaunch);
+    foreground = Window(2, L"Other", 501, TRUE, FALSE);
+    HubPollOpen();
+    CHECK(!g_openRequest.active && ppCancels == 1 && launchCalls == 0 && focusCalls == 0);
+    ppDone = TRUE; HubPollOpen(); CHECK(focusCalls == 0 && launchCalls == 0);
+
+    Reset("protected failure never falls through to another shell or elevation attempt");
+    ppConfigured = ppDone = TRUE; ppOk = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); HubPollOpen();
+    CHECK(!g_openRequest.active && ppStarts == 1 && launchCalls == 0 && errorDialogs == 1);
+
+    Reset("unavailable protected worker never starts a normal companion");
+    ppConfigured = TRUE; ppStartOk = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(!g_openRequest.active && ppStarts == 1 && launchCalls == 0);
+
+    Reset("protected Open cannot pass caller-controlled administrative arguments");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", L"-ApplyNow 3 1.1.1.1", NULL));
+    CHECK(!g_openRequest.active && ppStarts == 0 && launchCalls == 0);
+
+    Reset("newer input cancels focus after a completed protected request");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    foreground = Window(2, L"Other", 501, TRUE, FALSE);
+    ppDone = TRUE; HubPollOpen();
+    CHECK(!g_openRequest.active && launchCalls == 0 && focusCalls == 0);
+
+    Reset("protected launch preference does not bypass an already running Pilot");
+    ppConfigured = TRUE;
+    protectedPilot = Window(1, L"KBLSuiteDnsPilotWindow", 91, FALSE, FALSE);
+    EnableChildReveal(protectedPilot);
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 0 && launchCalls == 0 && revealPosts == 1);
+    DeliverReveal(); HubPollOpen(); CHECK(!g_openRequest.active);
+
     puts("Hub Open activation scenarios passed");
     return 0;
 }

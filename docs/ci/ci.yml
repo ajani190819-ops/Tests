@@ -118,6 +118,9 @@ jobs:
           $vaultOutput = Join-Path $env:RUNNER_TEMP "HubVault-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_hub_vault_windows.py --output $vaultOutput
           if ($LASTEXITCODE -ne 0) { throw "Hub vault isolated file/INI/DPAPI fixture failed; not a pass" }
+          $pilotOutput = Join-Path $env:RUNNER_TEMP "ProtectedPilot-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_pilot_windows.py --output $pilotOutput
+          if ($LASTEXITCODE -ne 0) { throw "Protected Pilot isolated policy adapters failed; not an installed acceptance pass" }
 
       - name: Retain Notes transport metadata, never owner notes
         if: always()
@@ -133,5 +136,8 @@ jobs:
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/vault-windows.json
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-pilot-windows.json
+            ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
           if-no-files-found: warn
           retention-days: 7

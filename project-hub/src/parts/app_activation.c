@@ -24,6 +24,7 @@ static const HubAppIdentity g_openIdentities[] = {
 typedef struct {
     BOOL active;
     BOOL launching;
+    BOOL protectedLaunch;
     ULONG serial;
     wchar_t imagePath[MAX_PATH];
     const HubAppIdentity *identity;
@@ -37,6 +38,7 @@ typedef struct {
 
 static HubOpenRequest g_openRequest;
 static ULONG g_openSerial;
+static void HubReportOpenFailure(const wchar_t *imagePath, const wchar_t *dir, DWORD error);
 
 static const HubAppIdentity *HubIdentityForImage(const wchar_t *imagePath) {
     const wchar_t *name = ImageFileNameW(imagePath);
@@ -67,6 +69,7 @@ static BOOL CALLBACK HubFindOpenWindow(HWND hwnd, LPARAM lp) {
 }
 
 static void HubCancelOpen(void) {
+    PpCancelLaunch();
     g_openRequest.active = FALSE;
     KillTimer(g_hwnd, HUB_OPEN_TIMER);
 }
@@ -135,7 +138,26 @@ static BOOL HubOpenMayTakeForeground(void) {
 }
 
 static void HubPollOpen(void) {
-    if (!g_openRequest.active || g_openRequest.launching) return;
+    if (!g_openRequest.active) return;
+    if (g_openRequest.launching) {
+        BOOL started = FALSE;
+        DWORD error = ERROR_SUCCESS;
+        if (!PpPollLaunch(g_openRequest.serial, &started, &error)) {
+            if (g_openRequest.protectedLaunch &&
+                (GetTickCount64() >= g_openRequest.deadline || !HubOpenMayTakeForeground())) {
+                HubCancelOpen();
+                SetFooterStatus(L"Protected Pilot opening did not finish for this request. No fallback or foreground retry was attempted.", 0);
+            }
+            return;
+        }
+        g_openRequest.launching = FALSE;
+        g_openRequest.deadline = GetTickCount64() + HUB_OPEN_TIMEOUT_MS;
+        if (!started) {
+            HubCancelOpen();
+            HubReportOpenFailure(g_openRequest.imagePath, NULL, error);
+            return;
+        }
+    }
     if (GetTickCount64() >= g_openRequest.deadline) {
         HubCancelOpen();
         SetFooterStatus(L"The app did not expose a window in time. No second instance was started. Retry Open when it is ready.", 0);
@@ -223,6 +245,10 @@ static BOOL HubOpenApp(const wchar_t *imagePath, const wchar_t *args, const wcha
         /* Repeated clicks refresh user intent, not the process count. */
         HubOpenRequest prior = g_openRequest;
         HubBeginOpen(imagePath, identity, prior.window, &prior.processes);
+        if (prior.launching && PpRetargetLaunch(prior.serial, g_openRequest.serial)) {
+            g_openRequest.launching = TRUE;
+            g_openRequest.protectedLaunch = prior.protectedLaunch;
+        }
         HubPollOpen();
         return TRUE;
     }
@@ -261,6 +287,15 @@ static BOOL HubOpenApp(const wchar_t *imagePath, const wchar_t *args, const wcha
 
     HubBeginOpen(imagePath, identity, NULL, NULL);
     ULONG serial = g_openRequest.serial;
+    if (identity && !_wcsicmp(identity->exeName, L"DnsPilot.exe") && PpConfigured()) {
+        g_openRequest.launching = TRUE;
+        g_openRequest.protectedLaunch = TRUE;
+        if ((args && args[0]) || !PpStartLaunch(imagePath, serial)) {
+            HubCancelOpen();
+            SetFooterStatus(L"Protected Pilot opening is unavailable or still finishing. No fallback or second launch was attempted.", 0);
+        } else SetFooterStatus(L"Verifying approved protected Pilot opening...", 0);
+        return TRUE;
+    }
     SHELLEXECUTEINFOW launch;
     ZeroMemory(&launch, sizeof(launch));
     launch.cbSize = sizeof(launch);

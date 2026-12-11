@@ -4,7 +4,29 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
-## Pilot Open/startup repair (2.8.78)
+## Optional protected Pilot opening (2.8.79)
+
+**Settings > DNS Pilot > Protected Pilot opening...** offers explicit approval,
+protected update and removal. Setup asks for normal Windows administrator
+consent, copies only this Hub's embedded Pilot to a hash-versioned protected
+Program Files directory and registers one fixed same-user interactive on-demand
+task. It does not run Pilot, alter DNS/startup preferences or disable UAC.
+Guard and Lighting are not included; legacy writable-code Highest tasks are
+not adopted, protected or certified safe. Direct opening may still prompt.
+
+Hub Open reveals a resident first. Cold protected Open asynchronously checks
+actual task permissions/definition, pinned protected paths and exact payload;
+newer local Pilot builds require protected update approval. Rejection/pending
+work never triggers a fallback or second launch. Failed registration readback
+requests task cleanup but does not claim atomic rollback. DNS-tool failures
+now propagate honestly and pause automatic actions visibly for this process;
+partial/late changes remain possible. No reset or new log request.
+
+This is source delivery, **not installed Pilot/UAC or physical PrintScreen
+acceptance**. Other administrative paths/legacy tasks remain open.
+[Boundary, setup and checks](../.agent/runbooks/test-protected-pilot.md).
+
+## Prior Pilot Open/startup repair (2.8.78)
 
 Hub now sends resident DNS Pilot the same fresh, show-only request used by the
 other cooperating panels. Pilot reveals its existing window or active dialog,
@@ -16,7 +38,7 @@ Pilot initializes its paint/watch locks before window creation and reports
 failed window startup locally instead of continuing without a usable window.
 These are controlled source corrections, not a confirmed diagnosis of the
 owner's installed failure. Pilot retains its administrator requirement; the
-protected UAC launcher and physical PrintScreen remain separate open work.
+optional protected route above and physical PrintScreen have separate acceptance.
 [Scope and verification](../.agent/runbooks/test-hub-open-to-front.md).
 
 ## Per-user UAC repair (2.8.77; privileged work still open)

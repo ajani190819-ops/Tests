@@ -1,28 +1,29 @@
-# Repository Current State
+# Current State
 
-**Active branch:** `git branch --show-current`; never hardcode.
+**Branch:** `git branch --show-current`; never hardcode.
 
-## Owner / next
+## Next
 
 Save/M4 confirmed. No additional log request. Pilot/UAC next.
 
-**Focus / monitor (20 IDs):**
+**Focus (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
   Wave0.0.58 default/fallback0.5/S127 cap; 0.0.53 history; wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
   12V; PWM is not voltage conversion. Preview after Prism (native preferred/
   separate acceptable); renumbering paused. Process-only; printer/filament
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
-- **APP-01 CURRENT:** Pilot won't open; cause/route unknown. Lock/show source fix.
-  Lighting good; old nothing visible/offscreen != diagnosis; native OPEN.
-  `test-hub-open-to-front.md`.
+- **APP-01 CURRENT:** Pilot won't open; cause/route unknown; lock/show fix.
+  Optional protected Pilot source; desktop OPEN. Lighting good; old nothing
+  visible/offscreen != diagnosis. `test-hub-open-to-front.md`.
+  `test-protected-pilot.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows look OPEN.
   All7 spins16-tap; `test-suite-emblem.md`.
   4K: `exports/tri-spoke-profile/`.
 - **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
   Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
-- **OPS-01 CURRENT:** UAC confirmed; protected setup approved.
-  2.8.77 per-user slice released; privileged launcher OPEN.
+- **OPS-01 CURRENT:** UAC confirmed; optional protected Pilot source approved.
+  Per-user slice released; Windows/Guard/Lighting/legacy tasks OPEN.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
@@ -41,10 +42,10 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
   Next: UAC -> PrintScreen -> direction/LEDs -> acceptance.
   Icons PAUSED; Hub backups/palettes; no whole effects.
 
-## Released / owner-reported good
+## Released / approvals
 
-- **Hub:** source2.8.78; marker governs release. APP-02 good; spin/soak OPEN.
-  Keep placement/instance/update safety.
+- **Hub:** source2.8.79; marker governs. APP-02 good; spin/soak OPEN.
+  Keep placement/instance/update safeguards.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
   address-only actions, enabled profiles, independent 5..60s retries, honest
@@ -55,9 +56,9 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
   `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
   Keep exact-point odds/attribution/cache/staging.
-- **HUD-01:** owner-reported good. Source: Purple Panel,
-  not the original Classic Affine/Captured Mesh/World-Space Texture. Do not claim
-  those restored/tested or reopen scope without a decision. `test-spatial-hud-f5w.md`.
+- **HUD-01:** owner-reported good. Purple Panel != original Classic Affine/
+  Captured Mesh/World-Space Texture; do not claim restored/tested or reopen scope
+  without a decision. `test-spatial-hud-f5w.md`.
 - **ORCA-01/02/03:** prior approvals retained; new Wave feedback above does not
   certify callbacks/exact output. T2/T3 have Infill 0.4.8 rewrites, not controls. Keep
   independent plugins/APIs. ORCA-04/05 research stays PARKED, not approved.
@@ -76,11 +77,10 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
 - Notes: paired; original16 Saved/Read; two new notes Read.
   Open admission corrected; desktop OPEN. Queues/keys kept; `agent-notes/README.md`.
   User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
-- One native Tri-Spoke engine: `shared/win32/suite_emblem.c`; raw DIBs use
+- Sole native Tri-Spoke: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;
   download that SHA. Current apps never offer Update; prove stopped
   before EXE replacement. No main merge/force-push/permission bypass.
-- Gates: `AGENTS.md`; HUD JDK25. Sync Guide/Master, no source/raw-owner mirrors.
-  Matrices are reference only.
-  Context<=15,000; map/Drive on demand.
+- Gates: `AGENTS.md`; HUD JDK25. Sync Guide/Master; no source/raw-owner mirrors.
+  Matrices reference only; context<=15,000; map/Drive on demand.

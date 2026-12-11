@@ -46,7 +46,8 @@ TARGET_SHARED_SOURCES = {
     "hub": (ROOT / "shared" / "win32" / "suite_emblem.c",
             ROOT / "shared" / "win32" / "window_reveal.h",
             ROOT / "docs" / "brand" / "undahang-wave-v1.ico",
-            ROOT / "keyboard-lighting" / "src" / "parts" / "colour_library_store.h"),
+            ROOT / "keyboard-lighting" / "src" / "parts" / "colour_library_store.h",
+            ROOT / "dns-pilot" / "DnsPilot.exe"),
     "btguard": (ROOT / "shared" / "win32" / "window_reveal.h",
                 ROOT / "shared" / "win32" / "suite_emblem.c"),
     "kbl": (ROOT / "shared" / "win32" / "window_reveal.h",
@@ -165,7 +166,7 @@ def main() -> int:
             ROOT / "project-hub" / "src" / "project_hub.c",
             ROOT / "project-hub" / "ProjectHub.exe",
             ["-luser32", "-lgdi32", "-lshell32", "-lole32", "-luuid",
-             "-lcomctl32", "-lwinhttp", "-lshlwapi", "-lbcrypt", "-lcrypt32", "-ladvapi32"],
+             "-lcomctl32", "-lwinhttp", "-lshlwapi", "-lbcrypt", "-lcrypt32", "-ladvapi32", "-loleaut32"],
         ),
         (
             "btguard",
@@ -222,6 +223,14 @@ def main() -> int:
         ),
     ]
 
+    # Hub embeds the exact verified Pilot payload. Build that prerequisite
+    # before hashing/compiling Hub, including on an entirely cold/forced run.
+    prerequisite = next(target for target in targets if target[0] == "dnspilot")
+    result = build_target(zig_py, env, *prerequisite, zig_ver, force)
+    print(result)
+    if result.startswith("FAIL"):
+        return 1
+    targets = [target for target in targets if target is not prerequisite]
     failed = False
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futs = [pool.submit(build_target, zig_py, env, *t, zig_ver, force)

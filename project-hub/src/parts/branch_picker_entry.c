@@ -767,6 +767,8 @@ static BOOL ApplyStagedHubUpdate(PWSTR cmdLine) {
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) {
     (void)hPrev; (void)nShow;
+    int protectedSetupResult = 1;
+    if (PpHandleCommandLine(&protectedSetupResult)) return protectedSetupResult;
     if (cmdLine && wcsstr(cmdLine, L"--apply-self-update=") != NULL)
         return ApplyStagedHubUpdate(cmdLine) ? 0 : 1;
     g_hInst = hInst;

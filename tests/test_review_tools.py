@@ -342,7 +342,9 @@ class OwnerHandoffContractTests(unittest.TestCase):
         self.assertIn("CURRENT: Pilot will not open", rows["APP-01"])
         self.assertIn("Lighting retained", rows["APP-01"])
         self.assertIn("CURRENT: repeated UAC consent", rows["OPS-01"])
-        self.assertIn("restricted protected setup approved, not implemented", rows["OPS-01"])
+        self.assertIn("restricted protected Pilot source delivered", rows["OPS-01"])
+        self.assertIn("installed acceptance OPEN", rows["OPS-01"])
+        self.assertIn("Guard/Lighting/legacy tasks unresolved", rows["OPS-01"])
         self.assertIn("no new Guard outcome", rows["APP-01"])
         self.assertIn("no separately executed physical-hold test", rows["KBL-01"])
         for ident in ("ORCA-04", "ORCA-05"):

@@ -1,4 +1,4 @@
-# Suite UAC: per-user launch repair and remaining privileged work
+# Suite UAC: per-user repair, optional protected Pilot, remaining privileged work
 
 ## Current scope
 
@@ -7,7 +7,27 @@ consent prompt and approved a protected setup launcher **if needed**. No exact
 prompting executable, installed build or launch route was supplied. Do not
 require new logs or infer an installed-PC diagnosis from manifests alone.
 
-Hub 2.8.77 accompanies a first, limited repair:
+## Hub 2.8.79: optional protected Pilot source, installed acceptance OPEN
+
+The explicit same-user **Settings > DNS Pilot > Protected Pilot opening...**
+setup/update/removal route embeds and pins one exact administrative Pilot build
+and uses a protected, fixed-action, no-trigger interactive-user task. Setup
+requires ordinary consent; later protected updates may ask again. It neither
+runs Pilot nor changes startup preferences. Cold Hub Open validates the actual
+protected task/payload asynchronously, with no fallback or caller arguments;
+resident reveal stays first. Rejected readback requests task cleanup, not a
+transactional rollback claim. DNS-tool failure now pauses automatic changes
+and cannot save/announce success. [Full boundary and checks](test-protected-pilot.md).
+
+**OPS-01 stays OPEN:** this route has not been installed/executed on the owner's
+Windows PC. Guard/Lighting and legacy writable-code Highest tasks remain
+unresolved, not trusted/adopted or silently migrated. No blanket prompt-free
+claim, policy change, blocked-launch retry or elevation for test evidence.
+Physical PrintScreen/ordinary Snipping is a separate unverified requirement.
+
+## Prior first slice (2.8.77)
+
+Hub 2.8.77 accompanied a first, limited repair:
 
 - Notes, Audio Switcher and Weather Report use `asInvoker`, `uiAccess=false`.
   Notes uses per-user files/HTTPS, Weather uses per-user caches/HTTPS and the
@@ -30,8 +50,9 @@ Hub 2.8.77 accompanies a first, limited repair:
   `asInvoker`; this is not a forced token-demotion mechanism.
 
 **OPS-01 remains OPEN.** Guard/DNS manifests and Lighting's conditional runtime
-consent, startup preferences and privileged functionality are unchanged. No
-persistent privileged launcher has been installed or claimed complete.
+consent, startup preferences and privileged functionality are retained. That
+first slice installed no new persistence; 2.8.79's optional Pilot-only source
+above does not establish any owner-PC installation or suite-wide completion.
 Lighting's engine can load adjacent `Engine.dll`, materialize its script in a
 writable profile and restart G-Helper from a discovered path. A new highest-task
 shortcut to these writable executable dependencies is not a protected launcher.

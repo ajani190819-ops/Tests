@@ -7,7 +7,44 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current follow-up - repeated UAC (OPS-01 remains OPEN)
+## Current follow-up - optional protected Pilot (2.8.79; acceptance OPEN)
+
+The approved restricted setup now has a **Pilot-only source implementation**:
+**Hub Settings > DNS Pilot > Protected Pilot opening...** offers explicit
+approval/update/removal with normal Windows administrator consent. It embeds
+the exact Pilot, copies into pinned hash-versioned protected Program Files
+storage, and registers one same-user interactive, fixed-action, no-trigger task.
+Setup does not run Pilot or change DNS/startup preferences. Cold Hub Open
+validates the actual task/paths/permissions/payload asynchronously, after its
+resident-first single-instance checks. A mismatch, failure, cancellation or
+pending job causes no ordinary/elevated fallback or second launch. Rejected
+registration readback requests cleanup, without claiming atomic rollback.
+
+Pilot's privileged tools now use allowlisted absolute System32 paths/working
+directory and numeric address validation. Failed or partial apply/watch/revert
+operations cannot save or announce success; automatic changes pause visibly
+for that process. A timed-out OS tool can still finish later; there is no DNS
+rollback claim. Successful explicit manual apply clears the session pause.
+
+**Not complete:** installed Pilot/Open/UAC acceptance, Guard/Lighting and legacy
+writable-code Highest tasks. Those tasks are not trusted, migrated or made safe
+by this feature; no UAC/security-policy change or blocked-launch retry. The
+owner's exact failure remains unconfirmed and no new logs/diagnosis gate is
+introduced. [Security boundary, checks and limits](../.agent/runbooks/test-protected-pilot.md).
+Physical PrintScreen, real mic direction, LED calibration and automatic native
+slice handoff are not established by implementing this launcher.
+
+**Verified software:** all eight forced Windows builds, full uncached checks
+in both dependency states,23 focused methods and six production-C sanitizer
+harnesses pass. Scoped94/94 and full2027/2027 mutations are detected, with zero
+survivors/stale/errors;655 clean tests before/after and490 independently restored
+candidate hashes. Only Hub/Pilot EXEs change; other six/manifests/shared reveal
+stay unchanged. One worker/no verdict or compiler-artifact cache;1987.927s.
+The Windows policy fixture is locally **compiled only, not executed**; neither
+that nor eventual isolated CI execution is installed/hardware acceptance.
+[Exact audit and artifact hashes](../.agent/runbooks/test-protected-pilot.md#completed-software-verification---2879).
+
+## Prior follow-up - per-user UAC slice (OPS-01 remains OPEN)
 
 The owner explicitly reopened UAC, confirmed the real Windows administrator
 consent dialog and approved a protected setup launcher if needed. This
@@ -24,10 +61,10 @@ queries stand down without a launch, retry or update write. New Audio setup
 uses a limited per-user task and a local non-elevating wrapper; it respects
 NoAutostart/NoLaunch and does not pre-delete an existing task on migration.
 
-This is **partial**, not completion of OPS-01: Guard/DNS manifest requirements
-and Lighting's runtime elevation/startup behavior remain unchanged. No new
-privileged launcher, task, security-policy change or UAC-disabling workaround
-has been delivered. Lighting's writable script/DLL/external-process dependencies
+That first slice was **partial**, not completion of OPS-01: Guard/DNS manifest
+requirements and Lighting's conditional runtime elevation remain. It added no
+privileged launcher; 2.8.79's optional Pilot source above now supplies a narrow
+route, not installed acceptance or a security-policy/UAC-disabling workaround. Lighting's writable script/DLL/external-process dependencies
 need a genuinely protected boundary before a persistent approval is safe.
 Notes queues/drafts/history/receipts/retry keys and hosted services are untouched.
 [Exact source scope, regression and Windows acceptance](../.agent/runbooks/test-suite-uac.md).
@@ -138,7 +175,7 @@ No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../
 
 | Agreed work order | Completed in this follow-up | Still needs verification or implementation |
 |---|---|---|
-| **UAC / OPS-01 — CURRENT** | Removed blanket admin manifests for Notes/Audio/Weather and unconditional elevated Notes stop; new Audio setup is per-user. | Partial source repair only. Protected hardware/DNS launch implementation and installed Windows acceptance remain OPEN; UAC stays enabled. |
+| **Pilot Open + UAC / APP-01, OPS-01 — CURRENT** | Pilot lock/show repair; per-user Notes/Audio/Weather/Notes-stop repair; optional protected Pilot-only setup/update/removal and asynchronous validated Open; honest DNS action failure/pause. | Source delivery only, not working-on-PC acceptance. Guard/Lighting and legacy writable-code Highest tasks remain unresolved. Installed launch/setup/task/ACL behavior and other failing apps are unconfirmed; UAC stays enabled. |
 | **1. Physical PrintScreen / ordinary Snipping Tool — after UAC** | Retained the existing reserved-key prevention and audited the permitted source boundaries; no substitute capture/remap/launcher shipped. | **Not fixed or diagnosed.** The physical button must open ordinary Snipping Tool over suite main/modal windows; screenshot/full-screen/recording use needs a real Windows desktop. New slider capture cleanup is not proof of this. |
 | **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
 | **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
@@ -148,6 +185,10 @@ No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../
 
 ## Use the delivered software
 
+- Update Hub and Pilot normally on the existing selected Arena branch before
+  considering the optional Pilot-only setup above. This is not an automatic
+  install or a requirement to repeat tests. Protected updates may need consent;
+  direct opening/Guard/Lighting can still prompt. No new backend setup.
 - Update Prism Lighting through Project Hub with this session's existing Arena
   branch selected. Keep the normal close/prove-stopped replacement procedure;
   no reinstall, reset, security/UAC change or new startup action is needed.

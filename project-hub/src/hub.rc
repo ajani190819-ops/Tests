@@ -10,3 +10,5 @@
 10 ICON "../../audio-switcher/audio-switcher.ico"
 11 ICON "../../docs/brand/undahang-wave-v1.ico"
 1 24 "manifest.xml"
+
+90 RCDATA "../../dns-pilot/DnsPilot.exe"

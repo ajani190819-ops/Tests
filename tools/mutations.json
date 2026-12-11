@@ -1782,8 +1782,8 @@
  {
   "id": "hub-open-15",
   "file": "project-hub/src/parts/app_activation.c",
-  "old": "    if (!g_openRequest.active || g_openRequest.launching) return;",
-  "new": "    if (!g_openRequest.active) return;",
+  "old": "        if (!PpPollLaunch(g_openRequest.serial, &started, &error)) {",
+  "new": "        if (!PpPollLaunch(g_openRequest.serial, &started, &error) && g_openRequest.protectedLaunch) {",
   "label": "A child consent wait consumes the Open startup timeout before ShellExecute returns",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
@@ -19340,6 +19340,717 @@
   ]
  },
  {
+  "id": "protected-pilot-00",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "safe = ownerSafe",
+  "new": "safe = TRUE",
+  "label": "Unprivileged ownership is never a protected ACL approval",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-01",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "(!ancestor && !(control & SE_DACL_PROTECTED)) ||",
+  "new": "FALSE ||",
+  "label": "Protected leaves/tasks require an explicit non-inheriting DACL",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-02",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "header->AceType != ACCESS_ALLOWED_ACE_TYPE ||",
+  "new": "FALSE ||",
+  "label": "Unknown callback/object/deny ACE layouts are refused",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-03",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "GetLengthSid(sid) >",
+  "new": "GetLengthSid(sid) > 8 +",
+  "label": "ACE SID must fit completely inside its declared size",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-04",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (!ancestor) safe = FALSE;",
+  "new": "if (FALSE) safe = FALSE;",
+  "label": "An inherit-only ACE is not permission on a protected leaf",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-05",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (task && (!user || !EqualSid(sid, user)))",
+  "new": "if (FALSE && task && (!user || !EqualSid(sid, user)))",
+  "label": "Only the approving user gets ordinary task execute/read rights",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-06",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "return safe && haveAdmin && haveSystem;",
+  "new": "return safe && haveAdmin;",
+  "label": "Protected ACLs must retain the SYSTEM principal",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-07",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "return safe && haveAdmin && haveSystem;",
+  "new": "return safe && haveSystem;",
+  "label": "Protected ACLs must retain Administrators",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-08",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (ancestor) allowed |= FILE_APPEND_DATA;",
+  "new": "if (ancestor) allowed |= FILE_APPEND_DATA | 0x02000000u;",
+  "label": "Ancestors must reject unknown broad access masks too",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-09",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "        if (ace->Mask & dangerous) { safe = FALSE; break; }\n        DWORD allowed = GENERIC_READ | GENERIC_EXECUTE | FILE_GENERIC_READ | FILE_GENERIC_EXECUTE | SYNCHRONIZE;\n        if (ancestor) allowed |= FILE_APPEND_DATA; /* FILE_ADD_SUBDIRECTORY, never FILE_ADD_FILE. */\n        if (ace->Mask & ~allowed) { safe = FALSE; break; }\n",
+  "new": "        if (!ancestor && (ace->Mask & dangerous)) { safe = FALSE; break; }\n        DWORD allowed = GENERIC_READ | GENERIC_EXECUTE | FILE_GENERIC_READ | FILE_GENERIC_EXECUTE | SYNCHRONIZE;\n        if (ancestor) allowed |= FILE_APPEND_DATA | FILE_WRITE_DATA; /* FILE_ADD_SUBDIRECTORY, never FILE_ADD_FILE. */\n        if (ace->Mask & ~allowed) { safe = FALSE; break; }\n",
+  "label": "Allowing new subdirectories on ancestors must not allow hostile sibling EXEs",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-10",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (installer) LocalFree(installer);",
+  "new": "if (FALSE && installer) LocalFree(installer);",
+  "label": "TrustedInstaller SID storage is freed after all ACE checks",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-11",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)",
+  "new": "TRUE",
+  "label": "Protected images and directories refuse reparse points",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-12",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!!(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == !!directory",
+  "new": "(directory || !directory)",
+  "label": "Protected file/directory kind must agree with the requested handle",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-13",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "length.QuadPart != size",
+  "new": "FALSE",
+  "label": "Exact pinned payload length is part of identity",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-14",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "memcmp(buffer, bytes + offset, count)",
+  "new": "(memcmp(buffer, bytes + offset, count), 0)",
+  "label": "Every chunk of protected/source payload content is compared",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-15",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!ReadFile(file, buffer, count, &got, NULL)",
+  "new": "(ReadFile(file, buffer, count, &got, NULL) && FALSE)",
+  "label": "Failed reads cannot certify exact executable content",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-16",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "FILE_SHARE_READ | FILE_SHARE_WRITE,",
+  "new": "FILE_SHARE_READ | FILE_SHARE_WRITE | 4,",
+  "label": "No path component may be renamed/deleted during verification and Run",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-17",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "PpHandleSafe(dir, TRUE, ancestor)",
+  "new": "(PpHandleSafe(dir, TRUE, ancestor) || TRUE)",
+  "label": "Each opened path component is checked before being pinned",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-18",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "GetDriveTypeW(drive) != DRIVE_FIXED",
+  "new": "FALSE",
+  "label": "Protected Program Files must reside on a fixed local volume",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-19",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "i <= len",
+  "new": "i < len",
+  "label": "The Program Files directory itself is pinned, not only its parents",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-20",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "PpLockDirectory(p, partial, FALSE, TRUE)",
+  "new": "(PpLockDirectory(p, partial, FALSE, TRUE) || TRUE)",
+  "label": "Intermediate ancestor failures stop setup/open",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-21",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "PpLockDirectory(p, p->directory, create, FALSE)",
+  "new": "(PpLockDirectory(p, p->directory, create, FALSE) || TRUE)",
+  "label": "The hash-version directory must be protected and pinned too",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-22",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "    HANDLE file = CreateFileW(path, GENERIC_READ | READ_CONTROL, FILE_SHARE_READ, NULL, OPEN_EXISTING,",
+  "new": "    HANDLE file = CreateFileW(path, GENERIC_READ | READ_CONTROL, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,",
+  "label": "The verified executable cannot be written while pinned",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-23",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpHandleSafe(file, FALSE, FALSE) ||",
+  "new": "FALSE ||",
+  "label": "Executable content alone does not replace ACL/reparse checks",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files",
+   "tests.test_protected_pilot.ProtectedPilotTests.test_protected_paths_are_immutable_locked_and_reparse_rejecting"
+  ]
+ },
+ {
+  "id": "protected-pilot-24",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "error == ERROR_FILE_EXISTS && PpLockPayload(p, p->image)",
+  "new": "error == ERROR_FILE_EXISTS",
+  "label": "Existing files are reused only after exact protected-file verification",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-25",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "written == p->size && FlushFileBuffers(file)",
+  "new": "(written <= p->size) && FlushFileBuffers(file)",
+  "label": "A short protected-payload write must fail and remove only its new file",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-26",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "FlushFileBuffers(file)",
+  "new": "(FlushFileBuffers(file) || TRUE)",
+  "label": "A failed payload flush is not a completed protected install",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-27",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (!ok) { DeleteFileW(p->image); return FALSE; }",
+  "new": "if (!ok) { return FALSE; }",
+  "label": "Remove a failed just-created payload rather than leaving a truncated image",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-28",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!wcscmp(user, p->sid)",
+  "new": "user[0]",
+  "label": "The actual task principal must match the approving SID",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-29",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "(!group || !group[0])",
+  "new": "(group || !group)",
+  "label": "A group-principal task is never an approved personal launch",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-30",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "logon == TASK_LOGON_INTERACTIVE_TOKEN",
+  "new": "logon != TASK_LOGON_NONE",
+  "label": "Do not accept S4U/password/service-account logon",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-31",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "level == TASK_RUNLEVEL_HIGHEST",
+  "new": "(level == TASK_RUNLEVEL_HIGHEST || level == TASK_RUNLEVEL_LUA)",
+  "label": "Readback must match the explicitly approved task run level",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-32",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "count == 0",
+  "new": "count <= 1",
+  "label": "The protected task must have no automatic triggers",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-33",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "count == 1",
+  "new": "count <= 2",
+  "label": "The protected task must have exactly one action",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-34",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "type == TASK_ACTION_EXEC",
+  "new": "(type == TASK_ACTION_EXEC || type == TASK_ACTION_COM_HANDLER)",
+  "label": "COM-handler actions are not executable payload approval",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-35",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!_wcsicmp(path, p->image)",
+  "new": "path[0]",
+  "label": "Task action path must equal the protected hash-versioned image",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-36",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!wcscmp(args, PP_ARGUMENTS)",
+  "new": "args[0]",
+  "label": "Task arguments must remain fixed, not administrative caller data",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-37",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!_wcsicmp(cwd, p->directory)",
+  "new": "cwd[0]",
+  "label": "Task working directory cannot point at writable code",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-38",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "enabled == VARIANT_TRUE",
+  "new": "(enabled == VARIANT_TRUE || enabled == VARIANT_FALSE)",
+  "label": "Disabled tasks are not a ready launch path",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-39",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "demand == VARIANT_TRUE",
+  "new": "(demand == VARIANT_TRUE || demand == VARIANT_FALSE)",
+  "label": "Task readback must permit the fixed demand-start contract",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-40",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "instances == TASK_INSTANCES_IGNORE_NEW",
+  "new": "instances != 999",
+  "label": "Repeated requests must never spawn parallel protected tasks",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-41",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!wcscmp(limit, L\"PT0S\")",
+  "new": "limit[0]",
+  "label": "The resident Pilot must not be killed by a default task time limit",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-42",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !*service)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !*service)",
+  "label": "Successful HRESULT with no Scheduler object is still a failure",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-43",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !principal)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !principal)",
+  "label": "New task construction checks the principal COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-44",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !settings)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !settings)",
+  "label": "New task construction checks the settings COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-45",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !actions)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !actions)",
+  "label": "New task construction checks the actions COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-46",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !action)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !action)",
+  "label": "New task construction checks the action COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-47",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !exec)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !exec)",
+  "label": "New task construction checks the exec COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-48",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !*folder)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !*folder)",
+  "label": "Actual task lookup refuses a null folder even with S_OK",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-49",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !*task)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !*task)",
+  "label": "Actual task lookup refuses a null task even with S_OK",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-50",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpIsElevated() ||",
+  "new": "FALSE ||",
+  "label": "Only an explicitly elevated setup mode may install protected persistence",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-51",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "wcscmp(approvedSid, p.sid)",
+  "new": "FALSE",
+  "label": "Over-the-shoulder consent cannot install for a different account",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-52",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpTaskDescriptor(descriptor, p.userSid)",
+  "new": "FALSE",
+  "label": "Validate the constructed task ACL before registration, not just afterward",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-53",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpTaskDescriptor(security.bstrVal, NULL)",
+  "new": "FALSE",
+  "label": "Validate the constructed folder ACL before creating privileged task storage",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-54",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !task) hr = E_FAIL;\n    /* Register",
+  "new": "if (FALSE && SUCCEEDED(hr) && !task) hr = E_FAIL;\n    /* Register",
+  "label": "Registration cannot succeed with a null registered-task object",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-55",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !PpSetCookie(TRUE)) hr = E_FAIL;",
+  "new": "if (SUCCEEDED(hr) && FALSE && !PpSetCookie(TRUE)) hr = E_FAIL;",
+  "label": "Only a fully verified install can publish the route-selection cookie",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-56",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "source == INVALID_HANDLE_VALUE || !PpBytesMatch(source, p.payload, p.size)",
+  "new": "source == INVALID_HANDLE_VALUE || (PpBytesMatch(source, p.payload, p.size) && FALSE)",
+  "label": "A newer local Pilot may not silently run an older approved image",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-57",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpDefinitionSafe(definition, &p)",
+  "new": "(PpDefinitionSafe(definition, &p) && FALSE)",
+  "label": "Actual registered task actions/principal/settings are revalidated on every Open",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-58",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "InterlockedCompareExchange(&job->cancel, 0, 0)",
+  "new": "(InterlockedCompareExchange(&job->cancel, 0, 0) && FALSE)",
+  "label": "A cancelled verification job cannot intentionally start its task later",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-59",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !running)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !running)",
+  "label": "A null running-task object is not a successful launch",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-60",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "        if (WaitForSingleObject(g_ppJob.thread, 0) != WAIT_OBJECT_0",
+  "new": "        if (FALSE",
+  "label": "A live worker owns its job memory and cannot be overwritten by a new request",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-61",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "g_ppJob.serial != serial ||",
+  "new": "FALSE ||",
+  "label": "Worker completion must belong to the current UI request serial",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-62",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "g_ppJob.serial = newSerial;",
+  "new": "g_ppJob.serial = oldSerial; (void)newSerial;",
+  "label": "Repeated Open retargets one job rather than discarding its completion",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-63",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "    PpCancelLaunch();",
+  "new": "    /* cancelled UI but worker left authorized */",
+  "label": "Cancelling the UI request also revokes the pending task request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-64",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            g_openRequest.protectedLaunch = prior.protectedLaunch;",
+  "new": "            g_openRequest.protectedLaunch = FALSE;",
+  "label": "Repeated Open retains protected deadline/newer-input cancellation",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-65",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "if ((args && args[0]) || !PpStartLaunch(imagePath, serial))",
+  "new": "if (!PpStartLaunch(imagePath, serial))",
+  "label": "Hub never passes an administrative argument channel into protected Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-66",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "GetTickCount64() >= g_openRequest.deadline || !HubOpenMayTakeForeground()",
+  "new": "FALSE || !HubOpenMayTakeForeground()",
+  "label": "A pending Scheduler RPC cannot hold a UI Open request forever",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-67",
+  "file": "project-hub/src/parts/branch_picker_entry.c",
+  "old": "    if (PpHandleCommandLine(&protectedSetupResult)) return protectedSetupResult;",
+  "new": "    (void)protectedSetupResult;",
+  "label": "Setup mode must run before normal Hub startup/path/config initialization",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_installer_is_explicit_same_user_native_mode_before_normal_hub_startup"
+  ]
+ },
+ {
+  "id": "protected-pilot-68",
+  "file": "project-hub/src/hub.rc",
+  "old": "90 RCDATA \"../../dns-pilot/DnsPilot.exe\"",
+  "new": "91 RCDATA \"../../dns-pilot/DnsPilot.exe\"",
+  "label": "The approved executable must remain the embedded Pilot resource 90",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_hub_embeds_exact_pilot_but_keeps_its_own_as_invoker_manifest"
+  ]
+ },
+ {
+  "id": "protected-pilot-69",
+  "file": "tools/build_windows.py",
+  "old": "            ROOT / \"dns-pilot\" / \"DnsPilot.exe\"),",
+  "new": "            ROOT / \"docs\" / \"brand\" / \"emblem.ico\"),",
+  "label": "A changed Pilot payload must invalidate Hub before its resource compilation",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_payload_dependency_is_built_before_hub_hash_or_compile"
+  ]
+ },
+ {
+  "id": "protected-pilot-70",
+  "file": "tools/build_windows.py",
+  "old": "    result = build_target(zig_py, env, *prerequisite, zig_ver, force)",
+  "new": "    result = \"ok skipped prerequisite\"",
+  "label": "Even a cold parallel build must finish Pilot before Hub hashes its payload",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_payload_dependency_is_built_before_hub_hash_or_compile"
+  ]
+ },
+ {
   "id": "dns-tools-00",
   "file": "dns-pilot/src/parts/apply_dns.c",
   "old": "CreateProcessW(app, command,",
@@ -19516,7 +20227,47 @@
   "new": "LoadLibraryW(L\"dwmapi.dll\")",
   "label": "An approved elevated Pilot never loads DWM from a writable search directory",
   "tests": [
-   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+   "tests.test_protected_pilot.ProtectedPilotTests.test_pilot_dependency_closure_contains_only_system_imports_and_no_script_loader"
+  ]
+ },
+ {
+  "id": "protected-pilot-71",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (registered && FAILED(hr)) (void)ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "new": "if (registered && SUCCEEDED(hr)) (void)ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "label": "Rejected registration readback must request task cleanup, never delete an accepted task",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-72",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "registered = SUCCEEDED(hr);",
+  "new": "registered = SUCCEEDED(hr) && task != NULL;",
+  "label": "Successful-null task registration still requires removal on rejected setup",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-73",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (registered && FAILED(hr)) (void)ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "new": "if (registered && FAILED(hr)) hr = ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "label": "Successful cleanup cannot turn rejected setup into a reported success",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-74",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "8u + 4u * subAuthorities > available ||",
+  "new": "(8u + 4u * subAuthorities > available && FALSE) ||",
+  "label": "Bound variable SID subauthorities before calling the OS SID validator",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
   ]
  }
 ]

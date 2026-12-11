@@ -27,6 +27,7 @@
 #define IDS_HOTKEYS        2018
 #define IDS_BALANCE        2019
 #define IDS_VAULT          2020
+#define IDS_PROTECTED_PILOT 2021
 
 #define SET_STATUS_INFO   0
 #define SET_STATUS_OK     1
@@ -627,6 +628,7 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
     if (msg == WM_COMMAND) {
         int id = LOWORD(wp);
         int code = HIWORD(wp);
+        if (id == IDS_PROTECTED_PILOT && code == BN_CLICKED) { PpShowSetupMenu(hwnd); return 0; }
         if (id == IDS_VAULT && code == BN_CLICKED) { OpenVaultWindow(hwnd); return 0; }
         if ((id == IDS_HOLD_TAP || id == IDS_HOLD_LATCH || id == IDS_HOLD_BURST) &&
             code == BN_CLICKED) {
@@ -815,6 +817,8 @@ static void OpenSettingsWindow(HWND owner) {
     HWND dnsHead = SetCtl(0, L"STATIC", L"DNS Pilot", xL + 12, 378, CW - 24, 22,
                           IDS_DNS_GROUP, g_setHwnd, dpi);
     SetSettingsFont(dnsHead, g_fontTitle);
+    SetCtl(BS_PUSHBUTTON | WS_TABSTOP, L"BUTTON", L"Protected Pilot opening...",
+           xL + 332, 374, 242, 28, IDS_PROTECTED_PILOT, g_setHwnd, dpi);
     g_setDnsAuto = SetCtl(BS_AUTOCHECKBOX | WS_TABSTOP, L"BUTTON",
                           L"Automatically choose the fastest DNS",
                           xL + 16, 407, CW - 32, 22, IDS_DNS_AUTO, g_setHwnd, dpi);
