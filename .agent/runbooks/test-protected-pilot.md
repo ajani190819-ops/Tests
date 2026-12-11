@@ -116,7 +116,8 @@ a successful explicitly requested manual apply clears the session pause.
 
 ```sh
 python3 tools/build_windows.py && python3 tools/check_all.py
-python3 -m unittest tests.test_protected_pilot tests.test_windows_apps.AppOpenFocusTests -v
+python3 tests/test_protected_pilot.py
+python3 tests/test_windows_apps.py AppOpenFocusTests -v
 /home/user/.venv/bin/python tools/mutate.py
 ```
 
@@ -167,7 +168,7 @@ Earlier interrupted/equivalent-mutant attempts are not counted as green runs.
 The isolated Windows policy adapter fixture cross-compiles successfully but
 was **not executed locally**. The accompanying CI wiring executes only the
 read-only/temporary-file/in-memory adapters described above: never setup, task
-registration/run, Program Files writes or DNS. Its later result cannot certify
+registration/run, Program Files writes or DNS. Its isolated result cannot certify
 actual protected installation, normalized task ACLs or the owner's machine.
 The separate branch release marker, not an unmarked tip, governs delivery.
 
@@ -202,4 +203,27 @@ numeric rights and explicitly fails any descriptor parse error, including in
 negative cases. No production policy relaxation, EXE rebuild change, installed
 task registration/run, or owner-PC result is implied. The original complete
 2027-mutation production audit remains distinct from this CI follow-up.
-Native execution of the corrected fixture is pending until a new run succeeds.
+The corrected fixture executed successfully in actual isolated Windows CI:
+[run48688478630](https://github.com/ajani190819-ops/Tests/actions/runs/48688478630)
+on exact head `4baa4e1ec05a4c821bb2b3069c9dc9aebe3519a9`, both jobs/all22 steps.
+This includes stock C#/PowerShell checks, Lighting adapters, native Notes
+transport, vault file/INI/DPAPI, and the protected Pilot descriptor/read-only
+ancestor/in-memory COM/file/digest adapters. It is **not** protected task
+registration/run, highest-token, installed Pilot or physical PrintScreen proof.
+The original failed runs above are not counted as passes.
+
+After the fixture correction, an additional94/94 scoped mutation recheck passes
+with655 clean pre/post tests, zero survivors/stale/errors, all490 tracked hashes
+restored and both pending patches/eight unrelated untracked files unchanged.
+One worker, no verdict/compiler-artifact cache;154.278 seconds. All production
+source, manifests and eight EXEs remain identical to the original complete
+2027-mutation candidate; only tests, CI diagnostics and verification prose changed.
+
+Anonymous immutable archives of original implementation
+`6ed4dd3cfaa2940d5b975bfd821657335493c034` and original marker
+`ec816a81f0cb209930bc8265d8f3c7623951537c` matched all490 Git blobs/eight EXEs
+(65,485,401 total uncompressed file bytes at each SHA). Archive SHA-256s are
+`0ce8baecb23c7c64bc7d16e0e9d837880aba06a4b4cc8e6fee14a7b7ecb7d587` and
+`65ad2de60f063bb01f03b3bcab74a3143ef6986d4e586fba400a05f6d458a117` respectively.
+The branch marker may now bless a later verification/test-only snapshot; its
+exact immutable SHA remains authoritative. Download readback is not PC acceptance.

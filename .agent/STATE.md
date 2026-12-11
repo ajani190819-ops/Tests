@@ -4,7 +4,7 @@
 
 ## Next
 
-Save/M4 confirmed. No additional log request. Pilot/UAC next.
+Save/M4 good. No additional log request. Pilot/UAC next.
 
 **Focus (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -14,14 +14,14 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
 - **APP-01 CURRENT:** Pilot won't open; cause/route unknown; lock/show fix.
-  Optional protected Pilot source; desktop OPEN. Lighting good; old nothing
+  Protected Pilot source; desktop OPEN. Lighting good; old nothing
   visible/offscreen != diagnosis. `test-hub-open-to-front.md`.
   `test-protected-pilot.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows look OPEN.
-  All7 spins16-tap; `test-suite-emblem.md`.
+  7 spins16-tap; `test-suite-emblem.md`.
   4K: `exports/tri-spoke-profile/`.
-- **APP-05 MONITOR / Owner-reported good:** startup good now, not a lasting fix.
-  Preserve fallbacks/preferences; `test-hub-startup-tray.md`.
+- **APP-05 MONITOR / Owner-reported good:** startup good, not a lasting fix.
+  Keep fallbacks/preferences; `test-hub-startup-tray.md`.
 - **OPS-01 CURRENT:** UAC confirmed; optional protected Pilot source approved.
   Per-user slice released; Windows/Guard/Lighting/legacy tasks OPEN.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
@@ -36,7 +36,7 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
   no-overlap. Computer ON; others OFF. Keep5..240/s, exact master/curve,
   HID lock/pacing/PinGate/single-engine, ASCII/C#5.
   Face Tracking: pose-only/own palettes; Camera+face consent, held loss/reset.
-  Mic: Options/Front metadata check; ASUS array, no direction proof/radar.
+  Mic: Options/Front metadata; ASUS array, no direction proof/radar.
   Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
   Export viewer; automatic slice preview OPEN.
   Next: UAC -> PrintScreen -> direction/LEDs -> acceptance.
@@ -44,7 +44,8 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
 
 ## Released / approvals
 
-- **Hub:** source2.8.79; marker governs. APP-02 good; spin/soak OPEN.
+- **Hub:** source2.8.79;2027 mutations,490 files,CI pass; marker governs.
+  Desktop OPEN; APP-02 good; spin/soak OPEN.
   Keep placement/instance/update safeguards.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
@@ -70,7 +71,7 @@ Save/M4 confirmed. No additional log request. Pilot/UAC next.
 
 ## Safety / delivery
 
-- Guard Windows225/no-UAC history is no malware/false-positive/resolution verdict.
+- Guard Windows225/no-UAC is no malware/false-positive/resolution verdict.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.

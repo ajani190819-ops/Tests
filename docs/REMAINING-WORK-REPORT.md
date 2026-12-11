@@ -40,8 +40,25 @@ harnesses pass. Scoped94/94 and full2027/2027 mutations are detected, with zero
 survivors/stale/errors;655 clean tests before/after and490 independently restored
 candidate hashes. Only Hub/Pilot EXEs change; other six/manifests/shared reveal
 stay unchanged. One worker/no verdict or compiler-artifact cache;1987.927s.
-The Windows policy fixture is locally **compiled only, not executed**; neither
-that nor eventual isolated CI execution is installed/hardware acceptance.
+The Windows policy fixture is locally **compiled only**, then actually executed
+in isolated Windows CI after a fixture-only SDDL correction. Exact-head
+[CI48688478630](https://github.com/ajani190819-ops/Tests/actions/runs/48688478630)
+(`4baa4e1ec05a4c821bb2b3069c9dc9aebe3519a9`) passes both jobs/all22 steps.
+It covers native descriptor/in-memory COM/file adapters, not task registration,
+approved launch, highest token, owner desktop or hardware acceptance. The first
+marker CI failed invalid fixture syntax, not a diagnosed installed-app failure;
+those failed runs are retained, not counted as passes. No application policy or
+EXE changed to obtain the native pass.
+
+**Delivery:** anonymous immutable downloads of original implementation
+`6ed4dd3cfaa2940d5b975bfd821657335493c034` and marker
+`ec816a81f0cb209930bc8265d8f3c7623951537c` exactly match all490 Git blobs/all8
+EXEs. A later marker can include the corrected tests/verification records with
+identical app bytes. A fresh94/94 scoped mutation recheck after that correction
+also passes:655 clean tests before/after,490 hashes independently restored,
+protected/unrelated files unchanged. Current released SHA is always the marker,
+not the newest unmarked commit. This is verified delivery, not acceptance of
+the owner's still-open Pilot/UAC or physical PrintScreen report.
 [Exact audit and artifact hashes](../.agent/runbooks/test-protected-pilot.md#completed-software-verification---2879).
 
 ## Prior follow-up - per-user UAC slice (OPS-01 remains OPEN)
