@@ -22,9 +22,15 @@ static wchar_t g_exePath[MAX_PATH], g_exeDir[MAX_PATH];
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "FAIL native protected Pilot L%d: %s\n", __LINE__, #x); return 1; } } while (0)
 
+static BOOL g_descriptorParsed = TRUE;
+
 static BOOL Descriptor(const wchar_t *sddl, PSID user, BOOL ancestor, BOOL task) {
     PSECURITY_DESCRIPTOR sd = NULL;
-    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &sd, NULL)) return FALSE;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &sd, NULL)) {
+        fprintf(stderr, "FAIL native descriptor fixture parse: Windows error %lu\n", (unsigned long)GetLastError());
+        g_descriptorParsed = FALSE;
+        return FALSE;
+    }
     BOOL ok = PpDescriptorSafe(sd, user, ancestor, task);
     LocalFree(sd);
     return ok;
@@ -48,8 +54,14 @@ static int SecurityChecks(void) {
         swprintf(text, 256, L"O:BAG:BAD:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;0x%08lX;;;BU)", (unsigned long)bad[i]);
         CHECK(!Descriptor(text, NULL, FALSE, FALSE));
     }
-    CHECK(Descriptor(L"O:BAG:BAD:(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;BU)(A;;AD;;;AU)(A;OICIIO;GA;;;CO)", NULL, TRUE, FALSE));
-    CHECK(!Descriptor(L"O:BAG:BAD:(A;;FA;;;BA)(A;;FA;;;SY)(A;;DC;;;AU)", NULL, TRUE, FALSE));
+    /* SDDL has no AD file-append shorthand. Use the Win32 numeric rights,
+       not directory-service abbreviations, for both ancestor boundary cases. */
+    wchar_t ancestor[256];
+    swprintf(ancestor, 256, L"O:BAG:BAD:(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;BU)(A;;0x%08lX;;;AU)(A;OICIIO;GA;;;CO)",
+             (unsigned long)FILE_ADD_SUBDIRECTORY);
+    CHECK(Descriptor(ancestor, NULL, TRUE, FALSE));
+    swprintf(ancestor, 256, L"O:BAG:BAD:(A;;FA;;;BA)(A;;FA;;;SY)(A;;0x%08lX;;;AU)", (unsigned long)FILE_ADD_FILE);
+    CHECK(!Descriptor(ancestor, NULL, TRUE, FALSE));
     CHECK(Descriptor(L"O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464G:BAD:(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;BU)(A;;FA;;;S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464)", NULL, TRUE, FALSE));
     CHECK(!PpDescriptorSafe(NULL, NULL, FALSE, FALSE));
     PSECURITY_DESCRIPTOR fileSecurity = NULL;
@@ -70,6 +82,7 @@ static int SecurityChecks(void) {
     CHECK(PpHandleSafe(ancestorHandle, TRUE, TRUE));
     CloseHandle(ancestorHandle);
     LocalFree(user);
+    CHECK(g_descriptorParsed); /* A malformed negative fixture is never policy coverage. */
     puts("PASS native protected ownership/ACL/ancestor policies (read-only Program Files check)");
     return 0;
 }

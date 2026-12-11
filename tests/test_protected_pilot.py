@@ -293,6 +293,11 @@ class ProtectedPilotTests(unittest.TestCase):
             self.assertNotIn(forbidden, fixture)
         self.assertIn('PpNewDefinition(service, &p, &definition)', fixture)
         self.assertIn('PpDescriptorSafe(sd, user, ancestor, task)', fixture)
+        self.assertNotIn('(A;;AD;;;AU)', fixture)
+        self.assertIn('(unsigned long)FILE_ADD_SUBDIRECTORY', fixture)
+        self.assertIn('(unsigned long)FILE_ADD_FILE', fixture)
+        self.assertIn('g_descriptorParsed = FALSE;', fixture)
+        self.assertIn('CHECK(g_descriptorParsed);', fixture)
         ci = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertIn('tools/test_protected_pilot_windows.py --output', ci)
 

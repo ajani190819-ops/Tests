@@ -191,3 +191,15 @@ supported mic direction with separate consent -> LED white/front/order/flicker/
 Bar/face feel -> installed Balance/Steady -> independent Tray -> automatic
 current-slice preview. All20 IDs/history stay; missing-request reconciliation
 OPEN. Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
+
+### First native-CI follow-up (fixture-only correction)
+
+The exact original marker run `48686472036` and diagnostic run `48687799255`
+failed the new protected-policy fixture. Diagnostic check annotations identify
+its positive ancestor SDDL using `AD`, which is not a Windows SDDL access-right
+shorthand. The fixture now formats `FILE_ADD_SUBDIRECTORY` / `FILE_ADD_FILE` as
+numeric rights and explicitly fails any descriptor parse error, including in
+negative cases. No production policy relaxation, EXE rebuild change, installed
+task registration/run, or owner-PC result is implied. The original complete
+2027-mutation production audit remains distinct from this CI follow-up.
+Native execution of the corrected fixture is pending until a new run succeeds.
