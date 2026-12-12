@@ -14,7 +14,8 @@ static void EnableHubPanelReveal(HWND hwnd) {
     UINT message = SuiteWindowRevealMessage();
     /* Per-window, show-only exception. Do not allow WM_COMMAND, WM_CLOSE,
        arbitrary WM_APP messages or a process-wide UIPI filter change. */
-    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);
+    if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))
+        (void)SuiteAdvertiseWindowReveal(hwnd);
 }
 
 static BOOL HandleHubPanelReveal(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {

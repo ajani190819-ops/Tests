@@ -5846,7 +5846,7 @@ class AppOpenFocusTests(unittest.TestCase):
             self.skipTest("portable C compiler is unavailable")
         with tempfile.TemporaryDirectory(prefix="hub-open-") as td:
             exe = Path(td) / "hub-open"
-            creates = []
+            creates, duplicates = [], []
             for app, entry, function, end in (
                     ("bluetooth-guard", "window_entry.c", "GuardWindowCreate", "WM_ERASEBKGND"),
                     ("keyboard-lighting", "picker_window_entry.c", "LightingWindowCreate", "WM_ERASEBKGND"),
@@ -5856,7 +5856,28 @@ class AppOpenFocusTests(unittest.TestCase):
                 start = source.index("    case WM_CREATE:") + len("    case WM_CREATE:")
                 body = source[start:source.index("    case " + end + ":", start)]
                 creates.append("static int " + function + "(HWND hwnd) {(void)hwnd;" + body + "}\n")
+                if app in ("bluetooth-guard", "keyboard-lighting"):
+                    # Execute the exact duplicate-launch branch, not a second
+                    # implementation of its signal/fallback routing policy.
+                    start = source.index("    if (GetLastError() == ERROR_ALREADY_EXISTS)")
+                    opening = source.index("{", start)
+                    depth, closing = 1, opening + 1
+                    while depth:
+                        depth += (source[closing] == "{") - (source[closing] == "}")
+                        closing += 1
+                    body = source[opening + 1:closing - 1]
+                    root = (ROOT / app / "src" / ("bluetooth_guard.c" if app == "bluetooth-guard" else "keyboard_lighting.c")).read_text()
+                    event = re.search(r'^#define SHOW_EVENT_NAME\s+(L"[^"\n]+")', root, re.M).group(1)
+                    prefix = "Guard" if app == "bluetooth-guard" else "Lighting"
+                    duplicates.append("#define SHOW_EVENT_NAME " + event + "\nstatic int " + prefix +
+                                      "Duplicate(BOOL silent, HANDLE hMutex) {" + body + "}\n#undef SHOW_EVENT_NAME\n")
+                    begin = "        if (g_showEvent && WaitForSingleObject" if prefix == "Guard" else "            if (FileExistsW(g_showPath))"
+                    end = "        WriteHeartbeat();" if prefix == "Guard" else "            if (!g_wantOff && !IsEngineAlive()"
+                    start = source.index(begin)
+                    poll = source[start:source.index(end, start)]
+                    duplicates.append("static void " + prefix + "LegacyPoll(HWND hwnd) {" + poll + "}\n")
             (Path(td) / "hub_open_create_production.h").write_text("\n".join(creates))
+            (Path(td) / "hub_open_duplicate_production.h").write_text("\n".join(duplicates))
             build = subprocess.run(
                 [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", td,
                  str(ROOT / "tests/native/hub_open_harness.c"), "-o", str(exe)],
@@ -5866,6 +5887,34 @@ class AppOpenFocusTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn("Hub Open activation scenarios passed", run.stdout)
             self.assertIn("Hub launch error detail scenarios passed", run.stdout)
+            self.assertIn("Guard/Prism fresh-input and duplicate handoff scenarios passed", run.stdout)
+
+    def test_guard_lighting_guarded_handoff_is_wired_without_widening_actions(self):
+        ready = ROOT / "shared/win32/window_reveal_ready.h"
+        self.assertTrue(ready.is_file())
+        protocol = ready.read_text(encoding="ascii")
+        for app, main, entry in (("bluetooth-guard", "bluetooth_guard.c", "window_entry.c"),
+                                 ("keyboard-lighting", "keyboard_lighting.c", "picker_window_entry.c")):
+            with self.subTest(app=app):
+                encoding = "ascii" if app == "keyboard-lighting" else "utf-8"
+                root = (ROOT / app / "src" / main).read_text(encoding=encoding)
+                self.assertIn('#include "../../shared/win32/window_reveal_ready.h"', root)
+                ui = (ROOT / app / "src/parts" / entry).read_text(encoding=encoding)
+                duplicate = ui[ui.index("    if (GetLastError() == ERROR_ALREADY_EXISTS)"):]
+                duplicate = duplicate[:duplicate.index("\n    }\n")]
+                self.assertIn("if (!SuiteTryGuardedWindowReveal(running)) {", duplicate)
+                self.assertLess(duplicate.index("AllowSetForegroundWindow(pid)"),
+                                duplicate.index("SuiteTryGuardedWindowReveal(running)"))
+                destroy = ui[ui.index("    case WM_DESTROY:"):]
+                self.assertIn("        SuiteClearWindowReveal(hwnd);", destroy[:destroy.index("        return 0;")])
+        hub = (ROOT / "project-hub/src/project_hub.c").read_text()
+        self.assertIn('#include "../../shared/win32/window_reveal_ready.h"', hub)
+        for forbidden in ("ChangeWindowMessageFilter", "WM_COMMAND", "WM_CLOSE", "WM_APP",
+                          "ShellExecute", "CreateProcess", "CreateFile", "WriteFile", "RegSet", "RegCreate",
+                          "SendInput", "SetWindowsHookEx", "BlockInput", "AttachThreadInput", "ASFW_ANY"):
+            self.assertNotIn(forbidden, protocol)
+        # Readiness is routing only, not a new command, sender identity check,
+        # privilege change, preference write, or fallback capturer.
 
     def test_every_hub_open_surface_uses_the_same_show_or_launch_route(self):
         entry = (ROOT / "project-hub/src/parts/branch_picker_entry.c").read_text(encoding="utf-8")
@@ -5957,7 +6006,8 @@ class AppOpenFocusTests(unittest.TestCase):
         self.assertLess(duplicate.index("AllowSetForegroundWindow"), duplicate.index("WriteAtomicUtf8(g_showPath"))
         self.assertLess(duplicate.index("AllowSetForegroundWindow"), duplicate.index("SetEvent(ev)"))
         self.assertEqual(helper.count("ChangeWindowMessageFilterEx("), 1)
-        self.assertIn("if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);", helper)
+        self.assertIn("if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))", helper)
+        self.assertIn("(void)SuiteAdvertiseWindowReveal(hwnd);", helper)
         for forbidden in ("ChangeWindowMessageFilter(", "StartEngine", "StopEngine", "WriteAtomicUtf8",
                           "CreateFile", "ShellExecute", "CreateProcess", "SendMessage(", "AttachThreadInput",
                           "HWND_TOPMOST", "ASFW_ANY"):
@@ -6384,7 +6434,8 @@ class BluetoothPanelTests(unittest.TestCase):
         self.assertLess(duplicate.index("AllowSetForegroundWindow"), duplicate.index("SetEvent(ev)"))
         self.assertEqual(helper.count("ChangeWindowMessageFilterEx("), 1)
         self.assertIn("ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL)", helper)
-        self.assertIn("if (message) ChangeWindowMessageFilterEx", helper)
+        self.assertIn("if (message && ChangeWindowMessageFilterEx", helper)
+        self.assertIn("(void)SuiteAdvertiseWindowReveal(hwnd);", helper)
         self.assertNotIn("ChangeWindowMessageFilter(", helper)
         for forbidden in ("ShellExecute", "CreateProcess", "EnqueueWork", "DoConnect", "CreateFile", "SendMessage(", "AttachThreadInput", "HWND_TOPMOST"):
             self.assertNotIn(forbidden, helper)
@@ -6411,23 +6462,29 @@ class BluetoothPanelTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("reveal_cache_build", ROOT / "tools/build_windows.py")
         builder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(builder)
-        shared = ROOT / "shared/win32/window_reveal.h"
-        for app in ("hub", "btguard", "kbl"):
-            self.assertIn(shared, builder.TARGET_SHARED_SOURCES[app])
-        with tempfile.TemporaryDirectory() as name:
-            folder = Path(name)
-            src = folder / "src"
-            src.mkdir()
-            (src / "app.c").write_text("/* unchanged */", encoding="ascii")
-            header = folder / "window_reveal.h"
-            header.write_text("/* protocol one */", encoding="ascii")
-            builder.ROOT = folder
-            builder.TARGET_SHARED_SOURCES = {app: (header,) for app in ("hub", "btguard", "kbl")}
-            before = {app: builder.target_key(app, src, [], "test") for app in ("hub", "btguard", "kbl", "agentnotes")}
-            header.write_text("/* protocol two */", encoding="ascii")
+        for name in ("window_reveal.h", "window_reveal_ready.h"):
+            shared = ROOT / "shared/win32" / name
             for app in ("hub", "btguard", "kbl"):
-                self.assertNotEqual(before[app], builder.target_key(app, src, [], "test"))
-            self.assertEqual(before["agentnotes"], builder.target_key("agentnotes", src, [], "test"))
+                self.assertIn(shared, builder.TARGET_SHARED_SOURCES[app])
+            if name == "window_reveal_ready.h":
+                for app in ("agentnotes", "dnspilot", "audioswitcher", "weatherradar", "appreview"):
+                    self.assertNotIn(shared, builder.TARGET_SHARED_SOURCES[app])
+        for name in ("window_reveal.h", "window_reveal_ready.h"):
+            with self.subTest(header=name), tempfile.TemporaryDirectory() as folder_name:
+                folder = Path(folder_name)
+                src = folder / "src"
+                src.mkdir()
+                (src / "app.c").write_text("/* unchanged */", encoding="ascii")
+                header = folder / name
+                header.write_text("/* protocol one */", encoding="ascii")
+                builder.ROOT = folder
+                builder.TARGET_SHARED_SOURCES = {app: (header,) for app in ("hub", "btguard", "kbl")}
+                before = {app: builder.target_key(app, src, [], "test") for app in ("hub", "btguard", "kbl", "agentnotes", "dnspilot")}
+                header.write_text("/* protocol two */", encoding="ascii")
+                for app in ("hub", "btguard", "kbl"):
+                    self.assertNotEqual(before[app], builder.target_key(app, src, [], "test"))
+                for app in ("agentnotes", "dnspilot"):
+                    self.assertEqual(before[app], builder.target_key(app, src, [], "test"))
 
 
 class RadarWindowsLocationTests(unittest.TestCase):

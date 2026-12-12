@@ -35,7 +35,8 @@ static void EnableHubLightingReveal(HWND hwnd) {
     UINT message = SuiteWindowRevealMessage();
     /* One per-window, show-only exception; no commands, pointers, engine
        actions or process-wide message-filter changes cross UIPI. */
-    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);
+    if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))
+        (void)SuiteAdvertiseWindowReveal(hwnd);
 }
 
 static BOOL HandleHubLightingReveal(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {

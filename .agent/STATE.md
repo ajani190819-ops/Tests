@@ -43,7 +43,7 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
 
 ## Released / approvals
 
-- **Hub:** source2.8.79;2027 mutations,490 files,CI pass; marker governs.
+- **Hub:** source2.8.80; Guard/Prism fresh-input handoff; marker governs.
   Desktop OPEN; APP-02 good; spin/soak OPEN.
   Keep placement/instance/update safeguards.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
@@ -52,7 +52,7 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
   colours. Pause/button wording recorded; not fixed/prioritized.
 - **APP-04:** AppReview0.1.0; no target input/config/launch. Hub/Guard120DPI
   images/use good; fixture manual/unrun/CI deferred; approval!=execution.
-  Guard/Prism Snipping failing; capture-key guard != fix. `test-windows-snipping.md`;
+  Guard/Prism capture OPEN; focus handoff != native pass. `test-windows-snipping.md`;
   `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
   Keep exact-point odds/attribution/cache/staging.

@@ -2922,8 +2922,8 @@
  {
   "id": "hub-open-17",
   "file": "bluetooth-guard/src/parts/window_activation.c",
-  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
-  "new": "    if (FALSE && message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "old": "    if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "    if (FALSE && message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
   "label": "Guard does not permit the single show-only message across its integrity boundary",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
@@ -4242,8 +4242,8 @@
  {
   "id": "hub-open-31",
   "file": "keyboard-lighting/src/parts/window_activation.c",
-  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
-  "new": "    if (FALSE && message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "old": "    if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "    if (FALSE && message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
   "label": "Elevated Lighting never permits its one show-only message",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
@@ -4382,8 +4382,8 @@
  {
   "id": "hub-open-45",
   "file": "tools/build_windows.py",
-  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
-  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
   "label": "A shared reveal protocol change leaves a stale Lighting EXE cached",
   "tests": [
    "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
@@ -9332,8 +9332,8 @@
  {
   "id": "emblem-integration-07",
   "file": "tools/build_windows.py",
-  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
-  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
   "label": "keyboard-lighting: cache a stale EXE across shared renderer edits",
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
@@ -9412,8 +9412,8 @@
  {
   "id": "emblem-integration-15",
   "file": "tools/build_windows.py",
-  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
-  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",),",
+  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n                ),",
   "label": "bluetooth-guard: cache a stale EXE across shared renderer edits",
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
@@ -20268,6 +20268,316 @@
   "label": "Bound variable SID subauthorities before calling the OS SID validator",
   "tests": [
    "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-00",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "(!_wcsicmp(g_openRequest.identity->exeName, L\"BluetoothGuard.exe\") ||",
+  "new": "(FALSE ||",
+  "label": "Guard must participate in the fresh-input handoff, not only Prism",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-01",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "!_wcsicmp(g_openRequest.identity->exeName, L\"KeyboardLighting.exe\"));",
+  "new": "FALSE);",
+  "label": "Prism must participate in the fresh-input handoff, not only Guard",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-02",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "    if (HubOpenIsGuardOrLighting()) {\n        LASTINPUTINFO",
+  "new": "    if (FALSE && HubOpenIsGuardOrLighting()) {\n        LASTINPUTINFO",
+  "label": "Same-process foreground is not permission to reauthorize an old Guard/Prism Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-03",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        if (!g_openRequest.haveInputTick || !GetLastInputInfo(&input) ||",
+  "new": "        if (FALSE || !GetLastInputInfo(&input) ||",
+  "label": "An absent original input snapshot cannot authorize Guard/Prism focus",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-04",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        if (!g_openRequest.haveInputTick || !GetLastInputInfo(&input) ||",
+  "new": "        if (!g_openRequest.haveInputTick || (GetLastInputInfo(&input), FALSE) ||",
+  "label": "A failed input read cancels Guard/Prism focus even before foreground changes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-05",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            input.dwTime != g_openRequest.inputTick) return FALSE;",
+  "new": "            FALSE) return FALSE;",
+  "label": "Newer input cancels Guard/Prism retries while Hub or child still owns foreground",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-06",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "    if (HubOpenIsGuardOrLighting() && SuiteWindowRevealReady(app)) {",
+  "new": "    if (FALSE && HubOpenIsGuardOrLighting() && SuiteWindowRevealReady(app)) {",
+  "label": "A current Guard/Prism receiver must not also queue foreign show/position operations",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-07",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);",
+  "new": "            (void)SuitePostWindowReveal(app);",
+  "label": "Hub retries must retain original input instead of adopting a newer Windows action",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-08",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);\n        return;",
+  "new": "            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);\n        /* broken: also queue an unguarded foreign reveal */",
+  "label": "Successful or failed guarded posts must not fall through to asynchronous foreign focus",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-09",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "GetPropW(window, SUITE_WINDOW_REVEAL_READY_NAME) == SUITE_WINDOW_REVEAL_READY_VALUE",
+  "new": "GetPropW(window, SUITE_WINDOW_REVEAL_READY_NAME) != NULL",
+  "label": "Only the exact current capability marker selects guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-10",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    return SetPropW(window, SUITE_WINDOW_REVEAL_READY_NAME, SUITE_WINDOW_REVEAL_READY_VALUE);",
+  "new": "    (void)window; return FALSE;",
+  "label": "Admitted Guard/Prism windows must advertise the guarded reveal capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-11",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    RemovePropW(window, SUITE_WINDOW_REVEAL_READY_NAME);",
+  "new": "    (void)window;",
+  "label": "Destroyed owning windows must remove their routing capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-12",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    if (!SuiteWindowRevealReady(window)) return FALSE;",
+  "new": "    if (!window) return FALSE;",
+  "label": "Older windows without the capability retain their established compatibility route",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-13",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    (void)SuitePostWindowReveal(window);\n    return TRUE;",
+  "new": "    return SuitePostWindowReveal(window);",
+  "label": "A rejected current duplicate post must never echo through a delayed legacy event or flag",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-14",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    (void)SuitePostWindowReveal(window);",
+  "new": "    (void)window;",
+  "label": "A direct duplicate Open sends one fresh owning-UI reveal, not a silent success",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-15",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "return message && GetLastInputInfo(&input) && input.dwTime == expectedInput &&",
+  "new": "return message && GetLastInputInfo(&input) &&",
+  "label": "Input changing between Hub policy and post cannot be silently reauthorized",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-16",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "return message && GetLastInputInfo(&input) && input.dwTime == expectedInput &&",
+  "new": "return message && (GetLastInputInfo(&input), TRUE) && input.dwTime == expectedInput &&",
+  "label": "Send-time input lookup failure is not proof that the original action remains current",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-17",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "(WPARAM)(DWORD)GetTickCount64(), (LPARAM)expectedInput",
+  "new": "(WPARAM)0, (LPARAM)expectedInput",
+  "label": "Guarded Hub packets carry a real wrap-safe dispatch timestamp",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-18",
+  "file": "bluetooth-guard/src/parts/window_activation.c",
+  "old": "        (void)SuiteAdvertiseWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "bluetooth-guard: an admitted receiver advertises its guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-19",
+  "file": "bluetooth-guard/src/parts/window_activation.c",
+  "old": "if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "if (message && (ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL) || TRUE))",
+  "label": "bluetooth-guard: a failed show-only admission cannot advertise successful guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-20",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "        SuiteClearWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "bluetooth-guard: actual WM_DESTROY clears the window routing capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_guard_lighting_guarded_handoff_is_wired_without_widening_actions"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-21",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (TRUE) {",
+  "label": "bluetooth-guard: current duplicate Open cannot bypass guarded owning-UI delivery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-22",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (!SuiteTryGuardedWindowReveal(running) || TRUE) {",
+  "label": "bluetooth-guard: no compatibility event/flag may remain behind a current duplicate request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-23",
+  "file": "keyboard-lighting/src/parts/window_activation.c",
+  "old": "        (void)SuiteAdvertiseWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "keyboard-lighting: an admitted receiver advertises its guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-24",
+  "file": "keyboard-lighting/src/parts/window_activation.c",
+  "old": "if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "if (message && (ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL) || TRUE))",
+  "label": "keyboard-lighting: a failed show-only admission cannot advertise successful guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-25",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "        SuiteClearWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "keyboard-lighting: actual WM_DESTROY clears the window routing capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_guard_lighting_guarded_handoff_is_wired_without_widening_actions"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-26",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (TRUE) {",
+  "label": "keyboard-lighting: current duplicate Open cannot bypass guarded owning-UI delivery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-27",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (!SuiteTryGuardedWindowReveal(running) || TRUE) {",
+  "label": "keyboard-lighting: no compatibility event/flag may remain behind a current duplicate request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-28",
+  "file": "tools/build_windows.py",
+  "old": "    \"hub\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"docs\" / \"brand\" / \"undahang-wave-v1.ico\",\n            ROOT / \"keyboard-lighting\" / \"src\" / \"parts\" / \"colour_library_store.h\",\n            ROOT / \"dns-pilot\" / \"DnsPilot.exe\"),",
+  "new": "    \"hub\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"docs\" / \"brand\" / \"undahang-wave-v1.ico\",\n            ROOT / \"keyboard-lighting\" / \"src\" / \"parts\" / \"colour_library_store.h\",\n            ROOT / \"dns-pilot\" / \"DnsPilot.exe\"),",
+  "label": "hub: guarded reveal header changes must invalidate the shipped consumer EXE",
+  "tests": [
+   "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-29",
+  "file": "tools/build_windows.py",
+  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "label": "btguard: guarded reveal header changes must invalidate the shipped consumer EXE",
+  "tests": [
+   "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-30",
+  "file": "tools/build_windows.py",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "label": "kbl: guarded reveal header changes must invalidate the shipped consumer EXE",
+  "tests": [
+   "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
   ]
  }
 ]

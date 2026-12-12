@@ -8,6 +8,12 @@ The earlier Pilot Open report is retained without certifying every launch route,
 setup/update/removal case or installed token. Guard/Lighting/legacy tasks remain
 unresolved; no suite-wide UAC claim. No owner log/diagnosis prerequisite.
 
+**2.8.80 software follow-up:** a reproduced old-Open focus-handoff flaw is
+repaired for Guard/Prism. Newer input revokes pending focus before foreground
+changes, and updated callers use one guarded reveal instead of delayed duplicate
+signals. This is not native PrintScreen/capture acceptance or a new Pilot UAC
+issue; legacy/installed/hardware boundaries and the remaining queue stay open.
+
 **Earlier approval retained:** Lighting Open and startup seemed fixed for
 current use. Record **owner-reported good**, not permanent/native certification. This supersedes the prior Lighting report of **nothing visible**
 happening; no new Guard Open/security outcome or installed-build identity is supplied. The

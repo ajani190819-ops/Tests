@@ -24,6 +24,9 @@ typedef void *HANDLE;
 #define MAX_PATH 260
 #define UPDATE_SCAN_MAX_PIDS 64
 #define SYNCHRONIZE 0x100000
+#define EVENT_MODIFY_STATE 2
+#define WAIT_OBJECT_0 0
+#define WAIT_TIMEOUT 258
 #define ERROR_SUCCESS 0
 #define ERROR_ACCESS_DENIED 5
 #define FORMAT_MESSAGE_FROM_SYSTEM 0x1000
@@ -58,6 +61,7 @@ typedef struct FakeWindow *HWND;
 struct FakeWindow {
     BOOL exists, visible, iconic, maximized, tool, revealEnabled;
     DWORD pid;
+    HANDLE revealCapability;
     const wchar_t *klass, *title;
     HWND owner, popup;
     RECT bounds;
@@ -82,7 +86,13 @@ static int errorDialogs, failLaunchCall;
 static BOOL failErrorFormat, longErrorFormat, shellSetsError;
 static wchar_t errorDetails[1600];
 static int lastShow, revealPosts, childShows, filterCalls, childTimers;
-static BOOL insideChild, g_quitting, postOk, filterOk, registerOk = TRUE, inputOk;
+static BOOL insideChild, g_quitting, postOk, filterOk, registerOk = TRUE, inputOk, propertyOk;
+static int propertySets, propertyRemoves;
+static int inputReads, inputChangeAt, inputFailAt;
+static int eventOpens, eventSignals, eventCloses, showWrites, showDeletes;
+static BOOL eventAvailable, eventPending, showPending;
+static HANDLE g_showEvent = (HANDLE)(uintptr_t)1002;
+static const wchar_t *g_showPath = L"C:\\SuiteTest\\show.flag";
 static HWND queuedWindow;
 static UINT queuedMessage;
 static WPARAM queuedWp;
@@ -112,7 +122,12 @@ static DWORD GetWindowThreadProcessId(HWND window, DWORD *pid) {
 }
 static HWND GetForegroundWindow(void) { return foreground; }
 static ULONGLONG GetTickCount64(void) { return tick; }
-static BOOL GetLastInputInfo(LASTINPUTINFO *input) { input->dwTime = inputTick; return inputOk; }
+static BOOL GetLastInputInfo(LASTINPUTINFO *input) {
+    inputReads++;
+    if (inputReads == inputChangeAt) inputTick++;
+    input->dwTime = inputTick;
+    return inputOk && inputReads != inputFailAt;
+}
 static BOOL IsWindow(HWND window) { return window && window->exists; }
 static BOOL IsWindowVisible(HWND window) { return IsWindow(window) && window->visible; }
 static BOOL IsIconic(HWND window) { return window && window->iconic; }
@@ -173,6 +188,22 @@ static BOOL ShowWindowAsync(HWND window, int command) {
         if (command == SW_SHOWNORMAL) window->maximized = FALSE;
     }
     return TRUE;
+}
+static HANDLE GetPropW(HWND window, const wchar_t *name) {
+    CHECK(IsWindow(window) && wcscmp(name, L"Tests.Suite.RevealWindow.Guarded.v1") == 0);
+    return window->revealCapability;
+}
+static BOOL SetPropW(HWND window, const wchar_t *name, HANDLE value) {
+    CHECK(insideChild && IsWindow(window) && window->revealEnabled);
+    CHECK(wcscmp(name, L"Tests.Suite.RevealWindow.Guarded.v1") == 0 && (uintptr_t)value == 1);
+    propertySets++;
+    if (!propertyOk) return FALSE;
+    window->revealCapability = value; return TRUE;
+}
+static HANDLE RemovePropW(HWND window, const wchar_t *name) {
+    CHECK(insideChild && IsWindow(window) && wcscmp(name, L"Tests.Suite.RevealWindow.Guarded.v1") == 0);
+    HANDLE prior = window->revealCapability;
+    window->revealCapability = NULL; propertyRemoves++; return prior;
 }
 static UINT RegisterWindowMessageW(const wchar_t *name) {
     CHECK(wcscmp(name, L"Tests.Suite.RevealWindow.v1") == 0);
@@ -248,6 +279,7 @@ static int MessageBoxW(HWND owner, const wchar_t *text, const wchar_t *title, un
 static BOOL CloseHandle(HANDLE handle) {
     lastError = 8888; /* Cleanup APIs may destroy the shell failure code. */
     if ((uintptr_t)handle == 1001) mutexCloses++;
+    else if ((uintptr_t)handle == 1002) eventCloses++;
     else { CHECK((uintptr_t)handle > 900 && (uintptr_t)handle < 916); processCloses++; }
     return TRUE;
 }
@@ -271,7 +303,30 @@ static UINT_PTR SetTimer(HWND window, UINT_PTR id, unsigned interval, void *call
 static BOOL KillTimer(HWND window, UINT_PTR id) {
     CHECK(window == g_hwnd && id == 3); timerKills++; lastError = 6666; return TRUE;
 }
-static BOOL FileExistsW(const wchar_t *path) { CHECK(path && path[0]); return fileExists; }
+static HANDLE OpenEventW(DWORD access, BOOL inherit, const wchar_t *name) {
+    CHECK(access == EVENT_MODIFY_STATE && !inherit);
+    CHECK(wcscmp(name, L"Local\\Tests_BluetoothGuard_ShowWindow") == 0 ||
+          wcscmp(name, L"Local\\Tests_KeyboardLighting_ShowWindow_v2") == 0);
+    eventOpens++; return eventAvailable ? g_showEvent : NULL;
+}
+static BOOL SetEvent(HANDLE event) {
+    CHECK(event == g_showEvent); eventSignals++; eventPending = TRUE; return TRUE;
+}
+static DWORD WaitForSingleObject(HANDLE event, DWORD timeout) {
+    CHECK(event == g_showEvent && !timeout);
+    BOOL pending = eventPending; eventPending = FALSE;
+    return pending ? WAIT_OBJECT_0 : WAIT_TIMEOUT;
+}
+static BOOL WriteAtomicUtf8(const wchar_t *path, const char *text) {
+    CHECK(path == g_showPath && strcmp(text, "1") == 0);
+    showWrites++; showPending = TRUE; return TRUE;
+}
+static BOOL DeleteFileW(const wchar_t *path) {
+    CHECK(path == g_showPath); showDeletes++; showPending = FALSE; return TRUE;
+}
+static BOOL FileExistsW(const wchar_t *path) {
+    CHECK(path && path[0]); return path == g_showPath ? showPending : fileExists;
+}
 static void SetFooterStatus(const wchar_t *text, int progress) {
     (void)progress; wcsncpy(footer, text, 255); footer[255] = L'\0';
 }
@@ -298,12 +353,14 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 }
 
 #include "../../shared/win32/window_reveal.h"
+#include "../../shared/win32/window_reveal_ready.h"
 #include "../../bluetooth-guard/src/parts/window_activation.c"
 #include "../../keyboard-lighting/src/parts/window_activation.c"
 #include "../../agent-notes/src/parts/window_activation.c"
 #include "../../dns-pilot/src/parts/window_activation.c"
 /* Exact WM_CREATE bodies extracted from all four production window procedures. */
 #include "hub_open_create_production.h"
+#include "hub_open_duplicate_production.h"
 /* Native task/filesystem policy has its own production-function harness.
    Here only its asynchronous I/O result is substituted for UI integration. */
 static BOOL ppConfigured, ppStartOk, ppDone, ppOk;
@@ -386,7 +443,11 @@ static void Reset(const char *name) {
     shellSetsError = TRUE;
     errorDetails[0] = L'\0';
     revealPosts = childShows = filterCalls = childTimers = 0;
-    insideChild = g_quitting = FALSE; postOk = filterOk = inputOk = TRUE;
+    insideChild = g_quitting = FALSE; postOk = filterOk = inputOk = propertyOk = TRUE;
+    propertySets = propertyRemoves = 0;
+    inputReads = inputChangeAt = inputFailAt = 0;
+    eventOpens = eventSignals = eventCloses = showWrites = showDeletes = 0;
+    eventAvailable = TRUE; eventPending = showPending = FALSE;
     queuedWindow = NULL;
     lastFocused = lastPositioned = NULL; footer[0] = L'\0';
     shellPids[1] = 77; shellPids[2] = 88;
@@ -397,6 +458,120 @@ static void Reset(const char *name) {
     recoveryMonitor = &monitors[0];
     foreground = Window(0, L"Hub", 1, TRUE, FALSE);
 }
+static void GuardLightingHandoffScenarios(void) {
+    for (int child = 0; child < 2; child++) {
+        const wchar_t *klass = child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
+        const wchar_t *image = child ? L"KeyboardLighting.exe" : btg;
+        int (*duplicate)(BOOL, HANDLE) = child ? LightingDuplicate : GuardDuplicate;
+        void (*legacyPoll)(HWND) = child ? LightingLegacyPoll : GuardLegacyPoll;
+
+        Reset("guarded capability is per-window, exact-valued and removable");
+        HWND app = Window(1, klass, 11, FALSE, FALSE);
+        EnableChildReveal(app);
+        CHECK(propertySets == 1 && SuiteWindowRevealReady(app) && !SuiteWindowRevealReady(g_hwnd));
+        CHECK(!SuiteWindowRevealReady(NULL));
+        app->revealCapability = (HANDLE)(UINT_PTR)2;
+        CHECK(!SuiteWindowRevealReady(app) && !SuiteTryGuardedWindowReveal(app) && revealPosts == 0);
+        app->revealCapability = SUITE_WINDOW_REVEAL_READY_VALUE;
+        insideChild = TRUE; SuiteClearWindowReveal(app); insideChild = FALSE;
+        CHECK(propertyRemoves == 1 && !SuiteWindowRevealReady(app) && !app->revealCapability);
+
+        for (int failure = 0; failure < 2; failure++) {
+            Reset("failed admission/property creation never advertises a current receiver");
+            app = Window(1, klass, 11, FALSE, FALSE);
+            if (failure) propertyOk = FALSE; else filterOk = FALSE;
+            EnableChildReveal(app);
+            CHECK(!SuiteWindowRevealReady(app) && propertySets == failure);
+            CHECK(HubOpenApp(image, NULL, NULL));
+            CHECK(showCalls == 1 && focusCalls == 1 && foreground == app);
+        }
+
+        for (int failure = 1; failure <= 2; failure++) {
+            Reset("missing original or policy-time input fails closed even if the next query recovers");
+            app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+            inputFailAt = failure;
+            CHECK(HubOpenApp(image, NULL, NULL));
+            CHECK(!g_openRequest.active && revealPosts == 0 && showCalls == 0 && focusCalls == 0);
+        }
+
+        for (int race = 0; race < 2; race++) {
+            Reset("input changes or becomes unreadable between Hub policy and the private post");
+            app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+            if (race) inputFailAt = 3; else inputChangeAt = 3;
+            CHECK(HubOpenApp(image, NULL, NULL));
+            CHECK(inputReads == 3 && revealPosts == 0 && !queuedWindow);
+            CHECK(showCalls == 0 && positionCalls == 0 && focusCalls == 0 && launchCalls == 0);
+            if (race) inputOk = FALSE;
+            HubPollOpen(); CHECK(!g_openRequest.active && revealPosts == 0);
+        }
+
+        Reset("fresh Hub posts carry the original request input and never parallel a foreign reveal");
+        app = Window(1, klass, 11, FALSE, TRUE); EnableChildReveal(app);
+        tick = UINT32_MAX + 100ULL;
+        CHECK(HubOpenApp(image, NULL, NULL));
+        CHECK(revealPosts == 1 && queuedLp == (LPARAM)g_openRequest.inputTick && queuedWp == 99);
+        CHECK(showCalls == 0 && positionCalls == 0 && focusCalls == 0);
+        DeliverReveal(); HubPollOpen();
+        CHECK(childShows == 1 && foreground == app && !g_openRequest.active);
+
+        Reset("a Guard/Prism pending startup also loses permission before an HWND exists");
+        availableMutex = child ? L"Local\\Tests_KeyboardLighting_SingleInstance_v2" : L"Local\\Tests_BluetoothGuard_SingleInstance";
+        CHECK(HubOpenApp(image, NULL, NULL));
+        CHECK(g_openRequest.active && launchCalls == 0);
+        inputTick++; HubPollOpen();
+        CHECK(!g_openRequest.active && revealPosts == 0 && focusCalls == 0);
+
+        for (int failure = 0; failure < 5; failure++) {
+            Reset("direct duplicate owns one guarded reveal, never a delayed file/event echo");
+            app = Window(1, klass, 11, FALSE, TRUE); app->maximized = TRUE;
+            HWND dialog = Window(2, L"Dialog", 11, TRUE, FALSE);
+            app->popup = dialog; dialog->owner = app;
+            EnableChildReveal(app);
+            if (failure == 3) inputOk = FALSE;
+            if (failure == 4) postOk = FALSE;
+            CHECK(duplicate(FALSE, (HANDLE)(uintptr_t)1001) == 0);
+            CHECK(mutexCloses == 1 && grantCalls == 1 && lastGranted == 11);
+            CHECK(eventOpens == 0 && eventSignals == 0 && eventCloses == 0 && showWrites == 0);
+            CHECK(!eventPending && !showPending && showCalls == 0 && positionCalls == 0 && focusCalls == 0);
+            CHECK(revealPosts == (failure == 3 ? 0 : 1));
+            if (failure == 1) inputTick++;
+            if (failure == 2) tick += SUITE_WINDOW_REVEAL_MAX_AGE_MS + 1;
+            if (queuedWindow) DeliverReveal();
+            insideChild = TRUE; legacyPoll(app); legacyPoll(app); insideChild = FALSE;
+            CHECK(childShows == (failure ? 0 : 1));
+            CHECK(showDeletes == 0 && !queuedWindow && launchCalls == 0);
+            if (!failure) CHECK(foreground == dialog && app->maximized && lastShow == SW_RESTORE);
+            else CHECK(foreground == g_hwnd);
+        }
+
+        Reset("silent duplicates never reveal or emit any signal");
+        app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+        CHECK(duplicate(TRUE, (HANDLE)(uintptr_t)1001) == 0);
+        CHECK(mutexCloses == 1 && grantCalls == 0 && revealPosts == 0 && showWrites == 0 && eventOpens == 0);
+
+        Reset("guarded duplicate cleanup tolerates an absent mutex handle");
+        app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+        CHECK(duplicate(FALSE, NULL) == 0 && mutexCloses == 0 && revealPosts == 1);
+        DeliverReveal(); CHECK(foreground == app);
+
+        for (int event = 0; event < 2; event++) {
+            Reset("older receivers keep the original direct Open file/event compatibility route");
+            app = Window(1, klass, 11, FALSE, FALSE); eventAvailable = event;
+            CHECK(duplicate(FALSE, (HANDLE)(uintptr_t)1001) == 0);
+            CHECK(revealPosts == 0 && eventOpens == 1 && eventSignals == event && eventCloses == event);
+            CHECK(showWrites == child && mutexCloses == 1 && lastGranted == 11);
+            insideChild = TRUE; legacyPoll(app); legacyPoll(app); insideChild = FALSE;
+            CHECK(childShows == child + event && showDeletes == child);
+            CHECK(!eventPending && !showPending && launchCalls == 0);
+        }
+
+        Reset("an older instance still starting has no HWND and keeps its legacy wake signal");
+        CHECK(duplicate(FALSE, (HANDLE)(uintptr_t)1001) == 0);
+        CHECK(mutexCloses == 1 && grantCalls == 0 && revealPosts == 0 && eventSignals == 1 && showWrites == child);
+    }
+    puts("Guard/Prism fresh-input and duplicate handoff scenarios passed");
+}
+
 static void LaunchFailureScenarios(void) {
     const DWORD codes[] = { 2, 3, 5, 193, 225, 267, 740, 1157, 1223, 1260, 67890, 0 };
     const wchar_t *path = L"C:\\Apps\\Bluetooth Guard \x03B1\\BluetoothGuard.exe";
@@ -477,6 +652,32 @@ int main(void) {
     CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
     CHECK(foreground == unregisteredPilot && revealPosts == 0 && launchCalls == 0);
     registerOk = TRUE;
+    GuardLightingHandoffScenarios();
+
+    /* PrintScreen can be newer input before Windows changes foreground. A
+       pending Guard/Prism Open is not permission to sample that input again. */
+    for (int child = 0; child < 2; child++) {
+        for (int owner = 0; owner < 3; owner++) {
+            Reset("Guard/Prism newer input wins even before foreground leaves Hub or the app");
+            HWND pending = Window(1, child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd", 11, TRUE, FALSE);
+            pending->bounds = (RECT){5000, 200, 5800, 800};
+            EnableChildReveal(pending); applyShow = canFocus = FALSE;
+            CHECK(HubOpenApp(child ? L"KeyboardLighting.exe" : btg, NULL, NULL));
+            CHECK(g_openRequest.active && queuedWindow);
+            if (owner == 1) foreground = pending;
+            if (owner == 2) {
+                HWND dialog = Window(2, L"Dialog", 11, TRUE, FALSE);
+                dialog->owner = pending; pending->popup = dialog;
+                dialog->bounds = (RECT){5000, 200, 5400, 500}; foreground = dialog;
+            }
+            int posts = revealPosts, shows = showCalls, positions = positionCalls, focuses = focusCalls;
+            inputTick++;
+            DeliverReveal(); HubPollOpen();
+            CHECK(!g_openRequest.active && !queuedWindow && childShows == 0);
+            CHECK(revealPosts == posts && showCalls == shows && positionCalls == positions && focusCalls == focuses);
+            CHECK(launchCalls == 0);
+        }
+    }
 
     Reset("Notes Open requests an owning-UI reveal instead of only foreign show calls");
     HWND notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, TRUE);
@@ -562,12 +763,17 @@ int main(void) {
         DeliverReveal(); CHECK(childShows == 0 && !guard->visible);
         HubPollOpen(); DeliverReveal(); CHECK(childShows == 1 && foreground == guard);
 
-        Reset("ordinary pointer activity can retry while the Hub still owns foreground");
+        Reset("only a new explicit Guard/Prism Open may renew input; other app policy is unchanged");
         guard = Window(1, testClass, 11, FALSE, FALSE);
         EnableChildReveal(guard); applyShow = canFocus = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL)); inputTick++;
         DeliverReveal(); CHECK(childShows == 0 && g_openRequest.active);
-        HubPollOpen(); DeliverReveal(); CHECK(childShows == 1 && foreground == guard);
+        HubPollOpen();
+        if (child < 2) {
+            CHECK(!g_openRequest.active && !queuedWindow && childShows == 0 && foreground != guard);
+            CHECK(HubOpenApp(testImage, NULL, NULL));
+        }
+        DeliverReveal(); CHECK(childShows == 1 && foreground == guard);
 
         Reset("reveal freshness is DWORD-wrap-safe");
         tick = UINT32_MAX - 50ULL;
@@ -589,7 +795,9 @@ int main(void) {
         guard = Window(1, testClass, 11, FALSE, FALSE);
         EnableChildReveal(guard); inputOk = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL));
-        CHECK(revealPosts == 0 && foreground == guard && launchCalls == 0);
+        CHECK(revealPosts == 0 && launchCalls == 0);
+        if (child < 2) CHECK(!g_openRequest.active && foreground != guard && showCalls == 0 && focusCalls == 0);
+        else CHECK(foreground == guard);
 
         Reset("failed per-window admission keeps legacy reveal without a wider permission fallback");
         guard = Window(1, testClass, 11, FALSE, FALSE);
@@ -607,11 +815,13 @@ int main(void) {
         tick += HUB_OPEN_TIMEOUT_MS; HubPollOpen();
         CHECK(!g_openRequest.active && !guard->visible && childShows == 0 && launchCalls == 0 && filterCalls == 1);
 
-        Reset("blocked private post retains the normal legacy reveal");
+        Reset("blocked private post cannot echo through an unguarded current Guard/Prism route");
         guard = Window(1, testClass, 11, FALSE, FALSE);
         EnableChildReveal(guard); postOk = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL));
-        CHECK(foreground == guard && revealPosts == 1 && childShows == 0 && !queuedWindow);
+        CHECK(revealPosts == 1 && childShows == 0 && !queuedWindow);
+        if (child < 2) CHECK(foreground != guard && showCalls == 0 && positionCalls == 0 && focusCalls == 0);
+        else CHECK(foreground == guard);
 
     }
 

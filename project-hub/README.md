@@ -4,6 +4,19 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Guard/Prism fresh-input focus handoff (2.8.80)
+
+With the matching Guard and Prism updates, a pending Open retains its original
+input and yields to newer input even before Windows changes foreground. Known
+current receivers use only their guarded owning-UI request: no parallel foreign
+async show/position/focus and no direct duplicate's later event/`show.flag` echo.
+A rejected current post never authorizes those unguarded fallbacks. Older apps
+retain compatibility. No restart/second process or capture launcher/remap/hook/
+policy workaround is introduced; hardware, startup, manifests and other apps'
+accepted launch/consent behavior are unchanged. **Pilot UAC remains good;
+physical PrintScreen remains OPEN**, not certified by the source regression.
+[Repair and evidence boundary](../.agent/runbooks/test-windows-snipping.md).
+
 ## Optional protected Pilot opening (2.8.79)
 
 **Settings > DNS Pilot > Protected Pilot opening...** offers explicit approval,

@@ -629,6 +629,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        SuiteClearWindowReveal(hwnd);
         ReleaseBluetoothGuardEmblem();
         EnterCriticalSection(&g_lock);
         g_suspendAutoConnect = TRUE;
@@ -692,8 +693,12 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
             DWORD pid = 0;
             if (running) GetWindowThreadProcessId(running, &pid);
             if (pid) AllowSetForegroundWindow(pid);
-            HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
-            if (ev) { SetEvent(ev); CloseHandle(ev); }
+            /* A current receiver owns one fresh show-only request. Keep the
+               event only for older windows; never echo a rejected post. */
+            if (!SuiteTryGuardedWindowReveal(running)) {
+                HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
+                if (ev) { SetEvent(ev); CloseHandle(ev); }
+            }
         }
         if (hMutex) CloseHandle(hMutex);
         return 0;

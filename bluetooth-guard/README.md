@@ -30,6 +30,17 @@ unchanged. A deterministic second-thread lock probe fails the old poll and
 passes the correction. This does not certify native responsiveness or every
 possible hang. No additional owner logs are requested for this source repair.
 
+### Fresh-input handoff (Hub 2.8.80 + matching Guard update)
+
+Pending Guard Open now yields to any newer input, even before Windows changes
+foreground. Hub uses one guarded owning-UI request, not a parallel foreign
+async reveal. Direct duplicate Open also uses one guarded request without a
+later event echo. A failed current post never triggers an unguarded fallback;
+older receivers retain compatibility. Placement/modal behavior, Bluetooth
+profiles/actions, manifest and startup choices are unchanged. This fixes a
+reproducible source focus-handoff flaw, **not proven physical PrintScreen or
+Snipping Tool compatibility**. [Evidence and limits](../.agent/runbooks/test-windows-snipping.md).
+
 ## Devices and decisions
 
 The native app requests authenticated, remembered and connected Windows

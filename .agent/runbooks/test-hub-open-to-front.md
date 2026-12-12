@@ -11,6 +11,28 @@ Optional protected Pilot is delivered; unobserved task/setup/route cases are
 not acceptance inferred from CI. No new owner test/log request or diagnosis
 prerequisite is added. Capture work is now next, not another Pilot UAC repair.
 
+## Guard/Prism fresh-input handoff - 2.8.80
+
+The current change is a focus-handoff repair: a pending Guard/Prism Open must
+not adopt newer input while Hub or that app still owns foreground. A controlled
+production regression fails that old policy. These two apps now retain the
+original input snapshot, cancel on newer/unavailable input and allow only a new
+explicit Open to renew it; other apps' accepted launch/consent behavior stays.
+
+Updated Guard/Prism windows advertise guarded owning-UI routing only after the
+existing show-only admission succeeds, and clear it on destroy. For a known
+current receiver, Hub never also queues foreign async show/position/focus, and
+a native duplicate never leaves a second event/flag reveal. A failed/current
+post does not authorize those fallback paths. Older windows retain compatibility;
+the property is not authentication and legacy callers are not freshness-proven.
+Existing modal/maximized/offscreen rules, one-second/current-input receivers,
+bounded retries, no-duplicate/stop-and-prove gates and hardware paths stay.
+
+All three matching apps need this update to use the guarded handoff. This is
+not a claim of physical PrintScreen compatibility or the owner's capture cause.
+No capture launcher/remap/hook/policy/elevation workaround, no new owner test/log
+request, and no Pilot UAC retest. [Full boundary](test-windows-snipping.md).
+
 Hub 2.8.79 adds an optional, separately approved protected Pilot route:
 [setup, validation and remaining UAC boundary](test-protected-pilot.md).
 Existing windows/mutexes/processes are checked first; a protected cold Open

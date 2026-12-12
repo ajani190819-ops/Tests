@@ -21,13 +21,87 @@ not a proven capture cause or observation of the installed tokens**. Neither
 app has a production capture-exclusion/input-hook/blocking call in the reviewed
 native sources; unhandled main messages go to DefWindowProcW. This does not
 certify dependencies, installed processes, the exact failed stage or Windows.
-No application code, privilege contract or EXE changes in this status follow-up.
+That earlier status-only follow-up changed no app code or EXE. The 2.8.80
+focus-handoff repair below changes limited Open routing, not privilege contracts.
 
 **Next:** Guard/Prism foreground capture investigation, not another Pilot UAC
 repair. No global/per-window capture message allowance, Snipping launcher,
 input injection/hook, alternate chord/remap, security weakening or elevated
 capture helper is substituted. Guard security refusals still stop testing.
 Existing proof below is historical software evidence, not this failure's fix.
+
+## Guard/Prism focus-handoff repair - Hub 2.8.80
+
+This is a **focus-handoff repair, not physical PrintScreen acceptance**. A
+production-C regression fails the previous implementation: after newer input,
+Hub can keep an old Guard/Prism Open alive while Hub or the target process still
+owns foreground, then post again using the newer input. This is a demonstrated
+source flaw, not a reproduction or diagnosis of the owner's screenshot failure.
+
+- Pending Guard/Prism Open now retains its original last-input snapshot. Any
+  newer input cancels it even before foreground changes; an unavailable snapshot
+  fails closed. A new explicit Open renews intent. Other apps' launch/consent
+  policy, including the accepted Pilot path, is unchanged.
+- Guard/Prism advertise a per-window routing property only after admitting the
+  existing show-only message. This is capability discovery, **not sender
+  authentication**. Admission remains one registered message, never commands or
+  a process-wide filter. The existing one-second/current-input receiver check
+  still runs before show, movement or focus; the property is removed on destroy.
+- For an advertised receiver, Hub posts with the original Open input and uses
+  only the owning-UI route. It does not also queue foreign asynchronous show/
+  position/focus operations. A failed post is not permission to use that
+  unguarded fallback; retries remain bounded and stop on newer input.
+- A direct native duplicate Open sends one fresh owning-UI request to an
+  advertised receiver, without also leaving a compatibility event or `show.flag`
+  for a later timer. Failed/expired/rejected current posts never echo through
+  those paths. Older receivers retain the existing event/file/async routes;
+  legacy callers and pre-existing flags are not retroactively freshness-proven.
+- No PrintScreen handler, alternate chord, remap, capture launcher, hook/input
+  injection, Windows policy/preference change or elevated capturer is added.
+  Manifests, UAC/startup choices, Bluetooth profiles/actions and Prism's HID,
+  engine/input/pacing/exclusive-lock paths are unchanged. Pilot UAC remains good.
+
+The native regression executes the production Hub/child helpers plus exact
+WM_CREATE, duplicate-launch branches and legacy poll bodies with Win32 I/O
+substituted. It covers both apps, main/modal/Hub foreground, newer/unreadable
+input, send-time races, stale/wrapped packets, rejected posts, no delayed signal,
+property/admission failure and older-build compatibility. These are deterministic
+software checks, not Windows focus policy or an actual physical key/capture test.
+
+### Completed software verification - 2.8.80
+
+- All eight forced Windows cross-builds pass. Only Hub, Guard and Prism EXEs
+  change; the other five EXEs, all manifests, Pilot/Notes/Audio/Weather/AppReview
+  trees, batch files and dedicated Guard/Prism hardware/engine files stay identical.
+- Full uncached repository checks pass in both optional-dependency states;
+  49 focused Windows-app methods and nine owner-handoff methods pass. The
+  production activation/creation/duplicate/poll replay also passes ASan+UBSan
+  with leak checks. All native window/input/device I/O there is substituted.
+- The scoped campaign detects **36/36**; the full campaign detects
+  **2058/2058**, zero survivors, stale entries, mutation/gate errors or skips.
+  All **657** clean gate tests pass before and after. One worker, no verdict or
+  compiler-artifact cache; 2083.149 seconds for the full campaign.
+- All 2027 prior IDs/order remain: 2022 definitions are unchanged, five migrate
+  their admission/dependency needles while preserving their original fault,
+  and 31 guarded-handoff regressions are added. All **491** frozen candidate
+  payload hashes restore exactly, and ten unrelated/protected file hashes stay.
+  Required build/check gates pass again after restoration. Later documentation
+  records these results; the release marker remains the delivery authority.
+- The before-repair production replay fails at runtime when newer input arrives
+  before Hub/child foreground changes. This establishes that source flaw only,
+  not installed focus policy, current integrity, capture modes or the owner's
+  exact failure. No physical PrintScreen or ordinary-tool pass is claimed.
+
+| Changed artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| project-hub/ProjectHub.exe | 1155584 | `a38f4c7a6f872f586a47599fef82c1113ff9031575a9853fd94fc3b8083c4ac0` |
+| bluetooth-guard/BluetoothGuard.exe | 197632 | `4aab1cbd35fde2379b299c82a08285938dd16ee24740feb7488971cf13044cce` |
+| keyboard-lighting/KeyboardLighting.exe | 664576 | `68f5e87fb8c18f06fee09b3ab55bfa3789087318e4f7f0583db1121831717695` |
+
+**Physical PrintScreen remains OPEN.** Ordinary Snipping Tool invocation and
+normal screenshot/full-screen/recording over main and harmless modal windows
+still need real Windows evidence. No new logs, owner diagnosis or repeat Pilot
+UAC test is requested. The maintainer plan below remains the acceptance plan.
 
 ## Owner scope and current result
 
@@ -40,7 +114,8 @@ PrintScreen button itself must open the ordinary tool; another chord is not a
 substitute. Failing stage and independently affected modes remain unestablished.
 Do not narrow the report to a hotkey, black-image or overlay diagnosis.
 
-The only product change here is **reserved-shortcut hardening in Lighting**.
+The earlier product change was **reserved-shortcut hardening in Lighting**;
+2.8.80 separately repairs the focus handoff above.
 Its configurable `presets.ini` `[Keys]` Up/Down bindings cannot claim any Print
 Screen combination or Win+Shift+S / Win+Shift+R, including extra modifiers and
 MOD_NOREPEAT. A requested reserved binding short-circuits before RegisterHotKey
@@ -61,8 +136,10 @@ until native ordinary-tool evidence exists; a successful build/test is not it.
   caller. Raw input does not use NOLEGACY/CAPTUREMOUSE. Lighting registers with
   INPUTSINK and forwards WM_INPUT to DefWindowProcW. These are scoped source
   facts, not an audit of every dependency or the owner's running processes.
-- Hub's deferred Open-to-front path is bounded to ten seconds, cancels on newer
-  user intent, uses HWND_TOP (not TOPMOST), and targets the active modal popup.
+- Hub's deferred Open-to-front path is bounded to ten seconds, uses HWND_TOP
+  (not TOPMOST), and targets the active modal popup. The 2.8.80 repair makes
+  Guard/Prism cancellation honor newer input even before foreground changes,
+  retaining the other apps' accepted launch/consent policy.
   Lighting's OSD is TOPMOST but NOACTIVATE; microphone polling does not repeatedly
   foreground its dialog. This is not a universal runtime focus proof.
 - Current source since the 2.8.77 per-user repair: Guard/DNS manifests still

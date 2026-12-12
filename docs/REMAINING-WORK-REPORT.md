@@ -7,6 +7,38 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
+## Current software follow-up - Guard/Prism focus handoff (2.8.80)
+
+A deterministic regression established an old-Open flaw: Hub could accept newer
+input while Hub/the target still owned foreground and reauthorize another reveal.
+Guard/Prism now cancel that pending request before any retry on newer/unreadable
+input. An advertised current receiver owns one guarded UI reveal, carrying the
+original Open input; no parallel foreign asynchronous reveal is queued. Native
+duplicate Open uses that route without also leaving a delayed event/`show.flag`.
+Older receivers retain compatibility; the per-window property is routing, not
+sender authentication. Rejected current posts do not trigger unguarded fallback,
+restart or second launch. A fresh explicit Open can renew the request.
+
+Only Hub, Guard and Prism source/EXEs need this software update. Pilot and other
+apps' launch/consent behavior, all manifests, startup preferences, Bluetooth
+profiles/actions and Prism hardware/engine/input code remain unchanged.
+**Pilot UAC stays owner-reported good. Physical PrintScreen remains OPEN**:
+this source repair is not proof of the reported failure's cause, installed tokens,
+ordinary Snipping Tool invocation or completed screenshot/full-screen/recording.
+Accordingly, no new capture fix is claimed without that native evidence, and no
+new owner log/diagnosis gate or alternate capturer/remap/policy workaround is introduced.
+[Repair, production regression and limits](../.agent/runbooks/test-windows-snipping.md#guardprism-focus-handoff-repair---hub-2880).
+
+**Software verification:** all eight forced Windows cross-builds and uncached
+checks in both dependency states pass; 58 focused methods and the production
+activation replay under ASan/UBSan/leak checks pass. The scoped campaign detects
+36/36 and the full campaign **2058/2058**, with zero survivors/stale/errors/skips;
+657 clean tests before/after and all491 frozen candidate files restore exactly.
+All2027 previous IDs/order remain (2022 unchanged/five retargeted), plus31 new
+regressions. Only Hub/Guard/Prism EXEs change; five others and ten protected/
+unrelated files are unchanged. This is software evidence, not native capture
+acceptance. [Exact evidence and artifact hashes](../.agent/runbooks/test-windows-snipping.md#completed-software-verification---2880).
+
 ## Latest owner update - Pilot UAC accepted; Guard/Prism capture next
 
 **Pilot UAC owner-reported good.** Do not reopen that accepted current-use
@@ -25,8 +57,8 @@ No new logs or owner diagnosis are required.
 Focused source review checked those apps' message loops, hotkey/raw-input,
 show/reveal, modal and privilege paths. Both can have administrative UI, but
 that is an unconfirmed lead, not a diagnosed capture cause or observed installed
-token. No production code/EXE changed in this status follow-up and **no new
-capture fix is claimed**. [Current scope and evidence limits](../.agent/runbooks/test-windows-snipping.md).
+token. That preceding status-only follow-up changed no production code/EXE;
+the current focus-handoff repair above does not establish capture acceptance. [Current scope and evidence limits](../.agent/runbooks/test-windows-snipping.md).
 
 ## Published optional protected Pilot (2.8.79; other acceptance cases OPEN)
 

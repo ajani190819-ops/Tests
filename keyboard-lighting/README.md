@@ -268,6 +268,18 @@ connected/partial or maximized placement alone. The Hub no longer counts an
 offscreen active window as completed Open. This source regression is not proof
 that the owner's window was offscreen. See the [Open record](../.agent/runbooks/test-hub-open-to-front.md).
 
+### Fresh-input handoff (Hub 2.8.80 + matching Prism update)
+
+A pending Prism Open now stops on newer/unavailable input even while Hub/Prism
+still owns foreground. Advertised current receivers use one guarded owning-UI
+request carrying the original Open input, with no parallel foreign async reveal.
+A direct duplicate no longer also leaves a delayed `show.flag`/event; a rejected
+current post does not echo through a fallback timer. Older receivers retain
+compatibility. Hardware/engine/input, settings, startup and privilege contracts
+are unchanged. This is a reproducible source focus-handoff repair, **not proof
+that physical PrintScreen/ordinary Snipping Tool now works**.
+[Scope and verification limits](../.agent/runbooks/test-windows-snipping.md).
+
 ## Scrolling-gradient cadence
 
 Use **Target updates / second** in the native panel's motion card (scroll if

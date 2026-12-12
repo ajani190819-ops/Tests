@@ -6,11 +6,11 @@
 
 ## project-hub/src/project_hub.c
 
-- L344  f GetWinDpi
-- L359  f S
-- L361  f ApplyModernWindowFrame
-- L380  f RebuildFontsAndIcons
-- globals: g_hInst (L249), g_hwnd (L250), g_fontHero (L251), g_fontSub (L252), g_fontTitle (L253), g_fontBody (L254), g_fontBtn (L255), g_fontBadge (L256), g_appIcon (L257), g_hdrEmblem (L258), g_cardIcons (L259), g_showEvent (L260), g_hMutex (L261), g_trayHostEvent (L262), g_hubNid (L263), g_hubTrayVisible (L264), g_hubQuitting (L265), g_hubSeenAgentWait (L266), g_hubSeenRainAlert (L267), g_cs (L268), g_topBtns (L270), g_rcEmblem (L277), g_cards (L279), g_cardCount (L280), g_dynIdx (L281), g_hoverId (L282), g_scrollY (L283), g_maxScrollY (L284), g_exePath (L286), g_exeDir (L287), g_localApp (L288), g_probeRef (L292), g_roamApp (L293), g_suiteDir (L294), g_hubCfgDir (L295), g_btgDir (L296), g_btgExtraExe (L297), g_kblDir (L298), g_dnsDir (L299), g_notesDir (L300), g_audioSwitcherDir (L301), g_modsDir (L302), g_orcaBatDir (L303), g_suiteHubExe (L311), g_mirrorDirs (L312), g_mirrorCount (L313), g_activeBranch (L316), g_branchMenuNames (L317), g_branchMenuN (L318), g_branchPromptOut (L319), g_autoBranchLastCheck (L322), g_autoBranchRetryDelay (L323), g_remHubVer (L324), g_remWaveVer (L325), g_remInfillVer (L326), g_remHudName (L327), g_remHudPath (L328), g_remHudSize (L329), g_statusMsg (L330), g_progressVal (L331), g_hubUpdAvail (L332), g_taskQueue (L335), g_qHead (L336), g_qTail (L337), g_qSem (L338), g_running (L339)
+- L345  f GetWinDpi
+- L360  f S
+- L362  f ApplyModernWindowFrame
+- L381  f RebuildFontsAndIcons
+- globals: g_hInst (L250), g_hwnd (L251), g_fontHero (L252), g_fontSub (L253), g_fontTitle (L254), g_fontBody (L255), g_fontBtn (L256), g_fontBadge (L257), g_appIcon (L258), g_hdrEmblem (L259), g_cardIcons (L260), g_showEvent (L261), g_hMutex (L262), g_trayHostEvent (L263), g_hubNid (L264), g_hubTrayVisible (L265), g_hubQuitting (L266), g_hubSeenAgentWait (L267), g_hubSeenRainAlert (L268), g_cs (L269), g_topBtns (L271), g_rcEmblem (L278), g_cards (L280), g_cardCount (L281), g_dynIdx (L282), g_hoverId (L283), g_scrollY (L284), g_maxScrollY (L285), g_exePath (L287), g_exeDir (L288), g_localApp (L289), g_probeRef (L293), g_roamApp (L294), g_suiteDir (L295), g_hubCfgDir (L296), g_btgDir (L297), g_btgExtraExe (L298), g_kblDir (L299), g_dnsDir (L300), g_notesDir (L301), g_audioSwitcherDir (L302), g_modsDir (L303), g_orcaBatDir (L304), g_suiteHubExe (L312), g_mirrorDirs (L313), g_mirrorCount (L314), g_activeBranch (L317), g_branchMenuNames (L318), g_branchMenuN (L319), g_branchPromptOut (L320), g_autoBranchLastCheck (L323), g_autoBranchRetryDelay (L324), g_remHubVer (L325), g_remWaveVer (L326), g_remInfillVer (L327), g_remHudName (L328), g_remHudPath (L329), g_remHudSize (L330), g_statusMsg (L331), g_progressVal (L332), g_hubUpdAvail (L333), g_taskQueue (L336), g_qHead (L337), g_qTail (L338), g_qSem (L339), g_running (L340)
 
 ## project-hub/src/parts/app_activation.c
 
@@ -18,11 +18,12 @@
 - L51  f HubOpenContainsPid
 - L71  f HubCancelOpen
 - L77  f HubBeginOpen
-- L98  f HubRevealWindow  — Use async show/position calls so a hung foreign UI cannot hang the Hub.
-- L129  f HubOpenMayTakeForeground
-- L140  f HubPollOpen
-- L205  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
-- L235  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
+- L94  f HubOpenIsGuardOrLighting
+- L104  f HubRevealWindow  — Use async show/position calls so a hung foreign UI cannot hang the Hub.
+- L143  f HubOpenMayTakeForeground
+- L163  f HubPollOpen
+- L228  f HubReportOpenFailure  — A failed explicit launch must retain Windows' actual reason.
+- L258  f HubOpenApp  — TRUE means the click was handled, including a launch error or a running app
 - globals: g_openIdentities (L15), g_openRequest (L39), g_openSerial (L40)
 
 ## project-hub/src/parts/branch_picker_entry.c
@@ -370,8 +371,8 @@
 
 ## bluetooth-guard/src/bluetooth_guard.c
 
-- L227  f ArmFastBurstWindow
-- globals: g_hwnd (L188), g_appIcon (L189), g_devNotifyIface (L190), g_devNotifyRadio (L191), g_radioNotifyHandle (L192), g_nid (L193), g_trayVisible (L194), g_quitting (L195), g_guardOn (L196), g_autostart (L197), g_autostartExplicit (L198), g_radioOn (L199), g_suspendAutoConnect (L200), g_trayHinted (L201), g_showEvent (L202), g_lock (L203), g_devices (L205), g_devCount (L206), g_trayDeviceAddresses (L207), g_trayMenuTracking (L208), g_hits (L210), g_hitCount (L211), g_hoverIdx (L212), g_scrollY (L213), g_contentH (L214), g_fastBurstUntil (L216), g_manualGraceUntil (L217)
+- L228  f ArmFastBurstWindow
+- globals: g_hwnd (L189), g_appIcon (L190), g_devNotifyIface (L191), g_devNotifyRadio (L192), g_radioNotifyHandle (L193), g_nid (L194), g_trayVisible (L195), g_quitting (L196), g_guardOn (L197), g_autostart (L198), g_autostartExplicit (L199), g_radioOn (L200), g_suspendAutoConnect (L201), g_trayHinted (L202), g_showEvent (L203), g_lock (L204), g_devices (L206), g_devCount (L207), g_trayDeviceAddresses (L208), g_trayMenuTracking (L209), g_hits (L211), g_hitCount (L212), g_hoverIdx (L213), g_scrollY (L214), g_contentH (L215), g_fastBurstUntil (L217), g_manualGraceUntil (L218)
 
 ## bluetooth-guard/src/parts/audio_endpoints.c
 
@@ -470,7 +471,7 @@
 
 - L3  f RevealPanel
 - L13  f EnableHubPanelReveal
-- L20  f HandleHubPanelReveal
+- L21  f HandleHubPanelReveal
 
 ## bluetooth-guard/src/parts/window_entry.c
 
@@ -484,20 +485,20 @@
 
 ## keyboard-lighting/src/keyboard_lighting.c
 
-- L277  f GetWinDpi
-- L292  f S
-- L294  f ApplyModernWindowFrame
-- L312  f FileExistsW
-- L317  f EnsureDirTree
-- L332  f CheckIsAdmin
-- L344  f ReadFileUtf8
-- L360  f WriteAtomicUtf8
-- L377  f ParseHexColor
-- L386  f FormatHexColor
-- L390  f FindEffectIndex
-- L400  f CurGroup
-- L404  f InitDefaultCfg
-- globals: g_hwnd (L203), g_appIcon (L204), g_nid (L205), g_trayVisible (L206), g_showEvent (L207), g_engineProc (L208), g_enginePid (L209), g_isAdmin (L210), g_autostart (L211), g_wantOff (L212), g_quitting (L213), g_trayHinted (L214), g_downloading (L215), g_cfg (L217), g_tab (L218), g_hits (L219), g_hitCount (L220), g_hoverIdx (L221), g_dragKind (L222), g_dragIdx (L223), g_dragRect (L224), g_scrollY (L225), g_contentH (L226), g_applyPending (L227), g_applyAtTick (L228), g_liveCols (L231), g_liveKbdN (L232), g_liveBarN (L233), g_hasLiveFrame (L234), g_lastFrameTick (L235), g_toastText (L238), g_toastAt (L239), g_lastFnPoll (L240), g_exePath (L243), g_exeDir (L244), g_cfgDir (L245), g_panelPath (L246), g_themePath (L247), g_livePath (L248), g_framePath (L249), g_layoutPath (L250), g_sensorPath (L251), g_sensorText (L252), g_sensorLight (L253), g_sensorCamera (L254), g_sensorActivity (L255), g_aliveTrace (L256), g_aliveTraceLive (L257), g_faceTrace (L258), g_faceTraceLive (L259), g_lockPath (L261), g_showPath (L262), g_engPidPath (L263), g_stopPath (L264), g_brightUpPath (L265), g_brightDownPath (L266), g_holdModePath (L267), g_hubTogglePath (L268), g_hubExitPath (L269), g_engineScript (L270), g_zonesBat (L271), g_statusText (L272)
+- L278  f GetWinDpi
+- L293  f S
+- L295  f ApplyModernWindowFrame
+- L313  f FileExistsW
+- L318  f EnsureDirTree
+- L333  f CheckIsAdmin
+- L345  f ReadFileUtf8
+- L361  f WriteAtomicUtf8
+- L378  f ParseHexColor
+- L387  f FormatHexColor
+- L391  f FindEffectIndex
+- L401  f CurGroup
+- L405  f InitDefaultCfg
+- globals: g_hwnd (L204), g_appIcon (L205), g_nid (L206), g_trayVisible (L207), g_showEvent (L208), g_engineProc (L209), g_enginePid (L210), g_isAdmin (L211), g_autostart (L212), g_wantOff (L213), g_quitting (L214), g_trayHinted (L215), g_downloading (L216), g_cfg (L218), g_tab (L219), g_hits (L220), g_hitCount (L221), g_hoverIdx (L222), g_dragKind (L223), g_dragIdx (L224), g_dragRect (L225), g_scrollY (L226), g_contentH (L227), g_applyPending (L228), g_applyAtTick (L229), g_liveCols (L232), g_liveKbdN (L233), g_liveBarN (L234), g_hasLiveFrame (L235), g_lastFrameTick (L236), g_toastText (L239), g_toastAt (L240), g_lastFnPoll (L241), g_exePath (L244), g_exeDir (L245), g_cfgDir (L246), g_panelPath (L247), g_themePath (L248), g_livePath (L249), g_framePath (L250), g_layoutPath (L251), g_sensorPath (L252), g_sensorText (L253), g_sensorLight (L254), g_sensorCamera (L255), g_sensorActivity (L256), g_aliveTrace (L257), g_aliveTraceLive (L258), g_faceTrace (L259), g_faceTraceLive (L260), g_lockPath (L262), g_showPath (L263), g_engPidPath (L264), g_stopPath (L265), g_brightUpPath (L266), g_brightDownPath (L267), g_holdModePath (L268), g_hubTogglePath (L269), g_hubExitPath (L270), g_engineScript (L271), g_zonesBat (L272), g_statusText (L273)
 
 ## keyboard-lighting/src/parts/alive_controls.c
 
@@ -696,7 +697,7 @@
 - L257  f ApplyHubLightingToggle
 - L263  f ApplyHubExit
 - L270  f ShowTrayContextMenu
-- L589  f InitKblPaths
+- L590  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
@@ -711,7 +712,7 @@
 - L4  f RecoverLightingWindowPosition
 - L23  f RevealLightingPanel
 - L34  f EnableHubLightingReveal
-- L41  f HandleHubLightingReveal
+- L42  f HandleHubLightingReveal
 
 ## dns-pilot/src/dns_pilot.c
 
@@ -1345,11 +1346,11 @@
 
 ## tools/build_windows.py
 
-- L66  f zig_version
-- L71  f target_key
-- L92  f ensure_zig_python
-- L108  f build_target
-- L144  f main
+- L69  f zig_version
+- L74  f target_key
+- L95  f ensure_zig_python
+- L111  f build_target
+- L147  f main
 
 ## tools/bump_version.py
 
@@ -1681,31 +1682,31 @@
 - L5517  f AudioSwitcherSessionSweepTests
 - L5658  f LightingInputTests
 - L5746  f AppOpenFocusTests
-- L6067  f HubLongevityTests
-- L6131  f HubGroupedEntriesTests
-- L6252  f BluetoothAudioEndpointTests
-- L6319  f BluetoothPanelTests
-- L6433  f RadarWindowsLocationTests
-- L6592  f SuiteEmblemRendererTests
-- L6703  f SafetyMutationPropertyTests
-- L6807  f GuardSecurityReportTests
-- L6979  f PublicNameRolloutTests
-- L7122  f LightingStateTests
-- L7322  f LightingColourTests
-- L7455  f LightingReportTests
-- L7542  f LightingMotionTests
-- L7621  f LightingUpdateUiTests
-- L7681  f LightingCadenceTests
-- L7789  f LightingAliveTests
-- L8178  f LightingAliveTraceTests
-- L8313  f LightingAlivePolicyTests
-- L8743  f LightingPlaybackTests
-- L8883  f LightingDeviceReleaseTests
-- L8988  f LightingHeadTrackingTests
-- L9168  f LightingColourLibraryTests
-- L9271  f LightingOutputBalanceTests
-- L9360  f LightingMicrophoneCapabilityTests
-- L9439  f LightingCaptureShortcutTests
+- L6117  f HubLongevityTests
+- L6181  f HubGroupedEntriesTests
+- L6302  f BluetoothAudioEndpointTests
+- L6369  f BluetoothPanelTests
+- L6490  f RadarWindowsLocationTests
+- L6649  f SuiteEmblemRendererTests
+- L6760  f SafetyMutationPropertyTests
+- L6864  f GuardSecurityReportTests
+- L7036  f PublicNameRolloutTests
+- L7179  f LightingStateTests
+- L7379  f LightingColourTests
+- L7512  f LightingReportTests
+- L7599  f LightingMotionTests
+- L7678  f LightingUpdateUiTests
+- L7738  f LightingCadenceTests
+- L7846  f LightingAliveTests
+- L8235  f LightingAliveTraceTests
+- L8370  f LightingAlivePolicyTests
+- L8800  f LightingPlaybackTests
+- L8940  f LightingDeviceReleaseTests
+- L9045  f LightingHeadTrackingTests
+- L9225  f LightingColourLibraryTests
+- L9328  f LightingOutputBalanceTests
+- L9417  f LightingMicrophoneCapabilityTests
+- L9496  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

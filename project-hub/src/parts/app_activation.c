@@ -91,6 +91,12 @@ static void HubBeginOpen(const wchar_t *imagePath, const HubAppIdentity *identit
     SetTimer(g_hwnd, HUB_OPEN_TIMER, 100, NULL);
 }
 
+static BOOL HubOpenIsGuardOrLighting(void) {
+    return g_openRequest.identity &&
+           (!_wcsicmp(g_openRequest.identity->exeName, L"BluetoothGuard.exe") ||
+            !_wcsicmp(g_openRequest.identity->exeName, L"KeyboardLighting.exe"));
+}
+
 /* Use async show/position calls so a hung foreign UI cannot hang the Hub.
  * SW_SHOW preserves a maximized window; SW_RESTORE is only for minimized ones.
  * Never use HWND_TOPMOST, synthetic input, or a global foreground-lock change.
@@ -99,6 +105,14 @@ static void HubRevealWindow(HWND app) {
     DWORD pid = 0;
     GetWindowThreadProcessId(app, &pid);
     if (pid) AllowSetForegroundWindow(pid);
+    /* Updated Guard/Lighting receivers advertise one guarded owning-UI path.
+       Do not also queue foreign ShowWindowAsync/SetWindowPos operations that
+       cannot reject newer input, even when the private post fails. */
+    if (HubOpenIsGuardOrLighting() && SuiteWindowRevealReady(app)) {
+        if (g_openRequest.haveInputTick)
+            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);
+        return;
+    }
     /* Guard and Lighting keep their elevation contracts. Ask their own UI
        to reveal itself through the single show-only message permitted across
        UIPI. Keep the async route for older builds and other native apps. */
@@ -127,6 +141,15 @@ static void HubRevealWindow(HWND app) {
 }
 
 static BOOL HubOpenMayTakeForeground(void) {
+    /* New input (including PrintScreen before its overlay owns foreground)
+       revokes a pending Guard/Lighting Open even while Hub/the child still
+       owns foreground. Never refresh that old request with the newer input.
+       Keep the other apps' accepted launch/consent behavior unchanged. */
+    if (HubOpenIsGuardOrLighting()) {
+        LASTINPUTINFO input = { sizeof(input), 0 };
+        if (!g_openRequest.haveInputTick || !GetLastInputInfo(&input) ||
+            input.dwTime != g_openRequest.inputTick) return FALSE;
+    }
     HWND foreground = GetForegroundWindow();
     DWORD pid = 0;
     if (foreground) GetWindowThreadProcessId(foreground, &pid);
