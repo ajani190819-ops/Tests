@@ -1,5 +1,34 @@
 # Normal Windows Snipping Tool compatibility (OPEN)
 
+## Latest owner acceptance and focused failure
+
+**Pilot UAC owner-reported good.** This accepted issue is not reopened by the
+screenshot report. The owner reports partial screenshot improvement but names
+**Bluetooth Guard and Prism Lighting still failing**. Other working apps and the
+failing stage/modes remain unconfirmed; do not invent toolbar, black-image,
+clipboard, elevation or modal findings. This is not a suite-wide screenshot pass.
+Physical **PrintScreen itself** opening ordinary Windows Snipping Tool over a
+suite main window or harmless modal remains the acceptance requirement, with
+normal screenshot/full-screen/recording use, not a different shortcut or capturer.
+No new logs, preference changes or owner diagnosis are prerequisites.
+
+The focused source review rechecked Guard's main message loop, explicit show
+requests/auto-reset event and activation helper; Prism's main/modal dispatch,
+raw input/hotkeys, non-activating OSD, compatibility flag/event and reveal paths;
+and their current privilege contracts. Guard still requests administrator and
+Prism can elevate for HID. That common privilege boundary is a **hypothesis,
+not a proven capture cause or observation of the installed tokens**. Neither
+app has a production capture-exclusion/input-hook/blocking call in the reviewed
+native sources; unhandled main messages go to DefWindowProcW. This does not
+certify dependencies, installed processes, the exact failed stage or Windows.
+No application code, privilege contract or EXE changes in this status follow-up.
+
+**Next:** Guard/Prism foreground capture investigation, not another Pilot UAC
+repair. No global/per-window capture message allowance, Snipping launcher,
+input injection/hook, alternate chord/remap, security weakening or elevated
+capture helper is substituted. Guard security refusals still stop testing.
+Existing proof below is historical software evidence, not this failure's fix.
+
 ## Owner scope and current result
 
 The owner means the ordinary Windows Snipping Tool, including its screenshot,
@@ -95,7 +124,7 @@ modifier boundaries, short-circuit ordering, action IDs and exact safe fallbacks
 Run before a release:
 
 ```sh
-python3 -m unittest tests.test_windows_apps.LightingCaptureShortcutTests tests.test_windows_apps.LightingStateTests -v
+python3 tests/test_windows_apps.py LightingCaptureShortcutTests LightingStateTests -v
 python3 tools/agent_map.py
 python3 tools/build_windows.py
 python3 tools/check_all.py --no-cache

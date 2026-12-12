@@ -1,15 +1,16 @@
 # Owner status and verification reference — 20 retained IDs
 
-**Latest owner reports:** some apps do not open at all, naming Pilot; repeated
-administrator-consent prompts also remain current. APP-01 is reopened for
-Pilot, OPS-01 for UAC. Installed Pilot cause/build/path/route are unknown;
-publication/CI is not working-on-PC acceptance. Restricted protected setup is
-implemented for optional Pilot-only source; installed acceptance OPEN, with
-Guard/Lighting/legacy tasks unresolved. No owner log/diagnosis prerequisite.
+**Latest owner report:** **Pilot UAC owner-reported good**; do not reopen that
+accepted issue or ask for a repeat test. Screenshotting is only partly improved:
+**Bluetooth Guard and Prism Lighting still fail**. The failing stage/modes and
+other working app identities are unconfirmed, not a diagnosis or blanket pass.
+The earlier Pilot Open report is retained without certifying every launch route,
+setup/update/removal case or installed token. Guard/Lighting/legacy tasks remain
+unresolved; no suite-wide UAC claim. No owner log/diagnosis prerequisite.
 
 **Earlier approval retained:** Lighting Open and startup seemed fixed for
 current use. Record **owner-reported good**, not permanent/native certification. This supersedes the prior Lighting report of **nothing visible**
-happening; no new Guard outcome or installed-build identity is supplied. The
+happening; no new Guard Open/security outcome or installed-build identity is supplied. The
 historical affected Open apps were Bluetooth Guard and Keyboard Lighting.
 Kill/reopen and Lighting **Unfreeze** remain workarounds, not intended Open.
 No repeated logs/matrix or invented fixture/security/hardware/print evidence.
@@ -30,20 +31,22 @@ No repeated logs/matrix or invented fixture/security/hardware/print evidence.
   Next: supported processed-preview handoff; native preferred, separate viewer
   acceptable if needed. Series renumbering remains paused.
   ORCA-04/05 remain PARKED. [Scope](../../docs/ORCA-SETTINGS-SETUP.md).
-- **APP-01 CURRENT:** Pilot does not open; source startup/reveal correction,
-  installed acceptance OPEN. Lighting Open remains owner-reported good. The
-  historical offscreen regression is not the owner's diagnosed cause; no new
-  Guard-specific result or failure of every app is inferred. No log/test loop.
+- **APP-01 CURRENT:** prior Pilot Open report retained; startup/reveal source
+  delivered, unobserved launch routes unclaimed. Pilot UAC is now owner-reported
+  good, separate from the retained Lighting Open approval and new Guard/Prism
+  screenshot failure. The historical offscreen issue is not a diagnosed cause.
+  No new Guard Open/security outcome or failure of every app is inferred.
   See [`test-hub-open-to-front.md`](test-hub-open-to-front.md).
 - **APP-05 MONITOR / Owner-reported good:** startup currently working; preserve
   usable fallback icons and choices. The source-only delete/retry lead remains
   in [`test-hub-startup-tray.md`](test-hub-startup-tray.md), not new coding scope.
-- **OPS-01 CURRENT:** repeated UAC consent supersedes the earlier good report.
-  The 2.8.77 Notes/Audio/Weather per-user slice is published; Guard/DNS privileges
-  and Lighting conditional elevation stay. Optional protected Pilot source is
-  delivered; installed acceptance and legacy tasks remain OPEN. UAC stays
-  enabled; no writable-code task is adopted as protected approval.
-- **KBL-01 Owner-reported good:** Lighting generally fine; no separately executed
+- **OPS-01 CURRENT:** Pilot UAC owner-reported good; do not reopen it. The
+  per-user Notes/Audio/Weather slice and optional protected Pilot are delivered.
+  This is not a suite-wide UAC pass or certification of every setup/task/token
+  case. Guard/Lighting/legacy tasks remain unresolved. UAC stays enabled; no
+  writable-code task is adopted as protected approval.
+- **KBL-01 CURRENT / Owner-reported good general use:** Guard/Prism screenshot
+  failure is current. Lighting otherwise generally fine; no separately executed
   physical-hold test claimed; fresh `engine-6.log` received and fully scanned.
   No new `input-status.txt` or engine-log request; do not repeat that loop.
   See [`test-lighting-input.md`](test-lighting-input.md).
@@ -52,8 +55,9 @@ The older shorthand `2/3. kindarandom/ all` did not identify the UAC executable
 or historical Hub presence. The affected Open apps are now known; do not ask
 which apps again. No more log collection is the next action.
 
-Next: Pilot/Open + UAC -> physical PrintScreen/ordinary Snipping -> supported
-mic direction -> LEDs/Bar -> Balance/Steady -> Tray -> automatic slice preview.
+Next: Guard/Prism physical PrintScreen/ordinary Snipping -> supported mic
+direction -> LEDs/Bar -> Balance/Steady -> Tray -> automatic slice preview.
+Remaining Guard/Lighting UAC and legacy-task work stays OPEN, not Pilot UAC.
 Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
 
 The procedures below are retained **reference**, not a new request to retest
@@ -211,8 +215,9 @@ verification boundary: [`test-app-review.md`](test-app-review.md).
 
 ## Monitoring, evidence limits and parked work
 
-- **OPS-01:** repeated UAC consent is current; restricted protected Pilot source
-  is delivered, installed acceptance OPEN; Guard/Lighting/legacy tasks unresolved.
+- **OPS-01:** Pilot UAC is owner-reported good; do not reopen. Restricted
+  protected Pilot is delivered; unobserved installed cases remain OPEN and
+  Guard/Lighting/legacy tasks unresolved.
   No blanket elevation or policy change. The historical prompt
   identity is unknown, not a new collection request. Guard's earlier 225 case
   had no prompt; do not infer a shared cause or retry a blocked launch.
@@ -236,16 +241,16 @@ newly executed individual acceptance matrix or independently verified test.
 | Category | ID | Current owner status / next action |
 | --- | --- | --- |
 | Bluetooth | BT-01 | Owner-reported good; known wording finding not falsely marked fixed |
-| Hub/Windows | APP-01 | CURRENT: Pilot will not open; installed cause unknown. Owner-reported good: Lighting retained; no new Guard outcome or proof of offscreen cause |
+| Hub/Windows | APP-01 | CURRENT: prior Pilot Open report retained; unobserved routes unclaimed. Owner-reported good: Pilot UAC; Lighting retained; no new Guard Open/security outcome or proof of offscreen cause |
 | Hub/Windows | APP-02 | Owner-reported good; no new detailed soak claimed |
 | Hub/Windows | APP-03 | Owner-reported good: current layout/icons |
 | Hub/Windows | APP-04 | Owner-reported good; separate native kit still manual/unrun |
 | Hub/Windows | APP-05 | **MONITOR / Owner-reported good:** startup currently working; earlier one-icon report retained, no lasting startup fix claimed |
-| Hub/Windows | OPS-01 | CURRENT: repeated UAC consent; per-user slice published; restricted protected Pilot source delivered; installed acceptance OPEN; Guard/Lighting/legacy tasks unresolved; prior good report superseded |
+| Hub/Windows | OPS-01 | CURRENT: remaining privileged work. Pilot UAC owner-reported good; restricted protected Pilot source delivered; unobserved installed cases OPEN; Guard/Lighting/legacy tasks unresolved; no suite-wide UAC claim |
 | Weather | WX-01 | Owner-reported good: planner |
 | Weather | WX-02 | Owner-reported good: live map/desktop |
 | Weather | WX-03 | Owner-reported good: actual-position experience; no new measurement claimed |
-| Lighting | KBL-01 | Owner-reported good: Lighting generally fine; no separately executed physical-hold test or repeated log request |
+| Lighting | KBL-01 | Owner-reported good: general Lighting use; Bluetooth Guard and Prism Lighting still fail screenshots; no separately executed physical-hold test or repeated log request |
 | Spatial HUD | HUD-01 | Current experience owner-reported good; missing original methods not claimed restored |
 | Orca | ORCA-01 | Owner-reported good; no new configuration/export artifact claimed |
 | Orca | ORCA-02 | Owner-reported good; no independently documented print claimed |

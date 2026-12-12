@@ -22,8 +22,10 @@ requests task cleanup but does not claim atomic rollback. DNS-tool failures
 now propagate honestly and pause automatic actions visibly for this process;
 partial/late changes remain possible. No reset or new log request.
 
-This is source delivery, **not installed Pilot/UAC or physical PrintScreen
-acceptance**. Other administrative paths/legacy tasks remain open.
+**Pilot UAC is now owner-reported good.** This does not certify every setup,
+update/removal, task/token or Open route, nor other apps' UAC. Guard/Prism
+physical PrintScreen/screenshots still fail; no capture fix is claimed.
+Other administrative paths/legacy tasks remain open.
 [Boundary, setup and checks](../.agent/runbooks/test-protected-pilot.md).
 
 ## Prior Pilot Open/startup repair (2.8.78)

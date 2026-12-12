@@ -7,7 +7,28 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current follow-up - optional protected Pilot (2.8.79; acceptance OPEN)
+## Latest owner update - Pilot UAC accepted; Guard/Prism capture next
+
+**Pilot UAC owner-reported good.** Do not reopen that accepted current-use
+issue or request a repeat test. This does not identify every task/token/route
+or certify all setup/update/removal and DNS/foreground cases. Remaining
+Guard/Lighting/legacy elevated-task work is not a suite-wide UAC pass.
+
+The owner reports screenshotting is partly improved, but **Bluetooth Guard and
+Prism Lighting still fail**. Other working app identities and the failing
+stage/modes remain unconfirmed. Physical **PrintScreen itself** must open
+ordinary Windows Snipping Tool with suite main/modal foreground and support
+normal screenshots/full-screen/recording. No alternate chord, remap, capture
+launcher, input hook/injection, policy/preference workaround or elevated helper.
+No new logs or owner diagnosis are required.
+
+Focused source review checked those apps' message loops, hotkey/raw-input,
+show/reveal, modal and privilege paths. Both can have administrative UI, but
+that is an unconfirmed lead, not a diagnosed capture cause or observed installed
+token. No production code/EXE changed in this status follow-up and **no new
+capture fix is claimed**. [Current scope and evidence limits](../.agent/runbooks/test-windows-snipping.md).
+
+## Published optional protected Pilot (2.8.79; other acceptance cases OPEN)
 
 The approved restricted setup now has a **Pilot-only source implementation**:
 **Hub Settings > DNS Pilot > Protected Pilot opening...** offers explicit
@@ -26,7 +47,7 @@ operations cannot save or announce success; automatic changes pause visibly
 for that process. A timed-out OS tool can still finish later; there is no DNS
 rollback claim. Successful explicit manual apply clears the session pause.
 
-**Not complete:** installed Pilot/Open/UAC acceptance, Guard/Lighting and legacy
+**Not complete:** unobserved Pilot Open/setup/task cases, Guard/Lighting and legacy
 writable-code Highest tasks. Those tasks are not trusted, migrated or made safe
 by this feature; no UAC/security-policy change or blocked-launch retry. The
 owner's exact failure remains unconfirmed and no new logs/diagnosis gate is
@@ -58,7 +79,8 @@ identical app bytes. A fresh94/94 scoped mutation recheck after that correction
 also passes:655 clean tests before/after,490 hashes independently restored,
 protected/unrelated files unchanged. Current released SHA is always the marker,
 not the newest unmarked commit. This is verified delivery, not acceptance of
-the owner's still-open Pilot/UAC or physical PrintScreen report.
+unobserved Pilot routes, remaining suite UAC or physical PrintScreen. Pilot UAC
+is now owner-reported good, as recorded above.
 [Exact audit and artifact hashes](../.agent/runbooks/test-protected-pilot.md#completed-software-verification---2879).
 
 ## Prior follow-up - per-user UAC slice (OPS-01 remains OPEN)
@@ -192,8 +214,8 @@ No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../
 
 | Agreed work order | Completed in this follow-up | Still needs verification or implementation |
 |---|---|---|
-| **Pilot Open + UAC / APP-01, OPS-01 — CURRENT** | Pilot lock/show repair; per-user Notes/Audio/Weather/Notes-stop repair; optional protected Pilot-only setup/update/removal and asynchronous validated Open; honest DNS action failure/pause. | Source delivery only, not working-on-PC acceptance. Guard/Lighting and legacy writable-code Highest tasks remain unresolved. Installed launch/setup/task/ACL behavior and other failing apps are unconfirmed; UAC stays enabled. |
-| **1. Physical PrintScreen / ordinary Snipping Tool — after UAC** | Retained the existing reserved-key prevention and audited the permitted source boundaries; no substitute capture/remap/launcher shipped. | **Not fixed or diagnosed.** The physical button must open ordinary Snipping Tool over suite main/modal windows; screenshot/full-screen/recording use needs a real Windows desktop. New slider capture cleanup is not proof of this. |
+| **Pilot Open / remaining UAC — APP-01, OPS-01** | **Pilot UAC owner-reported good.** Pilot lock/show repair; per-user Notes/Audio/Weather/Notes-stop repair; optional protected Pilot setup/update/removal and validated Open; honest DNS failure/pause. | No repeat Pilot UAC test. Unobserved launch/setup/task/ACL cases are not blanket-certified. Guard/Lighting and legacy writable-code Highest tasks remain unresolved; UAC stays enabled. |
+| **1. Guard/Prism physical PrintScreen / ordinary Snipping — NEXT** | Owner reports partial improvement elsewhere; reserved-key prevention and focused source review retained, no substitute capture/remap/launcher. | **Bluetooth Guard and Prism Lighting still fail; no new fix or diagnosed cause.** Other working apps/stage/modes unconfirmed. Physical PrintScreen over main/modal plus screenshot/full-screen/recording remains required. |
 | **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
 | **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
 | **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | Actual installed Windows save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |

@@ -4,7 +4,7 @@
 
 ## Next
 
-Save/M4 good. No additional log request. Pilot/UAC next.
+Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
 
 **Focus (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -13,17 +13,16 @@ Save/M4 good. No additional log request. Pilot/UAC next.
   separate acceptable); renumbering paused. Process-only; printer/filament
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
-- **APP-01 CURRENT:** Pilot won't open; cause/route unknown; lock/show fix.
-  Protected Pilot source; desktop OPEN. Lighting good; old nothing
-  visible/offscreen != diagnosis. `test-hub-open-to-front.md`.
-  `test-protected-pilot.md`.
+- **APP-01 CURRENT:** Prior Pilot Open report retained; routes unclaimed.
+  Lighting Open good; old nothing visible/offscreen != diagnosis.
+  `test-hub-open-to-front.md`; `test-protected-pilot.md`.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows look OPEN.
   7 spins16-tap; `test-suite-emblem.md`.
   4K: `exports/tri-spoke-profile/`.
 - **APP-05 MONITOR / Owner-reported good:** startup good, not a lasting fix.
   Keep fallbacks/preferences; `test-hub-startup-tray.md`.
-- **OPS-01 CURRENT:** UAC confirmed; optional protected Pilot source approved.
-  Per-user slice released; Windows/Guard/Lighting/legacy tasks OPEN.
+- **OPS-01 CURRENT:** Pilot UAC owner-reported good; do not reopen.
+  Guard/Lighting/legacy tasks OPEN; no suite-wide UAC claim.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
@@ -39,7 +38,7 @@ Save/M4 good. No additional log request. Pilot/UAC next.
   Mic: Options/Front metadata; ASUS array, no direction proof/radar.
   Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
   Export viewer; automatic slice preview OPEN.
-  Next: UAC -> PrintScreen -> direction/LEDs -> acceptance.
+  Next: Guard/Prism PrintScreen -> direction/LEDs -> acceptance.
   Icons PAUSED; Hub backups/palettes; no whole effects.
 
 ## Released / approvals
@@ -53,7 +52,7 @@ Save/M4 good. No additional log request. Pilot/UAC next.
   colours. Pause/button wording recorded; not fixed/prioritized.
 - **APP-04:** AppReview0.1.0; no target input/config/launch. Hub/Guard120DPI
   images/use good; fixture manual/unrun/CI deferred; approval!=execution.
-  Snipping OPEN; capture-key guard is not a fix. `test-windows-snipping.md`;
+  Guard/Prism Snipping failing; capture-key guard != fix. `test-windows-snipping.md`;
   `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
   Keep exact-point odds/attribution/cache/staging.

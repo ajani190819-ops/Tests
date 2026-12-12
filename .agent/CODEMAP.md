@@ -1612,7 +1612,7 @@
 - L26  f WeatherReviewToolTests
 - L181  f OrcaExportEvidenceTests
 - L299  f OwnerHandoffContractTests
-- L438  f ProcessedGcodePreviewTests
+- L456  f ProcessedGcodePreviewTests
 
 ## tests/test_spatial_hud.py
 

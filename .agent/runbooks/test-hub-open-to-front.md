@@ -1,14 +1,15 @@
 # APP-01 - suite Open (Pilot current; Guard/Lighting history retained)
 
-## Current owner report - Pilot not opening
+## Current owner acceptance and retained Pilot Open history
 
-The owner reports that some apps do not open at all, naming **Pilot**. APP-01
-is current for DNS Pilot; the installed build/path/launch route and actual cause
-are unknown. A successful publication or CI run is not installed acceptance.
-The earlier Lighting Open approval remains; no new Guard outcome or failure of
-every app is inferred. The new UAC-consent report separately reopened OPS-01;
-optional protected Pilot source is now available; installed acceptance is OPEN.
-No new owner test/log request or diagnosis prerequisite is added.
+Latest: **Pilot UAC owner-reported good**; do not reopen that accepted issue.
+The earlier report that Pilot would not open is retained, not a new diagnosis
+or certification of every installed build/path/launch route. Prior Lighting
+Open approval stands. No new Guard Open/security outcome or failure of every
+app is inferred from the separate latest Guard/Prism screenshot failure.
+Optional protected Pilot is delivered; unobserved task/setup/route cases are
+not acceptance inferred from CI. No new owner test/log request or diagnosis
+prerequisite is added. Capture work is now next, not another Pilot UAC repair.
 
 Hub 2.8.79 adds an optional, separately approved protected Pilot route:
 [setup, validation and remaining UAC boundary](test-protected-pilot.md).
@@ -16,7 +17,7 @@ Existing windows/mutexes/processes are checked first; a protected cold Open
 runs verification on one worker, not the UI thread. Repeated Open retargets
 that request; expiry/newer input cancels focus without a fallback/duplicate.
 Setup is not automatic, does not launch Pilot and does not change startup
-preferences. Guard/Lighting/legacy tasks and installed results remain OPEN.
+preferences. Guard/Lighting/legacy tasks and unobserved installed cases remain OPEN.
 DNS failure propagation and the session PAUSED status are not capture fixes.
 
 Prior Pilot/Hub 2.8.78 corrected two controlled source-level failure paths:

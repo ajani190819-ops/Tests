@@ -1,13 +1,24 @@
 # Suite UAC: per-user repair, optional protected Pilot, remaining privileged work
 
-## Current scope
+## Latest owner acceptance - Pilot UAC good
+
+**Pilot UAC owner-reported good.** Close that reported issue for current use;
+no repeat test, log request or future Pilot UAC repair is implied. This is not
+a suite-wide UAC pass, an exact installed-token/task/route determination or
+blanket acceptance of setup/update/removal and every Open route. The remaining
+Guard/Lighting/legacy writable-code task scope stays OPEN. The latest failure is
+screenshotting over Bluetooth Guard and Prism Lighting, a separate requirement:
+[test-windows-snipping.md](test-windows-snipping.md). It is not evidence that
+Pilot UAC regressed, nor proof elevation is the capture cause.
+
+## Original consent scope (history retained)
 
 The owner confirmed the actual Windows **Allow this app to make changes?**
 consent prompt and approved a protected setup launcher **if needed**. No exact
 prompting executable, installed build or launch route was supplied. Do not
 require new logs or infer an installed-PC diagnosis from manifests alone.
 
-## Hub 2.8.79: optional protected Pilot source, installed acceptance OPEN
+## Hub 2.8.79: optional protected Pilot; unobserved installed cases OPEN
 
 The explicit same-user **Settings > DNS Pilot > Protected Pilot opening...**
 setup/update/removal route embeds and pins one exact administrative Pilot build
@@ -19,9 +30,10 @@ resident reveal stays first. Rejected readback requests task cleanup, not a
 transactional rollback claim. DNS-tool failure now pauses automatic changes
 and cannot save/announce success. [Full boundary and checks](test-protected-pilot.md).
 
-**OPS-01 stays OPEN:** this route has not been installed/executed on the owner's
-Windows PC. Guard/Lighting and legacy writable-code Highest tasks remain
-unresolved, not trusted/adopted or silently migrated. No blanket prompt-free
+**OPS-01 stays current for remaining privileged work:** Pilot UAC is now
+owner-reported good, without identifying the installed route/task/token.
+Guard/Lighting and legacy writable-code Highest tasks remain unresolved,
+not trusted/adopted or silently migrated. No blanket prompt-free
 claim, policy change, blocked-launch retry or elevation for test evidence.
 Physical PrintScreen/ordinary Snipping is a separate unverified requirement.
 

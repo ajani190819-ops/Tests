@@ -1,5 +1,13 @@
 # Optional protected Pilot opening (Hub 2.8.79; desktop acceptance OPEN)
 
+## Latest owner acceptance
+
+**Pilot UAC owner-reported good.** Do not reopen that accepted current-use issue.
+The report does not identify every installed route/task/token or certify all
+setup/update/removal, DNS and foreground cases. These unobserved cases are not
+a request to repeat tests or collect logs. Guard/Prism screenshot failure is
+separate and still current; no suite-wide UAC or capture pass is inferred.
+
 ## Approved scope, not a suite-wide UAC fix
 
 The owner confirmed real Windows administrator consent and approved restricted
@@ -7,8 +15,9 @@ protected setup for genuinely administrative apps if needed. DNS changes need
 administrator rights; Notes/Audio/Weather's earlier per-user repair is retained.
 Hub 2.8.79 adds **optional, explicit Pilot-only setup/update/removal**, not a
 policy change, automatic installation or a guarantee that every app now opens.
-The reported installed Pilot failure, its cause/path/route and other affected
-apps remain unconfirmed. No new owner logs or diagnosis prerequisite.
+The prior installed Pilot Open report is retained without certifying every
+route; latest Pilot UAC acceptance above supersedes the old UAC-open status.
+No new owner logs or diagnosis prerequisite.
 
 From **Hub Settings > DNS Pilot > Protected Pilot opening...**, the menu offers
 **Approve / update** and **Remove**. Confirmation defaults to No, then ordinary

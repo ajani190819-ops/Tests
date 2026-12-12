@@ -339,13 +339,13 @@ class OwnerHandoffContractTests(unittest.TestCase):
         for ident in ("APP-01", "KBL-01", "BT-01", "APP-02", "APP-03", "APP-04",
                       "WX-01", "WX-02", "WX-03", "APP-05"):
             self.assertIn("Owner-reported good", rows[ident])
-        self.assertIn("CURRENT: Pilot will not open", rows["APP-01"])
+        self.assertIn("CURRENT: prior Pilot Open report retained", rows["APP-01"])
         self.assertIn("Lighting retained", rows["APP-01"])
-        self.assertIn("CURRENT: repeated UAC consent", rows["OPS-01"])
+        self.assertIn("Pilot UAC owner-reported good", rows["OPS-01"])
         self.assertIn("restricted protected Pilot source delivered", rows["OPS-01"])
-        self.assertIn("installed acceptance OPEN", rows["OPS-01"])
+        self.assertIn("unobserved installed cases OPEN", rows["OPS-01"])
         self.assertIn("Guard/Lighting/legacy tasks unresolved", rows["OPS-01"])
-        self.assertIn("no new Guard outcome", rows["APP-01"])
+        self.assertIn("no new Guard Open/security outcome", rows["APP-01"])
         self.assertIn("no separately executed physical-hold test", rows["KBL-01"])
         for ident in ("ORCA-04", "ORCA-05"):
             self.assertIn("PARKED", rows[ident])
@@ -401,9 +401,27 @@ class OwnerHandoffContractTests(unittest.TestCase):
         runbook = " ".join((ROOT / paths[1]).read_text().split())
         self.assertIn("earlier unresolved status is superseded", runbook)
         self.assertIn("not proof of the owner's exact intermittent cause", runbook)
-        self.assertIn("No new Guard outcome", runbook)
+        self.assertIn("No new Guard Open/security outcome", runbook)
         self.assertIn("no new owner test/log request", runbook)
         self.assertIn("maximized placement is unchanged", runbook)
+
+    def test_pilot_uac_acceptance_does_not_close_guard_prism_capture_failure(self):
+        state = (ROOT / ".agent/STATE.md").read_text()
+        checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
+        snipping = " ".join((ROOT / ".agent/runbooks/test-windows-snipping.md").read_text().split())
+        report = " ".join((ROOT / "docs/REMAINING-WORK-REPORT.md").read_text().split())
+        self.assertIn("Pilot UAC owner-reported good", state)
+        self.assertNotIn("Pilot/UAC next", state)
+        self.assertIn("Guard/Prism PrintScreen next", state)
+        self.assertIn("no suite-wide UAC claim", checklist)
+        self.assertIn("Bluetooth Guard and Prism Lighting still failing", snipping.replace("**", ""))
+        self.assertIn("failing stage/modes remain unconfirmed", snipping)
+        self.assertIn("not a proven capture cause", snipping)
+        self.assertIn("PrintScreen itself", snipping.replace("**", ""))
+        self.assertIn("normal screenshot/full-screen/recording", snipping)
+        self.assertIn("No new logs", snipping)
+        self.assertIn("no new capture fix is claimed", report.replace("**", ""))
+        self.assertIn("no separately executed physical-hold test", checklist)
 
     def test_orca_selected_scope_retains_approval_and_host_thread_boundaries(self):
         roadmap = " ".join((ROOT / "docs/ROADMAP.md").read_text().split())
