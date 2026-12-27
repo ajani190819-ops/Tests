@@ -4,6 +4,74 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Guard/Prism fresh-input focus handoff (2.8.80)
+
+With the matching Guard and Prism updates, a pending Open retains its original
+input and yields to newer input even before Windows changes foreground. Known
+current receivers use only their guarded owning-UI request: no parallel foreign
+async show/position/focus and no direct duplicate's later event/`show.flag` echo.
+A rejected current post never authorizes those unguarded fallbacks. Older apps
+retain compatibility. No restart/second process or capture launcher/remap/hook/
+policy workaround is introduced; hardware, startup, manifests and other apps'
+accepted launch/consent behavior are unchanged. **Pilot UAC remains good;
+physical PrintScreen remains OPEN**, not certified by the source regression.
+[Repair and evidence boundary](../.agent/runbooks/test-windows-snipping.md).
+
+## Optional protected Pilot opening (2.8.79)
+
+**Settings > DNS Pilot > Protected Pilot opening...** offers explicit approval,
+protected update and removal. Setup asks for normal Windows administrator
+consent, copies only this Hub's embedded Pilot to a hash-versioned protected
+Program Files directory and registers one fixed same-user interactive on-demand
+task. It does not run Pilot, alter DNS/startup preferences or disable UAC.
+Guard and Lighting are not included; legacy writable-code Highest tasks are
+not adopted, protected or certified safe. Direct opening may still prompt.
+
+Hub Open reveals a resident first. Cold protected Open asynchronously checks
+actual task permissions/definition, pinned protected paths and exact payload;
+newer local Pilot builds require protected update approval. Rejection/pending
+work never triggers a fallback or second launch. Failed registration readback
+requests task cleanup but does not claim atomic rollback. DNS-tool failures
+now propagate honestly and pause automatic actions visibly for this process;
+partial/late changes remain possible. No reset or new log request.
+
+**Pilot UAC is now owner-reported good.** This does not certify every setup,
+update/removal, task/token or Open route, nor other apps' UAC. Guard/Prism
+physical PrintScreen/screenshots still fail; no capture fix is claimed.
+Other administrative paths/legacy tasks remain open.
+[Boundary, setup and checks](../.agent/runbooks/test-protected-pilot.md).
+
+## Prior Pilot Open/startup repair (2.8.78)
+
+Hub now sends resident DNS Pilot the same fresh, show-only request used by the
+other cooperating panels. Pilot reveals its existing window or active dialog,
+preserves maximized/connected placement and recovers wholly offscreen normal
+placement. Open does not restart Pilot, run a DNS action or alter settings.
+Direct duplicate Open also delegates foreground permission to the existing PID.
+
+Pilot initializes its paint/watch locks before window creation and reports
+failed window startup locally instead of continuing without a usable window.
+These are controlled source corrections, not a confirmed diagnosis of the
+owner's installed failure. Pilot retains its administrator requirement; the
+optional protected route above and physical PrintScreen have separate acceptance.
+[Scope and verification](../.agent/runbooks/test-hub-open-to-front.md).
+
+## Per-user UAC repair (2.8.77; privileged work still open)
+
+Notes, Audio and Weather Report no longer request administrator rights merely
+through their manifests when opened by an ordinary caller. Hub also stops an
+ordinary Notes instance for update without unconditional `runas`; only the
+actual verified elevated legacy/explicit token keeps that migration route.
+Unknown tokens fail closed and the existing stopped-image gates still apply.
+No UAC/security setting, startup preference, Notes delivery state or protected
+hardware behavior is changed. New Audio setup uses limited per-user startup.
+
+This is a **partial OPS-01 repair**, not a no-prompt guarantee for Guard, DNS or
+Lighting. The owner approved a protected setup path if needed, but no new
+privileged persistence is installed by this release. A highest task pointing
+at writable scripts/DLLs is not a protected solution. Installed Windows
+acceptance and that follow-up remain open. [Scope and checks](../.agent/runbooks/test-suite-uac.md).
+
 ## Optional backups and named palettes (2.8.76)
 
 **Settings > Backups & palettes** saves local versions of the supported Prism
@@ -145,8 +213,9 @@ clicks reuse the pending request.
 The Hub retries a slow window on a short, bounded UI timer, not a blocking
 wait. Switching to another app cancels deferred focus so a late startup does
 not pull you back. Failed/inaccessible launches are reported, not silently
-retried as extra instances. Child elevation contracts, update close-and-prove
-gates, and Keyboard Lighting's engine are unchanged. Native Windows validation
+retried as extra instances. Those original reveal releases did not change
+child elevation contracts. The later 2.8.77 per-user UAC repair is scoped above;
+update close-and-prove gates and Keyboard Lighting's engine remain unchanged. Native Windows validation
 remains separate from the automated checks; see
 `.agent/runbooks/test-hub-open-to-front.md`.
 

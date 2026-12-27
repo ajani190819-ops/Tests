@@ -328,6 +328,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     switch (msg) {
     case WM_CREATE:
+        EnableHubNotesReveal(hwnd);
         return 0;
     case WM_PAINT:
         PaintAll(hwnd);

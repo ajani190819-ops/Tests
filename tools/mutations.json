@@ -1432,9 +1432,9 @@
  {
   "id": "hub-notes-stop-00",
   "file": "project-hub/src/parts/workers_install.c",
-  "old": "stop.lpVerb = L\"runas\";",
+  "old": "stop.lpVerb = elevation.TokenIsElevated ? L\"runas\" : L\"open\";",
   "new": "stop.lpVerb = L\"open\";",
-  "label": "Hub Notes update tries a UIPI-blocked stop instead of elevating the helper",
+  "label": "Legacy elevated Notes still needs the verified-token stop companion",
   "tests": [
    "tests.test_windows_apps.SuiteFolderInstallTests.test_hub_agent_notes_update_uses_the_app_owned_elevated_exit_route"
   ]
@@ -1782,8 +1782,8 @@
  {
   "id": "hub-open-15",
   "file": "project-hub/src/parts/app_activation.c",
-  "old": "    if (!g_openRequest.active || g_openRequest.launching) return;",
-  "new": "    if (!g_openRequest.active) return;",
+  "old": "        if (!PpPollLaunch(g_openRequest.serial, &started, &error)) {",
+  "new": "        if (!PpPollLaunch(g_openRequest.serial, &started, &error) && g_openRequest.protectedLaunch) {",
   "label": "A child consent wait consumes the Open startup timeout before ShellExecute returns",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
@@ -2922,8 +2922,8 @@
  {
   "id": "hub-open-17",
   "file": "bluetooth-guard/src/parts/window_activation.c",
-  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
-  "new": "    if (FALSE && message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "old": "    if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "    if (FALSE && message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
   "label": "Guard does not permit the single show-only message across its integrity boundary",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
@@ -4242,8 +4242,8 @@
  {
   "id": "hub-open-31",
   "file": "keyboard-lighting/src/parts/window_activation.c",
-  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
-  "new": "    if (FALSE && message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "old": "    if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "    if (FALSE && message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
   "label": "Elevated Lighting never permits its one show-only message",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
@@ -4382,8 +4382,8 @@
  {
   "id": "hub-open-45",
   "file": "tools/build_windows.py",
-  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
-  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
   "label": "A shared reveal protocol change leaves a stale Lighting EXE cached",
   "tests": [
    "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
@@ -9332,8 +9332,8 @@
  {
   "id": "emblem-integration-07",
   "file": "tools/build_windows.py",
-  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
-  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
   "label": "keyboard-lighting: cache a stale EXE across shared renderer edits",
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
@@ -9412,8 +9412,8 @@
  {
   "id": "emblem-integration-15",
   "file": "tools/build_windows.py",
-  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
-  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",),",
+  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n                ),",
   "label": "bluetooth-guard: cache a stale EXE across shared renderer edits",
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
@@ -9492,8 +9492,8 @@
  {
   "id": "emblem-integration-23",
   "file": "tools/build_windows.py",
-  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
-  "new": "    \"dnspilot\": (),",
+  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n                 ROOT / \"shared\" / \"win32\" / \"window_reveal.h\"),",
+  "new": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",),",
   "label": "dns-pilot: cache a stale EXE across shared renderer edits",
   "tests": [
    "tests.test_windows_apps.SuiteEmblemRendererTests.test_shared_source_edits_invalidate_every_consumer_build_key_only"
@@ -18767,6 +18767,1817 @@
   "label": "Notes binary cache must track its shared reveal protocol",
   "tests": [
    "tests.test_windows_apps.AppOpenFocusTests.test_notes_open_uses_its_own_fresh_show_only_ui_without_touching_delivery"
+  ]
+ },
+ {
+  "id": "notes-open-11",
+  "file": "agent-notes/src/parts/ui.c",
+  "old": "        EnableHubNotesReveal(hwnd);",
+  "new": "        if (FALSE) EnableHubNotesReveal(hwnd);",
+  "label": "Notes WM_CREATE must enable its own cross-integrity show-only delivery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-12",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    (void)message;",
+  "label": "Elevated Notes cannot silently omit per-window show-message admission",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-13",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) ChangeWindowMessageFilterEx(NULL, message, MSGFLT_ALLOW, NULL);",
+  "label": "Notes show admission must target only its owning window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-14",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) ChangeWindowMessageFilterEx(hwnd, message + 1, MSGFLT_ALLOW, NULL);",
+  "label": "Notes admission must use the exact suite-registered reveal message",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-15",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "label": "Failed reveal-message registration cannot admit a zero or unrelated message",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-16",
+  "file": "agent-notes/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, 0, NULL);",
+  "label": "Notes must allow the show message rather than reset its per-window filter",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "notes-open-17",
+  "file": "agent-notes/src/manifest.xml",
+  "old": "level=\"asInvoker\" uiAccess=\"false\"",
+  "new": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "label": "Per-user Notes regains an unnecessary administrator requirement at Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation"
+  ]
+ },
+ {
+  "id": "notes-open-18",
+  "file": "agent-notes/src/manifest.xml",
+  "old": "level=\"asInvoker\" uiAccess=\"false\"",
+  "new": "level=\"asInvoker\" uiAccess=\"true\"",
+  "label": "Per-user Notes must not acquire UIAccess while repairing UAC prompts",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation"
+  ]
+ },
+ {
+  "id": "uac-per-user-00",
+  "file": "audio-switcher/src/manifest.xml",
+  "old": "level=\"asInvoker\"",
+  "new": "level=\"requireAdministrator\"",
+  "label": "Audio must not elevate merely to open the current user mixer",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_project_hub_starts_without_elevation_but_children_keep_their_boundaries"
+  ]
+ },
+ {
+  "id": "uac-per-user-01",
+  "file": "weather-radar/src/manifest.xml",
+  "old": "level=\"asInvoker\"",
+  "new": "level=\"requireAdministrator\"",
+  "label": "Weather must not elevate merely to read weather and per-user saved places",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_project_hub_starts_without_elevation_but_children_keep_their_boundaries"
+  ]
+ },
+ {
+  "id": "uac-per-user-02",
+  "file": "audio-switcher/Setup.ps1",
+  "old": "-LogonType Interactive -RunLevel Limited",
+  "new": "-LogonType Interactive -RunLevel Highest",
+  "label": "Audio startup must not create a privileged per-user mixer task",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "uac-per-user-03",
+  "file": "audio-switcher/Setup.bat",
+  "old": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \".\\Setup.ps1\" %*",
+  "new": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process powershell.exe -Verb RunAs\"",
+  "label": "Audio setup wrapper must not reintroduce an admin/downloaded-script launch",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "uac-per-user-04",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "stop.lpVerb = elevation.TokenIsElevated ? L\"runas\" : L\"open\";",
+  "new": "stop.lpVerb = L\"runas\";",
+  "label": "Ordinary Notes update stop must not always ask for admin",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-05",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "if (!haveElevation) return FALSE;",
+  "new": "if (0) return FALSE;",
+  "label": "Unknown Notes token must fail closed rather than launch or elevate",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-06",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "tokenBytes == sizeof(elevation);",
+  "new": "TRUE;",
+  "label": "A short token result must not be treated as verified elevation",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-07",
+  "file": "project-hub/src/parts/workers_install.c",
+  "old": "GetTokenInformation(token, TokenElevation, &elevation,\n                                            sizeof(elevation), &tokenBytes) &&",
+  "new": "(GetTokenInformation(token, TokenElevation, &elevation,\n                                            sizeof(elevation), &tokenBytes), TRUE) &&",
+  "label": "A failed token query must not be accepted solely because it filled bytes",
+  "tests": [
+   "tests.test_windows_apps.SuiteFolderInstallTests.test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries"
+  ]
+ },
+ {
+  "id": "uac-per-user-08",
+  "file": "audio-switcher/Setup.ps1",
+  "old": "-Force -ErrorAction Stop | Out-Null",
+  "new": "-Force | Out-Null",
+  "label": "Audio must not falsely report a rejected limited-task migration as success",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "uac-per-user-09",
+  "file": "audio-switcher/Setup.ps1",
+  "old": "        Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trg `\n            -Principal $prin -Settings $set -Description 'Audio Switcher auto-start' -Force -ErrorAction Stop | Out-Null\n        Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name $RunName -ErrorAction SilentlyContinue",
+  "new": "        Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name $RunName -ErrorAction SilentlyContinue\n        Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trg `\n            -Principal $prin -Settings $set -Description 'Audio Switcher auto-start' -Force -ErrorAction Stop | Out-Null",
+  "label": "Audio must retain its legacy Run fallback until task registration succeeds",
+  "tests": [
+   "tests.test_windows_apps.WindowsDesktopAppsTests.test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice"
+  ]
+ },
+ {
+  "id": "pilot-open-00",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        _wcsicmp(g_openRequest.identity->exeName, L\"DnsPilot.exe\") == 0)",
+  "new": "        (FALSE && _wcsicmp(g_openRequest.identity->exeName, L\"DnsPilot.exe\") == 0))",
+  "label": "Hub must request Pilot owning-UI reveal even when foreign show is blocked",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-01",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    InitializeCriticalSection(&g_watchCs);\n    InitializeCriticalSection(&g_statsCs);",
+  "new": "    InitializeCriticalSection(&g_watchCs);",
+  "label": "Pilot paint lock must be ready before window creation can reenter its procedure",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-02",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    InitializeCriticalSection(&g_watchCs);\n    InitializeCriticalSection(&g_statsCs);",
+  "new": "    InitializeCriticalSection(&g_statsCs);",
+  "label": "Pilot watch lock must be ready before a creation or destruction callback",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-03",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    InitializeCriticalSection(&g_watchCs);\n    InitializeCriticalSection(&g_statsCs);",
+  "new": "    /* old late initialization restored */",
+  "label": "Pilot must not return to the original uninitialized callback boundary",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-04",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        if (!hMu) return ReportDnsStartupFailure(L\"verify its single running instance\", GetLastError());",
+  "new": "        if (0) return ReportDnsStartupFailure(L\"verify its single running instance\", GetLastError());",
+  "label": "Denied single-instance ownership must not silently proceed to another Pilot",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-05",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (!RegisterClassExW(&wc)) {",
+  "new": "    if (RegisterClassExW(&wc) && 0) {",
+  "label": "Failed Pilot class registration must stop before invisible workers or probes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-06",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (!g_hwnd) {\n        DWORD error = GetLastError();",
+  "new": "    if (0) {\n        DWORD error = GetLastError();",
+  "label": "Failed Pilot window creation must stop rather than become an invisible resident",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-07",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"create its main window\", error);",
+  "new": "        return 0;",
+  "label": "Pilot window-creation failure must be visible and return failure",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-08",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"register its window class\", error);",
+  "new": "        return 0;",
+  "label": "Pilot window-class failure must be visible and return failure",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-09",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"create its main window\", error);",
+  "new": "        return ReportDnsStartupFailure(L\"create its main window\", GetLastError());",
+  "label": "Cleanup must not overwrite the original Pilot window-creation error",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-10",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        return ReportDnsStartupFailure(L\"register its window class\", error);",
+  "new": "        return ReportDnsStartupFailure(L\"register its window class\", GetLastError());",
+  "label": "Cleanup must not overwrite the original Pilot class-registration error",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-11",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                SuitePostWindowReveal(other);",
+  "new": "                /* existing process show request lost */",
+  "label": "Direct Pilot Open must ask the existing owning UI to show, not start DNS work",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-12",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                if (pid) AllowSetForegroundWindow(pid);",
+  "new": "                (void)pid;",
+  "label": "Direct Pilot Open delegates foreground permission only to its existing process",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-13",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);",
+  "new": "                ShowWindowAsync(other, SW_RESTORE);",
+  "label": "Direct Pilot duplicate Open must not normalize a nonminimized or maximized window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-14",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);",
+  "new": "                ShowWindowAsync(other, SW_SHOW);",
+  "label": "Direct Pilot duplicate Open must restore its existing minimized window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "pilot-open-15",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;",
+  "new": "    if (0 && HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;",
+  "label": "Pilot production WndProc must dispatch the show-only request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-16",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "        EnableHubDnsReveal(hwnd);",
+  "new": "        /* per-window opt-in removed */",
+  "label": "Pilot actual WM_CREATE must admit the one registered reveal request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-17",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    case WM_DESTROY:\n        g_quitting = 1;",
+  "new": "    case WM_DESTROY:\n        g_quitting = 0;",
+  "label": "Pilot closes reveal admission before destroying the watch state",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-18",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (g_quitting || !IsWindow(hwnd)) return;",
+  "new": "    if (!IsWindow(hwnd)) return;",
+  "label": "A closing Pilot must never reveal or focus from a queued Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-19",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (g_quitting || !IsWindow(hwnd)) return;",
+  "new": "    if (g_quitting) return;",
+  "label": "A queued Pilot Open cannot touch a window that no longer exists",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-20",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);",
+  "new": "    ShowWindow(hwnd, SW_SHOWNORMAL);",
+  "label": "Resident Pilot reveal must preserve maximized placement",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-21",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);",
+  "new": "    ShowWindow(hwnd, SW_SHOW);",
+  "label": "Resident Pilot reveal must restore the existing minimized instance",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-22",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!target || !IsWindowVisible(target)) target = hwnd;",
+  "new": "    target = hwnd;",
+  "label": "Pilot Open must focus its active visible modal instead of the owner",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-23",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!target || !IsWindowVisible(target)) target = hwnd;",
+  "new": "    if (!target) target = hwnd;",
+  "label": "A hidden former Pilot modal must not steal focus from its owner",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-24",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    RecoverDnsWindowPosition(target);",
+  "new": "    /* offscreen recovery removed */",
+  "label": "An existing wholly offscreen Pilot window needs app-owned recovery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-25",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);",
+  "new": "    if (message) (void)hwnd;",
+  "label": "Pilot must admit the registered message on its own window across UIPI",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-26",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (SuiteWindowRevealIsCurrent(wp, lp)) RevealDnsPanel(hwnd);",
+  "new": "    (void)wp; (void)lp; RevealDnsPanel(hwnd);",
+  "label": "Busy Pilot cannot honor stale or newer-input reveal messages",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-27",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!message || msg != message) return FALSE;",
+  "new": "    if (!message || msg != message) return TRUE;",
+  "label": "Pilot reveal receiver cannot consume unrelated window messages",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-28",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "        MonitorFromRect(&rect, MONITOR_DEFAULTTONULL)) return;",
+  "new": "        FALSE) return;",
+  "label": "Connected Pilot placement, including negative coordinates, must not move",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-29",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "IsIconic(hwnd) || IsZoomed(hwnd) || !GetWindowRect(hwnd, &rect)",
+  "new": "IsIconic(hwnd) || !GetWindowRect(hwnd, &rect)",
+  "label": "Pilot offscreen recovery must not relocate a maximized window",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-30",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "        rect.right <= rect.left || rect.bottom <= rect.top ||",
+  "new": "        rect.bottom <= rect.top ||",
+  "label": "Invalid Pilot window width cannot authorize a speculative relocation",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-31",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "        rect.right <= rect.left || rect.bottom <= rect.top ||",
+  "new": "        rect.right <= rect.left ||",
+  "label": "Invalid Pilot window height cannot authorize a speculative relocation",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-32",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    if (!monitor || !GetMonitorInfoW(monitor, &info)) return;",
+  "new": "    if (!monitor) return; GetMonitorInfoW(monitor, &info);",
+  "label": "Failed Pilot monitor information cannot authorize a speculative move",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-33",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "    HMONITOR monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);",
+  "new": "    HMONITOR monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONULL);",
+  "label": "Wholly offscreen Pilot recovery uses the nearest connected monitor",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-34",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "(spareX > 0 ? spareX / 2 : 0)",
+  "new": "spareX / 2",
+  "label": "An oversized Pilot retains a reachable work-area origin",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-35",
+  "file": "dns-pilot/src/parts/window_activation.c",
+  "old": "SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE",
+  "new": "SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE",
+  "label": "Pilot recovery moves only the origin and never changes window dimensions",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "pilot-open-36",
+  "file": "dns-pilot/src/manifest.xml",
+  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "new": "level=\"asInvoker\" uiAccess=\"false\"",
+  "label": "The show-only Pilot repair must not silently drop its privileged DNS contract",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-37",
+  "file": "dns-pilot/src/manifest.xml",
+  "old": "level=\"requireAdministrator\" uiAccess=\"false\"",
+  "new": "level=\"requireAdministrator\" uiAccess=\"true\"",
+  "label": "Pilot Open repair must not gain UIAccess or weaken the desktop boundary",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "pilot-open-38",
+  "file": "tools/build_windows.py",
+  "old": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n                 ROOT / \"shared\" / \"win32\" / \"window_reveal.h\"),",
+  "new": "    \"dnspilot\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",),",
+  "label": "Pilot EXE cache key must follow the shared reveal protocol it now consumes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
+  ]
+ },
+ {
+  "id": "protected-pilot-00",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "safe = ownerSafe",
+  "new": "safe = TRUE",
+  "label": "Unprivileged ownership is never a protected ACL approval",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-01",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "(!ancestor && !(control & SE_DACL_PROTECTED)) ||",
+  "new": "FALSE ||",
+  "label": "Protected leaves/tasks require an explicit non-inheriting DACL",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-02",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "header->AceType != ACCESS_ALLOWED_ACE_TYPE ||",
+  "new": "FALSE ||",
+  "label": "Unknown callback/object/deny ACE layouts are refused",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-03",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "GetLengthSid(sid) >",
+  "new": "GetLengthSid(sid) > 8 +",
+  "label": "ACE SID must fit completely inside its declared size",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-04",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (!ancestor) safe = FALSE;",
+  "new": "if (FALSE) safe = FALSE;",
+  "label": "An inherit-only ACE is not permission on a protected leaf",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-05",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (task && (!user || !EqualSid(sid, user)))",
+  "new": "if (FALSE && task && (!user || !EqualSid(sid, user)))",
+  "label": "Only the approving user gets ordinary task execute/read rights",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-06",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "return safe && haveAdmin && haveSystem;",
+  "new": "return safe && haveAdmin;",
+  "label": "Protected ACLs must retain the SYSTEM principal",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-07",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "return safe && haveAdmin && haveSystem;",
+  "new": "return safe && haveSystem;",
+  "label": "Protected ACLs must retain Administrators",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-08",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (ancestor) allowed |= FILE_APPEND_DATA;",
+  "new": "if (ancestor) allowed |= FILE_APPEND_DATA | 0x02000000u;",
+  "label": "Ancestors must reject unknown broad access masks too",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-09",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "        if (ace->Mask & dangerous) { safe = FALSE; break; }\n        DWORD allowed = GENERIC_READ | GENERIC_EXECUTE | FILE_GENERIC_READ | FILE_GENERIC_EXECUTE | SYNCHRONIZE;\n        if (ancestor) allowed |= FILE_APPEND_DATA; /* FILE_ADD_SUBDIRECTORY, never FILE_ADD_FILE. */\n        if (ace->Mask & ~allowed) { safe = FALSE; break; }\n",
+  "new": "        if (!ancestor && (ace->Mask & dangerous)) { safe = FALSE; break; }\n        DWORD allowed = GENERIC_READ | GENERIC_EXECUTE | FILE_GENERIC_READ | FILE_GENERIC_EXECUTE | SYNCHRONIZE;\n        if (ancestor) allowed |= FILE_APPEND_DATA | FILE_WRITE_DATA; /* FILE_ADD_SUBDIRECTORY, never FILE_ADD_FILE. */\n        if (ace->Mask & ~allowed) { safe = FALSE; break; }\n",
+  "label": "Allowing new subdirectories on ancestors must not allow hostile sibling EXEs",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-10",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (installer) LocalFree(installer);",
+  "new": "if (FALSE && installer) LocalFree(installer);",
+  "label": "TrustedInstaller SID storage is freed after all ACE checks",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-11",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)",
+  "new": "TRUE",
+  "label": "Protected images and directories refuse reparse points",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-12",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!!(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == !!directory",
+  "new": "(directory || !directory)",
+  "label": "Protected file/directory kind must agree with the requested handle",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-13",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "length.QuadPart != size",
+  "new": "FALSE",
+  "label": "Exact pinned payload length is part of identity",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-14",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "memcmp(buffer, bytes + offset, count)",
+  "new": "(memcmp(buffer, bytes + offset, count), 0)",
+  "label": "Every chunk of protected/source payload content is compared",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-15",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!ReadFile(file, buffer, count, &got, NULL)",
+  "new": "(ReadFile(file, buffer, count, &got, NULL) && FALSE)",
+  "label": "Failed reads cannot certify exact executable content",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-16",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "FILE_SHARE_READ | FILE_SHARE_WRITE,",
+  "new": "FILE_SHARE_READ | FILE_SHARE_WRITE | 4,",
+  "label": "No path component may be renamed/deleted during verification and Run",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-17",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "PpHandleSafe(dir, TRUE, ancestor)",
+  "new": "(PpHandleSafe(dir, TRUE, ancestor) || TRUE)",
+  "label": "Each opened path component is checked before being pinned",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-18",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "GetDriveTypeW(drive) != DRIVE_FIXED",
+  "new": "FALSE",
+  "label": "Protected Program Files must reside on a fixed local volume",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-19",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "i <= len",
+  "new": "i < len",
+  "label": "The Program Files directory itself is pinned, not only its parents",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-20",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "PpLockDirectory(p, partial, FALSE, TRUE)",
+  "new": "(PpLockDirectory(p, partial, FALSE, TRUE) || TRUE)",
+  "label": "Intermediate ancestor failures stop setup/open",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-21",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "PpLockDirectory(p, p->directory, create, FALSE)",
+  "new": "(PpLockDirectory(p, p->directory, create, FALSE) || TRUE)",
+  "label": "The hash-version directory must be protected and pinned too",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-22",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "    HANDLE file = CreateFileW(path, GENERIC_READ | READ_CONTROL, FILE_SHARE_READ, NULL, OPEN_EXISTING,",
+  "new": "    HANDLE file = CreateFileW(path, GENERIC_READ | READ_CONTROL, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,",
+  "label": "The verified executable cannot be written while pinned",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-23",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpHandleSafe(file, FALSE, FALSE) ||",
+  "new": "FALSE ||",
+  "label": "Executable content alone does not replace ACL/reparse checks",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files",
+   "tests.test_protected_pilot.ProtectedPilotTests.test_protected_paths_are_immutable_locked_and_reparse_rejecting"
+  ]
+ },
+ {
+  "id": "protected-pilot-24",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "error == ERROR_FILE_EXISTS && PpLockPayload(p, p->image)",
+  "new": "error == ERROR_FILE_EXISTS",
+  "label": "Existing files are reused only after exact protected-file verification",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-25",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "written == p->size && FlushFileBuffers(file)",
+  "new": "(written <= p->size) && FlushFileBuffers(file)",
+  "label": "A short protected-payload write must fail and remove only its new file",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-26",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "FlushFileBuffers(file)",
+  "new": "(FlushFileBuffers(file) || TRUE)",
+  "label": "A failed payload flush is not a completed protected install",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-27",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (!ok) { DeleteFileW(p->image); return FALSE; }",
+  "new": "if (!ok) { return FALSE; }",
+  "label": "Remove a failed just-created payload rather than leaving a truncated image",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_storage_pins_every_component_and_never_overwrites_existing_files"
+  ]
+ },
+ {
+  "id": "protected-pilot-28",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!wcscmp(user, p->sid)",
+  "new": "user[0]",
+  "label": "The actual task principal must match the approving SID",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-29",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "(!group || !group[0])",
+  "new": "(group || !group)",
+  "label": "A group-principal task is never an approved personal launch",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-30",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "logon == TASK_LOGON_INTERACTIVE_TOKEN",
+  "new": "logon != TASK_LOGON_NONE",
+  "label": "Do not accept S4U/password/service-account logon",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-31",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "level == TASK_RUNLEVEL_HIGHEST",
+  "new": "(level == TASK_RUNLEVEL_HIGHEST || level == TASK_RUNLEVEL_LUA)",
+  "label": "Readback must match the explicitly approved task run level",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-32",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "count == 0",
+  "new": "count <= 1",
+  "label": "The protected task must have no automatic triggers",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-33",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "count == 1",
+  "new": "count <= 2",
+  "label": "The protected task must have exactly one action",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-34",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "type == TASK_ACTION_EXEC",
+  "new": "(type == TASK_ACTION_EXEC || type == TASK_ACTION_COM_HANDLER)",
+  "label": "COM-handler actions are not executable payload approval",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-35",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!_wcsicmp(path, p->image)",
+  "new": "path[0]",
+  "label": "Task action path must equal the protected hash-versioned image",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-36",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!wcscmp(args, PP_ARGUMENTS)",
+  "new": "args[0]",
+  "label": "Task arguments must remain fixed, not administrative caller data",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-37",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!_wcsicmp(cwd, p->directory)",
+  "new": "cwd[0]",
+  "label": "Task working directory cannot point at writable code",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-38",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "enabled == VARIANT_TRUE",
+  "new": "(enabled == VARIANT_TRUE || enabled == VARIANT_FALSE)",
+  "label": "Disabled tasks are not a ready launch path",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-39",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "demand == VARIANT_TRUE",
+  "new": "(demand == VARIANT_TRUE || demand == VARIANT_FALSE)",
+  "label": "Task readback must permit the fixed demand-start contract",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-40",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "instances == TASK_INSTANCES_IGNORE_NEW",
+  "new": "instances != 999",
+  "label": "Repeated requests must never spawn parallel protected tasks",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-41",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!wcscmp(limit, L\"PT0S\")",
+  "new": "limit[0]",
+  "label": "The resident Pilot must not be killed by a default task time limit",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-42",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !*service)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !*service)",
+  "label": "Successful HRESULT with no Scheduler object is still a failure",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-43",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !principal)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !principal)",
+  "label": "New task construction checks the principal COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-44",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !settings)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !settings)",
+  "label": "New task construction checks the settings COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-45",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !actions)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !actions)",
+  "label": "New task construction checks the actions COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-46",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !action)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !action)",
+  "label": "New task construction checks the action COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-47",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !exec)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !exec)",
+  "label": "New task construction checks the exec COM object before use",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-48",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !*folder)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !*folder)",
+  "label": "Actual task lookup refuses a null folder even with S_OK",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-49",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !*task)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !*task)",
+  "label": "Actual task lookup refuses a null task even with S_OK",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-50",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpIsElevated() ||",
+  "new": "FALSE ||",
+  "label": "Only an explicitly elevated setup mode may install protected persistence",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-51",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "wcscmp(approvedSid, p.sid)",
+  "new": "FALSE",
+  "label": "Over-the-shoulder consent cannot install for a different account",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-52",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpTaskDescriptor(descriptor, p.userSid)",
+  "new": "FALSE",
+  "label": "Validate the constructed task ACL before registration, not just afterward",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-53",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpTaskDescriptor(security.bstrVal, NULL)",
+  "new": "FALSE",
+  "label": "Validate the constructed folder ACL before creating privileged task storage",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-54",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !task) hr = E_FAIL;\n    /* Register",
+  "new": "if (FALSE && SUCCEEDED(hr) && !task) hr = E_FAIL;\n    /* Register",
+  "label": "Registration cannot succeed with a null registered-task object",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-55",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !PpSetCookie(TRUE)) hr = E_FAIL;",
+  "new": "if (SUCCEEDED(hr) && FALSE && !PpSetCookie(TRUE)) hr = E_FAIL;",
+  "label": "Only a fully verified install can publish the route-selection cookie",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-56",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "source == INVALID_HANDLE_VALUE || !PpBytesMatch(source, p.payload, p.size)",
+  "new": "source == INVALID_HANDLE_VALUE || (PpBytesMatch(source, p.payload, p.size) && FALSE)",
+  "label": "A newer local Pilot may not silently run an older approved image",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-57",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "!PpDefinitionSafe(definition, &p)",
+  "new": "(PpDefinitionSafe(definition, &p) && FALSE)",
+  "label": "Actual registered task actions/principal/settings are revalidated on every Open",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-58",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "InterlockedCompareExchange(&job->cancel, 0, 0)",
+  "new": "(InterlockedCompareExchange(&job->cancel, 0, 0) && FALSE)",
+  "label": "A cancelled verification job cannot intentionally start its task later",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-59",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (SUCCEEDED(hr) && !running)",
+  "new": "if (FALSE && SUCCEEDED(hr) && !running)",
+  "label": "A null running-task object is not a successful launch",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-60",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "        if (WaitForSingleObject(g_ppJob.thread, 0) != WAIT_OBJECT_0",
+  "new": "        if (FALSE",
+  "label": "A live worker owns its job memory and cannot be overwritten by a new request",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-61",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "g_ppJob.serial != serial ||",
+  "new": "FALSE ||",
+  "label": "Worker completion must belong to the current UI request serial",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-62",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "g_ppJob.serial = newSerial;",
+  "new": "g_ppJob.serial = oldSerial; (void)newSerial;",
+  "label": "Repeated Open retargets one job rather than discarding its completion",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-63",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "    PpCancelLaunch();",
+  "new": "    /* cancelled UI but worker left authorized */",
+  "label": "Cancelling the UI request also revokes the pending task request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-64",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            g_openRequest.protectedLaunch = prior.protectedLaunch;",
+  "new": "            g_openRequest.protectedLaunch = FALSE;",
+  "label": "Repeated Open retains protected deadline/newer-input cancellation",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-65",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "if ((args && args[0]) || !PpStartLaunch(imagePath, serial))",
+  "new": "if (!PpStartLaunch(imagePath, serial))",
+  "label": "Hub never passes an administrative argument channel into protected Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-66",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "GetTickCount64() >= g_openRequest.deadline || !HubOpenMayTakeForeground()",
+  "new": "FALSE || !HubOpenMayTakeForeground()",
+  "label": "A pending Scheduler RPC cannot hold a UI Open request forever",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-67",
+  "file": "project-hub/src/parts/branch_picker_entry.c",
+  "old": "    if (PpHandleCommandLine(&protectedSetupResult)) return protectedSetupResult;",
+  "new": "    (void)protectedSetupResult;",
+  "label": "Setup mode must run before normal Hub startup/path/config initialization",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_installer_is_explicit_same_user_native_mode_before_normal_hub_startup"
+  ]
+ },
+ {
+  "id": "protected-pilot-68",
+  "file": "project-hub/src/hub.rc",
+  "old": "90 RCDATA \"../../dns-pilot/DnsPilot.exe\"",
+  "new": "91 RCDATA \"../../dns-pilot/DnsPilot.exe\"",
+  "label": "The approved executable must remain the embedded Pilot resource 90",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_hub_embeds_exact_pilot_but_keeps_its_own_as_invoker_manifest"
+  ]
+ },
+ {
+  "id": "protected-pilot-69",
+  "file": "tools/build_windows.py",
+  "old": "            ROOT / \"dns-pilot\" / \"DnsPilot.exe\"),",
+  "new": "            ROOT / \"docs\" / \"brand\" / \"emblem.ico\"),",
+  "label": "A changed Pilot payload must invalidate Hub before its resource compilation",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_payload_dependency_is_built_before_hub_hash_or_compile"
+  ]
+ },
+ {
+  "id": "protected-pilot-70",
+  "file": "tools/build_windows.py",
+  "old": "    result = build_target(zig_py, env, *prerequisite, zig_ver, force)",
+  "new": "    result = \"ok skipped prerequisite\"",
+  "label": "Even a cold parallel build must finish Pilot before Hub hashes its payload",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_payload_dependency_is_built_before_hub_hash_or_compile"
+  ]
+ },
+ {
+  "id": "dns-tools-00",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "CreateProcessW(app, command,",
+  "new": "CreateProcessW(NULL, command,",
+  "label": "Privileged DNS tools always use an explicit System32 application path",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-01",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "NULL, system, &si, &pi)",
+  "new": "NULL, NULL, &si, &pi)",
+  "label": "A privileged OS tool never inherits a writable working directory",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-02",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "wait == WAIT_OBJECT_0 &&",
+  "new": "wait != 0xffffffffu &&",
+  "label": "A timeout is failure, not successful DNS completion",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-03",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "exitCode == 0",
+  "new": "exitCode != 259",
+  "label": "A nonzero OS-tool exit status cannot report a successful change",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-04",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "return InetPtonA(family, address, parsed) == 1;",
+  "new": "return InetPtonA(family, address, parsed) != -1;",
+  "label": "Only actual numeric DNS addresses may reach privileged arguments",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-05",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "(v4b && v4b[0] && (!v4a || !v4a[0])) ||",
+  "new": "FALSE ||",
+  "label": "IPv4 secondary-without-primary is rejected before any privileged action",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-06",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "(v6b && v6b[0] && (!v6a || !v6a[0])) ||",
+  "new": "FALSE ||",
+  "label": "IPv6 secondary-without-primary is rejected before any privileged action",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-07",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "if (!RunDnsSystemTool(L\"ipconfig.exe\", L\"/flushdns\")) return DnsApplyFailure();",
+  "new": "if (RunDnsSystemTool(L\"ipconfig.exe\", L\"/flushdns\") && FALSE) return DnsApplyFailure();",
+  "label": "A failed flush must not save or announce a completed DNS change",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-08",
+  "file": "dns-pilot/src/parts/apply_dns.c",
+  "old": "    InterlockedExchange(&g_dnsApplyPaused, 1);",
+  "new": "    InterlockedExchange(&g_dnsApplyPaused, 0);",
+  "label": "A partial/failed DNS operation pauses automatic retries for this session",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-09",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (!ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b)) return;",
+  "new": "    ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b);",
+  "label": "The UI must not save/announce a failed DNS apply",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-10",
+  "file": "dns-pilot/src/parts/auto_watch.c",
+  "old": "    if (!ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b)) return;",
+  "new": "    ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b);",
+  "label": "Watch-switch state only advances after successful DNS actions",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-11",
+  "file": "dns-pilot/src/parts/auto_watch.c",
+  "old": "                    if (!applied) return;",
+  "new": "                    (void)applied;",
+  "label": "A failed health-check revert is never announced or saved as completed",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-12",
+  "file": "dns-pilot/src/parts/auto_watch.c",
+  "old": "        InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) return;",
+  "new": "        (InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0) && FALSE)) return;",
+  "label": "An already-failed watch session cannot automatically start more changes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-13",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "!g_auto ? L\"OFF\" : applyPaused ? L\"PAUSED\" : L\"ON\"",
+  "new": "!g_auto ? L\"OFF\" : L\"ON\"",
+  "label": "A paused session must remain visibly distinct from active Auto-Pilot",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-14",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "return ApplyDns(idx, a[1], a[2], a[3], a[4]) ? 0 : 1;",
+  "new": "ApplyDns(idx, a[1], a[2], a[3], a[4]); return 0;",
+  "label": "ApplyNow reports a failed privileged action through its exit code",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "dns-tools-15",
+  "file": "dns-pilot/src/parts/ui.c",
+  "old": "    if (!cmdLine || !wcsstr(cmdLine, L\"-ProtectedLaunch\")) EnsureAutostart();",
+  "new": "    EnsureAutostart();",
+  "label": "Protected demand-start never creates/replaces a legacy writable-code Highest task",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work"
+  ]
+ },
+ {
+  "id": "dns-tools-16",
+  "file": "dns-pilot/src/parts/elevation.c",
+  "old": "!RunDnsSystemTool(L\"schtasks.exe\", args)) return;",
+  "new": "(RunDnsSystemTool(L\"schtasks.exe\", args) && FALSE)) return;",
+  "label": "Keep the Run fallback when legacy task registration fails",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_production_dns_tools_validate_addresses_and_never_search_path"
+  ]
+ },
+ {
+  "id": "dns-tools-17",
+  "file": "dns-pilot/src/parts/resolver_catalogue.c",
+  "old": "LoadLibraryExW(L\"dwmapi.dll\", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)",
+  "new": "LoadLibraryW(L\"dwmapi.dll\")",
+  "label": "An approved elevated Pilot never loads DWM from a writable search directory",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_pilot_dependency_closure_contains_only_system_imports_and_no_script_loader"
+  ]
+ },
+ {
+  "id": "protected-pilot-71",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (registered && FAILED(hr)) (void)ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "new": "if (registered && SUCCEEDED(hr)) (void)ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "label": "Rejected registration readback must request task cleanup, never delete an accepted task",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-72",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "registered = SUCCEEDED(hr);",
+  "new": "registered = SUCCEEDED(hr) && task != NULL;",
+  "label": "Successful-null task registration still requires removal on rejected setup",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-73",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "if (registered && FAILED(hr)) (void)ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "new": "if (registered && FAILED(hr)) hr = ITaskFolder_DeleteTask(folder, taskName, 0);",
+  "label": "Successful cleanup cannot turn rejected setup into a reported success",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_installer_launcher_and_job_lifetime_with_mocked_io"
+  ]
+ },
+ {
+  "id": "protected-pilot-74",
+  "file": "project-hub/src/parts/protected_pilot.c",
+  "old": "8u + 4u * subAuthorities > available ||",
+  "new": "(8u + 4u * subAuthorities > available && FALSE) ||",
+  "label": "Bound variable SID subauthorities before calling the OS SID validator",
+  "tests": [
+   "tests.test_protected_pilot.ProtectedPilotTests.test_production_acl_task_and_file_policy_with_mocked_os_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-00",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "(!_wcsicmp(g_openRequest.identity->exeName, L\"BluetoothGuard.exe\") ||",
+  "new": "(FALSE ||",
+  "label": "Guard must participate in the fresh-input handoff, not only Prism",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-01",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "!_wcsicmp(g_openRequest.identity->exeName, L\"KeyboardLighting.exe\"));",
+  "new": "FALSE);",
+  "label": "Prism must participate in the fresh-input handoff, not only Guard",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-02",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "    if (HubOpenIsGuardOrLighting()) {\n        LASTINPUTINFO",
+  "new": "    if (FALSE && HubOpenIsGuardOrLighting()) {\n        LASTINPUTINFO",
+  "label": "Same-process foreground is not permission to reauthorize an old Guard/Prism Open",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-03",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        if (!g_openRequest.haveInputTick || !GetLastInputInfo(&input) ||",
+  "new": "        if (FALSE || !GetLastInputInfo(&input) ||",
+  "label": "An absent original input snapshot cannot authorize Guard/Prism focus",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-04",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "        if (!g_openRequest.haveInputTick || !GetLastInputInfo(&input) ||",
+  "new": "        if (!g_openRequest.haveInputTick || (GetLastInputInfo(&input), FALSE) ||",
+  "label": "A failed input read cancels Guard/Prism focus even before foreground changes",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-05",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            input.dwTime != g_openRequest.inputTick) return FALSE;",
+  "new": "            FALSE) return FALSE;",
+  "label": "Newer input cancels Guard/Prism retries while Hub or child still owns foreground",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-06",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "    if (HubOpenIsGuardOrLighting() && SuiteWindowRevealReady(app)) {",
+  "new": "    if (FALSE && HubOpenIsGuardOrLighting() && SuiteWindowRevealReady(app)) {",
+  "label": "A current Guard/Prism receiver must not also queue foreign show/position operations",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-07",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);",
+  "new": "            (void)SuitePostWindowReveal(app);",
+  "label": "Hub retries must retain original input instead of adopting a newer Windows action",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-08",
+  "file": "project-hub/src/parts/app_activation.c",
+  "old": "            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);\n        return;",
+  "new": "            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);\n        /* broken: also queue an unguarded foreign reveal */",
+  "label": "Successful or failed guarded posts must not fall through to asynchronous foreign focus",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-09",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "GetPropW(window, SUITE_WINDOW_REVEAL_READY_NAME) == SUITE_WINDOW_REVEAL_READY_VALUE",
+  "new": "GetPropW(window, SUITE_WINDOW_REVEAL_READY_NAME) != NULL",
+  "label": "Only the exact current capability marker selects guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-10",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    return SetPropW(window, SUITE_WINDOW_REVEAL_READY_NAME, SUITE_WINDOW_REVEAL_READY_VALUE);",
+  "new": "    (void)window; return FALSE;",
+  "label": "Admitted Guard/Prism windows must advertise the guarded reveal capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-11",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    RemovePropW(window, SUITE_WINDOW_REVEAL_READY_NAME);",
+  "new": "    (void)window;",
+  "label": "Destroyed owning windows must remove their routing capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-12",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    if (!SuiteWindowRevealReady(window)) return FALSE;",
+  "new": "    if (!window) return FALSE;",
+  "label": "Older windows without the capability retain their established compatibility route",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-13",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    (void)SuitePostWindowReveal(window);\n    return TRUE;",
+  "new": "    return SuitePostWindowReveal(window);",
+  "label": "A rejected current duplicate post must never echo through a delayed legacy event or flag",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-14",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "    (void)SuitePostWindowReveal(window);",
+  "new": "    (void)window;",
+  "label": "A direct duplicate Open sends one fresh owning-UI reveal, not a silent success",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-15",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "return message && GetLastInputInfo(&input) && input.dwTime == expectedInput &&",
+  "new": "return message && GetLastInputInfo(&input) &&",
+  "label": "Input changing between Hub policy and post cannot be silently reauthorized",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-16",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "return message && GetLastInputInfo(&input) && input.dwTime == expectedInput &&",
+  "new": "return message && (GetLastInputInfo(&input), TRUE) && input.dwTime == expectedInput &&",
+  "label": "Send-time input lookup failure is not proof that the original action remains current",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-17",
+  "file": "shared/win32/window_reveal_ready.h",
+  "old": "(WPARAM)(DWORD)GetTickCount64(), (LPARAM)expectedInput",
+  "new": "(WPARAM)0, (LPARAM)expectedInput",
+  "label": "Guarded Hub packets carry a real wrap-safe dispatch timestamp",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-18",
+  "file": "bluetooth-guard/src/parts/window_activation.c",
+  "old": "        (void)SuiteAdvertiseWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "bluetooth-guard: an admitted receiver advertises its guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-19",
+  "file": "bluetooth-guard/src/parts/window_activation.c",
+  "old": "if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "if (message && (ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL) || TRUE))",
+  "label": "bluetooth-guard: a failed show-only admission cannot advertise successful guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-20",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "        SuiteClearWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "bluetooth-guard: actual WM_DESTROY clears the window routing capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_guard_lighting_guarded_handoff_is_wired_without_widening_actions"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-21",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (TRUE) {",
+  "label": "bluetooth-guard: current duplicate Open cannot bypass guarded owning-UI delivery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-22",
+  "file": "bluetooth-guard/src/parts/window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (!SuiteTryGuardedWindowReveal(running) || TRUE) {",
+  "label": "bluetooth-guard: no compatibility event/flag may remain behind a current duplicate request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-23",
+  "file": "keyboard-lighting/src/parts/window_activation.c",
+  "old": "        (void)SuiteAdvertiseWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "keyboard-lighting: an admitted receiver advertises its guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-24",
+  "file": "keyboard-lighting/src/parts/window_activation.c",
+  "old": "if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))",
+  "new": "if (message && (ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL) || TRUE))",
+  "label": "keyboard-lighting: a failed show-only admission cannot advertise successful guarded routing",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-25",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "        SuiteClearWindowReveal(hwnd);",
+  "new": "        (void)hwnd;",
+  "label": "keyboard-lighting: actual WM_DESTROY clears the window routing capability",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_guard_lighting_guarded_handoff_is_wired_without_widening_actions"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-26",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (TRUE) {",
+  "label": "keyboard-lighting: current duplicate Open cannot bypass guarded owning-UI delivery",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-27",
+  "file": "keyboard-lighting/src/parts/picker_window_entry.c",
+  "old": "            if (!SuiteTryGuardedWindowReveal(running)) {",
+  "new": "            if (!SuiteTryGuardedWindowReveal(running) || TRUE) {",
+  "label": "keyboard-lighting: no compatibility event/flag may remain behind a current duplicate request",
+  "tests": [
+   "tests.test_windows_apps.AppOpenFocusTests.test_hub_open_executes_real_activation_policy_with_mocked_win32_io"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-28",
+  "file": "tools/build_windows.py",
+  "old": "    \"hub\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"docs\" / \"brand\" / \"undahang-wave-v1.ico\",\n            ROOT / \"keyboard-lighting\" / \"src\" / \"parts\" / \"colour_library_store.h\",\n            ROOT / \"dns-pilot\" / \"DnsPilot.exe\"),",
+  "new": "    \"hub\": (ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"docs\" / \"brand\" / \"undahang-wave-v1.ico\",\n            ROOT / \"keyboard-lighting\" / \"src\" / \"parts\" / \"colour_library_store.h\",\n            ROOT / \"dns-pilot\" / \"DnsPilot.exe\"),",
+  "label": "hub: guarded reveal header changes must invalidate the shipped consumer EXE",
+  "tests": [
+   "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-29",
+  "file": "tools/build_windows.py",
+  "old": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "new": "    \"btguard\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n                ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\"),",
+  "label": "btguard: guarded reveal header changes must invalidate the shipped consumer EXE",
+  "tests": [
+   "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
+  ]
+ },
+ {
+  "id": "guard-prism-focus-30",
+  "file": "tools/build_windows.py",
+  "old": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"window_reveal_ready.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "new": "    \"kbl\": (ROOT / \"shared\" / \"win32\" / \"window_reveal.h\",\n            ROOT / \"shared\" / \"win32\" / \"suite_emblem.c\",\n            ROOT / \"keyboard-lighting\" / \"Aura-Background.ps1\"),",
+  "label": "kbl: guarded reveal header changes must invalidate the shipped consumer EXE",
+  "tests": [
+   "tests.test_windows_apps.BluetoothPanelTests.test_three_binary_cache_keys_follow_the_shared_reveal_protocol"
   ]
  }
 ]

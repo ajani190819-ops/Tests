@@ -567,6 +567,7 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        SuiteClearWindowReveal(hwnd);
         CancelMicrophoneProbe();
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
@@ -706,9 +707,13 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
             DWORD pid = 0;
             if (running) GetWindowThreadProcessId(running, &pid);
             if (pid) AllowSetForegroundWindow(pid);
-            WriteAtomicUtf8(g_showPath, "1");
-            HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
-            if (ev) { SetEvent(ev); CloseHandle(ev); }
+            /* Do not leave a second file/event reveal behind a current
+               receiver's guarded request. Legacy windows retain both paths. */
+            if (!SuiteTryGuardedWindowReveal(running)) {
+                WriteAtomicUtf8(g_showPath, "1");
+                HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
+                if (ev) { SetEvent(ev); CloseHandle(ev); }
+            }
         }
         if (hMutex) CloseHandle(hMutex);
         return 0;

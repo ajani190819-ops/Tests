@@ -19,6 +19,7 @@
 #include <math.h>
 #include "../../shared/win32/hub_tray_host.h"
 #include "../../shared/win32/window_reveal.h"
+#include "../../shared/win32/window_reveal_ready.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

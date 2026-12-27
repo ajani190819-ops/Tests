@@ -434,21 +434,56 @@ class WindowsDesktopAppsTests(unittest.TestCase):
                 )
 
     def test_project_hub_starts_without_elevation_but_children_keep_their_boundaries(self):
-        hub = (ROOT / "project-hub" / "src" / "manifest.xml").read_text(encoding="utf-8")
-        self.assertIn('level="asInvoker"', hub,
-                      "opening Project Hub still asks for administrator consent")
-        self.assertNotIn("requireAdministrator", hub,
-                         "Project Hub still has a launch-time administrator requirement")
+        import xml.etree.ElementTree as ET
+        # The explicit UAC repair removes blanket elevation only from apps
+        # whose operations are per-user. Hardware/DNS boundaries stay intact.
+        levels = {
+            "project-hub": "asInvoker", "keyboard-lighting": "asInvoker",
+            "agent-notes": "asInvoker", "audio-switcher": "asInvoker",
+            "weather-radar": "asInvoker", "app-review": "asInvoker",
+            "bluetooth-guard": "requireAdministrator", "dns-pilot": "requireAdministrator",
+        }
+        for app, level in levels.items():
+            with self.subTest(app=app):
+                manifest = ET.parse(ROOT / app / "src/manifest.xml")
+                requested = manifest.findall(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+                self.assertEqual(len(requested), 1)
+                self.assertEqual(requested[0].attrib, {"level": level, "uiAccess": "false"},
+                                 "normal app Open must not elevate or relax UIAccess")
 
-        for rel in ("bluetooth-guard/src/manifest.xml", "dns-pilot/src/manifest.xml",
-                    "agent-notes/src/manifest.xml", "weather-radar/src/manifest.xml"):
-            with self.subTest(app=rel):
-                self.assertIn('level="requireAdministrator"',
-                              (ROOT / rel).read_text(encoding="utf-8"),
-                              f"{rel} lost its app-owned elevation boundary")
-        kbl = (ROOT / "keyboard-lighting" / "src" / "manifest.xml").read_text(encoding="utf-8")
-        self.assertIn('level="asInvoker"', kbl,
-                      "Keyboard Lighting must remain unelevated for M4/M5 token launches")
+    def test_per_user_apps_keep_local_data_and_have_no_runtime_admin_relaunch(self):
+        for app, main, local in (("agent-notes", "agent_notes.c", "LOCALAPPDATA"),
+                                 ("audio-switcher", "audio_switcher.c", "CSIDL_LOCAL_APPDATA"),
+                                 ("weather-radar", "weather_radar.c", "CSIDL_LOCAL_APPDATA")):
+            with self.subTest(app=app):
+                source = read_c_inlined(app + "/src/" + main)
+                self.assertIn(local, source)
+                for forbidden in ('L"runas"', "HKEY_LOCAL_MACHINE", "AdjustTokenPrivileges(",
+                                  "OpenSCManager", "CreateServiceW(", "ShellExecuteExW("):
+                    self.assertNotIn(forbidden, source,
+                                     "a per-user app regained a hidden administrative launch/write path")
+
+    def test_audio_setup_is_per_user_and_preserves_the_no_autostart_choice(self):
+        setup = (ROOT / "audio-switcher/Setup.ps1").read_text(encoding="ascii")
+        self.assertIn("if (-not $NoAutostart) {", setup)
+        section = setup[setup.index("if (-not $NoAutostart) {"):setup.index("if (-not $NoLaunch) {")]
+        self.assertIn("-LogonType Interactive -RunLevel Limited", section)
+        self.assertIn("Register-ScheduledTask -TaskName $TaskName", section)
+        self.assertIn("-Principal $prin -Settings $set", section)
+        self.assertNotIn("RunLevel Highest", setup)
+        self.assertNotIn("Unregister-ScheduledTask", setup,
+                         "a failed per-user migration must not first delete an existing startup task")
+        self.assertNotIn("-Verb RunAs", setup)
+        self.assertIn("-Force -ErrorAction Stop | Out-Null", section)
+        self.assertLess(section.index("Register-ScheduledTask -TaskName $TaskName"),
+                        section.index("Remove-ItemProperty -Path 'HKCU:"),
+                        "failed task registration must retain the old Run-key fallback")
+        batch = (ROOT / "audio-switcher/Setup.bat").read_bytes()
+        self.assertEqual(batch.count(b"\n"), batch.count(b"\r\n"))
+        self.assertIn(b'-File ".\\Setup.ps1" %*', batch)
+        self.assertIn(b"exit /b %errorlevel%", batch)
+        for forbidden in (b"RunAs", b"net session", b"Invoke-WebRequest", b"-NoElevate"):
+            self.assertNotIn(forbidden.lower(), batch.lower())
 
     def test_native_windows_gui_executables_are_valid_x64_gui_pe_binaries(self):
         import struct
@@ -473,6 +508,8 @@ class WindowsDesktopAppsTests(unittest.TestCase):
             "bcrypt.dll",
             # Windows DPAPI protects the optional Hub vault key for this user.
             "crypt32.dll",
+            # Stock OLE Automation for the typed Task Scheduler definitions.
+            "oleaut32.dll",
         }
         # Project Hub and Keyboard Lighting run asInvoker. Hub only coordinates
         # user-profile installs; child apps keep their own elevation manifests,
@@ -502,14 +539,22 @@ class WindowsDesktopAppsTests(unittest.TestCase):
             self.assertEqual(subsystem, 2, f"{rel} must use IMAGE_SUBSYSTEM_WINDOWS_GUI (no console window)")
             self.assertIn(b"PerMonitorV2", data, f"{rel} must embed PerMonitorV2 DPI manifest")
             self.assertIn(b"Microsoft.Windows.Common-Controls", data, f"{rel} must embed ComCtl32 v6 manifest")
-            if rel in ("project-hub/ProjectHub.exe", "keyboard-lighting/KeyboardLighting.exe"):
-                self.assertIn(b'level="asInvoker"', data,
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("protected_pilot_pe_helpers", ROOT / "tests/test_protected_pilot.py")
+            helpers = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(helpers)
+            manifest_bytes = helpers.pe_resource(data, 24, 1)
+            self.assertEqual(manifest_bytes, (ROOT / rel.split("/")[0] / "src/manifest.xml").read_bytes())
+            if rel in ("project-hub/ProjectHub.exe", "keyboard-lighting/KeyboardLighting.exe",
+                        "agent-notes/AgentNotes.exe", "audio-switcher/AudioSwitcher.exe",
+                        "weather-radar/WeatherRadar.exe"):
+                self.assertIn(b'level="asInvoker"', manifest_bytes,
                               f"{rel} must run asInvoker rather than require elevation at launch")
-                self.assertNotIn(b"requireAdministrator", data,
+                self.assertNotIn(b"requireAdministrator", manifest_bytes,
                                  f"{rel} requires administrator again")
             else:
-                self.assertIn(b"requireAdministrator", data,
-                              f"{rel} must preserve its own action-level elevation boundary")
+                self.assertIn(b"requireAdministrator", manifest_bytes,
+                              f"{rel} must preserve its hardware/DNS elevation boundary")
 
             imp_rva, _ = struct.unpack_from("<II", data, opt_off + 112 + 8)
             sec_off = opt_off + struct.unpack_from("<H", data, pe_off + 20)[0]
@@ -4020,16 +4065,19 @@ class SuiteFolderInstallTests(unittest.TestCase):
                              f"Hub startup can open Agent Notes through {forbidden}")
 
     def test_hub_agent_notes_update_uses_the_app_owned_elevated_exit_route(self):
-        """An asInvoker Hub must not send a UIPI-blocked WM_COMMAND into the
-        elevated Agent Notes window. Its explicit --stop companion requests exit;
-        the existing all-copy process gate remains authoritative before writes."""
+        """Use the running Notes token, not a blanket administrator request.
+        Legacy elevated Notes still needs its explicit --stop companion; the
+        all-copy process gate remains authoritative before any update writes."""
         workers = (ROOT / "project-hub" / "src" / "parts" / "workers_install.c").read_text(encoding="utf-8")
         helper_start = workers.index("static BOOL HubRequestAgentNotesExit(HWND notes)")
         helper_end = workers.index("\n}\n", helper_start)
         helper = workers[helper_start:helper_end]
         self.assertIn("QueryFullProcessImageNameW", helper)
-        self.assertIn('stop.lpVerb = L"runas";', helper,
-                      "the stop companion no longer reaches the running app's integrity level")
+        self.assertIn("OpenProcessToken(process, TOKEN_QUERY, &token)", helper)
+        self.assertIn("GetTokenInformation(token, TokenElevation, &elevation,", helper)
+        self.assertIn("if (!haveElevation) return FALSE;", helper)
+        self.assertIn('stop.lpVerb = elevation.TokenIsElevated ? L"runas" : L"open";', helper,
+                      "normal Notes must stop without UAC; only a verified elevated token uses runas")
         self.assertIn('stop.lpParameters = L"--stop";', helper,
                       "the helper no longer uses Agent Notes' explicit real-exit route")
 
@@ -4041,6 +4089,30 @@ class SuiteFolderInstallTests(unittest.TestCase):
                       "an elevated stop request replaced the close-and-prove gate")
         self.assertNotIn("PostMessageW(hNotes", worker,
                          "the unelevated Hub still sends a cross-integrity WM_COMMAND")
+
+    def test_notes_update_stop_uses_the_running_token_and_never_guesses_or_retries(self):
+        """Run the real helper against normal/legacy elevated tokens and
+        failures. Mocked token/shell I/O is not a native UAC acceptance pass."""
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            self.skipTest("portable C compiler is unavailable")
+        workers = (ROOT / "project-hub/src/parts/workers_install.c").read_text()
+        start = workers.index("static BOOL HubRequestAgentNotesExit(HWND notes)")
+        subject = workers[start:workers.index("\n}\n", start) + 3]
+        with tempfile.TemporaryDirectory(prefix="notes-exit-token-") as td:
+            folder = Path(td)
+            (folder / "notes_exit_subject.h").write_text(subject)
+            exe = folder / "notes-exit"
+            compiled = subprocess.run(
+                [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function",
+                 "-I", str(folder), str(ROOT / "tests/native/notes_exit_harness.c"), "-o", str(exe)],
+                capture_output=True, text=True, timeout=60)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+            ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertIn("13 scenarios passed", ran.stdout)
 
     def test_hub_open_reveals_a_running_agent_notes_window(self):
         """Notes shares the Hub-owned reveal route instead of spawning a
@@ -4458,11 +4530,11 @@ class SuiteFolderInstallTests(unittest.TestCase):
                             "Agent Notes silently added a sign-in/service startup path")
 
         # The tray watcher must have an explicit updater exit route. Ordinary
-        # WM_CLOSE now hides it, so Hub asks the app-owned elevated --stop
-        # companion and still applies the managed-copy verification gate.
+        # WM_CLOSE now hides it, so Hub asks the app-owned --stop companion
+        # at the verified running token and keeps the managed-copy gate.
         self.assertIn("AGENT_NOTES_EXIT_COMMAND", hub)
         self.assertIn("HubRequestAgentNotesExit(hNotes)", workers)
-        self.assertIn('stop.lpVerb = L"runas";', workers)
+        self.assertIn('stop.lpVerb = elevation.TokenIsElevated ? L"runas" : L"open";', workers)
         self.assertIn('stop.lpParameters = L"--stop";', workers)
         self.assertIn('L\"Agent Notes\", AGENT_NOTES_EXIT_COMMAND', workers)
         self.assertIn('wcsstr(cmdLine, L"--stop")', entry_c)
@@ -5672,6 +5744,34 @@ class LightingInputTests(unittest.TestCase):
 
 
 class AppOpenFocusTests(unittest.TestCase):
+    def test_production_dns_tools_validate_addresses_and_never_search_path(self):
+        import shutil
+        import tempfile
+        compiler = shutil.which("gcc") or shutil.which("cc")
+        self.assertIsNotNone(compiler)
+        elevation = (ROOT / "dns-pilot/src/parts/elevation.c").read_text()
+        with tempfile.TemporaryDirectory(prefix="dns-tools-") as directory:
+            directory = Path(directory)
+            (directory / "dns_startup_task_subject.h").write_text(elevation[elevation.index("static void EnsureAutostart"): ])
+            ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
+            (directory / "dns_apply_ui_subject.h").write_text(
+                ui[ui.index("static void DoApplyFastest("):ui.index("static LRESULT CALLBACK WndProc(")])
+            executable = directory / "dns-tools"
+            built = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(directory),
+                str(ROOT / "tests/native/dns_system_tools.c"), "-o", str(executable)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([str(executable)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("PASS DNS system-tool/address/startup policies", run.stdout)
+        source = (ROOT / "dns-pilot/src/parts/resolver_catalogue.c").read_text()
+        self.assertIn('LoadLibraryExW(L"dwmapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)', source)
+        # Also retain the automatic timer / already-queued completion admission.
+        self.assertIn('if (wp == 1 && g_auto && g_elevated && !g_testing &&\n            !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0))', ui)
+        complete = ui[ui.index('    case WM_APP_DONE:'):ui.index('    case WM_TIMER:')]
+        self.assertEqual(complete.count('!InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)'), 2)
+        self.assertIn('!g_auto ? L"OFF" : applyPaused ? L"PAUSED" : L"ON"', ui)
+        self.assertIn('DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto && !applyPaused);', ui)
+
     """The Hub reveals an existing instance and launches only an absent app.
     Exercise its actual activation code and routing, and retain app-side show
     contracts for direct/shortcut launches. Native Windows review is separate."""
@@ -5693,7 +5793,7 @@ class AppOpenFocusTests(unittest.TestCase):
         ("dns-pilot/src/dns_pilot.c",
          r"if \(!silent\) \{\s*ShowWindow\(g_hwnd, SW_SHOW\);\s*"
          r"SetForegroundWindow\(g_hwnd\);\s*\}",
-         r"FindWindowW\(L\"KBLSuiteDnsPilotWindow\", NULL\)[\s\S]{0,200}?"
+         r"FindWindowW\(L\"KBLSuiteDnsPilotWindow\", NULL\)[\s\S]{0,500}?"
          r"SetForegroundWindow\(other\);"),
         ("agent-notes/src/agent_notes.c",
          r"ShowWindow\(g_hwnd, SW_SHOW\);\s*UpdateWindow\(g_hwnd\);\s*"
@@ -5706,6 +5806,35 @@ class AppOpenFocusTests(unittest.TestCase):
          r"case WM_ASW_SHOW:[\s\S]{0,420}?SetForegroundWindow\(hwnd\);"),
     ]
 
+    def test_dns_pilot_startup_handles_window_callbacks_and_failures_before_background_work(self):
+        """Run the actual entry point; all task/network/DNS I/O is stubbed.
+        A reentrant paint callback is permitted during native window creation.
+        This is a startup-order contract, not an installed-PC diagnosis."""
+        import shutil
+        import tempfile
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            self.skipTest("portable C compiler is unavailable")
+        ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
+        self.assertRegex(ui, r"case WM_PAINT:\s*PaintAll\(hwnd\);")
+        self.assertIn("EnterCriticalSection(&g_statsCs);", ui)
+        subject = ui[ui.index("int WINAPI wWinMain("):]
+        if "static int ReportDnsStartupFailure(" in ui:
+            start = ui.index("static int ReportDnsStartupFailure(")
+            subject = ui[start:ui.index("\n}\n", start) + 3] + subject
+        with tempfile.TemporaryDirectory(prefix="dns-startup-") as td:
+            folder = Path(td)
+            (folder / "dns_startup_production.h").write_text(subject)
+            exe = folder / "dns-startup"
+            built = subprocess.run(
+                [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function",
+                 "-I", str(folder), str(ROOT / "tests/native/dns_startup_harness.c"), "-o", str(exe)],
+                capture_output=True, text=True, timeout=30)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertIn("DNS Pilot startup: 15 scenarios passed", ran.stdout)
+
     def test_hub_open_executes_real_activation_policy_with_mocked_win32_io(self):
         """Exercise hidden/minimized/modal/offscreen, startup, double-click,
         image lookup, focus cancellation, timeout, failure, and shell reentry.
@@ -5717,14 +5846,38 @@ class AppOpenFocusTests(unittest.TestCase):
             self.skipTest("portable C compiler is unavailable")
         with tempfile.TemporaryDirectory(prefix="hub-open-") as td:
             exe = Path(td) / "hub-open"
-            creates = []
-            for app, entry, function in (("bluetooth-guard", "window_entry.c", "GuardWindowCreate"),
-                                         ("keyboard-lighting", "picker_window_entry.c", "LightingWindowCreate")):
+            creates, duplicates = [], []
+            for app, entry, function, end in (
+                    ("bluetooth-guard", "window_entry.c", "GuardWindowCreate", "WM_ERASEBKGND"),
+                    ("keyboard-lighting", "picker_window_entry.c", "LightingWindowCreate", "WM_ERASEBKGND"),
+                    ("agent-notes", "ui.c", "NotesWindowCreate", "WM_PAINT"),
+                    ("dns-pilot", "ui.c", "DnsWindowCreate", "WM_PAINT")):
                 source = (ROOT / app / "src/parts" / entry).read_text()
                 start = source.index("    case WM_CREATE:") + len("    case WM_CREATE:")
-                body = source[start:source.index("    case WM_ERASEBKGND:", start)]
-                creates.append("static int " + function + "(HWND hwnd) {" + body + "}\n")
+                body = source[start:source.index("    case " + end + ":", start)]
+                creates.append("static int " + function + "(HWND hwnd) {(void)hwnd;" + body + "}\n")
+                if app in ("bluetooth-guard", "keyboard-lighting"):
+                    # Execute the exact duplicate-launch branch, not a second
+                    # implementation of its signal/fallback routing policy.
+                    start = source.index("    if (GetLastError() == ERROR_ALREADY_EXISTS)")
+                    opening = source.index("{", start)
+                    depth, closing = 1, opening + 1
+                    while depth:
+                        depth += (source[closing] == "{") - (source[closing] == "}")
+                        closing += 1
+                    body = source[opening + 1:closing - 1]
+                    root = (ROOT / app / "src" / ("bluetooth_guard.c" if app == "bluetooth-guard" else "keyboard_lighting.c")).read_text()
+                    event = re.search(r'^#define SHOW_EVENT_NAME\s+(L"[^"\n]+")', root, re.M).group(1)
+                    prefix = "Guard" if app == "bluetooth-guard" else "Lighting"
+                    duplicates.append("#define SHOW_EVENT_NAME " + event + "\nstatic int " + prefix +
+                                      "Duplicate(BOOL silent, HANDLE hMutex) {" + body + "}\n#undef SHOW_EVENT_NAME\n")
+                    begin = "        if (g_showEvent && WaitForSingleObject" if prefix == "Guard" else "            if (FileExistsW(g_showPath))"
+                    end = "        WriteHeartbeat();" if prefix == "Guard" else "            if (!g_wantOff && !IsEngineAlive()"
+                    start = source.index(begin)
+                    poll = source[start:source.index(end, start)]
+                    duplicates.append("static void " + prefix + "LegacyPoll(HWND hwnd) {" + poll + "}\n")
             (Path(td) / "hub_open_create_production.h").write_text("\n".join(creates))
+            (Path(td) / "hub_open_duplicate_production.h").write_text("\n".join(duplicates))
             build = subprocess.run(
                 [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", td,
                  str(ROOT / "tests/native/hub_open_harness.c"), "-o", str(exe)],
@@ -5734,6 +5887,34 @@ class AppOpenFocusTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn("Hub Open activation scenarios passed", run.stdout)
             self.assertIn("Hub launch error detail scenarios passed", run.stdout)
+            self.assertIn("Guard/Prism fresh-input and duplicate handoff scenarios passed", run.stdout)
+
+    def test_guard_lighting_guarded_handoff_is_wired_without_widening_actions(self):
+        ready = ROOT / "shared/win32/window_reveal_ready.h"
+        self.assertTrue(ready.is_file())
+        protocol = ready.read_text(encoding="ascii")
+        for app, main, entry in (("bluetooth-guard", "bluetooth_guard.c", "window_entry.c"),
+                                 ("keyboard-lighting", "keyboard_lighting.c", "picker_window_entry.c")):
+            with self.subTest(app=app):
+                encoding = "ascii" if app == "keyboard-lighting" else "utf-8"
+                root = (ROOT / app / "src" / main).read_text(encoding=encoding)
+                self.assertIn('#include "../../shared/win32/window_reveal_ready.h"', root)
+                ui = (ROOT / app / "src/parts" / entry).read_text(encoding=encoding)
+                duplicate = ui[ui.index("    if (GetLastError() == ERROR_ALREADY_EXISTS)"):]
+                duplicate = duplicate[:duplicate.index("\n    }\n")]
+                self.assertIn("if (!SuiteTryGuardedWindowReveal(running)) {", duplicate)
+                self.assertLess(duplicate.index("AllowSetForegroundWindow(pid)"),
+                                duplicate.index("SuiteTryGuardedWindowReveal(running)"))
+                destroy = ui[ui.index("    case WM_DESTROY:"):]
+                self.assertIn("        SuiteClearWindowReveal(hwnd);", destroy[:destroy.index("        return 0;")])
+        hub = (ROOT / "project-hub/src/project_hub.c").read_text()
+        self.assertIn('#include "../../shared/win32/window_reveal_ready.h"', hub)
+        for forbidden in ("ChangeWindowMessageFilter", "WM_COMMAND", "WM_CLOSE", "WM_APP",
+                          "ShellExecute", "CreateProcess", "CreateFile", "WriteFile", "RegSet", "RegCreate",
+                          "SendInput", "SetWindowsHookEx", "BlockInput", "AttachThreadInput", "ASFW_ANY"):
+            self.assertNotIn(forbidden, protocol)
+        # Readiness is routing only, not a new command, sender identity check,
+        # privilege change, preference write, or fallback capturer.
 
     def test_every_hub_open_surface_uses_the_same_show_or_launch_route(self):
         entry = (ROOT / "project-hub/src/parts/branch_picker_entry.c").read_text(encoding="utf-8")
@@ -5825,7 +6006,8 @@ class AppOpenFocusTests(unittest.TestCase):
         self.assertLess(duplicate.index("AllowSetForegroundWindow"), duplicate.index("WriteAtomicUtf8(g_showPath"))
         self.assertLess(duplicate.index("AllowSetForegroundWindow"), duplicate.index("SetEvent(ev)"))
         self.assertEqual(helper.count("ChangeWindowMessageFilterEx("), 1)
-        self.assertIn("if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);", helper)
+        self.assertIn("if (message && ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL))", helper)
+        self.assertIn("(void)SuiteAdvertiseWindowReveal(hwnd);", helper)
         for forbidden in ("ChangeWindowMessageFilter(", "StartEngine", "StopEngine", "WriteAtomicUtf8",
                           "CreateFile", "ShellExecute", "CreateProcess", "SendMessage(", "AttachThreadInput",
                           "HWND_TOPMOST", "ASFW_ANY"):
@@ -5850,10 +6032,70 @@ class AppOpenFocusTests(unittest.TestCase):
         builder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(builder)
         self.assertIn(ROOT / "shared/win32/window_reveal.h", builder.TARGET_SHARED_SOURCES["agentnotes"])
-        for forbidden in ("ChangeWindowMessageFilter", "CreateFile", "ShellExecute", "CreateProcess", "SendInput",
+        for forbidden in ("ChangeWindowMessageFilter(", "CreateFile", "ShellExecute", "CreateProcess", "SendInput",
                           "AttachThreadInput", "HWND_TOPMOST", "ASFW_ANY", "StartStatusPoll", "StartFlush",
                           "SaveConfig", "HistSave", "SetWindowText", "DeleteFile", "Crypt", "WinHttp"):
             self.assertNotIn(forbidden, helper)
+
+    def test_notes_creation_admits_only_the_registered_show_request_without_changing_elevation(self):
+        import xml.etree.ElementTree as ET
+        # The show-only helper is unchanged; the separately reviewed UAC
+        # repair now makes both ordinary per-user processes asInvoker.
+        for app, expected in (("agent-notes", "asInvoker"), ("project-hub", "asInvoker")):
+            manifest = ET.parse(ROOT / app / "src/manifest.xml")
+            requested = manifest.find(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+            self.assertIsNotNone(requested)
+            self.assertEqual(requested.attrib, {"level": expected, "uiAccess": "false"})
+        ui = (ROOT / "agent-notes/src/parts/ui.c").read_text()
+        create = ui[ui.index("    case WM_CREATE:"):ui.index("    case WM_PAINT:")]
+        self.assertRegex(create, r"(?m)^[ \t]*EnableHubNotesReveal\(hwnd\);[ \t]*$")
+        helper = (ROOT / "agent-notes/src/parts/window_activation.c").read_text()
+        source = re.sub(r"/\*.*?\*/|//[^\n]*", "", helper, flags=re.S)
+        admission = source[source.index("static void EnableHubNotesReveal("):
+                           source.index("static BOOL HandleHubNotesReveal(")]
+        self.assertIn("UINT message = SuiteWindowRevealMessage();", admission)
+        self.assertIn("if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);", admission)
+        self.assertEqual(source.count("ChangeWindowMessageFilterEx("), 1)
+        for forbidden in ("ChangeWindowMessageFilter(", "WM_COMMAND", "WM_CLOSE", "WM_APP", "MSGFLT_ADD",
+                          "SendMessage", "ShellExecute", "CreateProcess", "SendInput", "SetWindowsHookEx",
+                          "RegSet", "RegCreate"):
+            self.assertNotIn(forbidden, source)
+
+    def test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract(self):
+        import xml.etree.ElementTree as ET
+        main = (ROOT / "dns-pilot/src/dns_pilot.c").read_text()
+        self.assertIn('#include "../../shared/win32/window_reveal.h"', main)
+        self.assertLess(main.index('#include "parts/window_activation.c"'), main.index('#include "parts/ui.c"'))
+        ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
+        proc = ui[ui.index("static LRESULT CALLBACK WndProc("):ui.index("static int ReportDnsStartupFailure(")]
+        self.assertRegex(proc, r"if \(HandleHubDnsReveal\(hwnd, msg, wp, lp\)\) return 0;")
+        create = proc[proc.index("    case WM_CREATE:"):proc.index("    case WM_PAINT:")]
+        self.assertRegex(create, r"(?m)^[ \t]*EnableHubDnsReveal\(hwnd\);[ \t]*$")
+        destroy = proc[proc.index("    case WM_DESTROY:"):]
+        self.assertLess(destroy.index("g_quitting = 1;"), destroy.index("DeleteCriticalSection(&g_watchCs);"))
+        helper = (ROOT / "dns-pilot/src/parts/window_activation.c").read_text()
+        source = re.sub(r"/\*.*?\*/|//[^\n]*", "", helper, flags=re.S)
+        self.assertIn("if (g_quitting || !IsWindow(hwnd)) return;", source)
+        self.assertIn("if (SuiteWindowRevealIsCurrent(wp, lp)) RevealDnsPanel(hwnd);", source)
+        self.assertIn("if (!message || msg != message) return FALSE;", source)
+        self.assertIn("if (message) ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL);", source)
+        self.assertEqual(source.count("ChangeWindowMessageFilterEx("), 1)
+        for forbidden in ("ChangeWindowMessageFilter(", "WM_COMMAND", "WM_CLOSE", "WM_APP", "MSGFLT_ADD",
+                          "SendMessage", "ShellExecute", "CreateProcess", "SendInput", "SetWindowsHookEx",
+                          "RegSet", "RegCreate", "ApplyDns", "StartTest", "SetTimer", "EnsureAutostart",
+                          "SaveConfig", "g_auto", "g_intervalMin", "g_curV4", "g_curV6", "ASFW_ANY",
+                          "AttachThreadInput", "HWND_TOPMOST", "WinHttp", "CreateThread", "DeleteFile"):
+            self.assertNotIn(forbidden, source)
+        manifest = ET.parse(ROOT / "dns-pilot/src/manifest.xml")
+        requested = manifest.find(".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel")
+        self.assertIsNotNone(requested)
+        self.assertEqual(requested.attrib, {"level": "requireAdministrator", "uiAccess": "false"})
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("pilot_reveal_builder", ROOT / "tools/build_windows.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        self.assertIn(ROOT / "shared/win32/window_reveal.h", builder.TARGET_SHARED_SOURCES["dnspilot"])
+        self.assertEqual(set(re.findall(r"\bg_[A-Za-z0-9_]+\b", source)), {"g_quitting"})
 
     def test_explicit_open_shows_and_foregrounds_the_window(self):
         for rel, first, _second in self.APPS:
@@ -6192,7 +6434,8 @@ class BluetoothPanelTests(unittest.TestCase):
         self.assertLess(duplicate.index("AllowSetForegroundWindow"), duplicate.index("SetEvent(ev)"))
         self.assertEqual(helper.count("ChangeWindowMessageFilterEx("), 1)
         self.assertIn("ChangeWindowMessageFilterEx(hwnd, message, MSGFLT_ALLOW, NULL)", helper)
-        self.assertIn("if (message) ChangeWindowMessageFilterEx", helper)
+        self.assertIn("if (message && ChangeWindowMessageFilterEx", helper)
+        self.assertIn("(void)SuiteAdvertiseWindowReveal(hwnd);", helper)
         self.assertNotIn("ChangeWindowMessageFilter(", helper)
         for forbidden in ("ShellExecute", "CreateProcess", "EnqueueWork", "DoConnect", "CreateFile", "SendMessage(", "AttachThreadInput", "HWND_TOPMOST"):
             self.assertNotIn(forbidden, helper)
@@ -6219,23 +6462,29 @@ class BluetoothPanelTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("reveal_cache_build", ROOT / "tools/build_windows.py")
         builder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(builder)
-        shared = ROOT / "shared/win32/window_reveal.h"
-        for app in ("hub", "btguard", "kbl"):
-            self.assertIn(shared, builder.TARGET_SHARED_SOURCES[app])
-        with tempfile.TemporaryDirectory() as name:
-            folder = Path(name)
-            src = folder / "src"
-            src.mkdir()
-            (src / "app.c").write_text("/* unchanged */", encoding="ascii")
-            header = folder / "window_reveal.h"
-            header.write_text("/* protocol one */", encoding="ascii")
-            builder.ROOT = folder
-            builder.TARGET_SHARED_SOURCES = {app: (header,) for app in ("hub", "btguard", "kbl")}
-            before = {app: builder.target_key(app, src, [], "test") for app in ("hub", "btguard", "kbl", "agentnotes")}
-            header.write_text("/* protocol two */", encoding="ascii")
+        for name in ("window_reveal.h", "window_reveal_ready.h"):
+            shared = ROOT / "shared/win32" / name
             for app in ("hub", "btguard", "kbl"):
-                self.assertNotEqual(before[app], builder.target_key(app, src, [], "test"))
-            self.assertEqual(before["agentnotes"], builder.target_key("agentnotes", src, [], "test"))
+                self.assertIn(shared, builder.TARGET_SHARED_SOURCES[app])
+            if name == "window_reveal_ready.h":
+                for app in ("agentnotes", "dnspilot", "audioswitcher", "weatherradar", "appreview"):
+                    self.assertNotIn(shared, builder.TARGET_SHARED_SOURCES[app])
+        for name in ("window_reveal.h", "window_reveal_ready.h"):
+            with self.subTest(header=name), tempfile.TemporaryDirectory() as folder_name:
+                folder = Path(folder_name)
+                src = folder / "src"
+                src.mkdir()
+                (src / "app.c").write_text("/* unchanged */", encoding="ascii")
+                header = folder / name
+                header.write_text("/* protocol one */", encoding="ascii")
+                builder.ROOT = folder
+                builder.TARGET_SHARED_SOURCES = {app: (header,) for app in ("hub", "btguard", "kbl")}
+                before = {app: builder.target_key(app, src, [], "test") for app in ("hub", "btguard", "kbl", "agentnotes", "dnspilot")}
+                header.write_text("/* protocol two */", encoding="ascii")
+                for app in ("hub", "btguard", "kbl"):
+                    self.assertNotEqual(before[app], builder.target_key(app, src, [], "test"))
+                for app in ("agentnotes", "dnspilot"):
+                    self.assertEqual(before[app], builder.target_key(app, src, [], "test"))
 
 
 class RadarWindowsLocationTests(unittest.TestCase):

@@ -4,9 +4,200 @@ Hub backups and named-palette portability, a Notes reopen repair, the earlier
 Lighting fixes and a separate exported-toolpath viewer are implemented. This is
 **not** a claim that every reported Windows or physical-device problem is fixed.
 The exact released implementation is identified by [`.agent/RELEASED`](../.agent/RELEASED)
-on the active Arena branch; no merge to `main` is needed or authorized.
+on the active Arena branch. PR #17 was explicitly authorized and merged at
+`60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current follow-up - Hub 2.8.76 and Notes reopen
+## Current software follow-up - Guard/Prism focus handoff (2.8.80)
+
+A deterministic regression established an old-Open flaw: Hub could accept newer
+input while Hub/the target still owned foreground and reauthorize another reveal.
+Guard/Prism now cancel that pending request before any retry on newer/unreadable
+input. An advertised current receiver owns one guarded UI reveal, carrying the
+original Open input; no parallel foreign asynchronous reveal is queued. Native
+duplicate Open uses that route without also leaving a delayed event/`show.flag`.
+Older receivers retain compatibility; the per-window property is routing, not
+sender authentication. Rejected current posts do not trigger unguarded fallback,
+restart or second launch. A fresh explicit Open can renew the request.
+
+Only Hub, Guard and Prism source/EXEs need this software update. Pilot and other
+apps' launch/consent behavior, all manifests, startup preferences, Bluetooth
+profiles/actions and Prism hardware/engine/input code remain unchanged.
+**Pilot UAC stays owner-reported good. Physical PrintScreen remains OPEN**:
+this source repair is not proof of the reported failure's cause, installed tokens,
+ordinary Snipping Tool invocation or completed screenshot/full-screen/recording.
+Accordingly, no new capture fix is claimed without that native evidence, and no
+new owner log/diagnosis gate or alternate capturer/remap/policy workaround is introduced.
+[Repair, production regression and limits](../.agent/runbooks/test-windows-snipping.md#guardprism-focus-handoff-repair---hub-2880).
+
+**Software verification:** all eight forced Windows cross-builds and uncached
+checks in both dependency states pass; 58 focused methods and the production
+activation replay under ASan/UBSan/leak checks pass. The scoped campaign detects
+36/36 and the full campaign **2058/2058**, with zero survivors/stale/errors/skips;
+657 clean tests before/after and all491 frozen candidate files restore exactly.
+All2027 previous IDs/order remain (2022 unchanged/five retargeted), plus31 new
+regressions. Only Hub/Guard/Prism EXEs change; five others and ten protected/
+unrelated files are unchanged. This is software evidence, not native capture
+acceptance. [Exact evidence and artifact hashes](../.agent/runbooks/test-windows-snipping.md#completed-software-verification---2880).
+
+## Latest owner update - Pilot UAC accepted; Guard/Prism capture next
+
+**Pilot UAC owner-reported good.** Do not reopen that accepted current-use
+issue or request a repeat test. This does not identify every task/token/route
+or certify all setup/update/removal and DNS/foreground cases. Remaining
+Guard/Lighting/legacy elevated-task work is not a suite-wide UAC pass.
+
+The owner reports screenshotting is partly improved, but **Bluetooth Guard and
+Prism Lighting still fail**. Other working app identities and the failing
+stage/modes remain unconfirmed. Physical **PrintScreen itself** must open
+ordinary Windows Snipping Tool with suite main/modal foreground and support
+normal screenshots/full-screen/recording. No alternate chord, remap, capture
+launcher, input hook/injection, policy/preference workaround or elevated helper.
+No new logs or owner diagnosis are required.
+
+Focused source review checked those apps' message loops, hotkey/raw-input,
+show/reveal, modal and privilege paths. Both can have administrative UI, but
+that is an unconfirmed lead, not a diagnosed capture cause or observed installed
+token. That preceding status-only follow-up changed no production code/EXE;
+the current focus-handoff repair above does not establish capture acceptance. [Current scope and evidence limits](../.agent/runbooks/test-windows-snipping.md).
+
+## Published optional protected Pilot (2.8.79; other acceptance cases OPEN)
+
+The approved restricted setup now has a **Pilot-only source implementation**:
+**Hub Settings > DNS Pilot > Protected Pilot opening...** offers explicit
+approval/update/removal with normal Windows administrator consent. It embeds
+the exact Pilot, copies into pinned hash-versioned protected Program Files
+storage, and registers one same-user interactive, fixed-action, no-trigger task.
+Setup does not run Pilot or change DNS/startup preferences. Cold Hub Open
+validates the actual task/paths/permissions/payload asynchronously, after its
+resident-first single-instance checks. A mismatch, failure, cancellation or
+pending job causes no ordinary/elevated fallback or second launch. Rejected
+registration readback requests cleanup, without claiming atomic rollback.
+
+Pilot's privileged tools now use allowlisted absolute System32 paths/working
+directory and numeric address validation. Failed or partial apply/watch/revert
+operations cannot save or announce success; automatic changes pause visibly
+for that process. A timed-out OS tool can still finish later; there is no DNS
+rollback claim. Successful explicit manual apply clears the session pause.
+
+**Not complete:** unobserved Pilot Open/setup/task cases, Guard/Lighting and legacy
+writable-code Highest tasks. Those tasks are not trusted, migrated or made safe
+by this feature; no UAC/security-policy change or blocked-launch retry. The
+owner's exact failure remains unconfirmed and no new logs/diagnosis gate is
+introduced. [Security boundary, checks and limits](../.agent/runbooks/test-protected-pilot.md).
+Physical PrintScreen, real mic direction, LED calibration and automatic native
+slice handoff are not established by implementing this launcher.
+
+**Verified software:** all eight forced Windows builds, full uncached checks
+in both dependency states,23 focused methods and six production-C sanitizer
+harnesses pass. Scoped94/94 and full2027/2027 mutations are detected, with zero
+survivors/stale/errors;655 clean tests before/after and490 independently restored
+candidate hashes. Only Hub/Pilot EXEs change; other six/manifests/shared reveal
+stay unchanged. One worker/no verdict or compiler-artifact cache;1987.927s.
+The Windows policy fixture is locally **compiled only**, then actually executed
+in isolated Windows CI after a fixture-only SDDL correction. Exact-head
+[CI48688478630](https://github.com/ajani190819-ops/Tests/actions/runs/48688478630)
+(`4baa4e1ec05a4c821bb2b3069c9dc9aebe3519a9`) passes both jobs/all22 steps.
+It covers native descriptor/in-memory COM/file adapters, not task registration,
+approved launch, highest token, owner desktop or hardware acceptance. The first
+marker CI failed invalid fixture syntax, not a diagnosed installed-app failure;
+those failed runs are retained, not counted as passes. No application policy or
+EXE changed to obtain the native pass.
+
+**Delivery:** anonymous immutable downloads of original implementation
+`6ed4dd3cfaa2940d5b975bfd821657335493c034` and marker
+`ec816a81f0cb209930bc8265d8f3c7623951537c` exactly match all490 Git blobs/all8
+EXEs. A later marker can include the corrected tests/verification records with
+identical app bytes. A fresh94/94 scoped mutation recheck after that correction
+also passes:655 clean tests before/after,490 hashes independently restored,
+protected/unrelated files unchanged. Current released SHA is always the marker,
+not the newest unmarked commit. This is verified delivery, not acceptance of
+unobserved Pilot routes, remaining suite UAC or physical PrintScreen. Pilot UAC
+is now owner-reported good, as recorded above.
+[Exact audit and artifact hashes](../.agent/runbooks/test-protected-pilot.md#completed-software-verification---2879).
+
+## Prior follow-up - per-user UAC slice (OPS-01 remains OPEN)
+
+The owner explicitly reopened UAC, confirmed the real Windows administrator
+consent dialog and approved a protected setup launcher if needed. This
+supersedes only the earlier UAC-good report, not other current-use approvals.
+Source/history review established that the earlier fix changed **Hub**, not
+all child launches. The exact prompting app/installed route remains unknown.
+
+The first safe repair accompanying **Hub 2.8.77** removes unnecessary blanket
+admin requirements from **Notes, Audio and Weather Report**. All three use
+`asInvoker`, `uiAccess=false`, preserving per-user data and existing operations.
+Hub's Notes update-stop companion uses `open` for an ordinary running token;
+only a verified old/explicitly elevated token uses `runas`. Failed/short token
+queries stand down without a launch, retry or update write. New Audio setup
+uses a limited per-user task and a local non-elevating wrapper; it respects
+NoAutostart/NoLaunch and does not pre-delete an existing task on migration.
+
+That first slice was **partial**, not completion of OPS-01: Guard/DNS manifest
+requirements and Lighting's conditional runtime elevation remain. It added no
+privileged launcher; 2.8.79's optional Pilot source above now supplies a narrow
+route, not installed acceptance or a security-policy/UAC-disabling workaround. Lighting's writable script/DLL/external-process dependencies
+need a genuinely protected boundary before a persistent approval is safe.
+Notes queues/drafts/history/receipts/retry keys and hosted services are untouched.
+[Exact source scope, regression and Windows acceptance](../.agent/runbooks/test-suite-uac.md).
+
+The production Notes-stop regression fails the previous unconditional `runas`
+path for an ordinary token and passes 13 deterministic scenarios after the fix.
+All eight forced Windows cross-builds, full uncached checks in both dependency
+states, 159 focused tests and 13 production-helper ASan/UBSan/leak scenarios pass.
+The scoped campaign detected 14/14 and the full campaign **1895/1895** mutations,
+zero survivors/stale/mutation or gate errors, with **641** clean tests before
+and after, no skips/infrastructure failures and **479** independently restored
+candidate files. One worker, no verdict/compiler-artifact cache; 1995.791 seconds.
+All 1885 prior IDs/order remain: three definitions explicitly migrate to the
+approved policy, the other 1882 are unchanged, and ten are added. Only Hub,
+Notes, Audio and Weather EXEs change; all four others and protected pending
+patches are unchanged. The three per-user app code sections stay identical;
+the embedded manifests match source. Native installed UAC/function acceptance
+remains OPEN, and this slice is not a PrintScreen repair. Local verification is
+not proof of publication: the branch's release marker remains authoritative.
+
+## Prior follow-up - Notes reveal admission / PrintScreen investigation
+
+At that release a concrete gap in the preceding Notes repair was corrected: Notes' manifest was
+`requireAdministrator`, not the `asInvoker` assumed by that repair's comments
+and harness. Hub is `asInvoker`, so Windows UIPI can block its registered reveal
+request. Notes now admits only the existing show-only registered message on its
+own main window. Manifests, UIAccess and UAC policy do not change; no process-wide
+filter, command/data channel, input injection, elevation retry or new instance.
+Registration/admission failure keeps the existing bounded compatibility route.
+The same freshness, modal, placement and newer-input safeguards apply; freshness
+is not sender authentication. [Details and limits](../agent-notes/README.md#hub-open-follow-up).
+
+The corrected test executes Notes' actual `WM_CREATE` instead of silently
+pre-enabling delivery. It fails the preceding implementation before the fix.
+**Verified:** all eight forced Windows cross-builds; full uncached repository
+checks in both dependency states; 80 focused tests; production activation replay
+under ASan/UBSan with leak checks. All **1885/1885** mutations were detected,
+with zero survivors, stale entries, mutation or gate errors; **638** clean tests
+passed before and after, and all **476** snapshotted files were byte-identical
+after restoration. All 1877 previous entries remain unchanged, with eight
+admission/manifest regressions added. One worker, no verdict/compiler-artifact
+cache; 1969.406 seconds. The focused 19/19 campaign also passed.
+
+Only `AgentNotes.exe` changes: **158720 bytes**, SHA-256
+`e79d6235b2a859b4fde2de54bb1f066b01ef3e6ad9ab839f142a15fcf836dd01`.
+Hub remains 2.8.76 and all other seven EXEs, both complete embedded manifests,
+protected pending patches, queues/drafts/history/receipts/retry keys, hosted
+Notes and vault backend are unchanged. With Hub 2.8.76 already installed, only
+the normal Notes update is needed; no reset, resend, migration or new pairing.
+Installed-owner focus/reopen acceptance is still OPEN; portable I/O replays and
+cross-builds do not prove actual Windows integrity or foreground behavior.
+
+**PrintScreen remains OPEN:** review of raw-input dispatch, main/modal handlers,
+reveal timers, legacy key handlers and all eight shipped import tables has not
+established a new input blocker or a root cause. This Linux workspace has no
+real Windows desktop; no physical PrintScreen, ordinary screenshot/full-screen/
+recording, clipboard or actual integrity-token result is claimed. The existing
+reserved-key guard is preventive only. No alternate chord, remap, capture button,
+launcher, policy change, input hook or elevated capture helper is substituted.
+No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../.agent/runbooks/test-windows-snipping.md).
+
+## Prior released follow-up - Hub 2.8.76 and Notes reopen
 
 - **Approved backup/library scope:** Settings > Backups & palettes offers
   versioned local backups first, optional separately approved cloud storage,
@@ -17,8 +208,9 @@ on the active Arena branch; no merge to `main` is needed or authorized.
 - **Notes Open software repair:** Hub now requests an owning-UI reveal of the
   existing Notes window or active dialog, with fully offscreen recovery and
   freshness/input-cancellation checks. Both Hub and Notes need this update;
-  no restart workaround, new instance, security exception or queue reset.
-  The owner's actual Windows case remains unverified.
+  no restart workaround, new instance or queue reset. That release omitted
+  cross-integrity admission; the current correction above closes the source
+  gap, not the owner's still-unverified Windows acceptance.
 - **Verified final source:** all eight forced Windows cross-builds, full uncached
   repository checks in both dependency states, all **1877/1877** mutations
   detected with zero survivors/stale/mutation or gate errors. **637** clean
@@ -54,7 +246,8 @@ on the active Arena branch; no merge to `main` is needed or authorized.
 
 | Agreed work order | Completed in this follow-up | Still needs verification or implementation |
 |---|---|---|
-| **1. Physical PrintScreen / ordinary Snipping Tool — NEXT** | Retained the existing reserved-key prevention and audited the permitted source boundaries; no substitute capture/remap/launcher shipped. | **Not fixed or diagnosed.** The physical button must open ordinary Snipping Tool over suite main/modal windows; screenshot/full-screen/recording use needs a real Windows desktop. New slider capture cleanup is not proof of this. |
+| **Pilot Open / remaining UAC — APP-01, OPS-01** | **Pilot UAC owner-reported good.** Pilot lock/show repair; per-user Notes/Audio/Weather/Notes-stop repair; optional protected Pilot setup/update/removal and validated Open; honest DNS failure/pause. | No repeat Pilot UAC test. Unobserved launch/setup/task/ACL cases are not blanket-certified. Guard/Lighting and legacy writable-code Highest tasks remain unresolved; UAC stays enabled. |
+| **1. Guard/Prism physical PrintScreen / ordinary Snipping — NEXT** | Owner reports partial improvement elsewhere; reserved-key prevention and focused source review retained, no substitute capture/remap/launcher. | **Bluetooth Guard and Prism Lighting still fail; no new fix or diagnosed cause.** Other working apps/stage/modes unconfirmed. Physical PrintScreen over main/modal plus screenshot/full-screen/recording remains required. |
 | **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
 | **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
 | **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | Actual installed Windows save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |
@@ -63,6 +256,10 @@ on the active Arena branch; no merge to `main` is needed or authorized.
 
 ## Use the delivered software
 
+- Update Hub and Pilot normally on the existing selected Arena branch before
+  considering the optional Pilot-only setup above. This is not an automatic
+  install or a requirement to repeat tests. Protected updates may need consent;
+  direct opening/Guard/Lighting can still prompt. No new backend setup.
 - Update Prism Lighting through Project Hub with this session's existing Arena
   branch selected. Keep the normal close/prove-stopped replacement procedure;
   no reinstall, reset, security/UAC change or new startup action is needed.
@@ -115,9 +312,11 @@ Hub now sends the same short-lived show-only protocol used by the suite, and
 Notes handles it on its own UI. Fully offscreen normal windows/dialogs recover
 to a connected work area; connected/partial/maximized placement is retained.
 Stale requests, newer input, closing windows and duplicate launches remain
-protected. Notes and Hub stay asInvoker; no security filter or input injection
-is added. Both EXEs need the accompanying update. The reported owner-PC case
-is not claimed diagnosed or accepted solely from mocked Win32 tests.
+protected. That release added no filter exception and incorrectly described
+both apps asInvoker. Notes actually retains requireAdministrator; the current
+admission correction above addresses that missing route without changing either
+manifest or injecting input. The reported owner-PC case is not claimed diagnosed
+or accepted solely from mocked Win32 tests.
 
 During active work, Notes is checked between work batches, during long audits
 and before publication. Saved is storage, not Read; only an actual checkpoint
@@ -130,7 +329,7 @@ no reset, reinstall, re-pairing or resend is requested.
 
 All20 stable task IDs remain in the [Master To-Do List](https://docs.google.com/document/d/12TFZmyXuCWWt_-M-SjiW3AaHeoTtnq33Qw7jwfIw1cM/edit)
 and [offline state](../.agent/STATE.md); missing-request reconciliation stays OPEN.
-Save/M4/Open/startup/UAC current-use approvals stand. Fresh owner logs remain
+Save/M4/Open/startup current-use approvals stand; UAC/OPS-01 alone was explicitly reopened. Fresh owner logs remain
 permanently optional, not a condition for more work. **Icons/renumbering are
 PAUSED, Orca research PARKED, optimization DEFERRED.** No queued/parked request
 has been silently marked complete, and this report requests no new diagnosis.

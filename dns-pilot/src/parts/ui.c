@@ -198,7 +198,8 @@ static void PaintAll(HWND hwnd) {
 
     wchar_t autoLabel[48];
     wchar_t intLabel[48];
-    _snwprintf(autoLabel, 47, L"Auto-Pilot: %s", g_auto ? L"ON" : L"OFF");
+    BOOL applyPaused = InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0) != 0;
+    _snwprintf(autoLabel, 47, L"Auto-Pilot: %s", !g_auto ? L"OFF" : applyPaused ? L"PAUSED" : L"ON");
     autoLabel[47] = L'\0';
     if (g_intervalMin == 0) WCpy(intLabel, 48, L"Interval: Auto");
     else _snwprintf(intLabel, 47, L"Every %d min", g_intervalMin);
@@ -206,7 +207,7 @@ static void PaintAll(HWND hwnd) {
     DrawBtn(mem, BTN_TEST, L"Test & Rank", 1, 0);
     DrawBtn(mem, BTN_APPLY, L"Apply Fastest", 0, 0);
     DrawBtn(mem, BTN_SPEED, g_speedBusy ? L"Testing Speed..." : L"Speed Test", 0, g_speedBusy ? 1 : 0);
-    DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto);
+    DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto && !applyPaused);
     DrawBtn(mem, BTN_INTERVAL, intLabel, 0, 0);
     DrawBtn(mem, BTN_ADMIN, g_elevated ? L"Running as Admin" : L"Restart as Admin", 0, 0);
 
@@ -383,14 +384,14 @@ static void UpdateStatusAfterTest(void) {
 }
 
 static void DoApplyFastest(int announce) {
+    if (g_best4 < 0 && g_best6 < 0) {
+        wcsncpy(g_status, L"Run Test & Rank first - nothing to apply.", 511);
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
     if (!g_elevated) {
         wchar_t args[384], wv[5][128];
         const char *pick[5];
-        if (g_best4 < 0 && g_best6 < 0) {
-            wcsncpy(g_status, L"Run Test & Rank first - nothing to apply.", 511);
-            InvalidateRect(g_hwnd, NULL, FALSE);
-            return;
-        }
         pick[0] = g_best4 >= 0 ? g_rows[g_best4].ip : "-";
         pick[1] = (g_best4 >= 0 && SERVERS[g_rows[g_best4].srv].v4b[0]) ? SERVERS[g_rows[g_best4].srv].v4b : "-";
         pick[2] = g_best6 >= 0 ? g_rows[g_best6].ip : "-";
@@ -407,7 +408,7 @@ static void DoApplyFastest(int announce) {
     const char *v4b = (g_best4 >= 0 && SERVERS[g_rows[g_best4].srv].v4b[0]) ? SERVERS[g_rows[g_best4].srv].v4b : "";
     const char *v6a = g_best6 >= 0 ? g_rows[g_best6].ip : "";
     const char *v6b = (g_best6 >= 0 && SERVERS[g_rows[g_best6].srv].v6b[0]) ? SERVERS[g_rows[g_best6].srv].v6b : "";
-    ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b);
+    if (!ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b)) return;
     SaveConfig();
     if (announce) {
         wchar_t n4[64];
@@ -421,12 +422,16 @@ static void DoApplyFastest(int announce) {
 }
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = 0;
         DnsTraySync();
         return 0;
     }
     switch (msg) {
+    case WM_CREATE:
+        EnableHubDnsReveal(hwnd);
+        return 0;
     case WM_PAINT:
         PaintAll(hwnd);
         return 0;
@@ -502,9 +507,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_APP_DONE:
         UpdateStatusAfterTest();
-        if (g_autoRun && g_intervalMin == 0) {
+        if (g_autoRun && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0) && g_intervalMin == 0) {
             RebuildWatch();
-        } else if (g_autoRun) {
+        } else if (g_autoRun && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) {
             int better = 0;
             if (g_best4 >= 0) {
                 Row *b = &g_rows[g_best4];
@@ -529,7 +534,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (ApplyHubExit()) return 0;
             return 0;
         }
-        if (wp == 1 && g_auto && g_elevated && !g_testing) {
+        if (wp == 1 && g_auto && g_elevated && !g_testing &&
+            !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) {
             ULONGLONG now = GetTickCount64();
             if (g_intervalMin == 0) {
                 /* live watch on a worker thread: cheap probes every tick and a
@@ -593,6 +599,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        g_quitting = 1;
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
         KillTimer(hwnd, 3);
@@ -617,6 +624,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+/* Report a startup failure locally instead of leaving a windowless process.
+   Callers capture the original Windows code before cleanup can replace it. */
+static int ReportDnsStartupFailure(const wchar_t *stage, DWORD error) {
+    wchar_t details[384];
+    _snwprintf(details, 383,
+               L"DNS Pilot could not %ls.\n\nWindows error %lu.\n\n"
+               L"The app has stopped rather than continuing without a usable window.",
+               stage, (unsigned long)error);
+    details[383] = L'\0';
+    MessageBoxW(NULL, details, L"DNS Pilot - startup failed", MB_OK | MB_ICONERROR);
+    return 1;
 }
 
 static void RequestHubOneShot(const wchar_t *name) {
@@ -675,10 +695,15 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                                   wcsstr(cmdLine, L"-TakeOver") != NULL));
     if (!skipSingle) {
         HANDLE hMu = CreateMutexW(NULL, TRUE, SINGLE_MUTEX_NAME);
+        if (!hMu) return ReportDnsStartupFailure(L"verify its single running instance", GetLastError());
         if (GetLastError() == ERROR_ALREADY_EXISTS) {
             HWND other = FindWindowW(L"KBLSuiteDnsPilotWindow", NULL);
             if (other) {
-                ShowWindow(other, SW_RESTORE);
+                DWORD pid = 0;
+                GetWindowThreadProcessId(other, &pid);
+                if (pid) AllowSetForegroundWindow(pid);
+                SuitePostWindowReveal(other);
+                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);
                 SetForegroundWindow(other);
             }
             if (hMu) CloseHandle(hMu);
@@ -692,7 +717,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     g_elevated = IsElevated();
     LoadConfig();
-    EnsureAutostart();
+    /* A protected on-demand launch is not a new startup approval. Never
+       recreate the legacy task (or point it at another writable image) here. */
+    if (!cmdLine || !wcsstr(cmdLine, L"-ProtectedLaunch")) EnsureAutostart();
     BuildRows();
     FindActiveAdapter();
 
@@ -731,12 +758,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                 else
                     a[i][0] = '\0';
             }
-            ApplyDns(idx, a[1], a[2], a[3], a[4]);
+            return ApplyDns(idx, a[1], a[2], a[3], a[4]) ? 0 : 1;
         }
-        return 0;
     }
 
-    g_dpi = GetDeviceCaps(GetDC(NULL), LOGPIXELSX);
     {
         HDC sdc = GetDC(NULL);
         g_dpi = GetDeviceCaps(sdc, LOGPIXELSX);
@@ -745,6 +770,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_fontUI = CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
     g_fontTitle = CreateFontW(-S(19), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
     g_fontBtn = CreateFontW(-S(12), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
+
+    /* Window creation/show APIs can reenter WndProc. Paint takes g_statsCs
+       and shutdown uses g_watchCs, so both must exist BEFORE the first HWND. */
+    InitializeCriticalSection(&g_watchCs);
+    InitializeCriticalSection(&g_statsCs);
 
     WNDCLASSEXW wc;
     ZeroMemory(&wc, sizeof(wc));
@@ -756,7 +786,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1));
     wc.hIcon = g_hIcon;
     wc.lpszClassName = L"KBLSuiteDnsPilotWindow";
-    RegisterClassExW(&wc);
+    if (!RegisterClassExW(&wc)) {
+        DWORD error = GetLastError();
+        WSACleanup();
+        return ReportDnsStartupFailure(L"register its window class", error);
+    }
 
     RECT wrc = { 0, 0, S(980), S(780) };
     AdjustWindowRectEx(&wrc, WS_OVERLAPPEDWINDOW, FALSE, 0);
@@ -765,6 +799,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                              CW_USEDEFAULT, CW_USEDEFAULT,
                              wrc.right - wrc.left, wrc.bottom - wrc.top,
                              NULL, NULL, hInst, NULL);
+    if (!g_hwnd) {
+        DWORD error = GetLastError();
+        WSACleanup();
+        return ReportDnsStartupFailure(L"create its main window", error);
+    }
 
     /* dark title bar matching the background + smooth corners (dwmapi is
        loaded dynamically so the PE imports stay clean) */
@@ -786,13 +825,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     BOOL silent = (cmdLine && (wcsstr(cmdLine, L"-Silent") != NULL ||
                                wcsstr(cmdLine, L"--silent") != NULL));
     if (!silent) { ShowWindow(g_hwnd, SW_SHOW); SetForegroundWindow(g_hwnd); }
-    InitializeCriticalSection(&g_watchCs);
     SetTimer(g_hwnd, 1, 10000, NULL);
     SetTimer(g_hwnd, 2, 50, NULL);     /* emblem spin repaint */
     SetTimer(g_hwnd, 3, 2000, NULL);   /* lightweight unified-tray fallback */
 
     /* live stats strip: 1 Hz, one worker thread, ping + passive counters */
-    InitializeCriticalSection(&g_statsCs);
     HANDLE hS = CreateThread(NULL, 0, StatsThread, NULL, 0, NULL);
     if (hS) CloseHandle(hS);
 
