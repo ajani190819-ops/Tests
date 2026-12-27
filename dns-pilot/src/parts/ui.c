@@ -76,13 +76,7 @@ static void DrawBtn(HDC dc, int idx, const wchar_t *label, int primary, int ambe
 }
 
 static void DnsTraySync(void) {
-    int wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) g_trayVisible = 1;
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = 0;
-    }
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 0);
 }
 
 /* The Hub sends this as a local one-shot rather than a window command, because

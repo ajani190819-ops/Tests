@@ -4213,12 +4213,12 @@ class SuiteFolderInstallTests(unittest.TestCase):
         }
         for name, path in app_sources.items():
             src = path.read_text(encoding="utf-8")
-            self.assertIn("SuiteHubOwnsTray()", src,
-                          f"{name} keeps a duplicate icon while Hub owns the tray")
-            self.assertIn("NIM_DELETE", src,
-                          f"{name} cannot remove its duplicate tray icon")
-            self.assertIn("NIM_ADD", src,
-                          f"{name} cannot restore its fallback tray icon when Hub exits")
+            self.assertRegex(src, r"g_trayVisible = SuiteReconcileTrayIcon\(&g_nid, g_trayVisible, [01]\);",
+                             f"{name} bypasses the retryable shared tray reconciliation")
+        self.assertIn("if (SuiteHubOwnsTray())", host)
+        self.assertIn("Shell_NotifyIconW(NIM_DELETE, icon);", host)
+        self.assertIn("Shell_NotifyIconW(NIM_ADD, icon)", host)
+        self.assertIn("Shell_NotifyIconW(NIM_MODIFY, &probe)", host)
 
         # Every owner receives TaskbarCreated so Explorer restarts do not strand
         # either the unified icon or the independent fallback path.
@@ -4512,7 +4512,9 @@ class SuiteFolderInstallTests(unittest.TestCase):
         # A regular Windows notification-area visual is the alert. Sound is
         # quiet by default through NIIF_NOSOUND, persists only if selected,
         # and no custom mixer/sound file is introduced.
-        self.assertIn("Shell_NotifyIconW(NIM_ADD", watch_c)
+        self.assertIn("g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 1);", watch_c)
+        tray_host = code((ROOT / "shared/win32/hub_tray_host.h").read_text(encoding="utf-8"))
+        self.assertIn("Shell_NotifyIconW(NIM_ADD, icon)", tray_host)
         self.assertIn("Shell_NotifyIconW(NIM_MODIFY", watch_c)
         self.assertIn("NIIF_INFO | (g_waitSound ? 0 : NIIF_NOSOUND)", watch_c)
         self.assertIn("Play a sound for waiting alerts", watch)
@@ -9489,7 +9491,8 @@ class LightingMicrophoneCapabilityTests(unittest.TestCase):
         self.assertIn('BS_OWNERDRAW', self.source)
         self.assertIn('ColourDialogDraw(hwnd,NULL,', self.source)
         build = (ROOT / 'tools/build_windows.py').read_text(encoding='utf-8')
-        target = build[build.index('"kbl",'):build.index('"dnspilot",')]
+        targets = build[build.index('    targets = ['):]
+        target = targets[targets.index('"kbl",'):targets.index('"dnspilot",')]
         self.assertIn('"-lole32"', target)
 
 

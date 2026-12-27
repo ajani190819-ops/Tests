@@ -4,6 +4,20 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Retryable companion tray reunification (2.8.81)
+
+Update the matching six companion apps as well as Hub through the normal
+selected-branch update flow. A rejected icon deletion no longer strands a
+companion beside Hub: its existing timer keeps reconciling, even after a delayed
+Explorer broadcast clears local state. When Hub is absent/unreadable, missing
+fallback icons recover; a duplicate identity is repaired instead of being
+mistaken for a missing registration. Same icons, callbacks, preferences and
+safe controls; no startup registration, app/window launch, hardware action,
+ACL/manifest/security change or extra timer. The earlier 2.8.80 focus repair is
+included, not rolled back. **Installed Explorer/sign-in/soak acceptance stays
+OPEN**, distinct from the production replay and isolated Windows CI.
+[Reproduction, repair and boundaries](../.agent/runbooks/test-hub-startup-tray.md).
+
 ## Guard/Prism fresh-input focus handoff (2.8.80)
 
 With the matching Guard and Prism updates, a pending Open retains its original

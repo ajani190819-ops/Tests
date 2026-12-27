@@ -54,17 +54,7 @@ static int ForecastIsRainingNow(const Forecast *f) {
 }
 
 static void WeatherTraySync(void) {
-    int wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) {
-            g_trayVisible = 1;
-            g_nid.uVersion = NOTIFYICON_VERSION_4;
-            Shell_NotifyIconW(NIM_SETVERSION, &g_nid);
-        }
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = 0;
-    }
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 1);
 }
 
 static void WeatherTrayInit(void) {

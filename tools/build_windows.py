@@ -39,6 +39,7 @@ CC_FLAGS = ["-target", "x86_64-windows-gnu", "-Os", "-s", "-Wall", "-Wextra",
 # outside their src/ directory.  It must participate in their individual cache
 # keys or a shared rendering fix could leave a stale consumer EXE on disk.
 # Hub/Guard/Lighting/Notes/Pilot share the show-only window-reveal protocol.
+# Hub and all six tray-owning companions share the tray reconciliation header.
 # Hub embeds the approved external Undahang icon; artwork-only edits must
 # invalidate its EXE without rebuilding unrelated child apps.
 TARGET_SHARED_SOURCES = {
@@ -64,6 +65,11 @@ TARGET_SHARED_SOURCES = {
     "appreview": (ROOT / "shared" / "win32" / "suite_emblem.c",
                   ROOT / "project-hub" / "hub.ico"),
 }
+
+# All seven include the same host discovery/reconciliation code. AppReview
+# does not own a tray icon and must not rebuild for a tray-header-only edit.
+for _tray_consumer in ("hub", "btguard", "kbl", "dnspilot", "agentnotes", "audioswitcher", "weatherradar"):
+    TARGET_SHARED_SOURCES[_tray_consumer] += (ROOT / "shared" / "win32" / "hub_tray_host.h",)
 
 
 def zig_version(zig_py: str) -> str:

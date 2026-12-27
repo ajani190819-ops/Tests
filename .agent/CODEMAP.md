@@ -478,10 +478,10 @@
 - L1  f RenderWindow
 - L247  f HandleHitClick
 - L381  f BluetoothTraySync
-- L394  f TakeHubOneShot
-- L400  f ApplyHubGuardToggle
-- L408  f ApplyHubExit
-- L415  f ShowTrayMenu
+- L388  f TakeHubOneShot
+- L394  f ApplyHubGuardToggle
+- L402  f ApplyHubExit
+- L409  f ShowTrayMenu
 
 ## keyboard-lighting/src/keyboard_lighting.c
 
@@ -694,10 +694,10 @@
 - L92  f EnsureLogonTask
 - L138  f HandleHitAction
 - L244  f KeyboardTraySync
-- L257  f ApplyHubLightingToggle
-- L263  f ApplyHubExit
-- L270  f ShowTrayContextMenu
-- L590  f InitKblPaths
+- L251  f ApplyHubLightingToggle
+- L257  f ApplyHubExit
+- L264  f ShowTrayContextMenu
+- L584  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
@@ -804,19 +804,19 @@
 - L51  f FillSolid
 - L57  f DrawBtn
 - L78  f DnsTraySync
-- L90  f ApplyHubAutoToggle
-- L99  f ApplyHubExit
-- L108  f ShowTrayContextMenu
-- L124  f RowRect
-- L134  f PaintAll
-- L327  f HitBtn
-- L338  f UpdateStatusAfterTest
-- L386  f DoApplyFastest
-- L631  f ReportDnsStartupFailure
-- L642  f RequestHubOneShot
-- L663  f RequestHubAutoToggle
-- L664  f RequestHubExit
-- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L131), g_fcW (L132)
+- L84  f ApplyHubAutoToggle
+- L93  f ApplyHubExit
+- L102  f ShowTrayContextMenu
+- L118  f RowRect
+- L128  f PaintAll
+- L321  f HitBtn
+- L332  f UpdateStatusAfterTest
+- L380  f DoApplyFastest
+- L625  f ReportDnsStartupFailure
+- L636  f RequestHubOneShot
+- L657  f RequestHubAutoToggle
+- L658  f RequestHubExit
+- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L125), g_fcW (L126)
 
 ## dns-pilot/src/parts/window_activation.c
 
@@ -911,18 +911,18 @@
 ## agent-notes/src/parts/wait_alerts.c
 
 - L12  f AgentNotesTraySync
-- L30  f UpdateAgentNotesTrayTip
-- L41  f AgentNotesTrayInit
-- L54  f AgentNotesTrayRemove
-- L63  f PublishHubWaitRelay
-- L68  f ShowAgentWaitingAlert
-- L86  f ShowAgentNotesTrayMenu
-- L102  S UI-owned single-flight coordinator
-- L166  f StartStatusPoll
-- L209  f StartFlush
-- L216  f HandleStatusPoll
-- L300  f CollectStatusPoll
-- globals: g_networkThread (L103), g_networkStop (L104), g_networkJob (L105), g_flushRequested (L106), g_receiptCursor (L107), g_discoveryAt (L108), g_discoveryBranch (L109), g_discoveryIssue (L110), g_connectionDetail (L111)
+- L20  f UpdateAgentNotesTrayTip
+- L31  f AgentNotesTrayInit
+- L44  f AgentNotesTrayRemove
+- L53  f PublishHubWaitRelay
+- L58  f ShowAgentWaitingAlert
+- L76  f ShowAgentNotesTrayMenu
+- L92  S UI-owned single-flight coordinator
+- L156  f StartStatusPoll
+- L199  f StartFlush
+- L206  f HandleStatusPoll
+- L290  f CollectStatusPoll
+- globals: g_networkThread (L93), g_networkStop (L94), g_networkJob (L95), g_flushRequested (L96), g_receiptCursor (L97), g_discoveryAt (L98), g_discoveryBranch (L99), g_discoveryIssue (L100), g_connectionDetail (L101)
 
 ## agent-notes/src/parts/window_activation.c
 
@@ -1024,14 +1024,14 @@
 - L33  f SaveRainAlertState
 - L48  f ForecastIsRainingNow
 - L56  f WeatherTraySync
-- L70  f WeatherTrayInit
-- L83  f WeatherTrayRemove
-- L89  f ShowWeatherTrayMenu
-- L103  f WeatherTrayHintOnce
-- L116  f PublishHubRainAlert
-- L131  f ShowRainAlert
-- L149  f RainAlertRemember
-- L157  f RainAlertConsider
+- L60  f WeatherTrayInit
+- L73  f WeatherTrayRemove
+- L79  f ShowWeatherTrayMenu
+- L93  f WeatherTrayHintOnce
+- L106  f PublishHubRainAlert
+- L121  f ShowRainAlert
+- L139  f RainAlertRemember
+- L147  f RainAlertConsider
 
 ## weather-radar/src/parts/emblem.c
 
@@ -1346,11 +1346,11 @@
 
 ## tools/build_windows.py
 
-- L69  f zig_version
-- L74  f target_key
-- L95  f ensure_zig_python
-- L111  f build_target
-- L147  f main
+- L75  f zig_version
+- L80  f target_key
+- L101  f ensure_zig_python
+- L117  f build_target
+- L153  f main
 
 ## tools/bump_version.py
 
@@ -1499,6 +1499,12 @@
 - L138  f run_review
 - L187  f main
 
+## tools/test_tray_reunification_windows.py
+
+- L34  f production_function
+- L40  f write_production_header
+- L53  f main
+
 ## tools/train_alive_policy.py
 
 - L26  f numpy
@@ -1613,7 +1619,7 @@
 - L26  f WeatherReviewToolTests
 - L181  f OrcaExportEvidenceTests
 - L299  f OwnerHandoffContractTests
-- L456  f ProcessedGcodePreviewTests
+- L477  f ProcessedGcodePreviewTests
 
 ## tests/test_spatial_hud.py
 
@@ -1621,6 +1627,10 @@
 - L34  f SpatialHudOcclusionTests
 - L91  f SpatialHudCaptureWrapperTests
 - L132  f SpatialHudPassSplitTests
+
+## tests/test_tray_reunification.py
+
+- L21  f TrayReunificationTests
 
 ## tests/test_unlayered_waves.py
 
@@ -1677,36 +1687,36 @@
 - L171  f lex_powershell
 - L306  f WindowsDesktopAppsTests
 - L3796  f SuiteFolderInstallTests
-- L5150  f ProjectHubUpdateVisibilityAndBranchFollowingTests
-- L5333  f AudioSwitcherReachabilityTests
-- L5517  f AudioSwitcherSessionSweepTests
-- L5658  f LightingInputTests
-- L5746  f AppOpenFocusTests
-- L6117  f HubLongevityTests
-- L6181  f HubGroupedEntriesTests
-- L6302  f BluetoothAudioEndpointTests
-- L6369  f BluetoothPanelTests
-- L6490  f RadarWindowsLocationTests
-- L6649  f SuiteEmblemRendererTests
-- L6760  f SafetyMutationPropertyTests
-- L6864  f GuardSecurityReportTests
-- L7036  f PublicNameRolloutTests
-- L7179  f LightingStateTests
-- L7379  f LightingColourTests
-- L7512  f LightingReportTests
-- L7599  f LightingMotionTests
-- L7678  f LightingUpdateUiTests
-- L7738  f LightingCadenceTests
-- L7846  f LightingAliveTests
-- L8235  f LightingAliveTraceTests
-- L8370  f LightingAlivePolicyTests
-- L8800  f LightingPlaybackTests
-- L8940  f LightingDeviceReleaseTests
-- L9045  f LightingHeadTrackingTests
-- L9225  f LightingColourLibraryTests
-- L9328  f LightingOutputBalanceTests
-- L9417  f LightingMicrophoneCapabilityTests
-- L9496  f LightingCaptureShortcutTests
+- L5152  f ProjectHubUpdateVisibilityAndBranchFollowingTests
+- L5335  f AudioSwitcherReachabilityTests
+- L5519  f AudioSwitcherSessionSweepTests
+- L5660  f LightingInputTests
+- L5748  f AppOpenFocusTests
+- L6119  f HubLongevityTests
+- L6183  f HubGroupedEntriesTests
+- L6304  f BluetoothAudioEndpointTests
+- L6371  f BluetoothPanelTests
+- L6492  f RadarWindowsLocationTests
+- L6651  f SuiteEmblemRendererTests
+- L6762  f SafetyMutationPropertyTests
+- L6866  f GuardSecurityReportTests
+- L7038  f PublicNameRolloutTests
+- L7181  f LightingStateTests
+- L7381  f LightingColourTests
+- L7514  f LightingReportTests
+- L7601  f LightingMotionTests
+- L7680  f LightingUpdateUiTests
+- L7740  f LightingCadenceTests
+- L7848  f LightingAliveTests
+- L8237  f LightingAliveTraceTests
+- L8372  f LightingAlivePolicyTests
+- L8802  f LightingPlaybackTests
+- L8942  f LightingDeviceReleaseTests
+- L9047  f LightingHeadTrackingTests
+- L9227  f LightingColourLibraryTests
+- L9330  f LightingOutputBalanceTests
+- L9419  f LightingMicrophoneCapabilityTests
+- L9499  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

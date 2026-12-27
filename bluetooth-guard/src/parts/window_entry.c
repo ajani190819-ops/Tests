@@ -379,13 +379,7 @@ static void HandleHitClick(int hitIdx) {
 }
 
 static void BluetoothTraySync(void) {
-    BOOL wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) g_trayVisible = TRUE;
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = FALSE;
-    }
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 0);
 }
 
 /* The Hub's companion invocation writes a one-shot under the owner's local

@@ -242,13 +242,7 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
 }
 
 static void KeyboardTraySync(void) {
-    BOOL wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) g_trayVisible = TRUE;
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = FALSE;
-    }
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 0);
 }
 
 /* Hub writes this one-shot only after proving the app is running. A file is

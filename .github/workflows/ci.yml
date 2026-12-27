@@ -132,6 +132,9 @@ jobs:
           $pilotOutput = Join-Path $env:RUNNER_TEMP "ProtectedPilot-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_protected_pilot_windows.py --output $pilotOutput
           if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Protected Pilot" $pilotOutput; throw "Protected Pilot isolated policy adapters failed; not an installed acceptance pass" }
+          $trayOutput = Join-Path $env:RUNNER_TEMP "TrayReunification-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_tray_reunification_windows.py --output $trayOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Tray reunification" $trayOutput; throw "Tray isolated state-machine fixture failed; not installed Explorer acceptance" }
 
       - name: Retain Notes transport metadata, never owner notes
         if: always()
@@ -150,5 +153,8 @@ jobs:
             ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-pilot-windows.json
             ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/tray-windows.json
+            ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
           if-no-files-found: warn
           retention-days: 7

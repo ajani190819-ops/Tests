@@ -7,7 +7,62 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current software follow-up - Guard/Prism focus handoff (2.8.80)
+## Current software follow-up - Hub tray reunification (2.8.81)
+
+The owner's intermittent tray report reopens **APP-05**. All six companions had
+an evidenced retry gap: rejected `NIM_DELETE` cleared their visible flags and
+permanently stopped removal attempts while Hub was healthy. A controlled replay
+also establishes silent fallback loss and duplicate-broadcast registration gaps.
+The old production bodies fail18 runtime cases; the shared reconciler repairs
+these paths without guessing which shell result occurred on the owner's PC.
+
+While a confirmed Hub owns the tray, companion removal is retried independently
+of stale flags. Without readable Hub ownership, callback-only probes recover
+silently lost or already-registered fallbacks. Notes/Weather retain version4;
+other callbacks, menus, preferences and alert relays remain. No new timer,
+startup enrollment, window/app launch, foreground action, hardware call,
+privilege/security/manifest change or reset is added. Seven consumer build keys
+now follow the shared header. [Source repair and acceptance limits](../.agent/runbooks/test-hub-startup-tray.md).
+
+This Arena branch began at the older main snapshot60118c7. A separately verified
+carry-forward commit857f3555bc8ddfaa7e543716a7e61cd252dbc774 restores all490
+previously published2.8.80 payload blobs exactly (all8 EXEs forced-rebuilt and
+byte-identical) before this repair. The old release marker is deliberately not
+copied; the active branch publishes only after its own completed verification.
+No old branch is switched/reset/pushed and no main merge is authorized.
+
+**The rest of the plan is retained, not declared finished:** after tray delivery,
+Guard/Prism physical PrintScreen remains next; then independently supported mic
+direction with separate consent; real LED white/front/order/flicker/Bar/face
+feel; installed Balance/Steady and approved manual backups; independent legacy
+Tray; automatic current-slice preview without exporting. Pilot UAC stays good.
+Existing source/CI tests are not physical key/capture, microphone channel/driver,
+LED calibration, installed preferences or Orca host-integration evidence. No
+sensor activation, guessed colour/direction, consent reset or unsupported
+callback workaround substitutes for those missing observations. Icons and
+renumbering PAUSED, Orca research PARKED, optimization DEFERRED; all20 stable
+IDs/history and missing-request reconciliation OPEN remain. No fresh owner log
+or diagnosis is required, and no new capture fix is claimed in this tray slice.
+
+**Completed local software verification:** all8 forced cross-builds; uncached
+checks in both dependency states;48 focused methods;68 ASan/UBSan/leak replays;
+58/58 scoped and **2116/2116 full** mutations, zero survivors/stale/errors/skips;
+679 clean pre/post tests and494 exact frozen-file restorations. All2058 earlier
+mutation definitions/IDs/order are unchanged,58 added;462 carried payload files
+are protected unchanged pre-marker. The Windows-layout fixture also cross-builds. The
+published head's Windows/Linux Actions result is independently checked after
+push, not predicted here. [Detailed evidence and limits](../.agent/runbooks/test-hub-startup-tray.md#completed-local-software-verification---2881).
+
+**Remaining-plan audit:** the clean gate reruns existing capture-shortcut/Open,
+non-capturing mic-capability, colour/pose/output-balance, saved-state, vault and
+exported-viewer regressions. The independent legacy Tray's actual PowerShell
+adapter execution is separate Windows-CI evidence, not Linux source-check or
+hardware acceptance. No new raw-channel/driver capability, measured LED
+correction, installed preference result or current-slice host API was established;
+those items remain OPEN, with the earlier source repairs preserved. No fresh
+owner log, permission reset, sensor activation or parked research is substituted.
+
+## Previous software follow-up - Guard/Prism focus handoff (2.8.80)
 
 A deterministic regression established an old-Open flaw: Hub could accept newer
 input while Hub/the target still owned foreground and reauthorize another reveal.

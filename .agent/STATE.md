@@ -4,12 +4,12 @@
 
 ## Next
 
-Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
+Save/M4 good. No additional log request. Tray repair first; Guard/Prism PrintScreen next.
 
 **Focus (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
-  Wave0.0.58 default/fallback0.5/S127 cap; 0.0.53 history; wall/curl open. Orca2.5.2/custom Ender3/PLA205C/Auto/
-  12V; PWM is not voltage conversion. Preview after Prism (native preferred/
+  Wave0.0.58 default/fallback0.5/S127 cap;0.0.53 history; wall/curl open.
+  Orca2.5.2/Ender3/PLA205C/Auto/12V; PWM!=voltage conversion. Preview after Prism (native preferred/
   separate acceptable); renumbering paused. Process-only; printer/filament
   read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
@@ -19,8 +19,8 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows look OPEN.
   7 spins16-tap; `test-suite-emblem.md`.
   4K: `exports/tri-spoke-profile/`.
-- **APP-05 MONITOR / Owner-reported good:** startup good, not a lasting fix.
-  Keep fallbacks/preferences; `test-hub-startup-tray.md`.
+- **APP-05 CURRENT:** tray relapse;2.8.81 retry repair; native OPEN.
+  Prior startup good retained. Fallbacks/choices; `test-hub-startup-tray.md`.
 - **OPS-01 CURRENT:** Pilot UAC owner-reported good; do not reopen.
   Guard/Lighting/legacy tasks OPEN; no suite-wide UAC claim.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
@@ -43,8 +43,8 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
 
 ## Released / approvals
 
-- **Hub:** source2.8.80; Guard/Prism fresh-input handoff; marker governs.
-  Desktop OPEN; APP-02 good; spin/soak OPEN.
+- **Hub:** source2.8.81; shared tray retries;2.8.80 focus retained.
+  Marker governs; desktop OPEN; APP-02 good; spin/soak OPEN.
   Keep placement/instance/update safeguards.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
@@ -74,8 +74,8 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: paired; original16 Saved/Read; two new notes Read.
-  Open admission corrected; desktop OPEN. Queues/keys kept; `agent-notes/README.md`.
+- Notes: prior receipts retained; hosted checkpoint blocked (DB auth).
+  Drive fallback empty; no new Read claim. Queues/keys kept; desktop OPEN.
   User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
 - Sole native Tri-Spoke: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.

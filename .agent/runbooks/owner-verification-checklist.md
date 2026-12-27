@@ -1,6 +1,14 @@
 # Owner status and verification reference — 20 retained IDs
 
-**Latest owner report:** **Pilot UAC owner-reported good**; do not reopen that
+**Current tray report - APP-05 reopened:** companion icons sometimes fail to
+reunify under Hub. The2.8.81 shared reconciliation repairs reproduced deletion,
+silent-loss and duplicate-broadcast gaps for all six companions. Installed
+Explorer/sign-in/soak acceptance remains OPEN; prior startup approval below is
+historical, not a lasting fix. Keep fallbacks/preferences and no new startup or
+security changes. No owner log/diagnosis gate. This is not the separate Lighting
+Tray task. [Repair](test-hub-startup-tray.md).
+
+**Earlier owner report retained:** **Pilot UAC owner-reported good**; do not reopen that
 accepted issue or ask for a repeat test. Screenshotting is only partly improved:
 **Bluetooth Guard and Prism Lighting still fail**. The failing stage/modes and
 other working app identities are unconfirmed, not a diagnosis or blanket pass.
@@ -43,9 +51,10 @@ No repeated logs/matrix or invented fixture/security/hardware/print evidence.
   screenshot failure. The historical offscreen issue is not a diagnosed cause.
   No new Guard Open/security outcome or failure of every app is inferred.
   See [`test-hub-open-to-front.md`](test-hub-open-to-front.md).
-- **APP-05 MONITOR / Owner-reported good:** startup currently working; preserve
-  usable fallback icons and choices. The source-only delete/retry lead remains
-  in [`test-hub-startup-tray.md`](test-hub-startup-tray.md), not new coding scope.
+- **APP-05 CURRENT:** intermittent tray reunification reopened;2.8.81 source
+  repair implemented after production regression, native acceptance OPEN. Preserve
+  fallbacks/choices and historical startup approval; no sign-in policy change.
+  [`test-hub-startup-tray.md`](test-hub-startup-tray.md).
 - **OPS-01 CURRENT:** Pilot UAC owner-reported good; do not reopen it. The
   per-user Notes/Audio/Weather slice and optional protected Pilot are delivered.
   This is not a suite-wide UAC pass or certification of every setup/task/token
@@ -61,7 +70,7 @@ The older shorthand `2/3. kindarandom/ all` did not identify the UAC executable
 or historical Hub presence. The affected Open apps are now known; do not ask
 which apps again. No more log collection is the next action.
 
-Next: Guard/Prism physical PrintScreen/ordinary Snipping -> supported mic
+Next: finish Hub tray delivery, then Guard/Prism physical PrintScreen/ordinary Snipping -> supported mic
 direction -> LEDs/Bar -> Balance/Steady -> Tray -> automatic slice preview.
 Remaining Guard/Lighting UAC and legacy-task work stays OPEN, not Pilot UAC.
 Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
@@ -251,7 +260,7 @@ newly executed individual acceptance matrix or independently verified test.
 | Hub/Windows | APP-02 | Owner-reported good; no new detailed soak claimed |
 | Hub/Windows | APP-03 | Owner-reported good: current layout/icons |
 | Hub/Windows | APP-04 | Owner-reported good; separate native kit still manual/unrun |
-| Hub/Windows | APP-05 | **MONITOR / Owner-reported good:** startup currently working; earlier one-icon report retained, no lasting startup fix claimed |
+| Hub/Windows | APP-05 | **CURRENT: tray reunification reopened; source retry repair, native acceptance OPEN.** Historical MONITOR / Owner-reported good: startup currently working; earlier one-icon report retained, no lasting startup fix claimed |
 | Hub/Windows | OPS-01 | CURRENT: remaining privileged work. Pilot UAC owner-reported good; restricted protected Pilot source delivered; unobserved installed cases OPEN; Guard/Lighting/legacy tasks unresolved; no suite-wide UAC claim |
 | Weather | WX-01 | Owner-reported good: planner |
 | Weather | WX-02 | Owner-reported good: live map/desktop |

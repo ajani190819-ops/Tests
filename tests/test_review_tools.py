@@ -405,6 +405,27 @@ class OwnerHandoffContractTests(unittest.TestCase):
         self.assertIn("no new owner test/log request", runbook)
         self.assertIn("maximized placement is unchanged", runbook)
 
+    def test_latest_tray_report_reopens_app05_without_closing_the_remaining_plan(self):
+        import re
+        state = (ROOT / ".agent/STATE.md").read_text()
+        checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
+        runbook = (ROOT / ".agent/runbooks/test-hub-startup-tray.md").read_text()
+        report = (ROOT / "docs/REMAINING-WORK-REPORT.md").read_text()
+        rows = dict(re.findall(r"(?m)^\| [^|]+ \| ([A-Z]+-[0-9]{2}) \| ([^|]+) \|$", checklist))
+        self.assertIn("APP-05 CURRENT", state)
+        self.assertIn("CURRENT: tray reunification reopened", rows["APP-05"])
+        self.assertIn("Historical MONITOR", rows["APP-05"])
+        self.assertIn("native acceptance OPEN", rows["APP-05"])
+        self.assertIn("18 failures", runbook)
+        self.assertIn("not the exact owner-PC trigger", runbook)
+        self.assertIn("on every reconciliation", runbook)
+        self.assertIn("not the separate Lighting", checklist)
+        self.assertIn("Pilot UAC owner-reported good", state)
+        self.assertIn("physical PrintScreen remains next", " ".join(report.split()))
+        for boundary in ("separate consent", "Balance/Steady", "independent legacy", "without exporting",
+                         "PAUSED", "PARKED", "DEFERRED", "reconciliation OPEN"):
+            self.assertIn(boundary, report)
+
     def test_pilot_uac_acceptance_does_not_close_guard_prism_capture_failure(self):
         state = (ROOT / ".agent/STATE.md").read_text()
         checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
