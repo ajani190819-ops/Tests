@@ -1361,13 +1361,13 @@
 
 ## tools/check_all.py
 
-- L42  f have_deps
-- L50  f wave_gcode_merkle_key
-- L72  f load_cache
-- L79  f save_cache
-- L87  f make_nodeps
-- L97  f exec_task
-- L123  f main
+- L44  f have_deps
+- L52  f wave_gcode_merkle_key
+- L74  f load_cache
+- L81  f save_cache
+- L89  f make_nodeps
+- L99  f exec_task
+- L125  f main
 
 ## tools/check_context_budget.py
 
@@ -1411,15 +1411,15 @@
 
 ## tools/mutate.py
 
-- L31  f registry_issues
-- L62  f validate_result
-- L86  f execute_tests
-- L135  f campaign_lock
-- L158  f termination_guard
-- L172  f run_campaign
-- L253  f successful
-- L260  f write_report
-- L276  f main
+- L32  f registry_issues
+- L63  f validate_result
+- L87  f execute_tests
+- L136  f campaign_lock
+- L159  f termination_guard
+- L173  f run_campaign
+- L254  f successful
+- L261  f write_report
+- L277  f main
 
 ## tools/mutation_worker.py
 
@@ -1485,6 +1485,14 @@
 ## tools/test_protected_pilot_windows.py
 
 - L19  f main
+
+## tools/test_protected_worker_identity_windows.py
+
+- L19  f main
+
+## tools/test_protected_worker_protocol_windows.py
+
+- L23  f main
 
 ## tools/test_radar_windows.py
 
@@ -1612,6 +1620,14 @@
 - L17  f pe_resource
 - L56  f production_function
 - L97  f ProtectedPilotTests
+
+## tests/test_protected_worker_identity.py
+
+- L20  f ProtectedWorkerIdentityTests
+
+## tests/test_protected_worker_protocol.py
+
+- L20  f ProtectedWorkerProtocolTests
 
 ## tests/test_review_tools.py
 

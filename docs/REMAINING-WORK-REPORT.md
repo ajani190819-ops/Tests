@@ -7,7 +7,48 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current software follow-up - Hub tray reunification (2.8.81)
+## Approved next implementation - Guard/Prism protected workers (UNRELEASED)
+
+The owner explicitly approved ordinary Guard/Prism windows with separate
+protected, fixed-purpose device workers, retaining normal Windows consent,
+device safeguards/settings and no silent startup/task migration. This is a
+new launch design, not an established cause or fix for physical PrintScreen.
+
+The staged foundation implements a bounded24-byte, little-endian control-only
+codec, synthetic peer-evidence completeness checks and a per-connection
+HELLO/STATUS/CLOSE state machine. Malformed, cross-feature, replayed/out-of-order
+or device requests fail closed. Controls report zero device capabilities /
+backend not ready. A separate actual Win32 token reader validates owned user/
+logon SIDs, full logon IDs, session/integrity and elevation facts. Split UAC
+logons are paired only by the OS-linked token, not guessed from the username.
+Successful token comparison still lacks all pipe/image/storage evidence and
+cannot authenticate a worker. Portable production-C replay, cross-build and
+Windows-CI fixtures are separate from a deployed service or installed acceptance.
+
+**NOT integrated or released:** no worker/installer/pipe or storage verifier/
+device adapter is active, neither application includes these modules, and all
+released app/source/EXE bytes and the Hub2.8.81 marker stay unchanged. Actual
+connected-peer/pipe/image/ACL/pin verification, protected setup/update/removal,
+Guard policy/controller integration, Prism HID-only integration and native
+acceptance remain OPEN. In particular, running Prism's existing writable
+script/DLL/discovered-process chain elevated is not a protected worker.
+Pilot UAC remains good and is not part of this change. No capture launcher,
+hook/injection, policy/preference workaround, sensor activation or owner-log
+requirement. [Approved design, implemented boundary and remaining gates](PROTECTED-DEVICE-WORKERS.md).
+
+**Completed local foundation verification:** 33 focused methods, 16 actual-C
+ASan/UBSan/leak scenarios, both isolated Windows cross-builds (not executed),
+all 8 app cross-builds and uncached repository checks in both dependency states.
+Scoped **102/102** and full **2218/2218** deliberate breaks are detected, zero
+survivors/stale/errors/skips; 712 clean pre/post tests for both campaigns;
+all 506 frozen inputs restore exactly before final evidence-doc edits. All 2116
+prior mutation definitions/IDs/order remain unchanged; 102 appended. A missing
+matching-session-zero regression exposed by the initial scoped campaign was
+added; its mutation was retained unchanged. Native fixture execution, actual
+peer authentication and all integration/physical acceptance remain separate.
+This is staged source work, not a new app release or capture result.
+
+## Current released software - Hub tray reunification (2.8.81)
 
 The owner's intermittent tray report reopens **APP-05**. All six companions had
 an evidenced retry gap: rejected `NIM_DELETE` cleared their visible flags and

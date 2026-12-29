@@ -21159,5 +21159,1025 @@
     "tests": [
       "tests.test_tray_reunification.TrayReunificationTests.test_windows_fixture_is_isolated_fail_closed_and_wired_into_ci"
     ]
+  },
+  {
+    "id": "worker-protocol-00",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "#define SUITE_WORKER_WIRE_VERSION 1U",
+    "new": "#define SUITE_WORKER_WIRE_VERSION 2U",
+    "label": "version changes without wire agreement",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_literal_wire_layout_endianness_unaligned_reads_and_source_preservation"
+    ]
+  },
+  {
+    "id": "worker-protocol-01",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "#define SUITE_WORKER_REQUEST_BYTES 24U",
+    "new": "#define SUITE_WORKER_REQUEST_BYTES 25U",
+    "label": "frame size changes without wire agreement",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_literal_wire_layout_endianness_unaligned_reads_and_source_preservation"
+    ]
+  },
+  {
+    "id": "worker-protocol-02",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "if (role != SUITE_WORKER_CLIENT_PEER && role != SUITE_WORKER_SERVER_PEER) return 0;",
+    "new": "if (0 && role != SUITE_WORKER_CLIENT_PEER && role != SUITE_WORKER_SERVER_PEER) return 0;",
+    "label": "unknown evidence roles accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_synthetic_evidence_completeness_requires_identity_and_protected_server_postconditions"
+    ]
+  },
+  {
+    "id": "worker-protocol-03",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "return !(evidence & ~SUITE_WORKER_KNOWN_EVIDENCE) &&",
+    "new": "return",
+    "label": "unknown evidence bits accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_synthetic_evidence_completeness_requires_identity_and_protected_server_postconditions"
+    ]
+  },
+  {
+    "id": "worker-protocol-04",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "#define SUITE_WORKER_COMMON_EVIDENCE 0x001fU",
+    "new": "#define SUITE_WORKER_COMMON_EVIDENCE 0x000fU",
+    "label": "medium integrity evidence not required",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_synthetic_evidence_completeness_requires_identity_and_protected_server_postconditions"
+    ]
+  },
+  {
+    "id": "worker-protocol-05",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "#define SUITE_WORKER_SERVER_EVIDENCE 0x0fffU",
+    "new": "#define SUITE_WORKER_SERVER_EVIDENCE 0x0f7fU",
+    "label": "server pinned-byte evidence not required",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_synthetic_evidence_completeness_requires_identity_and_protected_server_postconditions"
+    ]
+  },
+  {
+    "id": "worker-protocol-06",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "return feature == SUITE_WORKER_GUARD || feature == SUITE_WORKER_PRISM;",
+    "new": "return feature == 0 || feature == SUITE_WORKER_GUARD || feature == SUITE_WORKER_PRISM;",
+    "label": "zero feature accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_all_16_bit_features_and_opcodes_only_allow_the_two_control_only_features"
+    ]
+  },
+  {
+    "id": "worker-protocol-07",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "(uint16_t)((uint16_t)p[1] << 8)",
+    "new": "(uint16_t)((uint16_t)p[1] << 7)",
+    "label": "16-bit endian read changed",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_literal_wire_layout_endianness_unaligned_reads_and_source_preservation"
+    ]
+  },
+  {
+    "id": "worker-protocol-08",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "((uint64_t)SuiteWorkerRead32(p + 4) << 32)",
+    "new": "((uint64_t)SuiteWorkerRead32(p + 4) << 16)",
+    "label": "64-bit sequence high half corrupted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_literal_wire_layout_endianness_unaligned_reads_and_source_preservation"
+    ]
+  },
+  {
+    "id": "worker-protocol-09",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "    memset(out, 0, sizeof(*out));\n    if (!data",
+    "new": "    if (!data",
+    "label": "rejected decode retains old result",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_null_short_extra_huge_and_missing_output_frames_fail_without_partial_result"
+    ]
+  },
+  {
+    "id": "worker-protocol-10",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "bytes != SUITE_WORKER_REQUEST_BYTES",
+    "new": "bytes < SUITE_WORKER_REQUEST_BYTES",
+    "label": "extra trailing request bytes accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_null_short_extra_huge_and_missing_output_frames_fail_without_partial_result"
+    ]
+  },
+  {
+    "id": "worker-protocol-11",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "memcmp(p, \"TSDW\", 4) != 0",
+    "new": "memcmp(p, \"TSDW\", 4) == 12345",
+    "label": "wire magic ignored",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_every_version_header_byte_and_declared_length_is_checked"
+    ]
+  },
+  {
+    "id": "worker-protocol-12",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "SuiteWorkerRead16(p + 4) != SUITE_WORKER_WIRE_VERSION",
+    "new": "(0 && SuiteWorkerRead16(p + 4) != SUITE_WORKER_WIRE_VERSION)",
+    "label": "wire version ignored",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_every_version_header_byte_and_declared_length_is_checked"
+    ]
+  },
+  {
+    "id": "worker-protocol-13",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "SuiteWorkerRead16(p + 6) != SUITE_WORKER_REQUEST_BYTES",
+    "new": "(0 && SuiteWorkerRead16(p + 6) != SUITE_WORKER_REQUEST_BYTES)",
+    "label": "header size ignored",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_every_version_header_byte_and_declared_length_is_checked"
+    ]
+  },
+  {
+    "id": "worker-protocol-14",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "SuiteWorkerRead32(p + 8) != SUITE_WORKER_REQUEST_BYTES",
+    "new": "(0 && SuiteWorkerRead32(p + 8) != SUITE_WORKER_REQUEST_BYTES)",
+    "label": "declared total size ignored",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_every_version_header_byte_and_declared_length_is_checked"
+    ]
+  },
+  {
+    "id": "worker-protocol-15",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "request.control != SUITE_WORKER_CLOSE_CONNECTION) || !request.sequence",
+    "new": "request.control != SUITE_WORKER_CLOSE_CONNECTION && request.control != 4) || !request.sequence",
+    "label": "reserved device opcode accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_all_16_bit_features_and_opcodes_only_allow_the_two_control_only_features"
+    ]
+  },
+  {
+    "id": "worker-protocol-16",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": ") || !request.sequence) return 0;",
+    "new": ")) return 0;",
+    "label": "zero sequence accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_every_version_header_byte_and_declared_length_is_checked"
+    ]
+  },
+  {
+    "id": "worker-protocol-17",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "request.device_capabilities = 0;",
+    "new": "request.device_capabilities = 1;",
+    "label": "control decode fabricates device capability",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_reserved_device_verbs_are_rejected_and_control_success_never_means_hardware_ready"
+    ]
+  },
+  {
+    "id": "worker-protocol-18",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "request.backend_ready = 0;",
+    "new": "request.backend_ready = 1;",
+    "label": "control decode fabricates hardware readiness",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_reserved_device_verbs_are_rejected_and_control_success_never_means_hardware_ready"
+    ]
+  },
+  {
+    "id": "worker-protocol-19",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "if (channel) memset(channel, 0, sizeof(*channel));",
+    "new": "if (channel) channel->state = SUITE_WORKER_CHANNEL_CLOSED;",
+    "label": "channel close retains feature and sequence",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_two_features_complete_ten_thousand_status_exchanges_then_close_only_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-20",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "if (!SuiteWorkerFeatureValid(feature) ||\n        !SuiteWorkerPeerEvidenceComplete",
+    "new": "if (0 ||\n        !SuiteWorkerPeerEvidenceComplete",
+    "label": "begin accepts unknown feature",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-21",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "!SuiteWorkerPeerEvidenceComplete(client_evidence, SUITE_WORKER_CLIENT_PEER)",
+    "new": "(0 && !SuiteWorkerPeerEvidenceComplete(client_evidence, SUITE_WORKER_CLIENT_PEER))",
+    "label": "begin ignores missing peer evidence",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-22",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "channel->state = SUITE_WORKER_CHANNEL_NEW;",
+    "new": "channel->state = SUITE_WORKER_CHANNEL_BOUND;",
+    "label": "new channel skips initial HELLO state",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_two_features_complete_ten_thousand_status_exchanges_then_close_only_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-23",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "if (out) memset(out, 0, sizeof(*out));",
+    "new": "if (out) out->backend_ready = 0;",
+    "label": "rejected channel retains prior decoded output",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-24",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "(channel->state != SUITE_WORKER_CHANNEL_NEW && channel->state != SUITE_WORKER_CHANNEL_BOUND)",
+    "new": "(0 && channel->state != SUITE_WORKER_CHANNEL_NEW && channel->state != SUITE_WORKER_CHANNEL_BOUND)",
+    "label": "unknown channel state accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-25",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "request.feature != channel->feature",
+    "new": "(0 && request.feature != channel->feature)",
+    "label": "authenticated feature binding ignored",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-26",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "request.sequence != channel->last_sequence + 1U",
+    "new": "(0 && request.sequence != channel->last_sequence + 1U)",
+    "label": "sequence gaps and replays accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_original_connection_order_rejects_replay_gaps_zero_and_sequence_wrap"
+    ]
+  },
+  {
+    "id": "worker-protocol-27",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "(channel->state == SUITE_WORKER_CHANNEL_NEW && request.control != SUITE_WORKER_HELLO)",
+    "new": "(0 && channel->state == SUITE_WORKER_CHANNEL_NEW && request.control != SUITE_WORKER_HELLO)",
+    "label": "STATUS can bind a fresh connection",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-28",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "(channel->state == SUITE_WORKER_CHANNEL_BOUND && request.control == SUITE_WORKER_HELLO)",
+    "new": "(0 && channel->state == SUITE_WORKER_CHANNEL_BOUND && request.control == SUITE_WORKER_HELLO)",
+    "label": "bound connection accepts a second HELLO",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-29",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "        SuiteWorkerChannelClose(channel);\n        return 0;\n    }\n    channel->last_sequence",
+    "new": "        return 0;\n    }\n    channel->last_sequence",
+    "label": "malformed connection is resumable",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_invalid_identity_state_cross_feature_duplicates_and_malformed_frames_close_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-30",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "channel->last_sequence = request.sequence;",
+    "new": "channel->last_sequence = 0;",
+    "label": "accepted sequence not retained",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_two_features_complete_ten_thousand_status_exchanges_then_close_only_the_channel"
+    ]
+  },
+  {
+    "id": "worker-protocol-31",
+    "file": "shared/win32/protected_worker_protocol.h",
+    "old": "if (request.control == SUITE_WORKER_CLOSE_CONNECTION) SuiteWorkerChannelClose(channel);",
+    "new": "if (0 && request.control == SUITE_WORKER_CLOSE_CONNECTION) SuiteWorkerChannelClose(channel);",
+    "label": "CLOSE leaves connection live",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_two_features_complete_ten_thousand_status_exchanges_then_close_only_the_channel"
+    ]
+  },
+  {
+    "id": "worker-identity-00",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "return a.LowPart == b.LowPart && a.HighPart == b.HighPart;",
+    "new": "return a.LowPart == b.LowPart;",
+    "label": "logon LUID high DWORD ignored",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-01",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "return value.LowPart != 0 || value.HighPart != 0;",
+    "new": "return value.LowPart != 0 || value.HighPart != 0 || 1;",
+    "label": "empty token and authentication IDs accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-02",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "actual == bytes;",
+    "new": "actual <= bytes;",
+    "label": "oversized stored SID claim accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-03",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!memcmp(GetSidIdentifierAuthority((PSID)sid), &nt, sizeof(nt))",
+    "new": "(1 || !memcmp(GetSidIdentifierAuthority((PSID)sid), &nt, sizeof(nt)))",
+    "label": "non-NT logon SID accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-04",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "*GetSidSubAuthority((PSID)sid, 0) == SECURITY_LOGON_IDS_RID",
+    "new": "*GetSidSubAuthority((PSID)sid, 0) != 0",
+    "label": "foreign SID kind used as logon SID",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-05",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "(id->token_type != TokenPrimary && id->token_type != TokenImpersonation)",
+    "new": "(0 && id->token_type != TokenPrimary && id->token_type != TokenImpersonation)",
+    "label": "unknown token type accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-06",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "id->impersonation_level < SecurityIdentification",
+    "new": "id->impersonation_level < SecurityAnonymous",
+    "label": "anonymous client token accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-07",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "if (id->elevation_type == TokenElevationTypeFull && !id->elevated) return FALSE;",
+    "new": "if (0 && id->elevation_type == TokenElevationTypeFull && !id->elevated) return FALSE;",
+    "label": "contradictory full elevation accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-08",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "if (id->elevation_type == TokenElevationTypeLimited && id->elevated) return FALSE;",
+    "new": "if (0 && id->elevation_type == TokenElevationTypeLimited && id->elevated) return FALSE;",
+    "label": "contradictory limited elevation accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-09",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "SwIdentityValid(id) && id->session != 0 &&",
+    "new": "SwIdentityValid(id) &&",
+    "label": "session-zero peer accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-10",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "id->integrity >= SECURITY_MANDATORY_MEDIUM_RID && id->integrity < SECURITY_MANDATORY_SYSTEM_RID",
+    "new": "id->integrity < SECURITY_MANDATORY_SYSTEM_RID",
+    "label": "low-integrity peer accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-11",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "id->integrity < SECURITY_MANDATORY_SYSTEM_RID &&",
+    "new": "1 &&",
+    "label": "system-integrity peer accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-12",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!id->app_container && !id->ui_access &&",
+    "new": "!id->ui_access &&",
+    "label": "AppContainer peer accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-13",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!id->app_container && !id->ui_access &&",
+    "new": "!id->app_container &&",
+    "label": "UIAccess peer accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-14",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!IsWellKnownSid((PSID)id->user, WinLocalSystemSid)",
+    "new": "(1 || !IsWellKnownSid((PSID)id->user, WinLocalSystemSid))",
+    "label": "WinLocalSystemSid treated as interactive owner",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-15",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!IsWellKnownSid((PSID)id->user, WinLocalServiceSid)",
+    "new": "(1 || !IsWellKnownSid((PSID)id->user, WinLocalServiceSid))",
+    "label": "WinLocalServiceSid treated as interactive owner",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-16",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!IsWellKnownSid((PSID)id->user, WinNetworkServiceSid)",
+    "new": "(1 || !IsWellKnownSid((PSID)id->user, WinNetworkServiceSid))",
+    "label": "WinNetworkServiceSid treated as interactive owner",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-17",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "self->session != linked->session ||",
+    "new": "0 ||",
+    "label": "linked token from another session accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_user_session_type_integrity_restrictions_or_unusable_link_is_rejected"
+    ]
+  },
+  {
+    "id": "worker-identity-18",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!EqualSid((PSID)self->user, (PSID)linked->user) ||",
+    "new": "0 ||",
+    "label": "different linked account accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_user_session_type_integrity_restrictions_or_unusable_link_is_rejected"
+    ]
+  },
+  {
+    "id": "worker-identity-19",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "SwLuidEqual(self->token_id, linked->token_id)) return FALSE;",
+    "new": "(0 && SwLuidEqual(self->token_id, linked->token_id))) return FALSE;",
+    "label": "same token accepted as its own linked counterpart",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_user_session_type_integrity_restrictions_or_unusable_link_is_rejected"
+    ]
+  },
+  {
+    "id": "worker-identity-20",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "full->integrity == SECURITY_MANDATORY_HIGH_RID &&",
+    "new": "1 &&",
+    "label": "medium linked full token accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_user_session_type_integrity_restrictions_or_unusable_link_is_rejected"
+    ]
+  },
+  {
+    "id": "worker-identity-21",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!full->restricted && !full->app_container",
+    "new": "!full->app_container",
+    "label": "restricted elevated linked token accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_user_session_type_integrity_restrictions_or_unusable_link_is_rejected"
+    ]
+  },
+  {
+    "id": "worker-identity-22",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "limited->integrity < SECURITY_MANDATORY_HIGH_RID &&",
+    "new": "1 &&",
+    "label": "high limited token accepted as UAC pair",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_user_session_type_integrity_restrictions_or_unusable_link_is_rejected"
+    ]
+  },
+  {
+    "id": "worker-identity-23",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "    memset(out, 0, sizeof(*out));\n    if (!token",
+    "new": "    if (!token",
+    "label": "failed token query leaves stale identity",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_reader_copies_owned_sids_and_full_luids_without_mutating_or_closing_input_token"
+    ]
+  },
+  {
+    "id": "worker-identity-24",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "groups.alignment.GroupCount != 1 ||",
+    "new": "groups.alignment.GroupCount > 1 ||",
+    "label": "empty logon group list accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-25",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "(groups.alignment.Groups[0].Attributes & SE_GROUP_LOGON_ID) != SE_GROUP_LOGON_ID",
+    "new": "(groups.alignment.Groups[0].Attributes & SE_GROUP_LOGON_ID) == 0",
+    "label": "partial logon-group flag accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-26",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!(groups.alignment.Groups[0].Attributes & SE_GROUP_ENABLED)",
+    "new": "(0 && !(groups.alignment.Groups[0].Attributes & SE_GROUP_ENABLED))",
+    "label": "disabled logon SID accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-27",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "(groups.alignment.Groups[0].Attributes & SE_GROUP_USE_FOR_DENY_ONLY)",
+    "new": "(0 && (groups.alignment.Groups[0].Attributes & SE_GROUP_USE_FOR_DENY_ONLY))",
+    "label": "deny-only logon SID accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-28",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!(label.alignment.Label.Attributes & SE_GROUP_INTEGRITY)",
+    "new": "(0 && !(label.alignment.Label.Attributes & SE_GROUP_INTEGRITY))",
+    "label": "non-integrity group used as mandatory label",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-29",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "elevation.TokenIsElevated > 1 ||",
+    "new": "0 ||",
+    "label": "non-boolean elevation accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-30",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "groups.alignment.GroupCount > (used - offsetof(TOKEN_GROUPS, Groups)) / sizeof(SID_AND_ATTRIBUTES)",
+    "new": "(0 && groups.alignment.GroupCount > (used - offsetof(TOKEN_GROUPS, Groups)) / sizeof(SID_AND_ATTRIBUTES))",
+    "label": "restricted SID array length ignored",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_os_buffer_bounds_sid_headers_groups_flags_and_token_scalars_fail_closed"
+    ]
+  },
+  {
+    "id": "worker-identity-31",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "    *out = id;\n    return TRUE;",
+    "new": "    return TRUE;",
+    "label": "token query claims success without owned snapshot",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_reader_copies_owned_sids_and_full_luids_without_mutating_or_closing_input_token"
+    ]
+  },
+  {
+    "id": "worker-identity-32",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "    memset(out, 0, sizeof(*out));\n    SuiteWorkerIdentityAnchor anchor;",
+    "new": "    SuiteWorkerIdentityAnchor anchor;",
+    "label": "failed anchor leaves stale identity and link",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_query_copy_open_failures_clean_up_and_reported_close_errors_clear_the_result"
+    ]
+  },
+  {
+    "id": "worker-identity-33",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)",
+    "new": "OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | 0x20U, &token)",
+    "label": "token adapter requests unnecessary privilege",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_uac_logon_pair_comes_only_from_actual_linked_token_query_and_never_completes_pipe_evidence"
+    ]
+  },
+  {
+    "id": "worker-identity-34",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "if (ok) anchor.has_linked = TRUE;",
+    "new": "if (ok) anchor.has_linked = FALSE;",
+    "label": "OS-linked logon discarded",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_uac_logon_pair_comes_only_from_actual_linked_token_query_and_never_completes_pipe_evidence"
+    ]
+  },
+  {
+    "id": "worker-identity-35",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "if (!CloseHandle(linked.LinkedToken)) ok = FALSE;",
+    "new": "if (0 && !CloseHandle(linked.LinkedToken)) ok = FALSE;",
+    "label": "owned linked-token handle leaked",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_query_copy_open_failures_clean_up_and_reported_close_errors_clear_the_result"
+    ]
+  },
+  {
+    "id": "worker-identity-36",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "if (token && token != INVALID_HANDLE_VALUE) if (!CloseHandle(token)) ok = FALSE;",
+    "new": "if (token && token != INVALID_HANDLE_VALUE) if (0 && !CloseHandle(token)) ok = FALSE;",
+    "label": "owned primary-token handle leaked",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_query_copy_open_failures_clean_up_and_reported_close_errors_clear_the_result"
+    ]
+  },
+  {
+    "id": "worker-identity-37",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "SwLuidEqual(a->authentication_id, b->authentication_id) &&",
+    "new": "1 &&",
+    "label": "logon authentication ID ignored",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-38",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "EqualSid((PSID)a->logon, (PSID)b->logon);",
+    "new": "(1 || EqualSid((PSID)a->logon, (PSID)b->logon));",
+    "label": "logon SID ignored",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-39",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "    *identity_evidence = 0;\n    if (!anchor",
+    "new": "    if (!anchor",
+    "label": "failed identity match retains old evidence",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-40",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "(role != SUITE_WORKER_CLIENT_PEER && role != SUITE_WORKER_SERVER_PEER)",
+    "new": "(0 && role != SUITE_WORKER_CLIENT_PEER && role != SUITE_WORKER_SERVER_PEER)",
+    "label": "unknown match role accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-41",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "anchor->self.token_type != TokenPrimary ||",
+    "new": "(0 && anchor->self.token_type != TokenPrimary) ||",
+    "label": "impersonated token accepted as local process anchor",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-42",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "!EqualSid((PSID)anchor->self.user, (PSID)peer->user) ||",
+    "new": "0 ||",
+    "label": "peer user SID not checked",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-43",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "anchor->self.session != peer->session ||",
+    "new": "0 ||",
+    "label": "peer session not checked",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_matching_user_alone_never_accepts_a_different_logon_or_session"
+    ]
+  },
+  {
+    "id": "worker-identity-44",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "peer->token_type != TokenPrimary || !peer->elevated || peer->restricted ||",
+    "new": "!peer->elevated || peer->restricted ||",
+    "label": "impersonation token accepted as elevated server",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-45",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "peer->token_type != TokenPrimary || !peer->elevated || peer->restricted ||",
+    "new": "peer->token_type != TokenPrimary || peer->restricted ||",
+    "label": "non-elevated high token accepted as server",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-46",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "peer->token_type != TokenPrimary || !peer->elevated || peer->restricted ||",
+    "new": "peer->token_type != TokenPrimary || !peer->elevated ||",
+    "label": "restricted elevated token accepted as server",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-47",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "peer->integrity != SECURITY_MANDATORY_HIGH_RID",
+    "new": "(0 && peer->integrity != SECURITY_MANDATORY_HIGH_RID)",
+    "label": "server high integrity not required",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-identity-48",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "SUITE_WORKER_SAME_SESSION | SUITE_WORKER_MINIMUM_MEDIUM;",
+    "new": "SUITE_WORKER_SAME_SESSION | SUITE_WORKER_MINIMUM_MEDIUM | SUITE_WORKER_LOCAL_PIPE;",
+    "label": "token comparison fabricates local pipe evidence",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_uac_logon_pair_comes_only_from_actual_linked_token_query_and_never_completes_pipe_evidence"
+    ]
+  },
+  {
+    "id": "worker-identity-49",
+    "file": "shared/win32/protected_worker_identity.c",
+    "old": "if (role == SUITE_WORKER_SERVER_PEER) *identity_evidence |= SUITE_WORKER_HIGH_SERVER;",
+    "new": "if (1) *identity_evidence |= SUITE_WORKER_HIGH_SERVER;",
+    "label": "ordinary client comparison fabricates high-server evidence",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_integrity_interactive_service_anonymous_appcontainer_uiaccess_and_server_role_gates"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-00",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "if status == 0 and not args.compile_only:",
+    "new": "if not args.compile_only:",
+    "label": "execute despite compiler failure",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_runner_stops_on_compile_error_and_does_not_invent_native_success"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-01",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "status == 0 and exe.is_file()",
+    "new": "status == 0",
+    "label": "compiler exit alone invents missing executable",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_zero_exit_compiler_without_an_artifact_is_not_a_pass"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-02",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "if status == 0 and not args.compile_only:",
+    "new": "if status == 0:",
+    "label": "compile-only executes fixture",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_compile_only_never_executes_or_claims_native_or_installed_acceptance"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-03",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "status = executed.returncode or (0 if",
+    "new": "status = (0 if",
+    "label": "fixture nonzero exit ignored",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_nonzero_exit_with_pass_text_is_still_failure"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-04",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "executed.stdout.strip() == marker",
+    "new": "marker in executed.stdout",
+    "label": "extra fixture output accepted",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_zero_exit_without_exact_scenario_marker_is_not_a_pass"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-05",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": " and not executed.stderr else 1)",
+    "new": " else 1)",
+    "label": "stderr accepted as native success",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_unexpected_stderr_with_pass_text_is_not_native_success"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-06",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "result[\"scenarios_passed\"] += 1",
+    "new": "result[\"scenarios_passed\"] = 1",
+    "label": "completed scenario count truncated",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_mock_success_requires_every_scenario_and_keeps_all_operational_boundaries_false"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-07",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "\"production_integration\": False",
+    "new": "\"production_integration\": True",
+    "label": "fixture claims production integration",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_mock_success_requires_every_scenario_and_keeps_all_operational_boundaries_false"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-08",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "\"installed_acceptance\": False",
+    "new": "\"installed_acceptance\": True",
+    "label": "fixture claims installed acceptance",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_mock_success_requires_every_scenario_and_keeps_all_operational_boundaries_false"
+    ]
+  },
+  {
+    "id": "worker-protocol-runner-09",
+    "file": "tools/test_protected_worker_protocol_windows.py",
+    "old": "        status = 1\n        result[\"error\"]",
+    "new": "        status = 0\n        result[\"error\"]",
+    "label": "process exception returns success",
+    "tests": [
+      "tests.test_protected_worker_protocol.ProtectedWorkerProtocolTests.test_process_timeout_is_failure_with_no_completed_native_claim"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-00",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "if status == 0 and not args.compile_only:",
+    "new": "if not args.compile_only:",
+    "label": "execute despite compiler failure",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_compiler_error_stops_without_execution"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-01",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "status == 0 and exe.is_file()",
+    "new": "status == 0",
+    "label": "compiler exit alone invents missing executable",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_missing_compiler_artifact_never_passes"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-02",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "if status == 0 and not args.compile_only:",
+    "new": "if status == 0:",
+    "label": "compile-only executes fixture",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_compile_only_records_no_windows_execution_or_connected_peer_attestation"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-03",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "status = executed.returncode or (0 if",
+    "new": "status = (0 if",
+    "label": "fixture nonzero exit ignored",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_nonzero_exit_or_any_stderr_is_failure_even_with_marker"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-04",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "executed.stdout.strip() == marker",
+    "new": "marker in executed.stdout",
+    "label": "extra fixture output accepted",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_wrong_or_additional_output_is_failure"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-05",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": " and not executed.stderr else 1)",
+    "new": " else 1)",
+    "label": "stderr accepted as native success",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_nonzero_exit_or_any_stderr_is_failure_even_with_marker"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-06",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "result[\"scenarios_passed\"] += 1",
+    "new": "result[\"scenarios_passed\"] = 1",
+    "label": "completed scenario count truncated",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-07",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "\"production_integration\": False",
+    "new": "\"production_integration\": True",
+    "label": "fixture claims production integration",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-08",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "\"installed_acceptance\": False",
+    "new": "\"installed_acceptance\": True",
+    "label": "fixture claims installed acceptance",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-identity-runner-09",
+    "file": "tools/test_protected_worker_identity_windows.py",
+    "old": "        status = 1\n        result[\"error\"]",
+    "new": "        status = 0\n        result[\"error\"]",
+    "label": "process exception returns success",
+    "tests": [
+      "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_timeout_or_os_error_is_failure_not_partial_success"
+    ]
   }
 ]

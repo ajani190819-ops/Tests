@@ -4,7 +4,7 @@
 
 ## Next
 
-Save/M4 good. No additional log request. Tray repair first; Guard/Prism PrintScreen next.
+Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
 
 **Focus (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
@@ -21,8 +21,10 @@ Save/M4 good. No additional log request. Tray repair first; Guard/Prism PrintScr
   4K: `exports/tri-spoke-profile/`.
 - **APP-05 CURRENT:** tray relapse;2.8.81 retry repair; native OPEN.
   Prior startup good retained. Fallbacks/choices; `test-hub-startup-tray.md`.
-- **OPS-01 CURRENT:** Pilot UAC owner-reported good; do not reopen.
-  Guard/Lighting/legacy tasks OPEN; no suite-wide UAC claim.
+- **OPS-01 CURRENT:** Pilot UAC owner-reported good; no repeat. Split approved.
+  33 tests/2218 mutations; control/token only, not wired/released.
+  Pipe/image/setup/device/legacy/native/physical OPEN.
+  `docs/PROTECTED-DEVICE-WORKERS.md`.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination.
   Sleep holds pose/Bar projection; local5s Breathing, entry/wake fade; saved
@@ -54,14 +56,13 @@ Save/M4 good. No additional log request. Tray repair first; Guard/Prism PrintScr
   images/use good; fixture manual/unrun/CI deferred; approval!=execution.
   Guard/Prism capture OPEN; focus handoff != native pass. `test-windows-snipping.md`;
   `test-app-review.md`.
-- **WX-01/02/03:** planner/map/position good, not new provider/native-kit evidence.
+- **WX-01/02/03:** planner/map/position good; provider/native-kit unverified.
   Keep exact-point odds/attribution/cache/staging.
 - **HUD-01:** owner-reported good. Purple Panel != original Classic Affine/
   Captured Mesh/World-Space Texture; do not claim restored/tested or reopen scope
   without a decision. `test-spatial-hud-f5w.md`.
-- **ORCA-01/02/03:** prior approvals retained; new Wave feedback above does not
-  certify callbacks/exact output. T2/T3 have Infill 0.4.8 rewrites, not controls. Keep
-  independent plugins/APIs. ORCA-04/05 research stays PARKED, not approved.
+- **ORCA-01/02/03:** approvals retained; Wave feedback != callback/output proof.
+  T2/T3: Infill0.4.8 rewrites, not controls. Keep independent plugins/APIs. ORCA-04/05 research stays PARKED, not approved.
 - **NAME-01:** naming good (Hub Weather Report/Prism Lighting, Undahang0.0.52);
   own lighting brand unchanged. Keep Wave package/capabilities/presets/aliases
   and Infill/Guard names.
@@ -70,13 +71,13 @@ Save/M4 good. No additional log request. Tray repair first; Guard/Prism PrintScr
 
 ## Safety / delivery
 
-- Guard Windows225/no-UAC is no malware/false-positive/resolution verdict.
+- Guard225/no-UAC != safe/false-positive/resolved.
   Do not retry blocked launch, Allow/Restore,
   exclude, disable security, repackage to evade detection, bypass policy or elevate
   to obtain a test. `tools/guard_security_report.ps1` remains read-only/unelevated.
-- Notes: prior receipts retained; hosted checkpoint blocked (DB auth).
-  Drive fallback empty; no new Read claim. Queues/keys kept; desktop OPEN.
-  User-opened/sound opt-in/no startup; keep receipt/wait checkpoints.
+- Notes: receipts/queues/keys kept; hosted blocked (DB auth), no retry.
+  Drive template only; no new Read claim. Desktop OPEN; user-opened,
+  sound opt-in/no startup; receipt/wait checkpoints.
 - Sole native Tri-Spoke: `shared/win32/suite_emblem.c`; raw DIBs use
   `SuiteEmblemDibPixel`, caches release; 30s spin/art unchanged.
 - `.agent/RELEASED` moves only in a second commit blessing verified work;

@@ -135,6 +135,12 @@ jobs:
           $trayOutput = Join-Path $env:RUNNER_TEMP "TrayReunification-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_tray_reunification_windows.py --output $trayOutput
           if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Tray reunification" $trayOutput; throw "Tray isolated state-machine fixture failed; not installed Explorer acceptance" }
+          $workerProtocolOutput = Join-Path $env:RUNNER_TEMP "WorkerProtocol-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_protocol_windows.py --output $workerProtocolOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker protocol" $workerProtocolOutput; throw "Staged worker control protocol failed; no production integration or hardware acceptance" }
+          $workerIdentityOutput = Join-Path $env:RUNNER_TEMP "WorkerIdentity-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_identity_windows.py --output $workerIdentityOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker identity" $workerIdentityOutput; throw "Staged token adapter failed; no connected-peer or installed acceptance" }
 
       - name: Retain Notes transport metadata, never owner notes
         if: always()
@@ -156,5 +162,13 @@ jobs:
             ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/tray-windows.json
             ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-protocol-windows.json
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-identity-windows.json
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
           if-no-files-found: warn
           retention-days: 7
