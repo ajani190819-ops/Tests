@@ -1,5 +1,17 @@
 # Owner status and verification reference — 20 retained IDs
 
+## Latest priority: DNS Pilot runtime (APP-01)
+
+The intermittent unfinished-test / Auto selection / interval report is current.
+Hub2.8.82 contains the software-verified repair; branch delivery is governed by
+`.agent/RELEASED`. Owner-network/desktop acceptance is still OPEN. Pilot UAC remains owner-reported good, with no
+repeat UAC test or log/diagnosis prerequisite. Preserve the20 task IDs and
+existing safety/acceptance boundaries below. See `test-dns-pilot-runtime.md`.
+After Pilot, resume protected workers/physical PrintScreen and the retained
+queue. Neural-network experiments/possible app integration are deferred until
+current items finish; none are started by this change.
+
+
 **Current tray report - APP-05 reopened:** companion icons sometimes fail to
 reunify under Hub. The2.8.81 shared reconciliation repairs reproduced deletion,
 silent-loss and duplicate-broadcast gaps for all six companions. Installed

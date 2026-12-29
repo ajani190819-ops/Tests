@@ -63,8 +63,8 @@ static void WCpy(wchar_t *d, int n, const wchar_t *s) {
 static int         g_dpi = 96;
 static int         g_testing = 0;
 static int         g_testedCount = 0;
+static int         g_testComplete = 0; /* partial ranks never authorize Auto */
 static volatile LONG g_exitStop = 0;   /* set on quit: threads bail out fast */
-static volatile LONG g_testNext = 0;   /* next row index claimed by a probe worker */
 static int         g_topRow = 0;
 static int         g_hoverBtn = -1;
 static ULONGLONG   g_lastTestAt = 0;

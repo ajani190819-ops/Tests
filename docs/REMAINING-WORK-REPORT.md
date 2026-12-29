@@ -7,6 +7,73 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
+## Current release - DNS Pilot testing / Auto / interval (Hub 2.8.82)
+
+The latest owner request takes priority: Pilot sometimes does not finish testing
+and Auto selection / interval cannot be used. This is not a renewed UAC failure;
+Pilot UAC remains owner-reported good. No owner log/diagnosis prerequisite or
+managed-network/security workaround is introduced. Neural-network experiments
+and possible future app integration are recorded **after current items finish**,
+not started or included in this app change.
+
+The candidate removes a detached coordinator/unbounded worker join and uses
+owned worker handles, release-published row snapshots and zero-wait UI polling.
+Checked nonblocking UDP/TCP probes share one total deadline, including split TCP
+length/body transfers. A cooperative45-second full-run budget keeps partial
+ranks visible without authorizing Auto; failed thread starts stay retryable.
+Auto/interval/button/tray/Hub intent shares one path. Enabling Auto during a test
+or using saved Auto on startup uses the completed current run. One retained
+background worker handles live watch and scheduled/manual DNS changes without
+holding UI locks across network/tools; UI publication/config saves wait for
+checked completion. Queued tests cannot overlap a DNS worker. Settings changes
+cancel uncommitted automatic work, not an already-dispatched tool or its real
+late outcome. Existing numeric/System32/ten-second-tool/failure-pause safeguards,
+explicit manual recovery, protected opening, startup choices and settings remain.
+
+The existing live-watch margins/streak/cooldown/revert and0/15/30/60/120/300-minute
+interval meanings are retained. A switch rebuilds the actual primary; complete
+IPv6-only ranks also support interval Auto. Late UI polling does not falsely
+expire already-completed workers, and a ranked backup endpoint uses the other
+address as secondary rather than duplicating itself in either apply route. No claim of a reproduced owner-PC
+cause or a hard OS-thread kill. [Runtime contract and safe acceptance limits](../.agent/runbooks/test-dns-pilot-runtime.md).
+
+Hub2.8.82 embeds this exact Pilot payload. The other six EXEs, source manifests,
+protected-worker source and shared tray/focus behavior remain unchanged from
+9b69be7. The normal two-commit branch marker governs delivery; it is not an
+invitation to install arbitrary branch-tip work or repeat the accepted UAC test.
+
+**Completed local software verification:**32 new runtime/runner methods; the
+existing open/protected/System32-tool/startup checks;75 actual-C ASan/UBSan/leak
+process replays (31 probe,42 controller, plus the existing16-scenario startup
+and DNS-system-tools fixtures). These use deterministic OS adapters, not owner
+network/hardware. Eight app Windows build gates (cold full build plus final
+incremental rebuilds) and broad checks in both optional-dependency states pass.
+
+Scoped96/96 faults detected in185.446s; full2440/2440 in2451.461s. Zero survivors/stale/mutation or gate errors;782 clean tests before/after each campaign, no skips/infrastructure failures. All529 frozen files independently restored before these final evidence-doc edits. All2350 prior IDs/order are retained:2344 definitions unchanged, exactly6 migrated to the same repaired boundaries;90 appended (23 probe,21 benchmark,27 watch/apply,10 UI,9 native-runner/CI). Each new fault is detected by one executed targeted assertion, not compiler/class-setup/test errors or full-suite fallback. The retained legacy registry includes60 unittest-error detections; no new Pilot fault is counted that way.
+
+The first scoped replay's raw93 detections included three compiler/setup errors
+and is **not** counted as a clean pass. The same faults were retained with
+compile-safe substitutions and replayed; later review added late-UI-poll and
+backup-secondary regressions before the final96/full2440 audits. No fault was
+deleted or weakened to obtain the final result.
+
+The real-SDK Windows fixture cross-builds locally, explicitly **compile-only /
+zero native scenarios**. Its ten real ephemeral-loopback scenarios are invoked
+by Windows CI without compile-only. Exact published-head CI and anonymous
+archive/marker delivery are independently checked after push, not predicted by
+this local report. Raw logs/artifact inspection, installed UI responsiveness,
+owner-network completion and actual DNS/adapter outcomes are separate evidence.
+Owner-network/desktop acceptance remains OPEN. Protected opening users approve
+an updated pinned payload explicitly through Hub Settings; no silent task
+migration, forced restart, settings reset or new security permission is added.
+
+After Pilot: retained protected workers/physical PrintScreen -> independently
+supported mic direction with separate consent -> real LEDs/Bar/face -> installed
+Balance/Steady and approved manual backups -> independent Lighting Tray ->
+automatic current-slice preview without exporting -> future neural experiments.
+APP-05 acceptance stays separate; all20 IDs/history, PAUSED/PARKED/DEFERRED work
+and missing-request reconciliation OPEN remain. No other queue item is closed.
+
 ## Approved next implementation - Guard/Prism protected workers (UNRELEASED)
 
 The owner explicitly approved ordinary Guard/Prism windows with separate
@@ -34,8 +101,9 @@ that a connected process loaded it.
 protected worker, installer, production transport, task/device integration or
 ordinary-UI switch is active. The new native peer fixture uses only its own
 local pipe/child; storage's native fixture covers descriptors/provider
-correctness/uninstalled refusal, not a positive protected installation. All
-released app/source/EXE bytes and the Hub2.8.81 marker stay unchanged. Bounded
+correctness/uninstalled refusal, not a positive protected installation. At
+that9b69be7 source-only checkpoint, released app/source/EXE bytes and the
+Hub2.8.81 marker stayed unchanged; the later Pilot candidate is separate. Bounded
 local transport/running-image binding, protected setup/update/removal/task
 readback/lifetime, Guard policy/controller and Prism HID-only integration,
 native lifecycle and physical acceptance remain OPEN. Never elevate Prism's
@@ -63,7 +131,7 @@ execution, actual worker authorization/installation and all integration/physical
 acceptance remain separate. This is staged source work, not an app release or
 capture result.
 
-## Current released software - Hub tray reunification (2.8.81)
+## Retained released software - Hub tray reunification (2.8.81)
 
 The owner's intermittent tray report reopens **APP-05**. All six companions had
 an evidenced retry gap: rejected `NIM_DELETE` cleared their visible flags and

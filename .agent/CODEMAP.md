@@ -729,24 +729,37 @@
 - L4  f RunDnsSystemTool
 - L31  f DnsAddressValid
 - L42  f DnsApplyFailure
-- L49  f ApplyDns
+- L51  f RunDnsApplyCommands
+- L83  f PublishDnsApply  — Publish only on the UI/one-shot owner, after actual checked completion.
+- L93  f ApplyDns
 - globals: g_dnsApplyPaused (L41)
 
 ## dns-pilot/src/parts/auto_watch.c
 
-- L40  f AddWatch
-- L52  f RebuildWatchBody
-- L75  f RebuildWatch
-- L81  f WatchSwitch
-- L119  f WatchTickBody
-- L187  f WatchTick
-- globals: g_watch (L24), g_watchN (L25), g_watchBusy (L26), g_watchCs (L27), g_lastSwitchAt (L28), g_switchedAt (L29), g_switchFam (L30), g_prevV4 (L31)
+- L48  f DnsBackgroundBusy
+- L50  f CancelAutomaticWork
+- L56  f WatchMayAct
+- L62  f AddWatch
+- L74  f ResolverSecondary
+- L85  f RebuildWatch  — UI thread only.
+- L109  f SetDnsChange
+- L119  f RunWatchChange
+- L127  f WatchSwitch
+- L148  f WatchTickBody
+- L211  f LaunchDnsJob
+- L219  f StartWatch
+- L234  f StartDnsChange
+- L252  f PollWatch
+- globals: g_watchState (L35), g_watchJob (L36), g_watchThread (L37), g_watchCs (L38), g_watchDirty (L39)
 
 ## dns-pilot/src/parts/benchmark.c
 
-- L1  S benchmark run (background thread)
-- L2  f ProbeRow  — ---- benchmark run (background thread) ----
-- L112  f StartTest
+- L21  f TestRemaining
+- L33  f ProbeRow
+- L81  f RankTestRows
+- L102  f PollTest
+- L149  f StartTest
+- globals: g_test (L16), g_testQueued (L17)
 
 ## dns-pilot/src/parts/config.c
 
@@ -756,12 +769,15 @@
 
 ## dns-pilot/src/parts/dns_probe.c
 
-- L1  S DNS query probe: real UDP/53 round trip
-- L2  f BuildQuery  — ---- DNS query probe: real UDP/53 round trip ----
-- L21  f DnsProbe
-- L60  f DnsProbeTcp
-- L125  f Median3
-- L133  f BuildRows
+- L4  f BuildQuery
+- L23  f DnsProbeActive
+- L27  f DnsWaitSocket
+- L47  f DnsTransfer
+- L61  f DnsProbeSocket
+- L127  f DnsProbe
+- L130  f DnsProbeTcp
+- L134  f Median3
+- L142  f BuildRows
 
 ## dns-pilot/src/parts/elevation.c
 
@@ -785,7 +801,7 @@
 - L95  f S
 - L101  f ApplyModernWindowFrame
 - L120  f Widen
-- globals: g_rows (L41), g_rowCount (L42), g_hwnd (L50), g_hIcon (L51), g_nid (L52), g_trayVisible (L53), g_exitMsg (L54), g_quitting (L55), g_trayHinted (L56), g_fontUI (L57), g_dpi (L63), g_testing (L64), g_testedCount (L65), g_exitStop (L66), g_testNext (L67), g_topRow (L68), g_hoverBtn (L69), g_lastTestAt (L70), g_elevated (L71), g_auto (L72), g_intervalMin (L73), g_autoRun (L74), g_status (L75), g_adName (L76), g_ifIndex (L77), g_curV4 (L78), g_curV6 (L79), g_statsCs (L81), g_statsLine (L82), g_statsRun (L83), g_gwIp (L84), g_gwIsV6 (L85), g_srcV6 (L86), g_srcV6LL (L87), g_hasGlobalV6 (L88), g_cfgPath (L89), g_hubTogglePath (L90), g_hubExitPath (L91), g_lastV4 (L92), g_best4 (L93), g_dpi (L95)
+- globals: g_rows (L41), g_rowCount (L42), g_hwnd (L50), g_hIcon (L51), g_nid (L52), g_trayVisible (L53), g_exitMsg (L54), g_quitting (L55), g_trayHinted (L56), g_fontUI (L57), g_dpi (L63), g_testing (L64), g_testedCount (L65), g_testComplete (L66), g_exitStop (L67), g_topRow (L68), g_hoverBtn (L69), g_lastTestAt (L70), g_elevated (L71), g_auto (L72), g_intervalMin (L73), g_autoRun (L74), g_status (L75), g_adName (L76), g_ifIndex (L77), g_curV4 (L78), g_curV6 (L79), g_statsCs (L81), g_statsLine (L82), g_statsRun (L83), g_gwIp (L84), g_gwIsV6 (L85), g_srcV6 (L86), g_srcV6LL (L87), g_hasGlobalV6 (L88), g_cfgPath (L89), g_hubTogglePath (L90), g_hubExitPath (L91), g_lastV4 (L92), g_best4 (L93), g_dpi (L95)
 
 ## dns-pilot/src/parts/speed_test.c
 
@@ -804,19 +820,22 @@
 - L51  f FillSolid
 - L57  f DrawBtn
 - L78  f DnsTraySync
-- L84  f ApplyHubAutoToggle
-- L93  f ApplyHubExit
-- L102  f ShowTrayContextMenu
-- L118  f RowRect
-- L128  f PaintAll
-- L321  f HitBtn
-- L332  f UpdateStatusAfterTest
-- L380  f DoApplyFastest
-- L625  f ReportDnsStartupFailure
-- L636  f RequestHubOneShot
-- L657  f RequestHubAutoToggle
-- L658  f RequestHubExit
-- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L125), g_fcW (L126)
+- L84  f SetPilotAuto
+- L99  f CyclePilotInterval
+- L118  f ApplyHubAutoToggle
+- L125  f ApplyHubExit
+- L134  f ShowTrayContextMenu
+- L150  f RowRect
+- L160  f PaintAll
+- L353  f HitBtn
+- L364  f UpdateStatusAfterTest
+- L417  f DoApplyFastest
+- L454  f PollPilotWork
+- L630  f ReportDnsStartupFailure
+- L641  f RequestHubOneShot
+- L662  f RequestHubAutoToggle
+- L663  f RequestHubExit
+- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L157), g_fcW (L158)
 
 ## dns-pilot/src/parts/window_activation.c
 
@@ -1361,13 +1380,13 @@
 
 ## tools/check_all.py
 
-- L45  f have_deps
-- L53  f wave_gcode_merkle_key
-- L75  f load_cache
-- L82  f save_cache
-- L90  f make_nodeps
-- L100  f exec_task
-- L126  f main
+- L46  f have_deps
+- L54  f wave_gcode_merkle_key
+- L76  f load_cache
+- L83  f save_cache
+- L91  f make_nodeps
+- L101  f exec_task
+- L127  f main
 
 ## tools/check_context_budget.py
 
@@ -1411,15 +1430,15 @@
 
 ## tools/mutate.py
 
-- L33  f registry_issues
-- L64  f validate_result
-- L88  f execute_tests
-- L137  f campaign_lock
-- L160  f termination_guard
-- L174  f run_campaign
-- L255  f successful
-- L262  f write_report
-- L278  f main
+- L34  f registry_issues
+- L65  f validate_result
+- L89  f execute_tests
+- L138  f campaign_lock
+- L161  f termination_guard
+- L175  f run_campaign
+- L256  f successful
+- L263  f write_report
+- L279  f main
 
 ## tools/mutation_worker.py
 
@@ -1476,6 +1495,10 @@
 - L72  f validate_fixture_report
 - L108  f run_review
 - L149  f main
+
+## tools/test_dns_pilot_windows.py
+
+- L25  f main
 
 ## tools/test_hub_vault_windows.py
 
@@ -1569,6 +1592,11 @@
 - L25  f AppReviewPolicyTests
 - L74  f AppReviewSafetyTests
 - L249  f AppReviewNativeProtocolTests
+
+## tests/test_dns_pilot_runtime.py
+
+- L18  f DnsPilotRuntimeTests
+- L159  f DnsPilotWindowsRunnerTests
 
 ## tests/test_hub_vault.py
 
@@ -1724,31 +1752,31 @@
 - L5519  f AudioSwitcherSessionSweepTests
 - L5660  f LightingInputTests
 - L5748  f AppOpenFocusTests
-- L6119  f HubLongevityTests
-- L6183  f HubGroupedEntriesTests
-- L6304  f BluetoothAudioEndpointTests
-- L6371  f BluetoothPanelTests
-- L6492  f RadarWindowsLocationTests
-- L6651  f SuiteEmblemRendererTests
-- L6762  f SafetyMutationPropertyTests
-- L6866  f GuardSecurityReportTests
-- L7038  f PublicNameRolloutTests
-- L7181  f LightingStateTests
-- L7381  f LightingColourTests
-- L7514  f LightingReportTests
-- L7601  f LightingMotionTests
-- L7680  f LightingUpdateUiTests
-- L7740  f LightingCadenceTests
-- L7848  f LightingAliveTests
-- L8237  f LightingAliveTraceTests
-- L8372  f LightingAlivePolicyTests
-- L8802  f LightingPlaybackTests
-- L8942  f LightingDeviceReleaseTests
-- L9047  f LightingHeadTrackingTests
-- L9227  f LightingColourLibraryTests
-- L9330  f LightingOutputBalanceTests
-- L9419  f LightingMicrophoneCapabilityTests
-- L9499  f LightingCaptureShortcutTests
+- L6122  f HubLongevityTests
+- L6186  f HubGroupedEntriesTests
+- L6307  f BluetoothAudioEndpointTests
+- L6374  f BluetoothPanelTests
+- L6495  f RadarWindowsLocationTests
+- L6654  f SuiteEmblemRendererTests
+- L6765  f SafetyMutationPropertyTests
+- L6869  f GuardSecurityReportTests
+- L7041  f PublicNameRolloutTests
+- L7184  f LightingStateTests
+- L7384  f LightingColourTests
+- L7517  f LightingReportTests
+- L7604  f LightingMotionTests
+- L7683  f LightingUpdateUiTests
+- L7743  f LightingCadenceTests
+- L7851  f LightingAliveTests
+- L8240  f LightingAliveTraceTests
+- L8375  f LightingAlivePolicyTests
+- L8805  f LightingPlaybackTests
+- L8945  f LightingDeviceReleaseTests
+- L9050  f LightingHeadTrackingTests
+- L9230  f LightingColourLibraryTests
+- L9333  f LightingOutputBalanceTests
+- L9422  f LightingMicrophoneCapabilityTests
+- L9502  f LightingCaptureShortcutTests
 
 ## tests/wave_cases.py
 

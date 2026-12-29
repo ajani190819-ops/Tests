@@ -27,6 +27,7 @@ FULL_TESTS = ("tests.test_windows_apps", "tests.test_tray_reunification", "tests
               "tests.test_wave_print_safeguards")
 FULL_TESTS += ("tests.test_protected_worker_protocol", "tests.test_protected_worker_identity",
                "tests.test_protected_worker_peer", "tests.test_protected_worker_storage")
+FULL_TESTS += ("tests.test_dns_pilot_runtime",)
 CACHE = Path.home() / ".cache" / "tests_mutate"
 
 

@@ -1,4 +1,6 @@
-/* ---- DNS query probe: real UDP/53 round trip ---- */
+/* ---- DNS query probes: one deadline for connect, write and complete reply.
+   Keep sockets NONBLOCKING throughout. A timeout option or MSG_WAITALL on a
+   blocking socket is not a total deadline (a peer can drip-feed forever). */
 static int BuildQuery(BYTE *buf, WORD id) {
     static const char *labels[3] = { "www", "google", "com" };
     int i = 12;
@@ -18,108 +20,115 @@ static int BuildQuery(BYTE *buf, WORD id) {
     return i;
 }
 
-static int DnsProbe(const char *ip, int family, int timeoutMs, int *outMs) {
-    SOCKET s = socket(family == 6 ? AF_INET6 : AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (s == INVALID_SOCKET) return 0;
-    DWORD tv = (DWORD)timeoutMs;
-    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tv, sizeof(tv));
-    BYTE q[64];
-    WORD id = (WORD)((GetTickCount() ^ (size_t)ip) & 0xFFFF);
-    int qlen = BuildQuery(q, id);
-    int sent = 0;
-    if (family == 6) {
-        struct sockaddr_in6 a;
-        ZeroMemory(&a, sizeof(a));
-        a.sin6_family = AF_INET6;
-        a.sin6_port = htons(53);
-        if (inet_pton(AF_INET6, ip, &a.sin6_addr) != 1) { closesocket(s); return 0; }
-        sent = (sendto(s, (const char *)q, qlen, 0, (const struct sockaddr *)&a, sizeof(a)) == qlen);
-    } else {
-        struct sockaddr_in a;
-        ZeroMemory(&a, sizeof(a));
-        a.sin_family = AF_INET;
-        a.sin_port = htons(53);
-        if (inet_pton(AF_INET, ip, &a.sin_addr) != 1) { closesocket(s); return 0; }
-        sent = (sendto(s, (const char *)q, qlen, 0, (const struct sockaddr *)&a, sizeof(a)) == qlen);
-    }
-    if (!sent) { closesocket(s); return 0; }
-    LARGE_INTEGER t0, t1, fq;
-    QueryPerformanceFrequency(&fq);
-    QueryPerformanceCounter(&t0);
-    char r[512];
-    int n = recvfrom(s, r, sizeof(r), 0, NULL, NULL);
-    QueryPerformanceCounter(&t1);
-    closesocket(s);
-    if (n < 12) return 0;
-    if ((WORD)(((BYTE)r[0] << 8) | (BYTE)r[1]) != id) return 0;
-    if (((BYTE)r[2] & 0x80) == 0) return 0;
-    *outMs = (int)((t1.QuadPart - t0.QuadPart) * 1000 / fq.QuadPart);
-    return 1;
+static int DnsProbeActive(ULONGLONG deadline) {
+    return !InterlockedCompareExchange(&g_exitStop, 0, 0) && GetTickCount64() < deadline;
 }
 
-static int DnsProbeTcp(const char *ip, int family, int timeoutMs, int *outMs) {
-    SOCKET s = socket(family == 6 ? AF_INET6 : AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (s == INVALID_SOCKET) return 0;
-    int okconn = 0;
-    u_long nb = 1;
-    ioctlsocket(s, FIONBIO, &nb);
+static int DnsWaitSocket(SOCKET s, int writing, ULONGLONG deadline) {
+    while (!InterlockedCompareExchange(&g_exitStop, 0, 0)) {
+        ULONGLONG now = GetTickCount64();
+        if (now >= deadline) return 0;
+        ULONGLONG left = deadline - now;
+        if (left > 50) left = 50;   /* bounded quit/cancellation observation */
+        struct timeval tv;
+        tv.tv_sec = 0; tv.tv_usec = (long)(left * 1000);
+        fd_set ready, errors;
+        FD_ZERO(&ready); FD_SET(s, &ready);
+        FD_ZERO(&errors); FD_SET(s, &errors);
+        int n = select(0, writing ? NULL : &ready, writing ? &ready : NULL, &errors, &tv);
+        if (n == SOCKET_ERROR || FD_ISSET(s, &errors)) return 0;
+        if (n > 0 && FD_ISSET(s, &ready)) return DnsProbeActive(deadline);
+    }
+    return 0;
+}
+
+/* TCP permits short writes/reads, including its two-byte length prefix.
+   UDP must remain one whole datagram, never several partial sends. */
+static int DnsTransfer(SOCKET s, char *bytes, int length, int writing,
+                       int stream, ULONGLONG deadline) {
+    int done = 0;
+    while (done < length) {
+        if (!DnsWaitSocket(s, writing, deadline)) return 0;
+        int n = writing ? send(s, bytes + done, length - done, 0)
+                        : recv(s, bytes + done, length - done, 0);
+        if (n == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) continue;
+        if (n <= 0 || (!stream && n != length)) return 0;
+        done += n;
+    }
+    return DnsProbeActive(deadline);
+}
+
+static int DnsProbeSocket(const char *ip, int family, int timeoutMs, int *outMs, int tcp) {
+    if (!ip || !outMs || timeoutMs <= 0 || (family != 4 && family != 6)) return 0;
+    ULONGLONG deadline = GetTickCount64() + (ULONGLONG)timeoutMs;
+    struct sockaddr_storage address;
+    ZeroMemory(&address, sizeof(address));
+    int size;
     if (family == 6) {
-        struct sockaddr_in6 a;
-        ZeroMemory(&a, sizeof(a));
-        a.sin6_family = AF_INET6;
-        a.sin6_port = htons(53);
-        if (inet_pton(AF_INET6, ip, &a.sin6_addr) != 1) { closesocket(s); return 0; }
-        okconn = (connect(s, (const struct sockaddr *)&a, sizeof(a)) == 0);
+        struct sockaddr_in6 *a = (struct sockaddr_in6 *)&address;
+        a->sin6_family = AF_INET6; a->sin6_port = htons(53);
+        if (inet_pton(AF_INET6, ip, &a->sin6_addr) != 1) return 0;
+        size = sizeof(*a);
     } else {
-        struct sockaddr_in a;
-        ZeroMemory(&a, sizeof(a));
-        a.sin_family = AF_INET;
-        a.sin_port = htons(53);
-        if (inet_pton(AF_INET, ip, &a.sin_addr) != 1) { closesocket(s); return 0; }
-        okconn = (connect(s, (const struct sockaddr *)&a, sizeof(a)) == 0);
+        struct sockaddr_in *a = (struct sockaddr_in *)&address;
+        a->sin_family = AF_INET; a->sin_port = htons(53);
+        if (inet_pton(AF_INET, ip, &a->sin_addr) != 1) return 0;
+        size = sizeof(*a);
     }
-    if (!okconn) {
-        if (WSAGetLastError() != WSAEWOULDBLOCK) { closesocket(s); return 0; }
-        fd_set wf;
-        FD_ZERO(&wf);
-        FD_SET(s, &wf);
-        struct timeval tvt;
-        tvt.tv_sec = timeoutMs / 1000;
-        tvt.tv_usec = (timeoutMs % 1000) * 1000;
-        if (select(0, NULL, &wf, NULL, &tvt) <= 0) { closesocket(s); return 0; }
-        int soe = 0, sl = sizeof(soe);
-        getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&soe, &sl);
-        if (soe != 0) { closesocket(s); return 0; }
+    SOCKET s = socket(family == 6 ? AF_INET6 : AF_INET, tcp ? SOCK_STREAM : SOCK_DGRAM,
+                       tcp ? IPPROTO_TCP : IPPROTO_UDP);
+    if (s == INVALID_SOCKET) return 0;
+    int ok = 0;
+    u_long nonblocking = 1;
+    if (ioctlsocket(s, FIONBIO, &nonblocking) != 0) goto done;
+    /* Connecting UDP also pins replies to the selected numeric endpoint. */
+    if (connect(s, (const struct sockaddr *)&address, size) != 0) {
+        if (WSAGetLastError() != WSAEWOULDBLOCK || !DnsWaitSocket(s, 1, deadline)) goto done;
     }
-    nb = 0;
-    ioctlsocket(s, FIONBIO, &nb);
-    DWORD tv = (DWORD)timeoutMs;
-    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tv, sizeof(tv));
-    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *)&tv, sizeof(tv));
-    BYTE q[64];
-    WORD id = (WORD)((GetTickCount() ^ ((size_t)ip * 31)) & 0xFFFF);
-    int qlen = BuildQuery(q, id);
-    unsigned char lh[2];
-    lh[0] = (unsigned char)(qlen >> 8);
-    lh[1] = (unsigned char)qlen;
-    if (send(s, (const char *)lh, 2, 0) != 2 || send(s, (const char *)q, qlen, 0) != qlen) {
-        closesocket(s);
-        return 0;
+    int error = 0, errorSize = sizeof(error);
+    if (getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&error, &errorSize) != 0 ||
+        errorSize != sizeof(error) || error != 0) goto done;
+    BYTE query[66];
+    WORD id = (WORD)((GetTickCount() ^ (size_t)ip) & 0xFFFF);
+    int qlen = BuildQuery(query + (tcp ? 2 : 0), id);
+    if (tcp) { query[0] = (BYTE)(qlen >> 8); query[1] = (BYTE)qlen; }
+    LARGE_INTEGER t0, t1, frequency;
+    if (!QueryPerformanceFrequency(&frequency) || frequency.QuadPart <= 0 ||
+        !QueryPerformanceCounter(&t0)) goto done;
+    if (!DnsTransfer(s, (char *)query, qlen + (tcp ? 2 : 0), 1, tcp, deadline)) goto done;
+    char reply[512];
+    int received = 0;
+    if (tcp) {
+        BYTE length[2];
+        if (!DnsTransfer(s, (char *)length, 2, 0, 1, deadline)) goto done;
+        received = ((int)length[0] << 8) | length[1];
+        if (received < 12 || received > (int)sizeof(reply) ||
+            !DnsTransfer(s, reply, received, 0, 1, deadline)) goto done;
+    } else {
+        for (;;) {
+            if (!DnsWaitSocket(s, 0, deadline)) goto done;
+            received = recv(s, reply, sizeof(reply), 0);
+            if (received == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) continue;
+            break;
+        }
+        if (received < 12) goto done;
     }
-    LARGE_INTEGER t0, t1, fq;
-    QueryPerformanceFrequency(&fq);
-    QueryPerformanceCounter(&t0);
-    if (recv(s, (char *)lh, 2, MSG_WAITALL) != 2) { closesocket(s); return 0; }
-    int rlen = ((int)lh[0] << 8) | (int)lh[1];
-    if (rlen < 12 || rlen > 512) { closesocket(s); return 0; }
-    char r[512];
-    if (recv(s, r, rlen, MSG_WAITALL) != rlen) { closesocket(s); return 0; }
-    QueryPerformanceCounter(&t1);
+    if (!DnsProbeActive(deadline) || !QueryPerformanceCounter(&t1) ||
+        t1.QuadPart < t0.QuadPart ||
+        (WORD)(((BYTE)reply[0] << 8) | (BYTE)reply[1]) != id ||
+        ((BYTE)reply[2] & 0x80) == 0) goto done;
+    *outMs = (int)((t1.QuadPart - t0.QuadPart) * 1000 / frequency.QuadPart);
+    ok = 1;
+done:
     closesocket(s);
-    if ((WORD)(((BYTE)r[0] << 8) | (BYTE)r[1]) != id) return 0;
-    if (((BYTE)r[2] & 0x80) == 0) return 0;
-    *outMs = (int)((t1.QuadPart - t0.QuadPart) * 1000 / fq.QuadPart);
-    return 1;
+    return ok;
+}
+
+static int DnsProbe(const char *ip, int family, int timeoutMs, int *outMs) {
+    return DnsProbeSocket(ip, family, timeoutMs, outMs, 0);
+}
+static int DnsProbeTcp(const char *ip, int family, int timeoutMs, int *outMs) {
+    return DnsProbeSocket(ip, family, timeoutMs, outMs, 1);
 }
 
 static int Median3(int *a) {
@@ -150,4 +159,3 @@ static void BuildRows(void) {
         }
     }
 }
-

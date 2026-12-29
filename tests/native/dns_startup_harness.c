@@ -75,7 +75,7 @@ typedef struct {
 static CRITICAL_SECTION g_watchCs, g_statsCs;
 static HWND g_hwnd;
 static UINT g_exitMsg;
-static int g_elevated, g_dpi;
+static int g_elevated, g_dpi, g_auto, configAuto;
 static HFONT g_fontUI, g_fontTitle, g_fontBtn;
 static HICON g_hIcon;
 static NOTIFYICONDATAW g_nid;
@@ -130,7 +130,7 @@ static int MessageBoxW(HWND owner, const wchar_t *text, const wchar_t *title, UI
     CHECK(text && wcslen(text) < 512); wcscpy(dialogText, text); dialogs++; return 1;
 }
 static int IsElevated(void) { return TRUE; }
-static void LoadConfig(void) { configs++; }
+static void LoadConfig(void) { configs++; g_auto=configAuto; }
 static void EnsureAutostart(void) { tasks++; }
 static void BuildRows(void) { builds++; }
 static void FindActiveAdapter(void) { adapters++; }
@@ -230,7 +230,7 @@ static HANDLE CreateThread(void *security, size_t stack, DWORD (*function)(void 
     CHECK(g_statsCs.ready && g_watchCs.ready && g_hwnd == ownWindow); workers++; return workerHandle;
 }
 static void StartTest(int automatic) {
-    CHECK(!automatic && g_hwnd == ownWindow && g_statsCs.ready && g_watchCs.ready); tests++;
+    CHECK(automatic==g_auto && g_hwnd == ownWindow && g_statsCs.ready && g_watchCs.ready); tests++;
 }
 static BOOL GetMessageW(MSG *message, HWND window, UINT first, UINT last) {
     CHECK(message && !window && !first && !last); return FALSE;
@@ -242,6 +242,7 @@ static LRESULT DispatchMessageW(const MSG *message) { CHECK(message); dispatches
 
 static void Reset(const char *name) {
     scenario = name;
+    g_auto=configAuto=0;
     memset(&g_watchCs, 0, sizeof(g_watchCs)); memset(&g_statsCs, 0, sizeof(g_statsCs));
     memset(&g_nid, 0, sizeof(g_nid)); g_hwnd = NULL; g_exitMsg = 0;
     lastError = 0; winsockResult = mutexResult = 0; classOk = createOk = TRUE; priorExists = FALSE;
@@ -268,6 +269,9 @@ int main(void) {
     wchar_t silent[] = L"-Silent";
     CHECK(Run(silent) == 0);
     CHECK(!shows && !foregrounds && initCalls == 2 && tests == 1 && workers == 1 && timers == 3 && !applies);
+
+    Reset("saved Auto permission also covers the initial completed rank, without rewriting that preference");
+    configAuto=1;CHECK(Run(silent)==0);CHECK(g_auto==1&&tests==1&&!applies&&!shows);
 
     Reset("window registration failure cannot leave an invisible background instance");
     classOk = FALSE;
@@ -336,6 +340,6 @@ int main(void) {
     wchar_t protectedStart[] = L"-ProtectedLaunch -Silent";
     CHECK(Run(protectedStart) == 0);
     CHECK(!tasks && configs == 1 && tests == 1 && workers == 1 && !shows && !foregrounds);
-    puts("DNS Pilot startup: 15 scenarios passed");
+    puts("DNS Pilot startup: 16 scenarios passed");
     return 0;
 }

@@ -46,38 +46,50 @@ static int DnsApplyFailure(void) {
     return 0;
 }
 
-static int ApplyDns(int ifIndex, const char *v4a, const char *v4b, const char *v6a, const char *v6b) {
+/* Worker-safe execution only: no UI, preferences or shared result writes.
+   A dispatched tool can finish after a timeout; never pretend to roll it back. */
+static int RunDnsApplyCommands(int ifIndex, const char *v4a, const char *v4b, const char *v6a, const char *v6b) {
     wchar_t cmd[512], w1[128], w2[128];
     if (ifIndex <= 0 || !DnsAddressValid(v4a, AF_INET) || !DnsAddressValid(v4b, AF_INET) ||
         !DnsAddressValid(v6a, AF_INET6) || !DnsAddressValid(v6b, AF_INET6) ||
         (v4b && v4b[0] && (!v4a || !v4a[0])) ||
         (v6b && v6b[0] && (!v6a || !v6a[0])) ||
-        ((!v4a || !v4a[0]) && (!v6a || !v6a[0]))) return DnsApplyFailure();
+        ((!v4a || !v4a[0]) && (!v6a || !v6a[0]))) return 0;
     if (v4a && v4a[0]) {
         Widen(v4a, w1, 128);
         _snwprintf(cmd, 511, L"interface ipv4 set dnsservers %d static %s primary", ifIndex, w1);
-        if (!RunDnsSystemTool(L"netsh.exe", cmd)) return DnsApplyFailure();
+        if (!RunDnsSystemTool(L"netsh.exe", cmd)) return 0;
         if (v4b && v4b[0]) {
             Widen(v4b, w2, 128);
             _snwprintf(cmd, 511, L"interface ipv4 add dnsservers %d %s index=2", ifIndex, w2);
-            if (!RunDnsSystemTool(L"netsh.exe", cmd)) return DnsApplyFailure();
+            if (!RunDnsSystemTool(L"netsh.exe", cmd)) return 0;
         }
     }
     if (v6a && v6a[0]) {
         Widen(v6a, w1, 128);
         _snwprintf(cmd, 511, L"interface ipv6 set dnsservers %d static %s primary", ifIndex, w1);
-        if (!RunDnsSystemTool(L"netsh.exe", cmd)) return DnsApplyFailure();
+        if (!RunDnsSystemTool(L"netsh.exe", cmd)) return 0;
         if (v6b && v6b[0]) {
             Widen(v6b, w2, 128);
             _snwprintf(cmd, 511, L"interface ipv6 add dnsservers %d %s index=2", ifIndex, w2);
-            if (!RunDnsSystemTool(L"netsh.exe", cmd)) return DnsApplyFailure();
+            if (!RunDnsSystemTool(L"netsh.exe", cmd)) return 0;
         }
     }
-    if (!RunDnsSystemTool(L"ipconfig.exe", L"/flushdns")) return DnsApplyFailure();
+    if (!RunDnsSystemTool(L"ipconfig.exe", L"/flushdns")) return 0;
+    return 1;
+}
+
+/* Publish only on the UI/one-shot owner, after actual checked completion. */
+static int PublishDnsApply(int ok, const char *v4a, const char *v6a) {
+    if (!ok) return DnsApplyFailure();
     if (v4a && v4a[0]) { strncpy(g_curV4, v4a, 63); g_curV4[63] = '\0'; }
     if (v6a && v6a[0]) { strncpy(g_curV6, v6a, 63); g_curV6[63] = '\0'; }
     strncpy(g_lastV4, g_curV4, 63);
     strncpy(g_lastV6, g_curV6, 63);
     InterlockedExchange(&g_dnsApplyPaused, 0);
     return 1;
+}
+
+static int ApplyDns(int ifIndex, const char *v4a, const char *v4b, const char *v6a, const char *v6b) {
+    return PublishDnsApply(RunDnsApplyCommands(ifIndex, v4a, v4b, v6a, v6b), v4a, v6a);
 }

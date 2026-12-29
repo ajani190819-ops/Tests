@@ -5756,8 +5756,10 @@ class AppOpenFocusTests(unittest.TestCase):
             directory = Path(directory)
             (directory / "dns_startup_task_subject.h").write_text(elevation[elevation.index("static void EnsureAutostart"): ])
             ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
-            (directory / "dns_apply_ui_subject.h").write_text(
-                ui[ui.index("static void DoApplyFastest("):ui.index("static LRESULT CALLBACK WndProc(")])
+            import sys
+            sys.path.insert(0, str(ROOT))
+            from tests.test_protected_pilot import production_function
+            (directory / "dns_apply_ui_subject.h").write_text(production_function(ui, "DoApplyFastest"))
             executable = directory / "dns-tools"
             built = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(directory),
                 str(ROOT / "tests/native/dns_system_tools.c"), "-o", str(executable)], capture_output=True, text=True, timeout=30)
@@ -5769,7 +5771,8 @@ class AppOpenFocusTests(unittest.TestCase):
         self.assertIn('LoadLibraryExW(L"dwmapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)', source)
         # Also retain the automatic timer / already-queued completion admission.
         self.assertIn('if (wp == 1 && g_auto && g_elevated && !g_testing &&\n            !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0))', ui)
-        complete = ui[ui.index('    case WM_APP_DONE:'):ui.index('    case WM_TIMER:')]
+        complete = production_function(ui, "PollPilotWork")
+        self.assertIn('g_autoRun && g_auto && g_elevated && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)', complete)
         self.assertEqual(complete.count('!InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)'), 2)
         self.assertIn('!g_auto ? L"OFF" : applyPaused ? L"PAUSED" : L"ON"', ui)
         self.assertIn('DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto && !applyPaused);', ui)
@@ -5835,7 +5838,7 @@ class AppOpenFocusTests(unittest.TestCase):
             self.assertEqual(built.returncode, 0, built.stderr)
             ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
             self.assertEqual(ran.returncode, 0, ran.stderr)
-            self.assertIn("DNS Pilot startup: 15 scenarios passed", ran.stdout)
+            self.assertIn("DNS Pilot startup: 16 scenarios passed", ran.stdout)
 
     def test_hub_open_executes_real_activation_policy_with_mocked_win32_io(self):
         """Exercise hidden/minimized/modal/offscreen, startup, double-click,

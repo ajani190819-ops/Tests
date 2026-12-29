@@ -4,26 +4,27 @@
 
 ## Next
 
-Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
+Pilot2.8.82 software verified; Guard/Prism PrintScreen next.
+Save/M4 good. No additional log request.
+Neural experiments/integration AFTER current queue.
 
 **Focus (20 IDs):**
 - **PLAN-01 CURRENT:** Save fixed; no more Config collection.
-  Wave0.0.58 default/fallback0.5/S127 cap;0.0.53 history; wall/curl open.
-  Orca2.5.2/Ender3/PLA205C/Auto/12V; PWM!=voltage conversion. Preview after Prism (native preferred/
-  separate acceptable); renumbering paused. Process-only; printer/filament
-  read-only, E manual/no autosave; controls visible.
+  Wave0.0.58 default/fallback0.5/S127; wall/curl open.
+  Orca2.5.2/Ender3/PLA205C/Auto/12V; PWM!=voltage. Preview after Prism
+  (native preferred/separate acceptable); renumbering paused. Process-only;
+  printer/filament read-only, E manual/no autosave; controls visible.
   `docs/ORCA-SETTINGS-SETUP.md`.
-- **APP-01 CURRENT:** Prior Pilot Open report retained; routes unclaimed.
-  Lighting Open good; old nothing visible/offscreen != diagnosis.
-  `test-hub-open-to-front.md`; `test-protected-pilot.md`.
+- **APP-01 CURRENT:** Pilot test/Auto/interval2.8.82; owner-network OPEN.
+  `test-dns-pilot-runtime.md`; UAC good retained, routes unclaimed.
+  Lighting Open good; prior nothing visible/offscreen != diagnosis.
 - **APP-03 CURRENT:** spin sharpness fixed; Windows look OPEN.
   7 spins16-tap; `test-suite-emblem.md`.
-  4K: `exports/tri-spoke-profile/`.
 - **APP-05 CURRENT:** tray relapse;2.8.81 retry repair; native OPEN.
   Prior startup good retained. Fallbacks/choices; `test-hub-startup-tray.md`.
 - **OPS-01 CURRENT:** Pilot UAC owner-reported good; no repeat. Split approved.
-  71 tests/2350 mutations; partial peer/disk, not wired/released.
-  Pipe/image/setup/device/legacy/native/physical OPEN.
+  Peer/disk staged, not wired/released. Pipe/image/setup/device/legacy/
+  native/physical OPEN.
   `docs/PROTECTED-DEVICE-WORKERS.md`.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:
   Doing/State/Energy/Interest/Why + both Current/Destination.
@@ -40,13 +41,13 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
   Mic: Options/Front metadata; ASUS array, no direction proof/radar.
   Software: pref retry/face merge; DPI sliders/cancel; Tray exact master.
   Export viewer; automatic slice preview OPEN.
-  Next: Guard/Prism PrintScreen -> direction/LEDs -> acceptance.
-  Icons PAUSED; Hub backups/palettes; no whole effects.
+  Next after Pilot: workers/PrintScreen -> direction/LEDs.
+  Icons PAUSED; backups/palettes only, not whole effects.
 
 ## Released / approvals
 
-- **Hub:** source2.8.81; shared tray retries;2.8.80 focus retained.
-  Marker governs; desktop OPEN; APP-02 good; spin/soak OPEN.
+- **Hub:**2.8.82 embeds Pilot repair; marker governs; network/desktop OPEN.
+  Tray/focus retained; desktop/spin/soak OPEN; APP-02 good.
   Keep placement/instance/update safeguards.
 - **BT-01:** use good. Keep Guard OFF + Auto ON
   earbuds/Earpods-versus-phone, approval/manual/persistence references; K/D/F,
@@ -54,20 +55,19 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
   colours. Pause/button wording recorded; not fixed/prioritized.
 - **APP-04:** AppReview0.1.0; no target input/config/launch. Hub/Guard120DPI
   images/use good; fixture manual/unrun/CI deferred; approval!=execution.
-  Guard/Prism capture OPEN; focus handoff != native pass. `test-windows-snipping.md`;
-  `test-app-review.md`.
+  Guard/Prism capture OPEN; focus handoff != native pass.
+  `test-windows-snipping.md`; `test-app-review.md`.
 - **WX-01/02/03:** planner/map/position good; provider/native-kit unverified.
   Keep exact-point odds/attribution/cache/staging.
 - **HUD-01:** owner-reported good. Purple Panel != original Classic Affine/
-  Captured Mesh/World-Space Texture; do not claim restored/tested or reopen scope
-  without a decision. `test-spatial-hud-f5w.md`.
+  Captured Mesh/World-Space Texture; no restored/tested claim or scope reopening. `test-spatial-hud-f5w.md`.
 - **ORCA-01/02/03:** approvals retained; Wave feedback != callback/output proof.
   T2/T3: Infill0.4.8 rewrites, not controls. Keep independent plugins/APIs. ORCA-04/05 research stays PARKED, not approved.
-- **NAME-01:** naming good (Hub Weather Report/Prism Lighting, Undahang0.0.52);
-  own lighting brand unchanged. Keep Wave package/capabilities/presets/aliases
-  and Infill/Guard names.
+- **NAME-01:** naming good: Weather Report/Prism Lighting/Undahang0.0.52;
+  own lighting brand, Wave package/capabilities/presets/aliases and Infill/Guard
+  names retained.
 - **PLAN-01:** retain20 IDs/APP-05; missing-request reconciliation OPEN.
-  **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
+  **PLAN-02:**8.14x shipped; caches/workers DEFERRED; no benchmark ask.
 
 ## Safety / delivery
 

@@ -32,7 +32,9 @@ static int processOk, calls, closes, waits, exitQueries, queryOk, deleteCalls, k
 static DWORD waitResult, exitCode;
 static wchar_t application[260], arguments[1024], working[260];
 static char g_curV4[64], g_curV6[64], g_lastV4[64], g_lastV6[64];
-static int failCall;
+static int failCall,workerDone;
+static DWORD (*workerFunction)(void *);
+static void *workerData;
 static wchar_t g_status[512];
 static void *g_hwnd;
 static LONG InterlockedExchange(volatile LONG *value, LONG next) { LONG previous=*value; *value=next; return previous; }
@@ -64,12 +66,13 @@ static BOOL CreateProcessW(const wchar_t *app, wchar_t *command, void *ps, void 
     return processOk && calls != failCall;
 }
 static DWORD WaitForSingleObject(HANDLE process, DWORD timeout) {
+    if(process==(HANDLE)(uintptr_t)22){CHECK(timeout==0);return workerDone?WAIT_OBJECT_0:258;}
     CHECK(process==(HANDLE)(uintptr_t)20 && timeout == 10000); waits++; return waitResult;
 }
 static BOOL GetExitCodeProcess(HANDLE process, DWORD *code) {
     CHECK(process==(HANDLE)(uintptr_t)20); exitQueries++; *code=exitCode; return queryOk;
 }
-static BOOL CloseHandle(HANDLE h) { CHECK(h==(HANDLE)(uintptr_t)20 || h==(HANDLE)(uintptr_t)21); closes++; return TRUE; }
+static BOOL CloseHandle(HANDLE h) { CHECK(h==(HANDLE)(uintptr_t)20 || h==(HANDLE)(uintptr_t)21 || (h==(HANDLE)(uintptr_t)22&&workerDone)); closes++; return TRUE; }
 static DWORD GetModuleFileNameW(HANDLE module, wchar_t *out, DWORD cap) {
     CHECK(!module && cap==MAX_PATH); wcscpy(out,L"C:\\Program Files\\Protected\\DnsPilot.exe"); return (DWORD)wcslen(out);
 }
@@ -94,7 +97,7 @@ typedef void *LPVOID;
 static int saved,probes,consents;
 static ULONGLONG now=100000;
 static volatile LONG g_exitStop;
-static int g_elevated=1,g_best4=0,g_best6=-1,g_rowCount=1;
+static int g_elevated=1,g_best4=0,g_best6=-1,g_rowCount=1,g_testing,g_testQueued,g_testComplete=1,g_auto=1;
 static DWORD g_ifIndex=4;
 typedef struct { const char *name,*v4a,*v4b,*v6a,*v6b; } DnsServer;
 typedef struct { const char *ip; int family,srv,ok,isBackup,rank; } Row;
@@ -103,6 +106,10 @@ static const DnsServer SERVERS[]={{"synthetic","1.1.1.1","1.0.0.1","::1","::2"}}
 static Row g_rows[4]={{"1.1.1.1",4,0,1,0,1}};
 static LONG InterlockedCompareExchange(volatile LONG *value,LONG next,LONG compare){LONG prior=*value;if(prior==compare)*value=next;return prior;}
 static void SaveConfig(void){saved++;}
+static void WCpy(wchar_t *out,int cap,const wchar_t *text){wcsncpy(out,text,(size_t)cap-1);out[cap-1]=0;}
+static HANDLE CreateThread(void *security,size_t stack,DWORD (*function)(LPVOID),LPVOID data,DWORD flags,DWORD *id){
+    CHECK(!security&&!stack&&function&&data&&!flags&&!id);workerFunction=function;workerData=data;workerDone=0;return (HANDLE)(uintptr_t)22;
+}
 static void RelaunchElevated(const wchar_t *args){CHECK(args&&wcsstr(args,L"-ApplyNow"));consents++;}
 static void EnterCriticalSection(CRITICAL_SECTION *lock){CHECK(lock);}
 static void LeaveCriticalSection(CRITICAL_SECTION *lock){CHECK(lock);}
@@ -110,13 +117,17 @@ static ULONGLONG GetTickCount64(void){return now;}
 static int DnsProbe(const char *ip,int family,int timeout,int *ms){CHECK(ip&&(family==4||family==6)&&timeout==900&&ms);probes++;return 0;}
 #include "../../dns-pilot/src/parts/auto_watch.c"
 #include "dns_apply_ui_subject.h"
+static void RunQueued(void){CHECK(g_watchThread&&workerFunction);workerFunction(workerData);workerDone=1;CHECK(PollWatch());}
+static void PublishDirect(void){g_watchThread=(HANDLE)(uintptr_t)22;workerDone=1;CHECK(PollWatch());}
 
 static void Reset(void) {
     systemLength=(UINT)wcslen(systemDirectory); processOk=queryOk=TRUE;
     calls=closes=waits=exitQueries=deleteCalls=keyCloses=failCall=0;
     g_dnsApplyPaused=0; g_status[0]=0; g_hwnd=(void *)(uintptr_t)30;
-    saved=probes=consents=0;g_exitStop=0;g_elevated=1;g_best4=0;g_best6=-1;g_watchN=0;
-    g_lastSwitchAt=g_switchedAt=0;g_switchFam=0;g_watchBusy=0;memset(g_watch,0,sizeof(g_watch));
+    saved=probes=consents=0;g_exitStop=0;g_elevated=1;g_best4=0;g_best6=-1;
+    g_testing=g_testQueued=0;g_auto=g_testComplete=1;g_watchThread=NULL;g_watchDirty=1;
+    workerDone=0;workerFunction=NULL;workerData=NULL;
+    memset(&g_watchState,0,sizeof(g_watchState));memset(&g_watchJob,0,sizeof(g_watchJob));
     waitResult=WAIT_OBJECT_0; exitCode=0;
     application[0]=arguments[0]=working[0]=0;
     strcpy(g_curV4,"old4"); strcpy(g_curV6,"old6"); strcpy(g_lastV4,"last4"); strcpy(g_lastV6,"last6");
@@ -171,20 +182,35 @@ int main(void) {
     Reset(); processOk=FALSE; EnsureAutostart(); CHECK(!deleteCalls && !keyCloses);
     Reset(); exitCode=1; EnsureAutostart(); CHECK(!deleteCalls && !keyCloses);
     Reset(); waitResult=258; EnsureAutostart(); CHECK(!deleteCalls && !keyCloses);
-    Reset();failCall=1;DoApplyFastest(1);CHECK(!saved&&!consents&&g_dnsApplyPaused&&!wcsstr(g_status,L"Applied:"));
-    Reset();DoApplyFastest(1);CHECK(saved==1&&!consents&&!g_dnsApplyPaused&&wcsstr(g_status,L"Applied:"));
+    Reset();failCall=1;DoApplyFastest(1);CHECK(!calls&&!saved&&!consents);RunQueued();CHECK(!saved&&!consents&&g_dnsApplyPaused&&!wcsstr(g_status,L"Applied:"));
+    Reset();DoApplyFastest(1);CHECK(!calls&&!saved);RunQueued();CHECK(saved==1&&!consents&&!g_dnsApplyPaused&&wcsstr(g_status,L"Applied:"));
     Reset();g_best4=-1;DoApplyFastest(1);CHECK(!calls&&!saved&&wcsstr(g_status,L"nothing to apply"));
     Reset();g_elevated=0;DoApplyFastest(1);CHECK(consents==1&&!calls&&!saved);
-    Reset();failCall=1;WatchSwitch(4,"1.1.1.1",0,10,90);
-    CHECK(!saved&&g_dnsApplyPaused&&!g_lastSwitchAt&&!g_switchFam&&!wcsstr(g_status,L"switched IPv"));
-    Reset();WatchSwitch(4,"1.1.1.1",0,10,90);CHECK(saved==1&&g_lastSwitchAt==now&&g_switchFam==4&&wcsstr(g_status,L"switched IPv4"));
-    Reset();g_dnsApplyPaused=1;g_watchN=1;WatchThread(NULL);CHECK(!probes&&!saved&&!calls);
     for(int failing=0;failing<2;failing++){
-        Reset();g_watchN=1;strcpy(g_watch[0].ip,"1.1.1.1");g_watch[0].family=4;g_watch[0].isPrimary=1;g_watch[0].misses=2;
-        strcpy(g_prevV4,"8.8.8.8");g_switchFam=4;g_switchedAt=now-1000;failCall=failing?1:0;
-        WatchThread(NULL);CHECK(probes==1);
-        if(failing){CHECK(!saved&&g_switchFam==4&&g_dnsApplyPaused&&!wcsstr(g_status,L"reverted"));}
-        else {CHECK(saved==1&&!g_switchFam&&!g_dnsApplyPaused&&wcsstr(g_status,L"reverted"));}
+        Reset();failCall=failing?1:0;g_watchJob.kind=DNS_JOB_WATCH;g_watchJob.change.ifIndex=4;
+        strcpy(g_watchJob.current4,"1.1.1.1");
+        WatchSwitch(&g_watchJob,4,"1.1.1.1",0,10,90);
+        CHECK(!saved); /* worker state is not UI publication */
+        if(failing)CHECK(!g_watchJob.state.lastSwitchAt&&!g_watchJob.state.switchFam);
+        else CHECK(g_watchJob.state.lastSwitchAt==now&&g_watchJob.state.switchFam==4);
+        PublishDirect();
+        if(failing)CHECK(!saved&&g_dnsApplyPaused&&!g_watchState.lastSwitchAt&&!wcsstr(g_status,L"switched IPv"));
+        else CHECK(saved==1&&g_watchState.lastSwitchAt==now&&g_watchState.switchFam==4&&wcsstr(g_status,L"switched IPv4"));
+    }
+    Reset();g_dnsApplyPaused=1;g_watchJob.kind=DNS_JOB_WATCH;g_watchJob.state.count=1;
+    strcpy(g_watchJob.state.candidates[0].ip,"1.1.1.1");g_watchJob.state.candidates[0].family=4;g_watchJob.state.candidates[0].isPrimary=1;
+    StartWatch();CHECK(!g_watchThread);CancelAutomaticWork();
+    WatchThread(&g_watchJob);CHECK(!probes&&!saved&&!calls);
+    for(int failing=0;failing<2;failing++){
+        Reset();g_watchJob.kind=DNS_JOB_WATCH;g_watchJob.change.ifIndex=4;g_watchJob.state.count=1;
+        WatchCand *c=&g_watchJob.state.candidates[0];strcpy(c->ip,"1.1.1.1");c->family=4;c->isPrimary=1;c->misses=2;
+        strcpy(g_watchJob.state.prevV4,"8.8.8.8");g_watchJob.state.switchFam=4;g_watchJob.state.switchedAt=now-1000;
+        g_watchState=g_watchJob.state;failCall=failing?1:0;
+        WatchThread(&g_watchJob);CHECK(probes==1&&!saved);
+        CHECK(g_watchJob.state.switchFam==(failing?4:0));
+        PublishDirect();
+        if(failing){CHECK(!saved&&g_watchState.switchFam==4&&g_dnsApplyPaused&&!wcsstr(g_status,L"reverted"));}
+        else {CHECK(saved==1&&!g_watchState.switchFam&&!g_dnsApplyPaused&&wcsstr(g_status,L"reverted"));}
     }
     puts("PASS DNS system-tool/address/startup policies");
     return 0;
