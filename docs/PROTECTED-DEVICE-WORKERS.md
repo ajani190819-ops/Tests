@@ -7,13 +7,14 @@ asked about ordinary Guard/Prism windows and separate protected Bluetooth/HID
 workers. This is a new launch/setup design, **not a PrintScreen fix** or proof
 that elevation caused the reported foreground capture failure.
 
-**NOT integrated:** the staged implementation is a control-only binary codec,
-evidence-completeness predicate, per-connection state machine and a separate
-read-only Windows token adapter. Neither app includes them. No protected worker,
-installer, task, pipe, device adapter or ordinary-UI switch is active. Isolated
-fixtures query only their own process tokens, never a connected peer. Existing
-released app bytes and the Hub2.8.81 release marker stay unchanged. Branch-tip
-source work is not an app release. **Integration remains OPEN.**
+**NOT integrated:** the staged implementation contains control-only wire/state
+checks, a Win32 token reader, connected-endpoint token sampling and a separate
+read-only pinned-disk verifier. Neither app includes them. No protected worker,
+installer, task, production transport, device adapter or ordinary-UI switch is
+active. A new isolated Windows fixture uses its own child process and local
+pipe; that is not a deployed helper. Existing released app bytes and the
+Hub2.8.81 release marker stay unchanged. Branch-tip source work is not an app
+release. **Integration remains OPEN.**
 
 The evidence masks in the codec are synthetic postcondition requirements, NOT
 OS identity verification, authentication, authorization granted by a packet,
@@ -154,6 +155,86 @@ tokens, including OS-linked tokens if present. Synthetic mismatches remain
 synthetic. Neither fixture authenticates an actual connected peer. Linux
 cross-compilation and mocked runner branches are NOT Windows execution.
 
+## Staged connected-endpoint token sampling (not authorization)
+
+`protected_worker_peer.c` inspects a message pipe's type and end, gets the
+endpoint PID/session from that pipe, holds a query/synchronize process handle,
+and rechecks endpoint IDs/session and process liveness before returning. It
+never accepts a PID or identity from the wire and never treats a numeric PID as
+permission to act on or terminate a process. The caller still owns the pipe.
+
+For an actual client, it samples the pipe's effective sender with
+`ImpersonateNamedPipeClient` after the caller's bounded message read. An
+already-impersonating thread is refused without discarding its identity.
+Identification-level client SQOS is required; anonymous or more-powerful
+impersonation levels are refused. Every attempted pipe impersonation reverts
+before cleanup or return, including failed attempts and failed token queries.
+A failed `RevertToSelf` terminates this process; it cannot return to a worker
+loop with an unknown token. No protected operation is performed while sampled.
+The API must be called freshly after EACH message; a previous sender token may
+not be reused if a client changes its effective context.
+
+For a server, it reads the pipe creator process's primary token without
+impersonation. PID/session/liveness checks and holding that process object are
+necessary but NOT sufficient to authenticate a protected running image or rule
+out every stale/duplicated endpoint scenario. No LOCAL_PIPE, EXPECTED_IMAGE,
+pin or storage evidence is produced by this module. Actual local creation,
+DACL/integrity labeling, SQOS opening, bounded transport/deadlines and running-
+image/held-file binding are still required. Never authorize from this snapshot
+or combine it with a synthetic complete evidence mask.
+
+The portable fixture executes this actual C under eight endpoint/context/
+cleanup faults scenarios, with a stubbed token reader. That reader's actual C
+has separate coverage. The native fixture links BOTH real adapters against the
+Windows SDK, creates only an isolated test pipe/child, exchanges a fixed test
+message and checks both endpoint tokens, wrong ends, preserved pre-existing
+thread identity, reversion and a departed child. It performs no worker launch,
+privileged operation, protected setup or installed acceptance. Portable faults
+are not real impersonation or termination; a close-failure stub proves attempts
+and refusal, not OS handle release. Compile-only is not Windows execution.
+
+## Staged read-only protected disk verifier (not a running-image attestation)
+
+`protected_worker_storage.c` derives a fixed feature EXE under the OS Program
+Files root / TestsSuiteDeviceWorkers / actual local token user SID / embedded-
+payload SHA256 version. No caller-selected root, account, path or filename is
+accepted. The bytes/length MUST come from the eventual trusted embedded build,
+never a packet, download or writable preferences. There is no worker resource
+or installer wired to it yet. The Windows SHA-256 provider names the immutable
+version; exact size and byte comparison on a held file independently checks
+its contents. This adds no home-grown hash/authentication algorithm.
+
+The verifier checks fixed-volume persistent ACL support; bounded canonical
+DOS paths and SID text; every path component's opened final path/type; no
+reparse points; standard allow ACEs with bounded SID bytes; trusted ownership;
+protected payload/root DACLs and no ordinary-user replacement/ACL/owner/write
+rights. System/Administrators are trusted; normal Windows servicing ownership
+is allowed only on ancestors. Ancestors may permit creating new subdirectories,
+not deleting/replacing the held protected child. Unknown ACL/ACE forms fail
+closed rather than guessing effective access.
+
+All parents stay open without share-delete. The single-link file also denies
+shared writes. The 4 MiB payload, 20 handles and 260-character path are bounded;
+reads compare every byte in at most16 KiB chunks and reject short reads. Failed
+open, metadata, final-path, ACL, provider, seek, read or cleanup clears the
+result/evidence and attempts all owned cleanup. A reported close failure does
+not prove that Windows actually released that handle.
+
+Success supplies ONLY disk evidence `0x0f80`, NEVER LOCAL_PIPE, EXPECTED_IMAGE,
+identity or elevation. Even adding the earlier server token evidence cannot
+complete server authorization. A matching file on disk does not prove that a
+running process loaded it; immutable installation/update and actual process-
+image/held-file binding remain separate gates. No write, ACL change, install,
+launch, task registration, sensor or device operation is implemented here.
+
+The portable fixture executes this actual C with simulated token, filesystem,
+ACL and Windows hash calls; its positive pins are NOT protected-installation
+observations. The new native fixture tests real in-memory descriptors, a
+standard provider correctness vector and negative read-only uninstalled-payload
+refusal. It does NOT create a protected installation or establish its positive
+acceptance. Both new runners fail closed on compile/artifact/exit/marker/stderr
+errors and do not reuse existing evidence output directories.
+
 ## Implemented wire v1: controls only
 
 All integers are unsigned little-endian bytes. Never serialize a C struct or
@@ -195,7 +276,7 @@ checks. Compile-only and mocked runner tests are not Windows execution. Even a
 successful Windows run has zero peer-identity queries, pipe connections,
 worker launches, task changes, hardware calls or capture tests.
 
-### Completed local foundation verification (UNRELEASED)
+### Completed initial control/token foundation verification (historical, UNRELEASED)
 
 - **33 focused Python methods** pass, including nine protocol and seven actual-
   C token-adapter scenarios plus mocked runner failure/claim boundaries.
@@ -225,13 +306,51 @@ own process, not a connected worker. No installed worker, protected storage,
 Bluetooth/HID, physical key/capture or hardware acceptance is claimed here.
 This is source groundwork, **not a new app release**.
 
+### Completed peer/disk continuation verification (UNRELEASED)
+
+- **71 worker-focused Python methods** pass (18 protocol,15 identity,19 peer,
+  19 storage); **81** including the ten owner-handoff contracts. Mocked runner
+  branches are not Windows execution.
+- All **32 actual-C scenarios** pass ASan/UBSan with leak checks:9 protocol,
+  7 token,8 peer and8 disk. The frozen inputs match this continuation, including
+  the earlier foundation against the expanded test-only Windows shim. Stubbed
+  OS calls remain simulations, not protected-installation or hardware evidence.
+- Both new isolated fixtures cross-build against the real Windows SDK with
+  warnings-as-errors. These Linux builds are **compile-only**, with zero
+  executed Windows scenarios and no positive protected-installation result.
+- All8 unchanged-app build gates and uncached repository checks in both optional-
+  dependency states pass. All app/source/EXE bytes, manifests and the Hub2.8.81
+  marker remain unchanged against the committed control/token checkpoint.
+- The final scoped audit detects **132/132** faults in186.571s; the full
+  registered audit detects **2350/2350** in2006.930s. Both are routed/fail-fast
+  campaigns with **750 clean tests before and after each**, zero survivors,
+  stale entries, mutation/gate errors, infrastructure failures or skips. All
+  **522 frozen inputs restore byte-for-byte**, before final evidence-doc edits.
+- All2218 prior mutation definitions/IDs/order remain unchanged;132 appended:
+  38 peer,68 storage and13 per new runner. Each final new fault is detected by
+  its one executed targeted method, not a compiler/class-setup or test error.
+  Initial scoped attempts are preserved, not counted as passes: the first had
+  fixture/compiler and runner-test errors; the second exposed a surviving
+  SYSTEM-bypass mutant and a non-discriminating targeted admin case. Compile-safe
+  bypass fixtures, assertion-based forbidden-compiler mocks and independent
+  missing-admin/SYSTEM cases corrected the evidence without deleting or
+  weakening the fault requirements.
+
+The full reports and compiler/sanitizer artifacts remain outside Git. Native
+Windows fixture results are a separate exact-commit CI observation, never
+inferred from a cross-build, portable replay or mocked runner. Even successful
+isolated peer/descriptor/provider fixtures are NOT deployed-worker authorization,
+positive protected installation, lifecycle/device or physical PrintScreen
+acceptance. This continuation is **not a new app release**.
+
 ### Still required before app integration
 
 Before switching app behavior, finish and test:
 
-1. Actual connected-peer/pipe and image/ACL/pin adapters, then protected
-   setup/update/removal; native Windows refusal/lifetime tests, not only token
-   snapshots, synthetic mismatches or complete evidence masks.
+1. Bind the sampled peer to an actually owned, bounded local transport and
+   the running server image to the held protected file; then protected setup/
+   update/removal and native positive/refusal/lifetime tests. New token/disk
+   adapters are partial boundaries, not authorization or installation proof.
 2. Guard controller/worker split with address/policy persistence, session/retry,
    power/startup/stop and all-copy update gates preserved.
 3. Prism HID-only adapter and ordinary engine/UI integration, protected report

@@ -30,7 +30,8 @@ TESTS = ["test_installer.py", "test_plugin_audit.py", "test_agent_notes.py",
          "test_spatial_hud.py", "test_review_tools.py", "test_app_review.py",
          "test_orca_settings_ui.py", "test_wave_print_safeguards.py"]
 # Staged worker controls/token adapter; no app is connected to them yet.
-TESTS += ["test_protected_worker_protocol.py", "test_protected_worker_identity.py"]
+TESTS += ["test_protected_worker_protocol.py", "test_protected_worker_identity.py",
+          "test_protected_worker_peer.py", "test_protected_worker_storage.py"]
 NODEPS_ONLY = ["test_plugin_runtime.py", "test_plugin_audit.py"]
 TOOLS = [["tools/sync_engine.py", "--check"],
          ["tools/sync_orca_ui.py", "--check"],

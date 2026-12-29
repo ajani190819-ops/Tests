@@ -141,6 +141,12 @@ jobs:
           $workerIdentityOutput = Join-Path $env:RUNNER_TEMP "WorkerIdentity-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_protected_worker_identity_windows.py --output $workerIdentityOutput
           if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker identity" $workerIdentityOutput; throw "Staged token adapter failed; no connected-peer or installed acceptance" }
+          $workerPeerOutput = Join-Path $env:RUNNER_TEMP "WorkerPeer-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_peer_windows.py --output $workerPeerOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker peer" $workerPeerOutput; throw "Staged connected-token fixture failed; no protected worker or installed acceptance" }
+          $workerStorageOutput = Join-Path $env:RUNNER_TEMP "WorkerStorage-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_storage_windows.py --output $workerStorageOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker storage" $workerStorageOutput; throw "Staged storage fixture failed; no positive protected-installation acceptance" }
 
       - name: Retain Notes transport metadata, never owner notes
         if: always()
@@ -170,5 +176,13 @@ jobs:
             ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
             ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-peer-windows.json
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-storage-windows.json
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
           if-no-files-found: warn
           retention-days: 7

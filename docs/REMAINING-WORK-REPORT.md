@@ -14,39 +14,54 @@ protected, fixed-purpose device workers, retaining normal Windows consent,
 device safeguards/settings and no silent startup/task migration. This is a
 new launch design, not an established cause or fix for physical PrintScreen.
 
-The staged foundation implements a bounded24-byte, little-endian control-only
-codec, synthetic peer-evidence completeness checks and a per-connection
-HELLO/STATUS/CLOSE state machine. Malformed, cross-feature, replayed/out-of-order
-or device requests fail closed. Controls report zero device capabilities /
-backend not ready. A separate actual Win32 token reader validates owned user/
-logon SIDs, full logon IDs, session/integrity and elevation facts. Split UAC
-logons are paired only by the OS-linked token, not guessed from the username.
-Successful token comparison still lacks all pipe/image/storage evidence and
-cannot authenticate a worker. Portable production-C replay, cross-build and
-Windows-CI fixtures are separate from a deployed service or installed acceptance.
+The staged source retains the bounded24-byte control-only codec/state machine
+and actual Win32 token reader, with OS-linked split-UAC pairing rather than
+username/logon guesses. Controls still report zero device capabilities / backend
+not ready. The continuation adds actual connected-pipe endpoint/token sampling:
+held process handles, endpoint/session/liveness rechecks, fresh Identification-
+only client sampling, prior-thread-token refusal and mandatory reversion with
+fatal containment on failure. This sampler produces no authorization evidence.
 
-**NOT integrated or released:** no worker/installer/pipe or storage verifier/
-device adapter is active, neither application includes these modules, and all
-released app/source/EXE bytes and the Hub2.8.81 marker stay unchanged. Actual
-connected-peer/pipe/image/ACL/pin verification, protected setup/update/removal,
-Guard policy/controller integration, Prism HID-only integration and native
-acceptance remain OPEN. In particular, running Prism's existing writable
-script/DLL/discovered-process chain elevated is not a protected worker.
+A separate read-only disk verifier derives the Program Files / actual-token-
+user / embedded-payload SHA256 / fixed-feature EXE path, holds every parent and
+single-link file, checks owner/ACL/final-path/non-reparse metadata, and compares
+exact size and every payload byte. It uses the established Windows hash provider,
+not a custom hash. It supplies ONLY storage evidence `0x0f80`, never running-
+image, locality or identity authorization. A matching disk file does not prove
+that a connected process loaded it.
+
+**NOT integrated or released:** neither application includes these modules. No
+protected worker, installer, production transport, task/device integration or
+ordinary-UI switch is active. The new native peer fixture uses only its own
+local pipe/child; storage's native fixture covers descriptors/provider
+correctness/uninstalled refusal, not a positive protected installation. All
+released app/source/EXE bytes and the Hub2.8.81 marker stay unchanged. Bounded
+local transport/running-image binding, protected setup/update/removal/task
+readback/lifetime, Guard policy/controller and Prism HID-only integration,
+native lifecycle and physical acceptance remain OPEN. Never elevate Prism's
+existing writable script/DLL/config/discovered-process chain wholesale.
 Pilot UAC remains good and is not part of this change. No capture launcher,
 hook/injection, policy/preference workaround, sensor activation or owner-log
 requirement. [Approved design, implemented boundary and remaining gates](PROTECTED-DEVICE-WORKERS.md).
 
-**Completed local foundation verification:** 33 focused methods, 16 actual-C
-ASan/UBSan/leak scenarios, both isolated Windows cross-builds (not executed),
-all 8 app cross-builds and uncached repository checks in both dependency states.
-Scoped **102/102** and full **2218/2218** deliberate breaks are detected, zero
-survivors/stale/errors/skips; 712 clean pre/post tests for both campaigns;
-all 506 frozen inputs restore exactly before final evidence-doc edits. All 2116
-prior mutation definitions/IDs/order remain unchanged; 102 appended. A missing
-matching-session-zero regression exposed by the initial scoped campaign was
-added; its mutation was retained unchanged. Native fixture execution, actual
-peer authentication and all integration/physical acceptance remain separate.
-This is staged source work, not a new app release or capture result.
+**Completed local continuation verification:** 71 worker-focused methods,
+81 including the ten owner-handoff contracts; all32 actual-C ASan/UBSan/leak
+scenarios, including the earlier foundation against the expanded test shim.
+Both new real-SDK Windows fixtures cross-build (compile-only, not executed).
+All8 unchanged-app build gates and uncached repository checks in both dependency
+states pass. Scoped **132/132** faults are detected in186.571s and the full
+registered campaign **2350/2350** in2006.930s, zero survivors/stale/mutation or
+gate errors/infrastructure failures/skips. Each campaign passes750 clean
+pre/post tests and restores all522 frozen inputs exactly before final evidence-
+doc edits. All2218 prior definitions/IDs/order remain unchanged;132 appended
+(38 peer,68 storage,26 runner). Each new fault is detected by one executed test
+method, not a compiler/class-setup or test error. The first two scoped attempts
+are not counted as passes: compile-safe bypass fixtures/runner assertions were
+corrected, then independent missing-admin/SYSTEM cases closed a real coverage
+gap without deleting or weakening the fault requirements. Native fixture
+execution, actual worker authorization/installation and all integration/physical
+acceptance remain separate. This is staged source work, not an app release or
+capture result.
 
 ## Current released software - Hub tray reunification (2.8.81)
 

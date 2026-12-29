@@ -22,7 +22,7 @@ Save/M4 good. No additional log request. Guard/Prism PrintScreen next.
 - **APP-05 CURRENT:** tray relapse;2.8.81 retry repair; native OPEN.
   Prior startup good retained. Fallbacks/choices; `test-hub-startup-tray.md`.
 - **OPS-01 CURRENT:** Pilot UAC owner-reported good; no repeat. Split approved.
-  33 tests/2218 mutations; control/token only, not wired/released.
+  71 tests/2350 mutations; partial peer/disk, not wired/released.
   Pipe/image/setup/device/legacy/native/physical OPEN.
   `docs/PROTECTED-DEVICE-WORKERS.md`.
 - **KBL-01 CURRENT:** Keys/Bar previews; shared Alive:

@@ -22179,5 +22179,1325 @@
     "tests": [
       "tests.test_protected_worker_identity.ProtectedWorkerIdentityTests.test_timeout_or_os_error_is_failure_not_partial_success"
     ]
+  },
+  {
+    "id": "worker-peer-00",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "        GetFileType(pipe) != FILE_TYPE_PIPE ||\n",
+    "new": "",
+    "label": "Connected token: accept a non-pipe handle",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_null_invalid_roles_nonpipes_byte_pipes_and_wrong_pipe_ends_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-01",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "!GetNamedPipeInfo(pipe, &flags, NULL, NULL, NULL))",
+    "new": "(!GetNamedPipeInfo(pipe, &flags, NULL, NULL, NULL) && 0))",
+    "label": "Connected token: ignore pipe-info failure with populated output",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-02",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "return (flags & PIPE_TYPE_MESSAGE) &&",
+    "new": "return (flags | PIPE_TYPE_MESSAGE) &&",
+    "label": "Connected token: accept byte-type pipe",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_null_invalid_roles_nonpipes_byte_pipes_and_wrong_pipe_ends_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-03",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "!!(flags & PIPE_SERVER_END) == (role == SUITE_WORKER_CLIENT_PEER)",
+    "new": "!!(flags & PIPE_SERVER_END) != (role == SUITE_WORKER_CLIENT_PEER)",
+    "label": "Connected token: confuse server/client ends",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_null_invalid_roles_nonpipes_byte_pipes_and_wrong_pipe_ends_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-04",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "GetNamedPipeClientProcessId(pipe, pid) &&",
+    "new": "GetNamedPipeServerProcessId(pipe, pid) &&",
+    "label": "Connected token: use wrong endpoint PID",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-05",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "GetNamedPipeClientSessionId(pipe, session)",
+    "new": "(GetNamedPipeClientSessionId(pipe, session) || 1)",
+    "label": "Connected token: ignore client-session query failure",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-06",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "GetNamedPipeServerProcessId(pipe, pid) &&",
+    "new": "GetNamedPipeClientProcessId(pipe, pid) &&",
+    "label": "Connected token: use client PID for server",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_server_comes_from_its_primary_process_token_without_impersonating"
+    ]
+  },
+  {
+    "id": "worker-peer-07",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "GetNamedPipeServerSessionId(pipe, session)",
+    "new": "(GetNamedPipeServerSessionId(pipe, session) || 1)",
+    "label": "Connected token: ignore server-session query failure",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-08",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "if (!RevertToSelf()) {",
+    "new": "if (!RevertToSelf() && 0) {",
+    "label": "Connected token: continue after failed reversion",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_cleanup_failure_refuses_results_and_failed_reversion_terminates_instead_of_returning"
+    ]
+  },
+  {
+    "id": "worker-peer-09",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "        TerminateProcess(GetCurrentProcess(), ERROR_CANNOT_IMPERSONATE);",
+    "new": "        (void)GetCurrentProcess();",
+    "label": "Connected token: omit immediate hard termination",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_cleanup_failure_refuses_results_and_failed_reversion_terminates_instead_of_returning"
+    ]
+  },
+  {
+    "id": "worker-peer-10",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "        ExitProcess(ERROR_CANNOT_IMPERSONATE);",
+    "new": "        return;",
+    "label": "Connected token: return if hard termination fails",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_cleanup_failure_refuses_results_and_failed_reversion_terminates_instead_of_returning"
+    ]
+  },
+  {
+    "id": "worker-peer-11",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "if (OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, TRUE, &token)) {",
+    "new": "if (OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, TRUE, &token) && 0) {",
+    "label": "Connected token: skip prior-token cleanup/refusal",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_existing_or_unreadable_thread_identity_is_not_discarded_and_overpowered_clients_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-12",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    if (GetLastError() != ERROR_NO_TOKEN) return FALSE;\n",
+    "new": "",
+    "label": "Connected token: ignore unreadable caller token",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_existing_or_unreadable_thread_identity_is_not_discarded_and_overpowered_clients_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-13",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    if (token && token != INVALID_HANDLE_VALUE) {\n        CloseHandle(token);\n        return FALSE;\n    }\n",
+    "new": "",
+    "label": "Connected token: ignore unexpected token on failed preflight",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_existing_or_unreadable_thread_identity_is_not_discarded_and_overpowered_clients_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-14",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, TRUE, &token)) {",
+    "new": "OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, FALSE, &token)) {",
+    "label": "Connected token: query caller under wrong access context",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-15",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "BOOL attempted = ImpersonateNamedPipeClient(pipe);",
+    "new": "BOOL attempted = TRUE; (void)pipe;",
+    "label": "Connected token: omit actual pipe impersonation",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-16",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "out->token_type == TokenImpersonation &&",
+    "new": "TRUE &&",
+    "label": "Connected token: accept primary token as connected client",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-17",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "out->impersonation_level == SecurityIdentification;",
+    "new": "out->impersonation_level >= SecurityIdentification;",
+    "label": "Connected token: accept more-powerful client impersonation",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_existing_or_unreadable_thread_identity_is_not_discarded_and_overpowered_clients_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-18",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    SwPipeRevertOrTerminate();",
+    "new": "    if (attempted) SwPipeRevertOrTerminate();",
+    "label": "Connected token: fail to revert a failed attempt",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_every_impersonation_attempt_reverts_before_cleanup_even_when_reading_or_impersonation_fails"
+    ]
+  },
+  {
+    "id": "worker-peer-19",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    SwPipeRevertOrTerminate();",
+    "new": "    if (!attempted) SwPipeRevertOrTerminate();",
+    "label": "Connected token: leave successful impersonation active",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_every_impersonation_attempt_reverts_before_cleanup_even_when_reading_or_impersonation_fails"
+    ]
+  },
+  {
+    "id": "worker-peer-20",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "\n    if (token && token != INVALID_HANDLE_VALUE) if (!CloseHandle(token)) ok = FALSE;",
+    "new": "\n    if (token && token != INVALID_HANDLE_VALUE) if (!CloseHandle(token) && 0) ok = FALSE;",
+    "label": "Connected token: ignore sampled token close failure",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_every_impersonation_attempt_reverts_before_cleanup_even_when_reading_or_impersonation_fails"
+    ]
+  },
+  {
+    "id": "worker-peer-21",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    memset(peer, 0, sizeof(*peer));",
+    "new": "    peer->process = NULL;",
+    "label": "Connected token: retain stale identity after close",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-22",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "(process != INVALID_HANDLE_VALUE && CloseHandle(process))",
+    "new": "(process != INVALID_HANDLE_VALUE && (CloseHandle(process) || 1))",
+    "label": "Connected token: ignore owned process close failure",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_cleanup_failure_refuses_results_and_failed_reversion_terminates_instead_of_returning"
+    ]
+  },
+  {
+    "id": "worker-peer-23",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    memset(out, 0, sizeof(*out));",
+    "new": "    out->process = NULL;",
+    "label": "Connected token: leave stale rejected output",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_null_invalid_roles_nonpipes_byte_pipes_and_wrong_pipe_ends_are_refused"
+    ]
+  },
+  {
+    "id": "worker-peer-24",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, peer.process_id",
+    "new": "PROCESS_QUERY_LIMITED_INFORMATION, FALSE, peer.process_id",
+    "label": "Connected token: omit process synchronize access",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-25",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, peer.process_id",
+    "new": "PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, TRUE, peer.process_id",
+    "label": "Connected token: inherit pinned process handle",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-26",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    BOOL ok = GetProcessId(peer.process) == peer.process_id &&\n",
+    "new": "    BOOL ok =\n",
+    "label": "Connected token: omit initial process-object ID check",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-27",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "              WaitForSingleObject(peer.process, 0) == WAIT_TIMEOUT;",
+    "new": "              TRUE;",
+    "label": "Connected token: omit initial liveness check",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-peer-28",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": " && peer.token.token_type == TokenPrimary;",
+    "new": ";",
+    "label": "Connected token: accept nonprimary server process token",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_server_comes_from_its_primary_process_token_without_impersonating"
+    ]
+  },
+  {
+    "id": "worker-peer-29",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "        if (token && token != INVALID_HANDLE_VALUE) if (!CloseHandle(token)) ok = FALSE;",
+    "new": "        if (token && token != INVALID_HANDLE_VALUE) if (!CloseHandle(token) && 0) ok = FALSE;",
+    "label": "Connected token: ignore server token cleanup failure",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_cleanup_failure_refuses_results_and_failed_reversion_terminates_instead_of_returning"
+    ]
+  },
+  {
+    "id": "worker-peer-30",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "peer.token.session == peer.pipe_session &&",
+    "new": "TRUE &&",
+    "label": "Connected token: ignore effective-token session mismatch",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_another_message_requires_a_fresh_effective_token_sample_not_cached_peer_state"
+    ]
+  },
+  {
+    "id": "worker-peer-31",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "&& pid == peer.process_id && session == peer.pipe_session",
+    "new": "&& TRUE && session == peer.pipe_session",
+    "label": "Connected token: ignore changed endpoint PID",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-32",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "&& pid == peer.process_id && session == peer.pipe_session",
+    "new": "&& pid == peer.process_id && TRUE",
+    "label": "Connected token: ignore changed endpoint session",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-33",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "         GetProcessId(peer.process) == peer.process_id && WaitForSingleObject(peer.process, 0) == WAIT_TIMEOUT;",
+    "new": "         TRUE && WaitForSingleObject(peer.process, 0) == WAIT_TIMEOUT;",
+    "label": "Connected token: omit final process-object ID check",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-34",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "&& WaitForSingleObject(peer.process, 0) == WAIT_TIMEOUT;",
+    "new": "&& TRUE;",
+    "label": "Connected token: accept departed endpoint",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-35",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "        SuiteWorkerClosePipePeer(&peer);",
+    "new": "        (void)peer;",
+    "label": "Connected token: leak pinned process on refusal",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_endpoint_ids_sessions_liveness_and_every_query_failure_clear_output_and_release_owned_handles"
+    ]
+  },
+  {
+    "id": "worker-peer-36",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    peer.role = role;",
+    "new": "    peer.role = SUITE_WORKER_CLIENT_PEER;",
+    "label": "Connected token: return incorrect server peer role",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_server_comes_from_its_primary_process_token_without_impersonating"
+    ]
+  },
+  {
+    "id": "worker-peer-37",
+    "file": "shared/win32/protected_worker_peer.c",
+    "old": "    *out = peer;",
+    "new": "    out->process = peer.process;",
+    "label": "Connected token: omit sampled identity output",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_connected_client_comes_from_the_post_read_identification_token_and_holds_the_endpoint_process"
+    ]
+  },
+  {
+    "id": "worker-storage-00",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!sd || !IsValidSecurityDescriptor(sd) ||",
+    "new": "!sd || FALSE ||",
+    "label": "Pinned disk: ignore invalid descriptor",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-01",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "WinBuiltinAdministratorsSid, NULL, admin, &as",
+    "new": "WinLocalSystemSid, NULL, admin, &as",
+    "label": "Pinned disk: misidentify administrators trustee",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-02",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "(!ancestor && !(control & SE_DACL_PROTECTED))",
+    "new": "(!ancestor && !(control & SE_DACL_PROTECTED) && 0)",
+    "label": "Pinned disk: allow inherited mutable payload DACL",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-03",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!present || !acl || !IsValidAcl(acl) || !acl->AceCount",
+    "new": "!present || !acl || FALSE || !acl->AceCount",
+    "label": "Pinned disk: ignore invalid ACL",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-04",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "BOOL have_admin = FALSE, have_system = FALSE, ok = trusted;",
+    "new": "BOOL have_admin = FALSE, have_system = FALSE, ok = trusted || TRUE;",
+    "label": "Pinned disk: ignore untrusted owner",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-05",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "header->AceType != ACCESS_ALLOWED_ACE_TYPE ||",
+    "new": "FALSE ||",
+    "label": "Pinned disk: interpret deny/object/callback ACE as simple allow",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_unknown_ace_forms_flags_and_sid_header_variable_lengths_are_rejected_before_sid_apis"
+    ]
+  },
+  {
+    "id": "worker-storage-06",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "header->AceFlags & ~(OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE | NO_PROPAGATE_INHERIT_ACE |\n                                  INHERIT_ONLY_ACE | INHERITED_ACE)",
+    "new": "header->AceFlags & 0U",
+    "label": "Pinned disk: ignore unknown ACE flags",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_unknown_ace_forms_flags_and_sid_header_variable_lengths_are_rejected_before_sid_apis"
+    ]
+  },
+  {
+    "id": "worker-storage-07",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!IsValidSid(sid) || GetLengthSid(sid) != available",
+    "new": "FALSE || GetLengthSid(sid) != available",
+    "label": "Pinned disk: accept malformed ACE SID",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_unknown_ace_forms_flags_and_sid_header_variable_lengths_are_rejected_before_sid_apis"
+    ]
+  },
+  {
+    "id": "worker-storage-08",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!IsValidSid(sid) || GetLengthSid(sid) != available",
+    "new": "!IsValidSid(sid) || FALSE",
+    "label": "Pinned disk: ignore actual SID length disagreement",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-09",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (!ancestor) ok = FALSE;",
+    "new": "if (!ancestor) ok = TRUE;",
+    "label": "Pinned disk: accept inherit-only payload ACE",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_unknown_ace_forms_flags_and_sid_header_variable_lengths_are_rejected_before_sid_apis"
+    ]
+  },
+  {
+    "id": "worker-storage-10",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (ancestor) allowed |= FILE_ADD_SUBDIRECTORY;",
+    "new": "if (ancestor) allowed |= DELETE;",
+    "label": "Pinned disk: confuse new directory creation with replacement rights",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_every_access_mask_bit_preserves_read_only_users_and_distinguishes_new_subdirectory_from_replacement"
+    ]
+  },
+  {
+    "id": "worker-storage-11",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "FILE_GENERIC_EXECUTE | SYNCHRONIZE;",
+    "new": "FILE_GENERIC_EXECUTE | SYNCHRONIZE | GENERIC_WRITE;",
+    "label": "Pinned disk: grant ordinary-user generic writes",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_every_access_mask_bit_preserves_read_only_users_and_distinguishes_new_subdirectory_from_replacement"
+    ]
+  },
+  {
+    "id": "worker-storage-12",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (ace->Mask & ~allowed) {",
+    "new": "if (0 && (ace->Mask & ~allowed)) {",
+    "label": "Pinned disk: allow arbitrary ordinary-user access bits",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_every_access_mask_bit_preserves_read_only_users_and_distinguishes_new_subdirectory_from_replacement"
+    ]
+  },
+  {
+    "id": "worker-storage-13",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "return ok && have_admin && have_system;",
+    "new": "return ok && (have_admin || TRUE) && have_system;",
+    "label": "Pinned disk: drop required administrators entry",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-14",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "return ok && have_admin && have_system;",
+    "new": "return ok && have_admin && (have_system || TRUE);",
+    "label": "Pinned disk: drop required system entry",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_owners_descriptors_missing_acls_privileged_entries_and_servicing_ancestor_rules"
+    ]
+  },
+  {
+    "id": "worker-storage-15",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (installer && LocalFree(installer)) ok = FALSE;",
+    "new": "if (installer && LocalFree(installer) && 0) ok = FALSE;",
+    "label": "Pinned disk: ignore servicing SID cleanup failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-16",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "    memset(digest, 0, 32);",
+    "new": "    digest[0] = 0;",
+    "label": "Pinned disk: retain failed digest bytes",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-17",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (!bytes || !size || size > SUITE_WORKER_MAX_PAYLOAD) return FALSE;",
+    "new": "if (!bytes || !size) return FALSE;",
+    "label": "Pinned disk: remove digest input bound",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-18",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, NULL, 0) == 0",
+    "new": "(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, NULL, 0) == 0 || 1)",
+    "label": "Pinned disk: ignore provider open failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-19",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "BCryptCreateHash(algorithm, &hash, NULL, 0, NULL, 0, 0) == 0",
+    "new": "(BCryptCreateHash(algorithm, &hash, NULL, 0, NULL, 0, 0) == 0 || 1)",
+    "label": "Pinned disk: ignore hash creation failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-20",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "BCryptHashData(hash, (PUCHAR)bytes, size, 0) == 0",
+    "new": "(BCryptHashData(hash, (PUCHAR)bytes, size, 0) == 0 || 1)",
+    "label": "Pinned disk: ignore provider input failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-21",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "BCryptFinishHash(hash, result, sizeof(result), 0) == 0",
+    "new": "(BCryptFinishHash(hash, result, sizeof(result), 0) == 0 || 1)",
+    "label": "Pinned disk: ignore provider finish failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-22",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (BCryptDestroyHash(hash) != 0) ok = FALSE;",
+    "new": "if (BCryptDestroyHash(hash) != 0 && 0) ok = FALSE;",
+    "label": "Pinned disk: ignore hash cleanup failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-23",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (BCryptCloseAlgorithmProvider(algorithm, 0) != 0) ok = FALSE;",
+    "new": "if (BCryptCloseAlgorithmProvider(algorithm, 0) != 0 && 0) ok = FALSE;",
+    "label": "Pinned disk: ignore provider cleanup failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_windows_hash_provider_failures_and_cleanup_errors_clear_the_digest"
+    ]
+  },
+  {
+    "id": "worker-storage-24",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (!file || file == INVALID_HANDLE_VALUE || !CloseHandle(file)) ok = FALSE;",
+    "new": "if (!file || file == INVALID_HANDLE_VALUE || (!CloseHandle(file) && 0)) ok = FALSE;",
+    "label": "Pinned disk: ignore held-handle close failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_bad_arguments_and_reported_close_failures_clear_evidence_and_attempt_all_cleanup"
+    ]
+  },
+  {
+    "id": "worker-storage-25",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "    memset(payload, 0, sizeof(*payload));",
+    "new": "    payload->count = 0;",
+    "label": "Pinned disk: retain closed payload/evidence state",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_bad_arguments_and_reported_close_failures_clear_evidence_and_attempt_all_cleanup"
+    ]
+  },
+  {
+    "id": "worker-storage-26",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (n < 7 || n >= 192 || wcsncmp(sid, L\"S-1-\", 4))",
+    "new": "if (n < 7 || n >= 192 || FALSE)",
+    "label": "Pinned disk: drop canonical SID prefix",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-27",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "else if (sid[i] == L'-' && digit) digit = FALSE;",
+    "new": "else if ((sid[i] == L'-' || sid[i] == L'/') && digit) digit = FALSE;",
+    "label": "Pinned disk: accept path separators in account SID",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-28",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "    return digit;",
+    "new": "    return TRUE;",
+    "label": "Pinned disk: accept unfinished account SID",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-29",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "path[1] != L':' || path[2] != L'\\\\'",
+    "new": "path[1] != L':' || FALSE",
+    "label": "Pinned disk: accept drive-relative Program Files",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-30",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "i == start || path[i-1] == L'.' || path[i-1] == L' '",
+    "new": "i == start || path[i-1] == L'.'",
+    "label": "Pinned disk: accept trailing-space path components",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-31",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "c == L'/' || c == L':' || c == L'\"'",
+    "new": "c == L'/' || FALSE || c == L'\"'",
+    "label": "Pinned disk: accept alternate stream syntax",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-32",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "GetFileType(file) != FILE_TYPE_DISK ||",
+    "new": "FALSE ||",
+    "label": "Pinned disk: accept non-disk payload/parent handle",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-33",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ||",
+    "new": "FALSE ||",
+    "label": "Pinned disk: accept reparse payload or parent",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-34",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!!(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != !!directory ||",
+    "new": "FALSE ||",
+    "label": "Pinned disk: confuse directories and payload files",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-35",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "(!directory && info.nNumberOfLinks != 1)",
+    "new": "(!directory && info.nNumberOfLinks != 1 && 0)",
+    "label": "Pinned disk: allow hard-linked payload",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-36",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!used || used >= MAX_PATH + 4 ||",
+    "new": "!used || FALSE ||",
+    "label": "Pinned disk: accept truncated final-path metadata",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-37",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "CompareStringOrdinal(expected, -1, final, -1, TRUE) != CSTR_EQUAL",
+    "new": "CompareStringOrdinal(expected, -1, final, -1, TRUE) == CSTR_EQUAL",
+    "label": "Pinned disk: invert opened final-path equality",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-38",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "status == ERROR_SUCCESS && sd &&",
+    "new": "(status == ERROR_SUCCESS || 1) && sd &&",
+    "label": "Pinned disk: ignore descriptor read failure with populated output",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-39",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "sd && SuiteWorkerStorageDescriptorSafe(sd, ancestor)",
+    "new": "sd && (SuiteWorkerStorageDescriptorSafe(sd, ancestor) || 1)",
+    "label": "Pinned disk: ignore unsafe opened descriptor",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-40",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (sd && LocalFree(sd)) ok = FALSE;",
+    "new": "if (sd && LocalFree(sd) && 0) ok = FALSE;",
+    "label": "Pinned disk: ignore descriptor cleanup failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-41",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (p->count >= SUITE_WORKER_MAX_LOCKS) return FALSE;",
+    "new": "if (p->count > SUITE_WORKER_MAX_LOCKS) return FALSE;",
+    "label": "Pinned disk: allow excess path handles",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_only_os_derived_fixed_volume_program_files_and_canonical_sid_paths_are_used"
+    ]
+  },
+  {
+    "id": "worker-storage-42",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "directory ? FILE_SHARE_READ | FILE_SHARE_WRITE : FILE_SHARE_READ",
+    "new": "directory ? FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE : FILE_SHARE_READ",
+    "label": "Pinned disk: permit parent rename/delete",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-43",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "directory ? FILE_SHARE_READ | FILE_SHARE_WRITE : FILE_SHARE_READ",
+    "new": "directory ? FILE_SHARE_READ | FILE_SHARE_WRITE : FILE_SHARE_READ | FILE_SHARE_WRITE",
+    "label": "Pinned disk: permit payload writes while pinned",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-44",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "DWORD flags = FILE_FLAG_OPEN_REPARSE_POINT |",
+    "new": "DWORD flags = 0U |",
+    "label": "Pinned disk: follow unchecked reparse points",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-45",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "p->locks[p->count++] = file;",
+    "new": "p->locks[p->count++] = INVALID_HANDLE_VALUE;",
+    "label": "Pinned disk: lose owned handle on metadata refusal",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-46",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "length.QuadPart != size ||",
+    "new": "FALSE ||",
+    "label": "Pinned disk: accept wrong or high-word file size",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-47",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!SetFilePointerEx(file, zero, NULL, FILE_BEGIN)",
+    "new": "(!SetFilePointerEx(file, zero, NULL, FILE_BEGIN) && 0)",
+    "label": "Pinned disk: ignore failed seek before byte validation",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-48",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "!ReadFile(file, buffer, count, &got, NULL) ||",
+    "new": "(!ReadFile(file, buffer, count, &got, NULL) && 0) ||",
+    "label": "Pinned disk: ignore failed payload read",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-49",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "got != count || memcmp",
+    "new": "FALSE || memcmp",
+    "label": "Pinned disk: accept short payload reads",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-50",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "memcmp(buffer, bytes + offset, count)",
+    "new": "memcmp(buffer, bytes + offset, count - 1)",
+    "label": "Pinned disk: omit last byte in every chunk",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-51",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "        offset += count;",
+    "new": "        offset = size;",
+    "label": "Pinned disk: promote payload after only first chunk",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-52",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (storage_evidence) *storage_evidence = 0;",
+    "new": "if (storage_evidence) *storage_evidence = 7;",
+    "label": "Pinned disk: retain rejected evidence",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_bad_arguments_and_reported_close_failures_clear_evidence_and_attempt_all_cleanup"
+    ]
+  },
+  {
+    "id": "worker-storage-53",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (out) memset(out, 0, sizeof(*out));",
+    "new": "if (out) out->count = 0;",
+    "label": "Pinned disk: retain rejected payload output",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_bad_arguments_and_reported_close_failures_clear_evidence_and_attempt_all_cleanup"
+    ]
+  },
+  {
+    "id": "worker-storage-54",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "size < 4096 || size > SUITE_WORKER_MAX_PAYLOAD",
+    "new": "size < 4096 || FALSE",
+    "label": "Pinned disk: remove payload size bound",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_bad_arguments_and_reported_close_failures_clear_evidence_and_attempt_all_cleanup"
+    ]
+  },
+  {
+    "id": "worker-storage-55",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "size < 4096 || size > SUITE_WORKER_MAX_PAYLOAD",
+    "new": "size <= 4096 || size > SUITE_WORKER_MAX_PAYLOAD",
+    "label": "Pinned disk: reject valid minimum-sized payload",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-56",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "bytes[0] != 'M' || bytes[1] != 'Z'",
+    "new": "FALSE || bytes[1] != 'Z'",
+    "label": "Pinned disk: omit embedded payload format gate",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_bad_arguments_and_reported_close_failures_clear_evidence_and_attempt_all_cleanup"
+    ]
+  },
+  {
+    "id": "worker-storage-57",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "BOOL ok = SuiteWorkerReadCurrentIdentityAnchor(&anchor) &&",
+    "new": "BOOL ok = (SuiteWorkerReadCurrentIdentityAnchor(&anchor) || 1) &&",
+    "label": "Pinned disk: ignore unavailable local account anchor",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-58",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "SuiteWorkerMatchTokenIdentity(&anchor, &anchor.self, SUITE_WORKER_CLIENT_PEER, &identity) &&",
+    "new": "(SuiteWorkerMatchTokenIdentity(&anchor, &anchor.self, SUITE_WORKER_CLIENT_PEER, &identity) || 1) &&",
+    "label": "Pinned disk: ignore local interactive-principal refusal",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-59",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "GetDriveTypeW(drive) == DRIVE_FIXED &&",
+    "new": "(GetDriveTypeW(drive) == DRIVE_FIXED || 1) &&",
+    "label": "Pinned disk: accept nonfixed storage volume",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-60",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "(fs & FS_PERSISTENT_ACLS) &&",
+    "new": "(fs | FS_PERSISTENT_ACLS) &&",
+    "label": "Pinned disk: accept filesystem without persistent ACLs",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-61",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "SwStorageOpen(&p, partial, TRUE, TRUE);",
+    "new": "TRUE;",
+    "label": "Pinned disk: skip intermediate Program Files ancestor",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-62",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "SwStorageOpen(&p, partial, TRUE, FALSE) &&\n                 SwStorageAppend(partial, sid)",
+    "new": "SwStorageOpen(&p, partial, TRUE, TRUE) &&\n                 SwStorageAppend(partial, sid)",
+    "label": "Pinned disk: treat worker root as permissive ancestor",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-63",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "hex[2*i] = digits[digest[i] >> 4];",
+    "new": "hex[2*i] = digits[digest[i] & 15];",
+    "label": "Pinned disk: name wrong immutable version",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-64",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "feature == SUITE_WORKER_GUARD ? L\"GuardWorker.exe\" : L\"PrismWorker.exe\"",
+    "new": "feature == SUITE_WORKER_GUARD ? L\"PrismWorker.exe\" : L\"GuardWorker.exe\"",
+    "label": "Pinned disk: swap protected feature images",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-storage-65",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (sid && LocalFree(sid)) ok = FALSE;",
+    "new": "if (sid && LocalFree(sid) && 0) ok = FALSE;",
+    "label": "Pinned disk: ignore account SID cleanup failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-66",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "if (!ok) { SuiteWorkerClosePinnedPayload(&p); return FALSE; }",
+    "new": "if (!ok) { return FALSE; }",
+    "label": "Pinned disk: leak all pinned handles on failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_all_open_metadata_reparse_final_path_link_acl_size_seek_read_and_byte_failures_release_and_refuse"
+    ]
+  },
+  {
+    "id": "worker-storage-67",
+    "file": "shared/win32/protected_worker_storage.c",
+    "old": "SUITE_WORKER_NO_REPARSE | SUITE_WORKER_SINGLE_LINK;",
+    "new": "SUITE_WORKER_NO_REPARSE | SUITE_WORKER_SINGLE_LINK | SUITE_WORKER_EXPECTED_IMAGE;",
+    "label": "Pinned disk: falsely attest a running image",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_fixed_feature_and_actual_user_hash_paths_pin_all_parents_and_exact_bytes_without_claiming_a_running_image"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-00",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "if os.name != \"nt\" and not args.compile_only:",
+    "new": "if os.name != \"nt\" and not args.compile_only and False:",
+    "label": "Native runner: pretend non-Windows native execution is allowed",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_non_windows_requires_explicit_compile_only_before_creating_outputs"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-01",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "exist_ok=False",
+    "new": "exist_ok=True",
+    "label": "Native runner: overwrite prior evidence directory",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_existing_output_is_never_reused_or_overwritten"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-02",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "status = compiled.returncode",
+    "new": "status = 0",
+    "label": "Native runner: ignore compiler exit",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_compiler_error_stops_without_execution"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-03",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "status == 0 and exe.is_file()",
+    "new": "status == 0",
+    "label": "Native runner: claim missing compiler artifact exists",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_missing_compiler_artifact_never_passes"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-04",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "if status == 0 and not args.compile_only:",
+    "new": "if status == 0:",
+    "label": "Native runner: execute compile-only artifact",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_compile_only_records_no_windows_execution_or_installed_acceptance"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-05",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "status = executed.returncode or (0 if",
+    "new": "status = 0 if False else (0 if",
+    "label": "Native runner: ignore native exit status",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_nonzero_exit_or_any_stderr_is_failure_even_with_marker"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-06",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "executed.stdout.strip() == marker",
+    "new": "True",
+    "label": "Native runner: accept missing/wrong/additional marker",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_wrong_or_additional_output_is_failure"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-07",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": " and not executed.stderr",
+    "new": "",
+    "label": "Native runner: ignore stderr diagnostics",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_nonzero_exit_or_any_stderr_is_failure_even_with_marker"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-08",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "result[\"scenarios_passed\"] += 1",
+    "new": "result[\"scenarios_passed\"] += 0",
+    "label": "Native runner: skip executed scenario counting",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-09",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "result[\"native_windows\"] = status == 0 and result[\"scenarios_passed\"] == len(SCENARIOS)",
+    "new": "result[\"native_windows\"] = True",
+    "label": "Native runner: claim success after native failure",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_wrong_or_additional_output_is_failure"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-10",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "        status = 1\n        result[\"error\"]",
+    "new": "        status = 0\n        result[\"error\"]",
+    "label": "Native runner: swallow compiler/process infrastructure exception",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_timeout_or_os_error_is_failure_not_partial_success"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-11",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "\"production_integration\": False",
+    "new": "\"production_integration\": True",
+    "label": "Native runner: claim app integration",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-peer-runner-12",
+    "file": "tools/test_protected_worker_peer_windows.py",
+    "old": "\"installed_acceptance\": False",
+    "new": "\"installed_acceptance\": True",
+    "label": "Native runner: claim installed acceptance",
+    "tests": [
+      "tests.test_protected_worker_peer.ProtectedWorkerPeerTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-00",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "if os.name != \"nt\" and not args.compile_only:",
+    "new": "if os.name != \"nt\" and not args.compile_only and False:",
+    "label": "Native runner: pretend non-Windows native execution is allowed",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_non_windows_requires_explicit_compile_only_before_creating_outputs"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-01",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "exist_ok=False",
+    "new": "exist_ok=True",
+    "label": "Native runner: overwrite prior evidence directory",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_existing_output_is_never_reused_or_overwritten"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-02",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "status = compiled.returncode",
+    "new": "status = 0",
+    "label": "Native runner: ignore compiler exit",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_compiler_error_stops_without_execution"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-03",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "status == 0 and exe.is_file()",
+    "new": "status == 0",
+    "label": "Native runner: claim missing compiler artifact exists",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_missing_compiler_artifact_never_passes"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-04",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "if status == 0 and not args.compile_only:",
+    "new": "if status == 0:",
+    "label": "Native runner: execute compile-only artifact",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_compile_only_records_no_windows_execution_or_installed_acceptance"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-05",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "status = executed.returncode or (0 if",
+    "new": "status = 0 if False else (0 if",
+    "label": "Native runner: ignore native exit status",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_nonzero_exit_or_any_stderr_is_failure_even_with_marker"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-06",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "executed.stdout.strip() == marker",
+    "new": "True",
+    "label": "Native runner: accept missing/wrong/additional marker",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_wrong_or_additional_output_is_failure"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-07",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": " and not executed.stderr",
+    "new": "",
+    "label": "Native runner: ignore stderr diagnostics",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_nonzero_exit_or_any_stderr_is_failure_even_with_marker"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-08",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "result[\"scenarios_passed\"] += 1",
+    "new": "result[\"scenarios_passed\"] += 0",
+    "label": "Native runner: skip executed scenario counting",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-09",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "result[\"native_windows\"] = status == 0 and result[\"scenarios_passed\"] == len(SCENARIOS)",
+    "new": "result[\"native_windows\"] = True",
+    "label": "Native runner: claim success after native failure",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_wrong_or_additional_output_is_failure"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-10",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "        status = 1\n        result[\"error\"]",
+    "new": "        status = 0\n        result[\"error\"]",
+    "label": "Native runner: swallow compiler/process infrastructure exception",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_timeout_or_os_error_is_failure_not_partial_success"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-11",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "\"production_integration\": False",
+    "new": "\"production_integration\": True",
+    "label": "Native runner: claim app integration",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
+  },
+  {
+    "id": "worker-storage-runner-12",
+    "file": "tools/test_protected_worker_storage_windows.py",
+    "old": "\"installed_acceptance\": False",
+    "new": "\"installed_acceptance\": True",
+    "label": "Native runner: claim installed acceptance",
+    "tests": [
+      "tests.test_protected_worker_storage.ProtectedWorkerStorageTests.test_mock_success_requires_all_scenarios_and_retains_operational_boundaries"
+    ]
   }
 ]
