@@ -1,30 +1,30 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 7,
-  "published": "2026-11-16T11:32:00Z",
+  "revision": 8,
+  "published": "2026-11-16T11:58:19Z",
   "request": {
     "id": "hub-plan-drag-20261116",
     "title": "Hub priority ordering, drag-and-drop and cleaner views",
-    "stage": "design",
+    "stage": "testing",
     "state": "active",
-    "percent": 10,
-    "updated": "2026-11-16T11:32:00Z",
-    "last": "Scope is agreed: one local priority order across categories, pinned items kept at the top, and a cleaner Project plan, Updates and Current request. Main catalogue, settings and branding stay unchanged.",
-    "next": "Implement shared insertion-based ordering for drag and arrow controls, then verify saved order, filtering, cancellation and the refreshed project views."
+    "percent": 70,
+    "updated": "2026-11-16T11:58:19Z",
+    "last": "Implemented global insertion ordering, section-aware arrows, drag grips with drop feedback and edge scrolling, and a compact toolbar for the three project views. Portable checks pass; the expanded Windows fixture cross-compiles only locally.",
+    "next": "Run the complete build, regression, sanitizer and deliberate-fault gates, then publish the verified Hub release and synchronize the planning documents. Installed visual and owner acceptance remain separate."
   },
   "steps": [
     {
       "label": "Scope and design",
-      "state": "active"
+      "state": "done"
     },
     {
       "label": "Implement reorder and cleaner views",
-      "state": "queued"
+      "state": "done"
     },
     {
       "label": "Regression and build checks",
-      "state": "queued"
+      "state": "active"
     },
     {
       "label": "Mutation verification",
@@ -62,12 +62,12 @@
       "id": "APP-01.plan-order",
       "category": "Hub & Windows",
       "state": "active",
-      "stage": "Design agreed; implementation next",
-      "percent": 10,
+      "stage": "Implementation ready for full verification",
+      "percent": 70,
       "order": 150,
       "title": "Priority ordering, drag-and-drop and layout cleanup",
-      "last": "Global order across categories with a pinned top section is approved. Cleanup is limited to the three project views.",
-      "next": "Implement consistent insert/reorder behavior, drag feedback and a calmer layout; preserve local-only saves and all retained work."
+      "last": "One insertion rule now serves arrows and drag handles across categories, with explicit pins and local disk-first saves. The three project views have a compact toolbar and clearer priority labels.",
+      "next": "Finish full regression and mutation gates, publish the Hub update, and verify public delivery; installed appearance and owner acceptance remain open."
     },
     {
       "id": "APP-02",
