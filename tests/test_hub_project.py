@@ -4,6 +4,7 @@ No network, desktop acceptance, hosted receiver, device or system settings I/O.
 from __future__ import annotations
 import copy
 import ctypes as C
+import datetime as dt
 import importlib.util
 import json
 from pathlib import Path
@@ -157,12 +158,24 @@ class ProjectModelTests(unittest.TestCase):
             self.invalid(self.transport(lambda rows, f=field, v=value: rows[0].__setitem__(f, v)))
         for field, value in ((3, b"imaginary"), (4, b"owner-good"), (5, b"101"), (5, b"-1"), (6, b"9999999999"), (9, b"timer")):
             self.invalid(self.transport(lambda rows, f=field, v=value: rows[1].__setitem__(f, v)))
-        self.invalid(self.transport(lambda rows: rows[1].__setitem__(4, b"complete")))
+        # The live snapshot may already be complete. Exercise every valid state
+        # and both mismatch directions without assuming the published milestone.
         for stage, percent in publisher.STAGES.items():
-            d = copy.deepcopy(self.data)
-            d["request"].update(stage=stage, percent=percent, state="complete" if stage == "complete" else "active")
-            f = self.new_feed(publisher.compile_feed(d))
-            self.assertEqual(self.c.hp_value(f, 0), percent)
+            for state in ("active", "waiting", "blocked", "complete"):
+                with self.subTest(stage=stage, state=state):
+                    def checkpoint(rows):
+                        rows[1][3:6] = [stage.encode(), state.encode(), str(percent).encode()]
+                    raw = self.transport(checkpoint)
+                    if (stage == "complete") == (state == "complete"):
+                        f = self.new_feed(raw)
+                        self.assertEqual(self.c.hp_value(f, 0), percent)
+                    else:
+                        self.invalid(raw)
+            # In-range percentages still have to match their actual milestone.
+            def wrong_percent(rows):
+                state = "complete" if stage == "complete" else "active"
+                rows[1][3:6] = [stage.encode(), state.encode(), str((percent+1) % 101).encode()]
+            self.invalid(self.transport(wrong_percent))
 
     def test_task_and_release_enums_references_and_calendar(self):
         def change(kind, index, value):
@@ -316,6 +329,10 @@ class ProjectModelTests(unittest.TestCase):
 class ProjectPublisherTests(unittest.TestCase):
     def setUp(self):
         self.data = data_source()
+        # Successful CLI fixtures must stay newer than any legitimate public
+        # snapshot, including later requests on another day or in another year.
+        self.checkpoint_at = (dt.datetime.strptime(self.data["published"], "%Y-%m-%dT%H:%M:%SZ")
+                              + dt.timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     def test_checked_in_transport_is_exact_and_schema_is_closed(self):
         self.assertEqual(publisher.compile_feed(self.data), publisher.TRANSPORT.read_bytes())
@@ -348,7 +365,7 @@ class ProjectPublisherTests(unittest.TestCase):
             return result, json.loads(source.read_text(encoding="utf-8")), wire.read_bytes(), original
 
     def test_checkpoint_helper_requires_explicit_time_and_never_autopublishes(self):
-        result, after, wire, _ = self.run_tool(["--checkpoint", "testing", "--last", "Regression tests are executing.", "--next", "Review the results.", "--at", "2026-11-16T23:59:59Z"])
+        result, after, wire, _ = self.run_tool(["--checkpoint", "testing", "--last", "Regression tests are executing.", "--next", "Review the results.", "--at", self.checkpoint_at])
         self.assertEqual(result, 0); self.assertEqual(after["revision"], self.data["revision"]+1)
         self.assertEqual(after["request"]["percent"], 70)
         self.assertEqual([s["state"] for s in after["steps"]], ["done", "done", "active", "queued", "queued"])
@@ -361,7 +378,7 @@ class ProjectPublisherTests(unittest.TestCase):
         self.assertEqual(result, 1); self.assertEqual(after, self.data)
 
     def test_new_message_gets_a_new_public_id_and_backdates_are_refused(self):
-        args = ["--checkpoint", "design", "--last", "The new scope is being reviewed.", "--next", "Confirm the plan.", "--at", "2026-11-16T23:59:59Z", "--request-id", "owner-next-message", "--title", "A reviewed public title"]
+        args = ["--checkpoint", "design", "--last", "The new scope is being reviewed.", "--next", "Confirm the plan.", "--at", self.checkpoint_at, "--request-id", "owner-next-message", "--title", "A reviewed public title"]
         result, after, _, _ = self.run_tool(args)
         self.assertEqual(result, 0); self.assertEqual(after["request"]["id"], "owner-next-message")
         self.assertEqual(after["request"]["percent"], 10)
@@ -391,7 +408,7 @@ class ProjectPublisherTests(unittest.TestCase):
             with self.subTest(variant=variants.index(d)), self.assertRaises(ValueError): publisher.compile_feed(d)
 
     def test_checkpoint_pair_reuse_check_only_and_invalid_source_never_write(self):
-        base = ["--checkpoint", "testing", "--last", "Tests.", "--next", "Review.", "--at", "2026-11-16T23:59:59Z"]
+        base = ["--checkpoint", "testing", "--last", "Tests.", "--next", "Review.", "--at", self.checkpoint_at]
         for extra in (["--request-id", "new-only"], ["--title", "Title only"],
                       ["--request-id", self.data["request"]["id"], "--title", "Reused ID"]):
             code, after, wire, _ = self.run_tool(base+extra)

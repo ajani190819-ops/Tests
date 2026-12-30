@@ -117,3 +117,22 @@ The shipped fallback may describe the publishing checkpoint. Later reviewed
 metadata can mark public delivery/CI/Guide/Master completion without rebuilding
 an app, advancing RELEASED or closing native/owner acceptance. Consult the live
 feed, marker and GitHub checks for those later publication facts.
+
+## Completed-checkpoint fixture maintenance
+
+A completion-publication dry run exposed a test-only assumption: changing the
+request state to complete is not invalid when its stage/percentage already
+match. No production app defect or EXE change was involved. The existing method
+now checks all28 stage/state combinations, both mismatch directions and7
+in-range-but-wrong percentages; successful CLI fixtures derive a later time
+from their snapshot rather than assuming one publication day.
+
+All47 methods pass on the completed snapshot. A further92/92 scoped campaign
+passes in168.382s with829 clean tests before/after,544 independently restored
+frozen files and one targeted assertion-only detection per new fault. All2440
+earlier registry definitions remain unchanged. The26 model/publisher methods
+also pass on six active/complete fixtures spanning midnight and a later year.
+Normal build and uncached broad gates cover the separate test-only maintenance
+commit; it does not move the already verified app release or rebuild its
+fallback for the later metadata checkpoint. The full2532 result above remains
+the application-release campaign, not a claimed second full campaign.

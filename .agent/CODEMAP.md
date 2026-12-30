@@ -1675,13 +1675,13 @@
 
 ## tests/test_hub_project.py
 
-- L25  f data_source
-- L29  f ProjectModelTests
-- L316  f ProjectPublisherTests
-- L413  f ProjectIntegrationTests
-- L488  f ProjectTransportTests
-- L530  f ProjectWorkerTests
-- L590  f ProjectNativeRunnerTests
+- L26  f data_source
+- L30  f ProjectModelTests
+- L329  f ProjectPublisherTests
+- L430  f ProjectIntegrationTests
+- L505  f ProjectTransportTests
+- L547  f ProjectWorkerTests
+- L607  f ProjectNativeRunnerTests
 
 ## tests/test_hub_vault.py
 
