@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 6,
-  "published": "2026-11-16T11:31:00Z",
+  "revision": 7,
+  "published": "2026-11-16T11:32:00Z",
   "request": {
     "id": "hub-plan-drag-20261116",
     "title": "Hub priority ordering, drag-and-drop and cleaner views",
-    "stage": "planned",
-    "state": "waiting",
-    "percent": 0,
-    "updated": "2026-11-16T11:31:00Z",
-    "last": "The priority controls and existing category/pin restrictions have been reviewed. Scope confirmation is pending; no application changes have been made.",
-    "next": "Confirm the manual ordering rules and cleanup scope, then implement and verify the revised interaction."
+    "stage": "design",
+    "state": "active",
+    "percent": 10,
+    "updated": "2026-11-16T11:32:00Z",
+    "last": "Scope is agreed: one local priority order across categories, pinned items kept at the top, and a cleaner Project plan, Updates and Current request. Main catalogue, settings and branding stay unchanged.",
+    "next": "Implement shared insertion-based ordering for drag and arrow controls, then verify saved order, filtering, cancellation and the refreshed project views."
   },
   "steps": [
     {
@@ -62,12 +62,12 @@
       "id": "APP-01.plan-order",
       "category": "Hub & Windows",
       "state": "active",
-      "stage": "Scope review; not implemented",
-      "percent": 0,
+      "stage": "Design agreed; implementation next",
+      "percent": 10,
       "order": 150,
       "title": "Priority ordering, drag-and-drop and layout cleanup",
-      "last": "Reliable priority moves, drag reordering and cleaner presentation were requested. Existing category/pin restrictions have been reviewed.",
-      "next": "Confirm manual-order and cleanup scope, then implement and verify without changing shared approval or completion."
+      "last": "Global order across categories with a pinned top section is approved. Cleanup is limited to the three project views.",
+      "next": "Implement consistent insert/reorder behavior, drag feedback and a calmer layout; preserve local-only saves and all retained work."
     },
     {
       "id": "APP-02",
