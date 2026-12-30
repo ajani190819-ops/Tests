@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 8,
-  "published": "2026-11-16T11:58:19Z",
+  "revision": 9,
+  "published": "2026-11-16T12:58:47Z",
   "request": {
     "id": "hub-plan-drag-20261116",
     "title": "Hub priority ordering, drag-and-drop and cleaner views",
-    "stage": "testing",
+    "stage": "publishing",
     "state": "active",
-    "percent": 70,
-    "updated": "2026-11-16T11:58:19Z",
-    "last": "Implemented global insertion ordering, section-aware arrows, drag grips with drop feedback and edge scrolling, and a compact toolbar for the three project views. Portable checks pass; the expanded Windows fixture cross-compiles only locally.",
-    "next": "Run the complete build, regression, sanitizer and deliberate-fault gates, then publish the verified Hub release and synchronize the planning documents. Installed visual and owner acceptance remain separate."
+    "percent": 95,
+    "updated": "2026-11-16T12:58:47Z",
+    "last": "Hub 2.8.84 is software-verified: global insertion ordering, section-aware arrows, drag feedback and compact project views. Full build, regression, sanitizer and deliberate-fault gates pass; installed acceptance remains separate.",
+    "next": "Verify the public branch release and exact-head Windows/Linux CI, then synchronize the Project Guide and Master To-Do. No hardware, consent, startup, settings or other app change is included."
   },
   "steps": [
     {
@@ -24,15 +24,15 @@
     },
     {
       "label": "Regression and build checks",
-      "state": "active"
+      "state": "done"
     },
     {
       "label": "Mutation verification",
-      "state": "queued"
+      "state": "done"
     },
     {
       "label": "Documentation and delivery",
-      "state": "queued"
+      "state": "active"
     }
   ],
   "tasks": [
@@ -61,13 +61,13 @@
     {
       "id": "APP-01.plan-order",
       "category": "Hub & Windows",
-      "state": "active",
-      "stage": "Implementation ready for full verification",
-      "percent": 70,
+      "state": "verification",
+      "stage": "Software released; installed acceptance open",
+      "percent": 100,
       "order": 150,
       "title": "Priority ordering, drag-and-drop and layout cleanup",
-      "last": "One insertion rule now serves arrows and drag handles across categories, with explicit pins and local disk-first saves. The three project views have a compact toolbar and clearer priority labels.",
-      "next": "Finish full regression and mutation gates, publish the Hub update, and verify public delivery; installed appearance and owner acceptance remain open."
+      "last": "Hub 2.8.84 implements global insertion ordering across categories, explicit pins, matching arrows and drag controls, and cleaner project views. Local software and failure-path gates pass.",
+      "next": "Use the normal Hub update on this branch. Installed visual, keyboard, DPI, accessibility, refresh and upgrade acceptance remain open; resume the retained protected-worker and physical PrintScreen queue separately."
     },
     {
       "id": "APP-02",
@@ -368,6 +368,35 @@
     }
   ],
   "releases": [
+    {
+      "id": "hub-2.8.84",
+      "date": "2026-11-16",
+      "version": "Hub 2.8.84",
+      "title": "Priority ordering and calmer project views",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "Drag grips, clear insertion feedback and edge auto-scroll for local Project plan ordering, with safe cancellation and keyboard alternatives."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "One manual order across categories, with explicitly pinned items in a separate top section. Filtered moves preserve the relative order of all other items, including hidden rows."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "Cleaner Project plan, Updates and Current request: clearer headings, pane proportions and a compact toolbar, with secondary draft/reset actions in More. Main catalogue, settings and branding are unchanged."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "fixed",
+          "text": "Priority arrows now use the same insertion rule as drag and disable at ineligible edges. Equal ranks, checked-save failures, stable selection and branch/revision cancellation have regression coverage; installed acceptance stays open."
+        }
+      ]
+    },
     {
       "id": "hub-2.8.83",
       "date": "2026-11-16",

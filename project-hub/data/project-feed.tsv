@@ -1,13 +1,13 @@
-HUB-PROJECT	1	arena/5a040876-tests	8	1794830299
-REQUEST	hub-plan-drag-20261116	Hub priority ordering, drag-and-drop and cleaner views	testing	active	70	1794830299	Implemented global insertion ordering, section-aware arrows, drag grips with drop feedback and edge scrolling, and a compact toolbar for the three project views. Portable checks pass; the expanded Windows fixture cross-compiles only locally.	Run the complete build, regression, sanitizer and deliberate-fault gates, then publish the verified Hub release and synchronize the planning documents. Installed visual and owner acceptance remain separate.	checkpoint
+HUB-PROJECT	1	arena/5a040876-tests	9	1794833927
+REQUEST	hub-plan-drag-20261116	Hub priority ordering, drag-and-drop and cleaner views	publishing	active	95	1794833927	Hub 2.8.84 is software-verified: global insertion ordering, section-aware arrows, drag feedback and compact project views. Full build, regression, sanitizer and deliberate-fault gates pass; installed acceptance remains separate.	Verify the public branch release and exact-head Windows/Linux CI, then synchronize the Project Guide and Master To-Do. No hardware, consent, startup, settings or other app change is included.	checkpoint
 STEP	Scope and design	done
 STEP	Implement reorder and cleaner views	done
-STEP	Regression and build checks	active
-STEP	Mutation verification	queued
-STEP	Documentation and delivery	queued
+STEP	Regression and build checks	done
+STEP	Mutation verification	done
+STEP	Documentation and delivery	active
 TASK	APP-01	Hub & Windows	verification	Software delivered; acceptance open	-1	0	App opening and DNS Pilot runtime	Pilot 2.8.82 repairs unfinished testing, Auto selection and interval paths. Pilot UAC and Lighting opening are owner-reported good; other launch routes remain unclaimed.	Retain normal-use verification without reopening accepted UAC or requiring fresh logs.	published
 TASK	APP-01.hub-visibility	Hub & Windows	verification	Software delivered; installed acceptance open	100	100	Hub updates, request progress and project plan	Hub 2.8.83 is public. All three views, software gates, release CI and Guide/Master synchronization are complete.	Keep installed visual, accessibility, online-refresh and upgrade acceptance separate; resume protected workers and physical PrintScreen without new owner-log or UAC gates.	published
-TASK	APP-01.plan-order	Hub & Windows	active	Implementation ready for full verification	70	150	Priority ordering, drag-and-drop and layout cleanup	One insertion rule now serves arrows and drag handles across categories, with explicit pins and local disk-first saves. The three project views have a compact toolbar and clearer priority labels.	Finish full regression and mutation gates, publish the Hub update, and verify public delivery; installed appearance and owner acceptance remain open.	published
+TASK	APP-01.plan-order	Hub & Windows	verification	Software released; installed acceptance open	100	150	Priority ordering, drag-and-drop and layout cleanup	Hub 2.8.84 implements global insertion ordering across categories, explicit pins, matching arrows and drag controls, and cleaner project views. Local software and failure-path gates pass.	Use the normal Hub update on this branch. Installed visual, keyboard, DPI, accessibility, refresh and upgrade acceptance remain open; resume the retained protected-worker and physical PrintScreen queue separately.	published
 TASK	APP-02	Hub & Windows	owner-good	Owner-reported good	-1	200	Hub everyday use	The owner reports current general use good; existing safeguards remain.	Monitor normal use; no new soak or detailed certification is claimed.	published
 TASK	APP-03	Hub & Windows	verification	Native visual acceptance open	-1	300	Suite layout and Tri-Spoke rendering	Layout/icons were owner-reported good. The shared rotating emblem sharpness repair has software coverage.	Retain native Windows appearance acceptance; icon redesign remains paused.	published
 TASK	APP-04	Hub & Windows	owner-good	Owner-reported good; tooling separate	-1	400	App review and capture reference	AppReview is delivered as a manual, non-capturing review tool. Prior current-use approval is retained.	Keep manual native-kit status distinct from capture acceptance; do not request a repeat matrix.	published
@@ -35,6 +35,11 @@ TASK	PLAN-01.reconcile	Planning & preview	queued	Missing requests remain unrecon
 TASK	PLAN-02	Planning & preview	deferred	First optimization shipped	-1	2600	Further caching and workers	The measured first optimization shipped; additional caches/parallel workers are deferred.	Do not reopen optimization or request a new owner benchmark without reprioritization.	published
 TASK	FUTURE.neural	Future experiments	deferred	Only after current items finish	-1	2700	Future neural-network experiments	Possible later app integration is exploratory and has not started.	Finish the current queue first; no new training, sensor input or runtime-learning activation is authorized.	published
 TASK	NAME-01.icons	Naming	paused	Owner-paused	-1	2800	Icon redesign and series renumbering	Existing approved names/artwork are retained. Icon redesign and renumbering are paused, not deleted or completed.	Wait for explicit owner reprioritization; no redesign, new numbering or regeneration is started.	published
+RELEASE	hub-2.8.84	2026-11-16	Hub 2.8.84	Priority ordering and calmer project views	released	curated
+CHANGE	hub-2.8.84	Project Hub	added	Drag grips, clear insertion feedback and edge auto-scroll for local Project plan ordering, with safe cancellation and keyboard alternatives.
+CHANGE	hub-2.8.84	Project Hub	changed	One manual order across categories, with explicitly pinned items in a separate top section. Filtered moves preserve the relative order of all other items, including hidden rows.
+CHANGE	hub-2.8.84	Project Hub	changed	Cleaner Project plan, Updates and Current request: clearer headings, pane proportions and a compact toolbar, with secondary draft/reset actions in More. Main catalogue, settings and branding are unchanged.
+CHANGE	hub-2.8.84	Project Hub	fixed	Priority arrows now use the same insertion rule as drag and disable at ineligible edges. Equal ranks, checked-save failures, stable selection and branch/revision cancellation have regression coverage; installed acceptance stays open.
 RELEASE	hub-2.8.83	2026-11-16	Hub 2.8.83	Project visibility	released	curated
 CHANGE	hub-2.8.83	Project Hub	added	Rounded suite-wide Updates timeline with app filters and Added, Changed and Fixed groups.
 CHANGE	hub-2.8.83	Project Hub	added	Explicit current-request checkpoint progress above General apps, with last-update and offline/old-checkpoint labels.
@@ -61,4 +66,4 @@ CHANGE	undahang-0.0.58	Undahang	changed	Save is subsequently owner-reported good
 RELEASE	infill-0.4.13	2026-11-16	Infill 0.4.13	Independent plugin settings Save	released	curated
 CHANGE	infill-0.4.13	Unlayered Infill	fixed	Sandbox-compatible plain-button settings Save, shared with the independent Undahang capability pages.
 CHANGE	infill-0.4.13	Unlayered Infill	changed	Preserves engine behavior, configuration/unknown fields, two capabilities and manual preset-save boundaries.
-END	63
+END	68
