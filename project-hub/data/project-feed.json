@@ -1,38 +1,38 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 5,
-  "published": "2026-11-16T11:30:00Z",
+  "revision": 6,
+  "published": "2026-11-16T11:31:00Z",
   "request": {
-    "id": "hub-visibility-20261116",
-    "title": "Hub updates, request progress and editable project plan",
-    "stage": "complete",
-    "state": "complete",
-    "percent": 100,
-    "updated": "2026-11-16T11:30:00Z",
-    "last": "Hub 2.8.83 is publicly delivered on the selected branch. All three views, software checks, Windows and Linux CI, and Guide/Master synchronization are complete.",
-    "next": "Update Hub normally to use the new views. Installed acceptance stays separate; the next technical item is approved protected workers and physical PrintScreen, with the retained queue unchanged."
+    "id": "hub-plan-drag-20261116",
+    "title": "Hub priority ordering, drag-and-drop and cleaner views",
+    "stage": "planned",
+    "state": "waiting",
+    "percent": 0,
+    "updated": "2026-11-16T11:31:00Z",
+    "last": "The priority controls and existing category/pin restrictions have been reviewed. Scope confirmation is pending; no application changes have been made.",
+    "next": "Confirm the manual ordering rules and cleanup scope, then implement and verify the revised interaction."
   },
   "steps": [
     {
       "label": "Scope and design",
-      "state": "done"
+      "state": "active"
     },
     {
-      "label": "Implement feed and native views",
-      "state": "done"
+      "label": "Implement reorder and cleaner views",
+      "state": "queued"
     },
     {
       "label": "Regression and build checks",
-      "state": "done"
+      "state": "queued"
     },
     {
       "label": "Mutation verification",
-      "state": "done"
+      "state": "queued"
     },
     {
       "label": "Documentation and delivery",
-      "state": "done"
+      "state": "queued"
     }
   ],
   "tasks": [
@@ -57,6 +57,17 @@
       "title": "Hub updates, request progress and project plan",
       "last": "Hub 2.8.83 is public. All three views, software gates, release CI and Guide/Master synchronization are complete.",
       "next": "Keep installed visual, accessibility, online-refresh and upgrade acceptance separate; resume protected workers and physical PrintScreen without new owner-log or UAC gates."
+    },
+    {
+      "id": "APP-01.plan-order",
+      "category": "Hub & Windows",
+      "state": "active",
+      "stage": "Scope review; not implemented",
+      "percent": 0,
+      "order": 150,
+      "title": "Priority ordering, drag-and-drop and layout cleanup",
+      "last": "Reliable priority moves, drag reordering and cleaner presentation were requested. Existing category/pin restrictions have been reviewed.",
+      "next": "Confirm manual-order and cleanup scope, then implement and verify without changing shared approval or completion."
     },
     {
       "id": "APP-02",
