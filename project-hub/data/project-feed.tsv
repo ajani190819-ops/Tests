@@ -1,12 +1,12 @@
-HUB-PROJECT	1	arena/5a040876-tests	4	1794827700
-REQUEST	hub-visibility-20261116	Hub updates, request progress and editable project plan	publishing	active	95	1794827700	All three Hub views are implemented. Broad checks, 47 focused methods, sanitizer replays and all 2532 registered deliberate breaks pass; the verified release is being published.	Verify public branch delivery and Windows CI, synchronize Guide and Master, then publish the completed request checkpoint without another app update.	checkpoint
+HUB-PROJECT	1	arena/5a040876-tests	5	1794828600
+REQUEST	hub-visibility-20261116	Hub updates, request progress and editable project plan	complete	complete	100	1794828600	Hub 2.8.83 is publicly delivered on the selected branch. All three views, software checks, Windows and Linux CI, and Guide/Master synchronization are complete.	Update Hub normally to use the new views. Installed acceptance stays separate; the next technical item is approved protected workers and physical PrintScreen, with the retained queue unchanged.	checkpoint
 STEP	Scope and design	done
 STEP	Implement feed and native views	done
 STEP	Regression and build checks	done
 STEP	Mutation verification	done
-STEP	Documentation and delivery	active
+STEP	Documentation and delivery	done
 TASK	APP-01	Hub & Windows	verification	Software delivered; acceptance open	-1	0	App opening and DNS Pilot runtime	Pilot 2.8.82 repairs unfinished testing, Auto selection and interval paths. Pilot UAC and Lighting opening are owner-reported good; other launch routes remain unclaimed.	Retain normal-use verification without reopening accepted UAC or requiring fresh logs.	published
-TASK	APP-01.hub-visibility	Hub & Windows	active	Publishing verified software	95	100	Hub updates, request progress and project plan	All three views, broad checks, sanitizer replays and scoped/full mutation verification are complete.	Verify public delivery and native CI, synchronize documentation, then publish completion metadata. Installed acceptance remains separate.	published
+TASK	APP-01.hub-visibility	Hub & Windows	verification	Software delivered; installed acceptance open	100	100	Hub updates, request progress and project plan	Hub 2.8.83 is public. All three views, software gates, release CI and Guide/Master synchronization are complete.	Keep installed visual, accessibility, online-refresh and upgrade acceptance separate; resume protected workers and physical PrintScreen without new owner-log or UAC gates.	published
 TASK	APP-02	Hub & Windows	owner-good	Owner-reported good	-1	200	Hub everyday use	The owner reports current general use good; existing safeguards remain.	Monitor normal use; no new soak or detailed certification is claimed.	published
 TASK	APP-03	Hub & Windows	verification	Native visual acceptance open	-1	300	Suite layout and Tri-Spoke rendering	Layout/icons were owner-reported good. The shared rotating emblem sharpness repair has software coverage.	Retain native Windows appearance acceptance; icon redesign remains paused.	published
 TASK	APP-04	Hub & Windows	owner-good	Owner-reported good; tooling separate	-1	400	App review and capture reference	AppReview is delivered as a manual, non-capturing review tool. Prior current-use approval is retained.	Keep manual native-kit status distinct from capture acceptance; do not request a repeat matrix.	published
@@ -34,7 +34,7 @@ TASK	PLAN-01.reconcile	Planning & preview	queued	Missing requests remain unrecon
 TASK	PLAN-02	Planning & preview	deferred	First optimization shipped	-1	2600	Further caching and workers	The measured first optimization shipped; additional caches/parallel workers are deferred.	Do not reopen optimization or request a new owner benchmark without reprioritization.	published
 TASK	FUTURE.neural	Future experiments	deferred	Only after current items finish	-1	2700	Future neural-network experiments	Possible later app integration is exploratory and has not started.	Finish the current queue first; no new training, sensor input or runtime-learning activation is authorized.	published
 TASK	NAME-01.icons	Naming	paused	Owner-paused	-1	2800	Icon redesign and series renumbering	Existing approved names/artwork are retained. Icon redesign and renumbering are paused, not deleted or completed.	Wait for explicit owner reprioritization; no redesign, new numbering or regeneration is started.	published
-RELEASE	hub-2.8.83	2026-11-16	Hub 2.8.83	Project visibility	planned	curated
+RELEASE	hub-2.8.83	2026-11-16	Hub 2.8.83	Project visibility	released	curated
 CHANGE	hub-2.8.83	Project Hub	added	Rounded suite-wide Updates timeline with app filters and Added, Changed and Fixed groups.
 CHANGE	hub-2.8.83	Project Hub	added	Explicit current-request checkpoint progress above General apps, with last-update and offline/old-checkpoint labels.
 CHANGE	hub-2.8.83	Project Hub	added	Categorized project-plan mirror with search, stage filters, local ordering, pins and draft requests.

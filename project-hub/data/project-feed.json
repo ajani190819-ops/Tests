@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 4,
-  "published": "2026-11-16T11:15:00Z",
+  "revision": 5,
+  "published": "2026-11-16T11:30:00Z",
   "request": {
     "id": "hub-visibility-20261116",
     "title": "Hub updates, request progress and editable project plan",
-    "stage": "publishing",
-    "state": "active",
-    "percent": 95,
-    "updated": "2026-11-16T11:15:00Z",
-    "last": "All three Hub views are implemented. Broad checks, 47 focused methods, sanitizer replays and all 2532 registered deliberate breaks pass; the verified release is being published.",
-    "next": "Verify public branch delivery and Windows CI, synchronize Guide and Master, then publish the completed request checkpoint without another app update."
+    "stage": "complete",
+    "state": "complete",
+    "percent": 100,
+    "updated": "2026-11-16T11:30:00Z",
+    "last": "Hub 2.8.83 is publicly delivered on the selected branch. All three views, software checks, Windows and Linux CI, and Guide/Master synchronization are complete.",
+    "next": "Update Hub normally to use the new views. Installed acceptance stays separate; the next technical item is approved protected workers and physical PrintScreen, with the retained queue unchanged."
   },
   "steps": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "label": "Documentation and delivery",
-      "state": "active"
+      "state": "done"
     }
   ],
   "tasks": [
@@ -50,13 +50,13 @@
     {
       "id": "APP-01.hub-visibility",
       "category": "Hub & Windows",
-      "state": "active",
-      "stage": "Publishing verified software",
-      "percent": 95,
+      "state": "verification",
+      "stage": "Software delivered; installed acceptance open",
+      "percent": 100,
       "order": 100,
       "title": "Hub updates, request progress and project plan",
-      "last": "All three views, broad checks, sanitizer replays and scoped/full mutation verification are complete.",
-      "next": "Verify public delivery and native CI, synchronize documentation, then publish completion metadata. Installed acceptance remains separate."
+      "last": "Hub 2.8.83 is public. All three views, software gates, release CI and Guide/Master synchronization are complete.",
+      "next": "Keep installed visual, accessibility, online-refresh and upgrade acceptance separate; resume protected workers and physical PrintScreen without new owner-log or UAC gates."
     },
     {
       "id": "APP-02",
@@ -362,7 +362,7 @@
       "date": "2026-11-16",
       "version": "Hub 2.8.83",
       "title": "Project visibility",
-      "state": "planned",
+      "state": "released",
       "changes": [
         {
           "app": "Project Hub",
