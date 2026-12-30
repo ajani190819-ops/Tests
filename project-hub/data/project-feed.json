@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 9,
-  "published": "2026-11-16T12:58:47Z",
+  "revision": 10,
+  "published": "2026-11-16T13:05:22Z",
   "request": {
     "id": "hub-plan-drag-20261116",
     "title": "Hub priority ordering, drag-and-drop and cleaner views",
-    "stage": "publishing",
-    "state": "active",
-    "percent": 95,
-    "updated": "2026-11-16T12:58:47Z",
-    "last": "Hub 2.8.84 is software-verified: global insertion ordering, section-aware arrows, drag feedback and compact project views. Full build, regression, sanitizer and deliberate-fault gates pass; installed acceptance remains separate.",
-    "next": "Verify the public branch release and exact-head Windows/Linux CI, then synchronize the Project Guide and Master To-Do. No hardware, consent, startup, settings or other app change is included."
+    "stage": "complete",
+    "state": "complete",
+    "percent": 100,
+    "updated": "2026-11-16T13:05:22Z",
+    "last": "Hub 2.8.84 is released on the selected branch. Full software gates, exact public archives and Windows/Linux CI pass; the Project Guide and Master To-Do are synchronized. Installed visual, keyboard, DPI, accessibility, refresh and upgrade acceptance remain open.",
+    "next": "Update Hub normally on this branch, preserving settings and startup choices. Next engineering work is the retained protected-worker and physical PrintScreen queue; other approvals, paused work and separate APP-05 acceptance remain unchanged."
   },
   "steps": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "label": "Documentation and delivery",
-      "state": "active"
+      "state": "done"
     }
   ],
   "tasks": [
