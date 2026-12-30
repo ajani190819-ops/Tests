@@ -6289,7 +6289,7 @@ class HubGroupedEntriesTests(unittest.TestCase):
         router = (parts / "branch_picker_entry.c").read_text(encoding="utf-8")
         self.assertIn("RECT title = g_groupRects[group];", renderer)
         self.assertIn("DrawTextW(hdc, g_groupTitles[group]", renderer)
-        self.assertIn("IntersectClipRect(hdc, 0, headerH + 1, w, footerTop - 1)", renderer)
+        self.assertIn("IntersectClipRect(hdc, 0, bodyTop + 1, w, footerTop - 1)", renderer)
         self.assertIn("if (card->resIconId == RES_ICON_ORCA) return g_cardIcons[3];", renderer)
         self.assertIn("HICON ico = HubCardIcon(card, c);", renderer)
         for event in ("WM_MOUSEMOVE", "WM_LBUTTONUP"):

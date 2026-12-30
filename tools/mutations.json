@@ -24399,5 +24399,925 @@
     "tests": [
       "tests.test_dns_pilot_runtime.DnsPilotRuntimeTests.test_apply_runs_off_ui_and_explicit_success_alone_clears_pause"
     ]
+  },
+  {
+    "id": "hub-project-model-00",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "length > HP_MAX_BYTES || bytes[length-1] !=",
+    "new": "length > HP_MAX_BYTES*2 || bytes[length-1] !=",
+    "label": "Whole-body transport cap rejects even structurally valid oversized snapshots",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_record_fields_limits_and_missing_required_sections"
+    ]
+  },
+  {
+    "id": "hub-project-model-01",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "memchr(bytes, 0, length)",
+    "new": "(0 && memchr(bytes, 0, length))",
+    "label": "Embedded NUL cannot hide trailing body bytes",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_truncated_extra_and_embedded_zero_bodies_are_rejected"
+    ]
+  },
+  {
+    "id": "hub-project-model-02",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "n >= 4096 || ended",
+    "new": "n >= 4096 || (0 && ended)",
+    "label": "No extra record follows the complete END frame",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_truncated_extra_and_embedded_zero_bodies_are_rejected"
+    ]
+  },
+  {
+    "id": "hub-project-model-03",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "strcmp(v[1], \"1\") || strcmp(v[2], branch)",
+    "new": "(strcmp(v[1], \"1\") && strcmp(v[1], \"2\")) || strcmp(v[2], branch)",
+    "label": "Only the documented transport schema is accepted",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_schema_branch_count_and_unknown_record_are_checked"
+    ]
+  },
+  {
+    "id": "hub-project-model-04",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "strcmp(v[2], branch)) return 0;",
+    "new": "(0 && strcmp(v[2], branch))) return 0;",
+    "label": "The feed header must name the selected branch",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_schema_branch_count_and_unknown_record_are_checked"
+    ]
+  },
+  {
+    "id": "hub-project-model-05",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "value != (uint64_t)rows",
+    "new": "(0 && value != (uint64_t)rows)",
+    "label": "The public END count must match all received records",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_schema_branch_count_and_unknown_record_are_checked"
+    ]
+  },
+  {
+    "id": "hub-project-model-06",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "fields != 10 || requestSeen++",
+    "new": "fields != 10 || (requestSeen=1,0)",
+    "label": "Duplicate request records never replace a prior request",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_schema_branch_count_and_unknown_record_are_checked"
+    ]
+  },
+  {
+    "id": "hub-project-model-07",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "HpTaskIndex(f,v[1]) >= 0",
+    "new": "(0 && HpTaskIndex(f,v[1]) >= 0)",
+    "label": "Stable task IDs are unique",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_duplicate_task_release_and_reserved_local_ids_are_refused"
+    ]
+  },
+  {
+    "id": "hub-project-model-08",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "HpReleaseIndex(f,v[1]) >= 0",
+    "new": "(0 && HpReleaseIndex(f,v[1]) >= 0)",
+    "label": "Release IDs are unique",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_duplicate_task_release_and_reserved_local_ids_are_refused"
+    ]
+  },
+  {
+    "id": "hub-project-model-09",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "!strncmp(v[1],\"local-\",6)",
+    "new": "(0 && !strncmp(v[1],\"local-\",6))",
+    "label": "Published tasks cannot enter the local-draft namespace",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_duplicate_task_release_and_reserved_local_ids_are_refused"
+    ]
+  },
+  {
+    "id": "hub-project-model-10",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "v > (max - (unsigned)(*s - '0')) / 10",
+    "new": "(0 && v > (max - (unsigned)(*s - '0')) / 10)",
+    "label": "Bounded integers reject overflow before multiplication",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_numeric_bounds_and_coarse_request_consistency"
+    ]
+  },
+  {
+    "id": "hub-project-model-11",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(s[0] == '0' && s[1])",
+    "new": "(0 && s[0] == '0' && s[1])",
+    "label": "Public integer spelling is canonical without leading zeros",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_numeric_bounds_and_coarse_request_consistency"
+    ]
+  },
+  {
+    "id": "hub-project-model-12",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "r->percent != HpStagePercent(r->stage)",
+    "new": "(0 && r->percent != HpStagePercent(r->stage))",
+    "label": "Checkpoint percentage agrees with the explicit work stage",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_numeric_bounds_and_coarse_request_consistency"
+    ]
+  },
+  {
+    "id": "hub-project-model-13",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(!strcmp(r->state,\"complete\") != !strcmp(r->stage,\"complete\"))",
+    "new": "(0 && (!strcmp(r->state,\"complete\") != !strcmp(r->stage,\"complete\")))",
+    "label": "Completion cannot be inferred at an unfinished request stage",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_numeric_bounds_and_coarse_request_consistency"
+    ]
+  },
+  {
+    "id": "hub-project-model-14",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "HpReleaseIndex(f,v[1]) < 0",
+    "new": "(0 && HpReleaseIndex(f,v[1]) < 0)",
+    "label": "Each changelog row belongs to a declared release",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_task_and_release_enums_references_and_calendar"
+    ]
+  },
+  {
+    "id": "hub-project-model-15",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "d <= days[m-1]+leap",
+    "new": "d <= days[m-1]+1+leap",
+    "label": "Release dates obey the calendar rather than accepting February 29 every year",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_task_and_release_enums_references_and_calendar"
+    ]
+  },
+  {
+    "id": "hub-project-model-16",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "c < 0x20 || c == 0x7f",
+    "new": "c < 0x20",
+    "label": "DEL is not accepted as visible metadata text",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_utf8_text_is_validated_not_truncated_or_interpreted"
+    ]
+  },
+  {
+    "id": "hub-project-model-17",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "cp < minimum || cp > 0x10ffff",
+    "new": "(0 && cp < minimum) || cp > 0x10ffff",
+    "label": "UTF-8 overlong encodings fail closed",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_utf8_text_is_validated_not_truncated_or_interpreted"
+    ]
+  },
+  {
+    "id": "hub-project-model-18",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(cp >= 0xd800 && cp <= 0xdfff)",
+    "new": "(0 && cp >= 0xd800 && cp <= 0xdfff)",
+    "label": "Unicode surrogate scalars are never plan text",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_utf8_text_is_validated_not_truncated_or_interpreted"
+    ]
+  },
+  {
+    "id": "hub-project-model-19",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(cp >= 0x80 && cp <= 0x9f)",
+    "new": "(0 && cp >= 0x80 && cp <= 0x9f)",
+    "label": "C1 controls are not accepted as plan text",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_utf8_text_is_validated_not_truncated_or_interpreted"
+    ]
+  },
+  {
+    "id": "hub-project-model-20",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(cp >= 0x202a && cp <= 0x202e)",
+    "new": "(0 && cp >= 0x202a && cp <= 0x202e)",
+    "label": "Directional overrides cannot spoof displayed plan text",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_utf8_text_is_validated_not_truncated_or_interpreted"
+    ]
+  },
+  {
+    "id": "hub-project-model-21",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(next->published > now && next->published-now > 300)",
+    "new": "(next->published > now && next->published-now > 600)",
+    "label": "Publication clock tolerance stays bounded at five minutes",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_acceptance_rejects_old_wrong_branch_future_and_same_revision_edits"
+    ]
+  },
+  {
+    "id": "hub-project-model-22",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (next->revision < old->revision || next->published < old->published) return 0;",
+    "new": "if ((0 && next->revision < old->revision) || next->published < old->published) return 0;",
+    "label": "Last-good revision cannot roll back",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_acceptance_rejects_old_wrong_branch_future_and_same_revision_edits"
+    ]
+  },
+  {
+    "id": "hub-project-model-23",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "next->published < old->published",
+    "new": "(0 && next->published < old->published)",
+    "label": "A higher revision does not authorize older publication time",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_acceptance_rejects_old_wrong_branch_future_and_same_revision_edits"
+    ]
+  },
+  {
+    "id": "hub-project-model-24",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (next->revision == old->revision && memcmp(old,next,sizeof(*old))) return 0;",
+    "new": "if (0 && next->revision == old->revision && memcmp(old,next,sizeof(*old))) return 0;",
+    "label": "Conflicting payloads cannot reuse a revision",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_acceptance_rejects_old_wrong_branch_future_and_same_revision_edits"
+    ]
+  },
+  {
+    "id": "hub-project-model-25",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "next->request.updated < old->request.updated",
+    "new": "(0 && next->request.updated < old->request.updated)",
+    "label": "Same-request checkpoint time cannot roll back",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_request_update_rollback_is_refused_but_new_message_progress_can_reset"
+    ]
+  },
+  {
+    "id": "hub-project-model-26",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "strcmp(f->request.state,\"complete\") && now > f->request.updated",
+    "new": "(1 || strcmp(f->request.state,\"complete\")) && now > f->request.updated",
+    "label": "A completed checkpoint does not falsely become active-old",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_checkpoint_age_is_publication_age_not_poll_success"
+    ]
+  },
+  {
+    "id": "hub-project-model-27",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "now - f->request.updated > 1800",
+    "new": "now - f->request.updated > 3600",
+    "label": "Old-checkpoint threshold is publication age, thirty minutes",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_checkpoint_age_is_publication_age_not_poll_success"
+    ]
+  },
+  {
+    "id": "hub-project-model-28",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (filter == 0 && HpOneOf(t->state,\"done|owner-good\")) return 0;",
+    "new": "if (0 && filter == 0 && HpOneOf(t->state,\"done|owner-good\")) return 0;",
+    "label": "Remaining excludes completed and owner-good history",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_search_category_and_state_filters_keep_accepted_history_separate"
+    ]
+  },
+  {
+    "id": "hub-project-model-29",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (filter == 3 && strcmp(t->state,\"verification\")) return 0;",
+    "new": "if (filter == 3 && !strcmp(t->state,\"verification\")) return 0;",
+    "label": "Verification filter keeps awaiting-verification items",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_search_category_and_state_filters_keep_accepted_history_separate"
+    ]
+  },
+  {
+    "id": "hub-project-model-30",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (filter == 6) return 0;",
+    "new": "if (0 && filter == 6) return 0;",
+    "label": "Published tasks never appear under local-drafts-only",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_search_category_and_state_filters_keep_accepted_history_separate"
+    ]
+  },
+  {
+    "id": "hub-project-model-31",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "return pinB-pinA;",
+    "new": "return pinA-pinB;",
+    "label": "Local pin sorts above unpinned items",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_local_pin_and_category_reorder_never_mutate_public_tasks"
+    ]
+  },
+  {
+    "id": "hub-project-model-32",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (a->categoryOrder!=b->categoryOrder) return a->categoryOrder<b->categoryOrder ? -1:1;",
+    "new": "if (0 && a->categoryOrder!=b->categoryOrder) return a->categoryOrder<b->categoryOrder ? -1:1;",
+    "label": "Maintained category priority comes before alphabetical category names",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_public_category_order_is_retained_before_future_experiments"
+    ]
+  },
+  {
+    "id": "hub-project-model-33",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (!strcmp(a->id,b->id) || strcmp(a->category,b->category)) return 0;",
+    "new": "if (!strcmp(a->id,b->id)) return 0;",
+    "label": "Reordering never crosses published categories",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_local_pin_and_category_reorder_never_mutate_public_tasks"
+    ]
+  },
+  {
+    "id": "hub-project-model-34",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if ((ap ? ap->pinned:0)!=(bp ? bp->pinned:0)) return 0;",
+    "new": "if (0 && (ap ? ap->pinned:0)!=(bp ? bp->pinned:0)) return 0;",
+    "label": "Reordering never crosses pin groups",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_local_pin_and_category_reorder_never_mutate_public_tasks"
+    ]
+  },
+  {
+    "id": "hub-project-model-35",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (p->count + (!ap) + (!bp) > HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
+    "new": "if (0 && p->count + (!ap) + (!bp) > HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
+    "label": "A full preference table cannot partially mutate a refused reorder",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_full_preference_table_and_equal_ranks_cannot_partially_reorder"
+    ]
+  },
+  {
+    "id": "hub-project-model-36",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "ap->rank==bp->rank",
+    "new": "(0 && ap->rank==bp->rank)",
+    "label": "Equal-rank no-op is not reported as a successful move",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_full_preference_table_and_equal_ranks_cannot_partially_reorder"
+    ]
+  },
+  {
+    "id": "hub-project-model-37",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "p->draftCount >= HP_MAX_DRAFTS || strlen(title)>=HP_TITLE",
+    "new": "p->draftCount >= HP_MAX_DRAFTS-1 || strlen(title)>=HP_TITLE",
+    "label": "All twenty-four local draft slots remain usable",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_local_drafts_have_independent_ids_capacity_and_utf8"
+    ]
+  },
+  {
+    "id": "hub-project-model-38",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "p->nextDraft>=0xffffffffu",
+    "new": "(0 && p->nextDraft>=0xffffffffu)",
+    "label": "Draft serial exhaustion refuses wraparound",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_local_overlay_limits_duplicate_fields_and_serial_overflow_are_closed"
+    ]
+  },
+  {
+    "id": "hub-project-model-39",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "return 0; /* canonical items can never be removed here */",
+    "new": "return 1; /* canonical items can never be removed here */",
+    "label": "Canonical tasks cannot be removed by local draft deletion",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_local_drafts_have_independent_ids_capacity_and_utf8"
+    ]
+  },
+  {
+    "id": "hub-project-worker-00",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "generation==g_hpGeneration && !strcmp(branch,g_hpBranch)",
+    "new": "(1 || generation==g_hpGeneration) && !strcmp(branch,g_hpBranch)",
+    "label": "An obsolete generation cannot publish a late result",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_generation_branch_and_shutdown_reject_late_publication"
+    ]
+  },
+  {
+    "id": "hub-project-worker-01",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "generation==g_hpGeneration && !strcmp(branch,g_hpBranch)",
+    "new": "generation==g_hpGeneration && (1 || !strcmp(branch,g_hpBranch))",
+    "label": "Publication also checks the selected branch independently",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_generation_branch_and_shutdown_reject_late_publication"
+    ]
+  },
+  {
+    "id": "hub-project-worker-02",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (!InterlockedCompareExchange(&g_hpClosing,0,0) &&\n        generation==",
+    "new": "if ((1 || !InterlockedCompareExchange(&g_hpClosing,0,0)) &&\n        generation==",
+    "label": "Shutdown refuses an otherwise valid late checkpoint",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_generation_branch_and_shutdown_reject_late_publication"
+    ]
+  },
+  {
+    "id": "hub-project-worker-03",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "HpCanAccept(g_hpFeed,candidate,branch,HpNow())",
+    "new": "HpCanAccept(NULL,candidate,branch,HpNow())",
+    "label": "Publication checks against last-good state, not an empty baseline",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_publication_owns_candidates_and_preserves_monotonic_last_good"
+    ]
+  },
+  {
+    "id": "hub-project-worker-04",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (bytes) HpParsePublish(bytes,SizeofResource(g_hInst,resource),branch,generation,1);",
+    "new": "if (0 && bytes) HpParsePublish(bytes,SizeofResource(g_hInst,resource),branch,generation,1);",
+    "label": "Embedded snapshot survives when no cache or network exists",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_worker_keeps_last_good_on_offline_partial_and_rollback"
+    ]
+  },
+  {
+    "id": "hub-project-worker-05",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (cached) HpParsePublish(cached,size,branch,generation,2);",
+    "new": "if (0 && cached) HpParsePublish(cached,size,branch,generation,2);",
+    "label": "Validated cache outranks the older embedded fallback",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_worker_keeps_last_good_on_offline_partial_and_rollback"
+    ]
+  },
+  {
+    "id": "hub-project-worker-06",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "BOOL valid=bytes && HpParsePublish(bytes,size,branch,generation,3);",
+    "new": "BOOL valid=bytes && HpParsePublish(bytes,size,branch,generation,2);",
+    "label": "Only accepted network data is labelled online",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_worker_promotes_embedded_cache_then_complete_network_snapshot"
+    ]
+  },
+  {
+    "id": "hub-project-worker-07",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (HpWinPath(branch,L\"cache\",cache)) WriteBinaryFileAtomic",
+    "new": "if (0 && HpWinPath(branch,L\"cache\",cache)) WriteBinaryFileAtomic",
+    "label": "Accepted network snapshot is persisted for offline use",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_worker_promotes_embedded_cache_then_complete_network_snapshot"
+    ]
+  },
+  {
+    "id": "hub-project-worker-08",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "loadedGeneration=generation;",
+    "new": "loadedGeneration=generation+1;",
+    "label": "A branch change reloads its own fallback/cache before polling",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_inflight_old_branch_never_publishes_or_writes_new_branch_cache"
+    ]
+  },
+  {
+    "id": "hub-project-worker-09",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "g_hpGeneration++;",
+    "new": "g_hpGeneration+=0;",
+    "label": "Selection changes invalidate the worker generation",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_poll_refresh_and_unsupported_selection_do_not_keep_previous_branch"
+    ]
+  },
+  {
+    "id": "hub-project-worker-10",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "free(g_hpFeed); g_hpFeed=NULL; g_hpOnline=FALSE; g_hpSource=0;",
+    "new": "free(g_hpFeed); g_hpFeed=NULL; g_hpOnline=TRUE; g_hpSource=3;",
+    "label": "Branch reset cannot keep online/source labels from the previous branch",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_poll_refresh_and_unsupported_selection_do_not_keep_previous_branch"
+    ]
+  },
+  {
+    "id": "hub-project-worker-11",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (!supported) branch[0]=0;",
+    "new": "if (!supported) strcpy(branch,g_hpBranch);",
+    "label": "Unsupported selection must not silently retain a previous branch",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_poll_refresh_and_unsupported_selection_do_not_keep_previous_branch"
+    ]
+  },
+  {
+    "id": "hub-project-worker-12",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (g_hpStop && g_hpWake) g_hpThread=CreateThread",
+    "new": "if (g_hpStop || g_hpWake) g_hpThread=CreateThread",
+    "label": "Both wake and stop events are required before starting the worker",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_worker_start_failure_closes_only_created_owners_and_reports_it"
+    ]
+  },
+  {
+    "id": "hub-project-worker-13",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (g_hpThread && WaitForSingleObject(g_hpThread,20000)!=WAIT_OBJECT_0) return FALSE;",
+    "new": "if (g_hpThread && WaitForSingleObject(g_hpThread,20000)==WAIT_FAILED) return FALSE;",
+    "label": "A timed-out join is not proof of termination or permission to close live handles",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_shutdown_wait_failure_keeps_live_handles_and_model_owned"
+    ]
+  },
+  {
+    "id": "hub-project-worker-14",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (g_hpThread && WaitForSingleObject(g_hpThread,20000)!=WAIT_OBJECT_0) return FALSE;",
+    "new": "if (g_hpThread && WaitForSingleObject(g_hpThread,20000)==WAIT_TIMEOUT) return FALSE;",
+    "label": "WAIT_FAILED also retains live worker ownership",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_shutdown_wait_failure_keeps_live_handles_and_model_owned"
+    ]
+  },
+  {
+    "id": "hub-project-worker-15",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (g_hpStop) SetEvent(g_hpStop);",
+    "new": "if (0 && g_hpStop) SetEvent(g_hpStop);",
+    "label": "Shutdown signals stop before waiting on the retained worker",
+    "tests": [
+      "tests.test_hub_project.ProjectWorkerTests.test_shutdown_wait_failure_keeps_live_handles_and_model_owned"
+    ]
+  },
+  {
+    "id": "hub-project-http-00",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "status==200",
+    "new": "status>=200",
+    "label": "Only successful HTTP status may provide a project snapshot",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_http_error_rate_limit_and_header_failure_never_publish"
+    ]
+  },
+  {
+    "id": "hub-project-http-01",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (!WinHttpReadData(request,chunk,sizeof(chunk),&read)) break;",
+    "new": "if (!WinHttpReadData(request,chunk,sizeof(chunk),&read)) { ok=TRUE; break; }",
+    "label": "Read failure is not clean EOF or partial success",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_partial_error_over_limit_and_empty_are_not_complete"
+    ]
+  },
+  {
+    "id": "hub-project-http-02",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (used+read>HP_MAX_BYTES) break;",
+    "new": "if (used+read>HP_MAX_BYTES) { ok=TRUE; break; }",
+    "label": "An oversized body cannot be accepted as a valid prefix",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_partial_error_over_limit_and_empty_are_not_complete"
+    ]
+  },
+  {
+    "id": "hub-project-http-03",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "WaitForSingleObject(g_hpStop,0)!=WAIT_TIMEOUT",
+    "new": "WaitForSingleObject(g_hpStop,0)==WAIT_FAILED",
+    "label": "A signalled stop interrupts transport before publication",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_stop_deadline_and_redirect_policy_fail_closed"
+    ]
+  },
+  {
+    "id": "hub-project-http-04",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "GetTickCount64()-started>15000",
+    "new": "GetTickCount64()-started>30000",
+    "label": "The cooperative body deadline cannot silently double",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_stop_deadline_and_redirect_policy_fail_closed"
+    ]
+  },
+  {
+    "id": "hub-project-http-05",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (policy && WinHttpSendRequest",
+    "new": "if ((1 || policy) && WinHttpSendRequest",
+    "label": "Failure to disable redirects is a refused request",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_stop_deadline_and_redirect_policy_fail_closed"
+    ]
+  },
+  {
+    "id": "hub-project-http-06",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (!WinHttpSetTimeouts(session,3000,3000,3000,5000))",
+    "new": "if (0 && !WinHttpSetTimeouts(session,3000,3000,3000,5000))",
+    "label": "Failure to apply bounded WinHTTP timeouts closes the session",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_open_connect_request_send_and_receive_failures_release_owners"
+    ]
+  },
+  {
+    "id": "hub-project-http-07",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (connection) WinHttpCloseHandle(connection);",
+    "new": "if (0 && connection) WinHttpCloseHandle(connection);",
+    "label": "Transport releases the connection handle after a complete body",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_complete_split_and_exact_limit_bodies"
+    ]
+  },
+  {
+    "id": "hub-project-http-08",
+    "file": "project-hub/src/parts/project_feed.c",
+    "old": "if (!ok || !used) { free(bytes); return NULL; }",
+    "new": "if ((!ok && !used) || !used) { free(bytes); return NULL; }",
+    "label": "Only complete nonempty responses escape transport",
+    "tests": [
+      "tests.test_hub_project.ProjectTransportTests.test_partial_error_over_limit_and_empty_are_not_complete"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-00",
+    "file": "tools/hub_project_feed.py",
+    "old": "set(value) != set(required.split())",
+    "new": "not set(required.split()) <= set(value)",
+    "label": "Unknown authoring keys are rejected rather than exported",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_checked_in_transport_is_exact_and_schema_is_closed"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-01",
+    "file": "tools/hub_project_feed.py",
+    "old": "data[\"schema\"] != 1",
+    "new": "data[\"schema\"] not in (1, 2)",
+    "label": "Publisher emits only the supported public schema",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_checked_in_transport_is_exact_and_schema_is_closed"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-02",
+    "file": "tools/hub_project_feed.py",
+    "old": "if not STABLE_IDS <= task_ids:",
+    "new": "if False and not STABLE_IDS <= task_ids:",
+    "label": "All twenty retained IDs remain mandatory",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_retained_ids_unknown_percent_and_no_false_completion"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-03",
+    "file": "tools/hub_project_feed.py",
+    "old": "t[\"state\"] == \"done\" and t[\"percent\"] != 100",
+    "new": "False and t[\"state\"] == \"done\" and t[\"percent\"] != 100",
+    "label": "Publisher cannot call an unknown-effort task complete",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_retained_ids_unknown_percent_and_no_false_completion"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-04",
+    "file": "tools/hub_project_feed.py",
+    "old": "type(value) is not int",
+    "new": "not isinstance(value, int)",
+    "label": "Booleans are not numeric project progress",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_retained_ids_unknown_percent_and_no_false_completion"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-05",
+    "file": "tools/hub_project_feed.py",
+    "old": "type(r[\"percent\"]) is not int or r[\"percent\"] != STAGES[r[\"stage\"]]",
+    "new": "type(r[\"percent\"]) is not int or False",
+    "label": "Authoring request percent matches its documented milestone",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_retained_ids_unknown_percent_and_no_false_completion"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-06",
+    "file": "tools/hub_project_feed.py",
+    "old": "if re.search(r\"(?i)",
+    "new": "if False and re.search(r\"(?i)",
+    "label": "Obvious paths and credential forms are refused before publication",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_privacy_lint_rejects_obvious_paths_tokens_and_hidden_controls"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-07",
+    "file": "tools/hub_project_feed.py",
+    "old": "if any(ord(c) < 32",
+    "new": "if False and any(ord(c) < 32",
+    "label": "Publisher rejects hidden/control characters in public summaries",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_privacy_lint_rejects_obvious_paths_tokens_and_hidden_controls"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-08",
+    "file": "tools/hub_project_feed.py",
+    "old": "if updated > published:",
+    "new": "if False and updated > published:",
+    "label": "Request update cannot be newer than the public snapshot",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_publisher_rejects_invalid_enums_times_capacities_and_duplicate_ids"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-09",
+    "file": "tools/hub_project_feed.py",
+    "old": "if t[\"id\"] in task_ids or t[\"state\"] not in TASK_STATES:",
+    "new": "if False and t[\"id\"] in task_ids or t[\"state\"] not in TASK_STATES:",
+    "label": "Duplicate task IDs fail authoring validation",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_publisher_rejects_invalid_enums_times_capacities_and_duplicate_ids"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-10",
+    "file": "tools/hub_project_feed.py",
+    "old": "if release[\"id\"] in release_ids:",
+    "new": "if False and release[\"id\"] in release_ids:",
+    "label": "Duplicate release IDs fail authoring validation",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_publisher_rejects_invalid_enums_times_capacities_and_duplicate_ids"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-11",
+    "file": "tools/hub_project_feed.py",
+    "old": "if bool(args.request_id) != bool(args.title):",
+    "new": "if False and bool(args.request_id) != bool(args.title):",
+    "label": "New request ID and title are an atomic authoring pair",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_checkpoint_pair_reuse_check_only_and_invalid_source_never_write"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-12",
+    "file": "tools/hub_project_feed.py",
+    "old": "if args.request_id == data[\"request\"][\"id\"]:",
+    "new": "if False and args.request_id == data[\"request\"][\"id\"]:",
+    "label": "A new owner message cannot reuse the current request identity",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_checkpoint_pair_reuse_check_only_and_invalid_source_never_write"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-13",
+    "file": "tools/hub_project_feed.py",
+    "old": "if timestamp(args.at) < timestamp(data[\"published\"]):",
+    "new": "if False and timestamp(args.at) < timestamp(data[\"published\"]):",
+    "label": "Checkpoint helper refuses backdating",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_new_message_gets_a_new_public_id_and_backdates_are_refused"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-14",
+    "file": "tools/hub_project_feed.py",
+    "old": "data[\"revision\"] += 1",
+    "new": "data[\"revision\"] += 0",
+    "label": "Every edited checkpoint gets a fresh revision",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_checkpoint_helper_requires_explicit_time_and_never_autopublishes"
+    ]
+  },
+  {
+    "id": "hub-project-publisher-15",
+    "file": "tools/hub_project_feed.py",
+    "old": "if not TRANSPORT.exists() or TRANSPORT.read_bytes() != compiled:",
+    "new": "if not TRANSPORT.exists():",
+    "label": "Check-only catches stale transport without overwriting it",
+    "tests": [
+      "tests.test_hub_project.ProjectPublisherTests.test_checkpoint_pair_reuse_check_only_and_invalid_source_never_write"
+    ]
+  },
+  {
+    "id": "hub-project-ui-00",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "    /* Disk first; failures never masquerade as persisted edits. */\n",
+    "new": "    g_hpLocal=*candidate;\n    /* Disk first; failures never masquerade as persisted edits. */\n",
+    "label": "Local edits must be saved successfully before in-memory publication",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_local_edits_persist_only_after_success_and_requests_are_copy_only"
+    ]
+  },
+  {
+    "id": "hub-project-ui-01",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "HpRemoveDraft(&candidate,selectedId)",
+    "new": "HpRemoveDraft(&candidate,task->id)",
+    "label": "Modal deletion retains stable selection rather than a potentially freed task pointer",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_local_edits_persist_only_after_success_and_requests_are_copy_only"
+    ]
+  },
+  {
+    "id": "hub-project-ui-02",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "SetClipboardData(CF_UNICODETEXT,memory)",
+    "new": "SetClipboardData(CF_TEXT,memory)",
+    "label": "Manual Copy request remains Unicode clipboard text only",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_local_edits_persist_only_after_success_and_requests_are_copy_only"
+    ]
+  },
+  {
+    "id": "hub-project-ui-03",
+    "file": "project-hub/src/parts/project_strip.c",
+    "old": "request.percent/100",
+    "new": "request.percent/99",
+    "label": "Strip progress width follows only the published percentage",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_strip_is_fixed_above_cards_and_details_stay_out_of_main_view"
+    ]
+  },
+  {
+    "id": "hub-project-ui-04",
+    "file": "project-hub/src/parts/branch_picker_entry.c",
+    "old": "case WM_HUB_PROJECT:\n        HubProjectWindowRefresh();",
+    "new": "case WM_HUB_PROJECT:\n        /* stale detail refresh */",
+    "label": "A new accepted feed refreshes the open owned project view",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_branch_generation_atomic_publication_and_lifetime_are_checked"
+    ]
+  },
+  {
+    "id": "hub-project-native-00",
+    "file": "tools/test_hub_project_windows.py",
+    "old": "executed.returncode == 0 and SENTINEL in executed.stdout.splitlines()",
+    "new": "executed.returncode == 0",
+    "label": "Native pass requires the fixture completion sentinel",
+    "tests": [
+      "tests.test_hub_project.ProjectNativeRunnerTests.test_compile_only_and_missing_native_sentinel_are_not_native_passes"
+    ]
+  },
+  {
+    "id": "hub-project-native-01",
+    "file": "tools/test_hub_project_windows.py",
+    "old": "executed.returncode == 0 and SENTINEL in executed.stdout.splitlines()",
+    "new": "SENTINEL in executed.stdout.splitlines()",
+    "label": "A nonzero fixture cannot pass by printing the sentinel",
+    "tests": [
+      "tests.test_hub_project.ProjectNativeRunnerTests.test_compile_errors_timeout_and_nonzero_fixture_cannot_claim_execution"
+    ]
+  },
+  {
+    "id": "hub-project-native-02",
+    "file": "tools/test_hub_project_windows.py",
+    "old": "result[\"compiled\"] = status == 0",
+    "new": "result[\"compiled\"] = True",
+    "label": "Compiler errors are never reported as compiled",
+    "tests": [
+      "tests.test_hub_project.ProjectNativeRunnerTests.test_compile_errors_timeout_and_nonzero_fixture_cannot_claim_execution"
+    ]
+  },
+  {
+    "id": "hub-project-native-03",
+    "file": "tools/test_hub_project_windows.py",
+    "old": "result[\"native_windows\"] = passed; result[\"scenarios\"] = 20 if passed else 0",
+    "new": "result[\"native_windows\"] = True; result[\"scenarios\"] = 20 if passed else 0",
+    "label": "Failed execution keeps native evidence false",
+    "tests": [
+      "tests.test_hub_project.ProjectNativeRunnerTests.test_compile_only_and_missing_native_sentinel_are_not_native_passes"
+    ]
+  },
+  {
+    "id": "hub-project-native-04",
+    "file": "tools/test_hub_project_windows.py",
+    "old": "if not status and not args.compile_only:",
+    "new": "if not status:",
+    "label": "Compile-only must not execute a Windows fixture",
+    "tests": [
+      "tests.test_hub_project.ProjectNativeRunnerTests.test_compile_only_and_missing_native_sentinel_are_not_native_passes"
+    ]
+  },
+  {
+    "id": "hub-project-native-05",
+    "file": ".github/workflows/ci.yml",
+    "old": "python tools/test_hub_project_windows.py --output $projectOutput",
+    "new": "python tools/test_hub_project_windows.py --compile-only --output $projectOutput",
+    "label": "Windows CI must run the isolated project fixture, not just cross-compile it",
+    "tests": [
+      "tests.test_hub_project.ProjectNativeRunnerTests.test_success_requires_exit_and_sentinel_and_ci_invokes_real_sdk_fixture"
+    ]
   }
 ]

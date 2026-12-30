@@ -1,6 +1,17 @@
 # Owner status and verification reference — 20 retained IDs
 
-## Latest priority: DNS Pilot runtime (APP-01)
+## Latest priority: Hub project visibility
+
+Hub2.8.83 software gates pass; delivery follows the branch marker. Owner selected
+public checkpoints and suite-wide Updates; local order/pins/drafts are editable,
+not public approval/priority/completion. Copy request requires pasting into Arena;
+no automatic remote prompt or hosted Notes retry. New views preserve all20 IDs,
+last/next details, accepted history and remaining verification. Native Windows
+visual/keyboard/DPI/offline/upgrade acceptance is distinct from model tests and
+cross-compilation. [Contract](../../docs/HUB-PROJECT-VISIBILITY.md).
+After this request resume the retained queue below; neural experiments last.
+
+## Prior priority: DNS Pilot runtime (APP-01)
 
 The intermittent unfinished-test / Auto selection / interval report is current.
 Hub2.8.82 contains the software-verified repair; branch delivery is governed by

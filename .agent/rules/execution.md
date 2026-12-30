@@ -47,6 +47,13 @@ Long narrative belongs in Drive, with short offline build/safety facts in Git.
   Drive fallback: `agent-notes/README.md`; check between batches and at finish.
   Docs Saved is not Read; acknowledge only entries actually read.
 
+## Public Hub checkpoints
+
+Owner approved sanitized public project metadata, not live Arena telemetry.
+Maintain a new request ID/title at each owner message and publish coarse stages
+only at genuine milestones (including waiting/blocked). Use the feed helper and
+metadata-only exception in `rules/release.md`; never expose private reasoning.
+
 ## Owner preferences
 
 Ask before a genuinely new product behavior; solve technical root causes rather

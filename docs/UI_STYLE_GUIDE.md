@@ -81,3 +81,42 @@ retain their existing analytic builders. Keep Undahang's two-stroke silhouette
 distinct from Unlayered Infill's three ribbons, preserve the transparent outer
 margin, and keep the shared native header emblem engine unchanged. The family
 preview grows with the icon list so new entries are not clipped off the sheet.
+
+---
+
+## 4. Hub project visibility
+
+The **Current request** strip sits full-width above General apps and stays fixed
+while cards scroll. Retain the original five top controls and canonical
+Tri-Spoke engine. Rounded 14px slate surfaces, 9px buttons, readable Title Case,
+quiet secondary timestamps and restrained sky progress match the suite. The
+strip shows only request/stage/approximate checkpoint/time; last/next actions
+belong inside the detail view, not on the main screen. No timer-driven progress.
+
+**Updates** uses a date/version list on the left and an independently scrollable
+right pane: mint **Added**, sky **Changed**, amber **Fixed**, with corresponding
+counts in the selected row. Selected rows are smoothly rounded; planned and
+source-only entries must never look like verified released/installed software.
+App filtering changes both counts and visible change groups. Curated partial
+history is labelled honestly, not represented as every historical release.
+
+**Project plan** groups stable IDs by the maintained category order, then local
+order, with local pins above groups. Search/status/category filters and native
+list/edit/combo controls support keyboard navigation; status is always expressed
+in words as well as colour. Each selected item exposes stage, last action and
+next action in a separate scrollable pane. Accepted current use, software done,
+awaiting native/owner verification and parked/deferred work remain distinct.
+Local changes have an explicit local-only label and checked-save feedback.
+
+Views resize down to 820x560 logical outer pixels. Wrap detail paragraphs; keep
+search, controls, footer, selected-row focus and independent scroll ownership
+inside client bounds. Main Hub access: Updates / Project plan strip buttons,
+F6 for Current request, Ctrl+U / Ctrl+P, and the existing utility menu. Inside
+Project plan, Tab and arrows navigate native controls; Ctrl+Up/Down on the list
+reorders within a category/pin group, Ctrl+C copies a request, Esc closes the
+owned view. No automatic popup, foreground theft on feed refresh or remote send.
+
+Freshness and offline/invalid/old-feed labels are independent of progress. Poll
+success is not a new work checkpoint. No ETA, internal reasoning, automatic
+Arena telemetry or remote prompt-start claim. Full data/workflow contract:
+[`HUB-PROJECT-VISIBILITY.md`](HUB-PROJECT-VISIBILITY.md).

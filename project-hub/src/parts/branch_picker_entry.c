@@ -170,6 +170,7 @@ static void SetActiveBranch(HWND hwnd, const wchar_t *branch) {
        re-enables automatic following in Settings. */
     SaveBranchCfg(branch);
     SaveFollowLatestTestBranch(FALSE);
+    HubProjectRefresh();
     {
         wchar_t msg[160];
         _snwprintf(msg, 159, L"Download branch set to '%s' - refreshing update checks.", branch);
@@ -219,6 +220,10 @@ static void ShowBranchMenu(HWND hwnd) {
 
 static void HandleActionCommand(HWND hwnd, int id) {
     wchar_t p[MAX_PATH];
+    if (id == ID_PROJECT_UPDATES || id == ID_PROJECT_PLAN || id == ID_PROJECT_REQUEST) {
+        HubProjectOpen(hwnd, id == ID_PROJECT_UPDATES ? 0 : id == ID_PROJECT_PLAN ? 1 : 2);
+        return;
+    }
     /* dynamic branch-menu entries carry an index into the fetched list */
     if (id >= ID_MENU_BRANCH_BASE && id < ID_MENU_BRANCH_CUSTOM) {
         int idx = id - ID_MENU_BRANCH_BASE;
@@ -236,6 +241,7 @@ static void HandleActionCommand(HWND hwnd, int id) {
     if (HandleOrcaPluginCommand(hwnd, id)) return;
     switch (id) {
     case ID_BTN_REFRESH_ALL:
+        HubProjectRefresh();
         RefreshProjectStatuses();
         EnqueueTask(TASK_CHECK_REMOTE);
         break;
@@ -482,6 +488,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         HubTrayInit();
         InitCardDefinitions();
         RefreshProjectStatuses();
+        HubProjectStart();
         SetTimer(hwnd, 1, 2000, NULL);
         SetTimer(hwnd, 2, 50, NULL);    /* emblem spin repaint */
         /* Agent Notes is user-opened only; startup refreshes suite status but
@@ -537,11 +544,15 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_KEYDOWN: {
+        if (wp == VK_F6 || ((GetKeyState(VK_CONTROL) & 0x8000) && (wp == 'U' || wp == 'P'))) {
+            HubProjectOpen(hwnd, wp == 'U' ? 0 : wp == 'P' ? 1 : 2);
+            return 0;
+        }
         int dpi = GetWinDpi(hwnd);
         RECT cli;
         GetClientRect(hwnd, &cli);
         ComputeLayout(hwnd);
-        int page = cli.bottom - HubHeaderHeight(cli.right, dpi) - S(42, dpi);
+        int page = cli.bottom - HubContentTop(cli.right, dpi) - S(42, dpi);
         if (wp == VK_NEXT) g_scrollY += page;
         else if (wp == VK_PRIOR) g_scrollY -= page;
         else if (wp == VK_END) g_scrollY = g_maxScrollY;
@@ -627,6 +638,11 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RefreshProjectStatuses();
         return 0;
 
+    case WM_HUB_PROJECT:
+        HubProjectWindowRefresh();
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+
     case WM_HUB_STATUS:
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
@@ -664,6 +680,8 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         /* Verify the shell still owns our icon, even when its restart
            broadcast was missed. Failed registration releases suite ownership
            for fallback icons; later polls recover without restarting apps. */
+        HubProjectPoll();
+        InvalidateRect(hwnd, &g_rcProjectStrip, FALSE);
         HubTrayEnsureLive();
         /* The agent app writes only an opaque active-wait token locally. The
            Hub owns the one notification-area icon and relays the generic
@@ -693,6 +711,8 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        InterlockedExchange(&g_hpClosing, 1);
+        if (g_hpStop) SetEvent(g_hpStop);
         HubCancelOpen();
         HubTrayRemove();
         ReleaseWayfinderEmblem();
@@ -832,6 +852,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+        if (HubProjectKey(&msg)) continue;
+        if (g_hpWindow && (msg.hwnd == g_hpWindow || IsChild(g_hpWindow, msg.hwnd)) &&
+            IsDialogMessageW(g_hpWindow, &msg)) continue;
         if (g_hvWindow && (msg.hwnd == g_hvWindow || IsChild(g_hvWindow, msg.hwnd)) &&
             IsDialogMessageW(g_hvWindow, &msg)) continue;
         TranslateMessage(&msg);
@@ -844,7 +867,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     CloseHandle(g_qSem);
     if (g_showEvent) CloseHandle(g_showEvent);
     if (g_hMutex) CloseHandle(g_hMutex);
-    DeleteCriticalSection(&g_cs);
+    if (HubProjectStop()) DeleteCriticalSection(&g_cs);
     CoUninitialize();
     return 0;
 }

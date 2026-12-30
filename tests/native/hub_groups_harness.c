@@ -374,8 +374,18 @@ static void layoutScenario(void) {
             g_topBtns[1].hidden=hidden; g_cards[3].btns[0].hidden=hidden;
             g_scrollY=0; ComputeLayout(g_hwnd);
             int header=HubHeaderHeight(width,dpi), foot=height-S(42,dpi);
+            int content=HubContentTop(width,dpi);
             CHECK(header==S(width<headerRequiredWidth() ? 124:76,dpi));
-            CHECK(g_groupRects[0].top==header+S(12,dpi) || !g_maxScrollY);
+            CHECK(g_groupRects[0].top==content+S(12,dpi) || !g_maxScrollY);
+            RECT fixedStrip=g_rcProjectStrip;
+            CHECK(fixedStrip.left==S(28,dpi) && fixedStrip.right==width-S(28,dpi));
+            CHECK(fixedStrip.top>header && fixedStrip.bottom<content);
+            CHECK(HitTestButtons((POINT){fixedStrip.left+S(14,dpi),fixedStrip.top+S(14,dpi)},header,foot)==ID_PROJECT_REQUEST);
+            for (int project=0;project<2;project++) {
+                RECT button=g_projectBtns[project].rc;
+                CHECK(button.left>fixedStrip.left && button.right<fixedStrip.right && button.top>fixedStrip.top && button.bottom<fixedStrip.bottom);
+                CHECK(HitTestButtons((POINT){button.left+1,button.top+1},header,foot)==g_projectBtns[project].id);
+            }
             CHECK(g_cards[8].rcCard.bottom<g_groupRects[1].top);
             CHECK(g_cards[3].rcCard.bottom<g_cards[7].rcCard.top && g_cards[7].rcCard.bottom<g_groupRects[2].top);
             CHECK(g_cards[2].rcCard.top>g_groupRects[2].bottom);
@@ -388,12 +398,13 @@ static void layoutScenario(void) {
             int seen[2]={0};
             for (int offset=0;offset<=g_maxScrollY+S(36,dpi);offset+=S(36,dpi)) {
                 g_scrollY=offset; ComputeLayout(g_hwnd);
+                CHECK(!memcmp(&fixedStrip,&g_rcProjectStrip,sizeof(fixedStrip)));
                 for (int plugin=0;plugin<2;plugin++) {
                     ProjectCard *card=&g_cards[plugin ? 7:3];
                     RECT r=card->btns[1].rc;
                     POINT point={r.left+1,r.top+1};
                     int hit=HitTestButtons(point,header,foot);
-                    if (point.y>header && point.y<foot-1) { CHECK(hit==card->btns[1].id); seen[plugin]=1; }
+                    if (point.y>content && point.y<foot-1) { CHECK(hit==card->btns[1].id); seen[plugin]=1; }
                     else if (point.y>header) CHECK(hit!=card->btns[1].id);
                     CHECK(card->btns[3].rc.right<=card->rcCard.right-S(16,dpi));
                 }

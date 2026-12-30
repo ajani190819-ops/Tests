@@ -16,11 +16,9 @@
    `.agent/rules/execution.md`, and one topic file selected from
    `.agent/INDEX.md` when it is needed. Locate symbols with `git grep`; read
    only the relevant code-map section if that is faster.
-4. Before editing code or repository documentation, consult the relevant
-   section of the Google Drive **Tests Project Guide** linked in
-   `.agent/DRIVE_GUIDE.md` using the `google_drive` connector. Read only the
-   relevant guide content, not the unrelated archive. Git remains canonical if
-   the guide and source disagree; correct the guide after verification.
+4. Before repo edits, consult the relevant Google Drive **Tests Project Guide**
+   section via `google_drive` and `.agent/DRIVE_GUIDE.md`, not its archive.
+   Git is canonical; correct Drive after verification.
 5. Make the smallest coherent change, add regression/mutation coverage when
    behavior changes, then run the one-shot verification commands before commit.
    For changes to product behavior, safety, release workflow, or repo guidance,
@@ -48,13 +46,10 @@ snapshot. Flag unrecovered requests rather than claiming the list is complete.
 - **Branch discipline:** Commit and push only to the active `arena/*-tests`
   branch. Small, verified logical commits; no force-push. Do not merge these
   releases to `main` unless the owner explicitly asks.
-- **Branch-based app delivery:** The active Arena branch is the normal publish
-  target. After the owner selects that same branch in Project Hub, the Hub reads
-  that branch's `.agent/RELEASED` marker and offers its released app updates.
-  Pushing unfinished branch-tip changes alone is not enough: first verify and
-  commit the implementation, then make the separate release-marker commit
-  pointing to that implementation SHA, and push both commits together. There is
-  no need to return to or merge `main` for the Hub to deliver a branch release.
+- **Branch-based app delivery:** Publish to the active Arena branch; Hub follows
+  the same selected branch's `.agent/RELEASED`. Verify/commit the implementation,
+  then in a separate commit point the marker to that SHA; push both together.
+  Unfinished tip work is not a release. No return to/merge into `main` is needed.
 - **Batch files:** Every `.bat` stays pure CRLF and `Orca-Plugins.bat` remains
   the sole root `.bat`; use byte I/O for edits.
 - **Bluetooth Guard:** Never disable Bluetooth service profiles. Preserve
@@ -69,11 +64,14 @@ snapshot. Flag unrecovered requests rather than claiming the list is complete.
 - **Orca plugins:** Use version/sync tools; retain two capabilities, top-level
   imports, no import-time disk I/O, idempotent rewrites, GPL attribution, and
   synchronized `nonplanar_core`.
-- **Updates:** Do not show current-app updates. Do not expose `Update Hub`
+- **Update offers:** Never offer already-current builds. Do not expose `Update Hub`
   unless verified newer. Close and prove apps stopped before replacing EXEs.
 - **Weather Radar:** Preserve exact-point ensemble odds as the rain headline;
   keep regional coverage clearly secondary, attribution/caches, worker-to-UI
   staging, and non-blocking paint.
+
+Public Hub checkpoints: follow `docs/HUB-PROJECT-VISIBILITY.md`; the approved
+metadata-only exception never moves app release authority or exposes private data.
 
 ## Before a commit
 
@@ -82,3 +80,5 @@ snapshot. Flag unrecovered requests rather than claiming the list is complete.
 For behavior changes also run `python3 tools/mutate.py`; regenerate the code
 map after mapped C/Python layout changes. `.agent/RELEASED` moves only in the
 second, release-marker commit after implementation verification.
+
+Metadata-only checkpoints use the focused exception above, not an EXE rebuild.

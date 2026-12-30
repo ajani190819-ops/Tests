@@ -57,3 +57,12 @@ step-by-step test output into Drive. Keep only the compact operational facts
 required for offline implementation in `.agent/`; move long historical and
 human-facing narrative into the Drive guide. If Drive and Git disagree, correct
 Drive to match Git.
+
+## Public Hub mirror
+
+Hub's reviewed public feed is a compact sanitized project/status mirror, not a
+Drive export or replacement for this full history. Keep the 20 IDs/approvals and
+pending/parked work aligned at completed milestones. Local pins/order/drafts do
+not write back to Drive, change shared approval or start Arena prompts. The
+owner-approved metadata-only checkpoint exception is specified in
+`docs/HUB-PROJECT-VISIBILITY.md`; app updates still follow RELEASED.

@@ -4,6 +4,30 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Updates, current request and project plan (2.8.83)
+
+The fixed strip above **General apps** shows the current published request,
+coarse milestone percentage and checkpoint age. Click it/F6 for steps and
+last/next actions. **Updates**/Ctrl+U opens the suite-wide date/version timeline
+with app filters and Added / Changed / Fixed groups. **Project plan**/Ctrl+P
+opens categorized search/status filters and click-through details, preserving
+accepted history and all 20 retained IDs plus their pending subitems.
+
+Local order, pins and editable drafts are saved only for this Windows user and
+selected branch. They do not change published priority, approval or completion.
+**Copy request** is a manual clipboard handoff to paste into Arena: no remote
+prompt, automatic submission or backend is introduced. The inert public feed
+has its own bounded worker and last-good fallback/cache, independent of binary
+update authority; `.agent/RELEASED` still controls all app installs/updates.
+Fresh polling is not fresh work. Old/offline/invalid/wrong-branch states are
+labelled without inventing progress. No startup/settings/security/input changes.
+
+Only Hub changes for this feature; matching Pilot/other companion payloads are
+unchanged. Installed visual/keyboard/DPI/online/upgrade acceptance remains open,
+separate from portable regressions or isolated Windows CI. [Contract and privacy
+workflow](../docs/HUB-PROJECT-VISIBILITY.md) · [Checks and acceptance
+boundaries](../.agent/runbooks/test-hub-project-visibility.md).
+
 ## Retryable companion tray reunification (2.8.81)
 
 Update the matching six companion apps as well as Hub through the normal

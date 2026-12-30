@@ -1,5 +1,26 @@
 # Project changelog
 
+## 2026-11-16 (Project Hub 2.8.83 - project visibility)
+
+* Adds a fixed rounded Current request strip above General apps, with explicit
+  published milestone progress, checkpoint time and click-through steps/last/next
+  details. No elapsed-time percentage or live/private Arena telemetry.
+* Adds suite-wide Updates with app filters, dates/versions and independent
+  scrolling Added / Changed / Fixed detail groups in mint, sky and amber.
+* Adds categorized searchable Project plan/status filters, retaining all20 IDs,
+  approvals and pending/paused/parked/deferred work. Local pins/order/drafts are
+  branch/user-scoped; editing cannot approve, complete or reprioritize the public
+  plan. Copy request is clipboard-only, not remote Arena prompt submission.
+* Uses a strict bounded public feed and independent branch-aware worker with
+  embedded/cache fallback, complete-body framing, monotonic acceptance, explicit
+  old/offline/invalid labels and checked local saves. Reviewed metadata-only
+  checkpoints do not move RELEASED or publish unfinished application code.
+* Preserves Soft Slate/Tri-Spoke, current app controls, settings/startup choices,
+  single-instance/reveal/tray and close/prove-stopped update safeguards. Only Hub
+  changes; other app payloads are unchanged. Installed/native/physical acceptance
+  remains distinct. [Design](docs/HUB-PROJECT-VISIBILITY.md) and
+  [verification](.agent/runbooks/test-hub-project-visibility.md).
+
 ## 2026-11-16 (Prism Lighting - ASUS receiver; physical M4 acceptance open)
 
 * Preserves all eight bits of ASUS 0x5A action IDs. High-bit events such as the

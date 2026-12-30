@@ -129,6 +129,9 @@ jobs:
           $vaultOutput = Join-Path $env:RUNNER_TEMP "HubVault-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_hub_vault_windows.py --output $vaultOutput
           if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Hub vault" $vaultOutput; throw "Hub vault isolated file/INI/DPAPI fixture failed; not a pass" }
+          $projectOutput = Join-Path $env:RUNNER_TEMP "HubProject-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_hub_project_windows.py --output $projectOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Hub project views" $projectOutput; throw "Hub project isolated UI/file fixture failed; not installed visual acceptance" }
           $pilotOutput = Join-Path $env:RUNNER_TEMP "ProtectedPilot-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_protected_pilot_windows.py --output $pilotOutput
           if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Protected Pilot" $pilotOutput; throw "Protected Pilot isolated policy adapters failed; not an installed acceptance pass" }
@@ -165,6 +168,10 @@ jobs:
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/vault-windows.json
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/hub-project-windows.json
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
             ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-pilot-windows.json
             ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log

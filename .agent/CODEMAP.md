@@ -6,11 +6,11 @@
 
 ## project-hub/src/project_hub.c
 
-- L345  f GetWinDpi
-- L360  f S
-- L362  f ApplyModernWindowFrame
-- L381  f RebuildFontsAndIcons
-- globals: g_hInst (L250), g_hwnd (L251), g_fontHero (L252), g_fontSub (L253), g_fontTitle (L254), g_fontBody (L255), g_fontBtn (L256), g_fontBadge (L257), g_appIcon (L258), g_hdrEmblem (L259), g_cardIcons (L260), g_showEvent (L261), g_hMutex (L262), g_trayHostEvent (L263), g_hubNid (L264), g_hubTrayVisible (L265), g_hubQuitting (L266), g_hubSeenAgentWait (L267), g_hubSeenRainAlert (L268), g_cs (L269), g_topBtns (L271), g_rcEmblem (L278), g_cards (L280), g_cardCount (L281), g_dynIdx (L282), g_hoverId (L283), g_scrollY (L284), g_maxScrollY (L285), g_exePath (L287), g_exeDir (L288), g_localApp (L289), g_probeRef (L293), g_roamApp (L294), g_suiteDir (L295), g_hubCfgDir (L296), g_btgDir (L297), g_btgExtraExe (L298), g_kblDir (L299), g_dnsDir (L300), g_notesDir (L301), g_audioSwitcherDir (L302), g_modsDir (L303), g_orcaBatDir (L304), g_suiteHubExe (L312), g_mirrorDirs (L313), g_mirrorCount (L314), g_activeBranch (L317), g_branchMenuNames (L318), g_branchMenuN (L319), g_branchPromptOut (L320), g_autoBranchLastCheck (L323), g_autoBranchRetryDelay (L324), g_remHubVer (L325), g_remWaveVer (L326), g_remInfillVer (L327), g_remHudName (L328), g_remHudPath (L329), g_remHudSize (L330), g_statusMsg (L331), g_progressVal (L332), g_hubUpdAvail (L333), g_taskQueue (L336), g_qHead (L337), g_qTail (L338), g_qSem (L339), g_running (L340)
+- L348  f GetWinDpi
+- L363  f S
+- L365  f ApplyModernWindowFrame
+- L384  f RebuildFontsAndIcons
+- globals: g_hInst (L253), g_hwnd (L254), g_fontHero (L255), g_fontSub (L256), g_fontTitle (L257), g_fontBody (L258), g_fontBtn (L259), g_fontBadge (L260), g_appIcon (L261), g_hdrEmblem (L262), g_cardIcons (L263), g_showEvent (L264), g_hMutex (L265), g_trayHostEvent (L266), g_hubNid (L267), g_hubTrayVisible (L268), g_hubQuitting (L269), g_hubSeenAgentWait (L270), g_hubSeenRainAlert (L271), g_cs (L272), g_topBtns (L274), g_rcEmblem (L281), g_cards (L283), g_cardCount (L284), g_dynIdx (L285), g_hoverId (L286), g_scrollY (L287), g_maxScrollY (L288), g_exePath (L290), g_exeDir (L291), g_localApp (L292), g_probeRef (L296), g_roamApp (L297), g_suiteDir (L298), g_hubCfgDir (L299), g_btgDir (L300), g_btgExtraExe (L301), g_kblDir (L302), g_dnsDir (L303), g_notesDir (L304), g_audioSwitcherDir (L305), g_modsDir (L306), g_orcaBatDir (L307), g_suiteHubExe (L315), g_mirrorDirs (L316), g_mirrorCount (L317), g_activeBranch (L320), g_branchMenuNames (L321), g_branchMenuN (L322), g_branchPromptOut (L323), g_autoBranchLastCheck (L326), g_autoBranchRetryDelay (L327), g_remHubVer (L328), g_remWaveVer (L329), g_remInfillVer (L330), g_remHudName (L331), g_remHudPath (L332), g_remHudSize (L333), g_statusMsg (L334), g_progressVal (L335), g_hubUpdAvail (L336), g_taskQueue (L339), g_qHead (L340), g_qTail (L341), g_qSem (L342), g_running (L343)
 
 ## project-hub/src/parts/app_activation.c
 
@@ -34,9 +34,9 @@
 - L93  f PromptTextInput
 - L157  f PromptBranchName
 - L162  f SetActiveBranch
-- L184  f ShowBranchMenu
-- L220  f HandleActionCommand
-- L708  f ApplyStagedHubUpdate  — The staged Hub EXE is a short-lived updater, not the interactive app.
+- L185  f ShowBranchMenu
+- L221  f HandleActionCommand
+- L728  f ApplyStagedHubUpdate  — The staged Hub EXE is a short-lived updater, not the interactive app.
 
 ## project-hub/src/parts/builtin_card_text.c
 
@@ -144,6 +144,65 @@
 - L235  f RemoveOrcaPlugin
 - L269  f HandleOrcaPluginCommand
 - globals: g_orcaPlugins (L9)
+
+## project-hub/src/parts/project_feed.c
+
+- L19  f HpNow
+- L24  f HpWide
+- L27  f HpNarrow
+- L30  f HpWinPath
+- L41  f HpWinRead
+- L55  f HpNotify
+- L58  f HpPublish
+- L73  f HpParsePublish
+- L79  f HpFeedPath
+- L95  f HpFetch
+- L168  f HubProjectPoll
+- L183  f HubProjectRefresh
+- L184  f HubProjectStart
+- L195  f HubProjectStop
+- L206  f HpLocalLoad
+- L219  f HpLocalSave
+- globals: g_hpFeed (L7), g_hpBranch (L8), g_hpGeneration (L9), g_hpOnline (L10), g_hpSource (L11), g_hpNotice (L12), g_hpThread (L13), g_hpClosing (L14), g_hpWindow (L15)
+
+## project-hub/src/parts/project_strip.c
+
+- L2  f HpStateLabel  — Shared snapshot labels; the main view deliberately hides last/next details.
+- L15  f HpStageLabel
+- L25  f HpStateColor
+- L31  f HpTimeLabel
+- L40  f HpW
+- L45  f HpBranchMatchesLocked
+- L49  f HpSnapshot
+- L59  f PaintProjectStrip
+
+## project-hub/src/parts/project_window.c
+
+- L35  f PromptTextInput
+- L38  f HpViewTask
+- L43  f HpSelectedRow
+- L47  f HpSelectedTask
+- L50  f HpDraftSelected
+- L51  f HpWindowFonts
+- L63  f HpLayout
+- L88  f HpSourceLabel
+- L101  f HpBuildCategories
+- L121  f HpUpdateButtons
+- L132  f HpReleaseVisible
+- L143  f HpBuildRows
+- L190  f HubProjectWindowRefresh
+- L217  f HpSetPage
+- L225  f HpDetailText
+- L231  f HpDetailUtf8
+- L234  f HpDetailPaint
+- L328  f HpDrawButton
+- L345  f HpDrawList
+- L391  f HpCommitLocal
+- L413  f HpCopyRequest
+- L433  f HpEditLocal
+- L526  f HubProjectKey
+- L535  f HubProjectOpen
+- globals: g_hpSearch (L21), g_hpButtons (L22), g_hpButtonIds (L23), g_hpButtonLabels (L24), g_hpFont (L25), g_hpBrush (L26), g_hpView (L27), g_hpLocal (L28), g_hpLocalWritable (L29), g_hpPage (L30), g_hpRows (L31), g_hpDraftTasks (L32), g_hpCategories (L33), g_hpLocalNotice (L34)
 
 ## project-hub/src/parts/protected_pilot.c
 
@@ -271,14 +330,15 @@
 - L18  f FillCanvasRect
 - L31  f SmoothRoundRect
 - L89  f DrawActionBtn
-- L121  f HubCardIcon
-- L129  f HubHeaderHeight
-- L143  f ComputeLayout
-- L216  f HitTestButtons
-- L236  f PaintEmblemBlit
-- L261  f PaintHubWindow
-- L538  f ShowUtilityMenu
-- globals: g_groupRects (L113), g_groupTitles (L114), g_frameCache (L258), g_fcW (L259)
+- L126  f HubCardIcon
+- L134  f HubHeaderHeight
+- L148  f HubContentTop
+- L152  f ComputeLayout
+- L234  f HitTestButtons
+- L261  f PaintEmblemBlit
+- L286  f PaintHubWindow
+- L566  f ShowUtilityMenu
+- globals: g_groupRects (L113), g_rcProjectStrip (L114), g_projectBtns (L115), g_groupTitles (L119), g_frameCache (L283), g_fcW (L284)
 
 ## project-hub/src/parts/vault_local.c
 
@@ -1365,11 +1425,11 @@
 
 ## tools/build_windows.py
 
-- L75  f zig_version
-- L80  f target_key
-- L101  f ensure_zig_python
-- L117  f build_target
-- L153  f main
+- L78  f zig_version
+- L83  f target_key
+- L104  f ensure_zig_python
+- L120  f build_target
+- L156  f main
 
 ## tools/bump_version.py
 
@@ -1380,13 +1440,13 @@
 
 ## tools/check_all.py
 
-- L46  f have_deps
-- L54  f wave_gcode_merkle_key
-- L76  f load_cache
-- L83  f save_cache
-- L91  f make_nodeps
-- L101  f exec_task
-- L127  f main
+- L47  f have_deps
+- L55  f wave_gcode_merkle_key
+- L77  f load_cache
+- L84  f save_cache
+- L92  f make_nodeps
+- L102  f exec_task
+- L128  f main
 
 ## tools/check_context_budget.py
 
@@ -1421,6 +1481,17 @@
 - L599  f export_suite_icons_preview
 - L658  f main
 - L691  f export_spin_loops
+
+## tools/hub_project_feed.py
+
+- L34  f keys
+- L39  f text
+- L51  f ident
+- L58  f number
+- L64  f timestamp
+- L72  f sequence
+- L78  f compile_feed
+- L149  f main
 
 ## tools/inspect_orca_export.py
 
@@ -1499,6 +1570,10 @@
 ## tools/test_dns_pilot_windows.py
 
 - L25  f main
+
+## tools/test_hub_project_windows.py
+
+- L22  f main
 
 ## tools/test_hub_vault_windows.py
 
@@ -1597,6 +1672,16 @@
 
 - L18  f DnsPilotRuntimeTests
 - L159  f DnsPilotWindowsRunnerTests
+
+## tests/test_hub_project.py
+
+- L25  f data_source
+- L29  f ProjectModelTests
+- L316  f ProjectPublisherTests
+- L413  f ProjectIntegrationTests
+- L488  f ProjectTransportTests
+- L530  f ProjectWorkerTests
+- L590  f ProjectNativeRunnerTests
 
 ## tests/test_hub_vault.py
 

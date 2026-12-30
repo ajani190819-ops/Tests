@@ -7,7 +7,37 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current release - DNS Pilot testing / Auto / interval (Hub 2.8.82)
+## Current owner request - Hub project visibility (2.8.83)
+
+Owner chose sanitized public checkpoints, a suite-wide Updates timeline with app
+filters, and simple local reordering/editing. The candidate adds the fixed
+current-request strip above General apps, date/version/category Updates view,
+and a categorized searchable project-plan mirror with click-through last/next
+actions. Local pins/order/drafts are branch-scoped and never edit published
+completion or priority. Copy request is explicit clipboard handoff; there is no
+supported remote Arena prompt-start mechanism, automatic send or new backend.
+The historical 20 IDs and approvals are retained; owner-good and physical/native
+acceptance remain separate. Missing-request reconciliation is still OPEN.
+
+The native app consumes only bounded inert metadata outside the app-release
+marker. Explicit checkpoints, cache/source/publication timestamps, branch and
+revision checks prevent fabricated progress, partial responses or a previous
+branch from appearing current. All app downloads/version probes still follow
+RELEASED. No Notes outage retry, sensor activation, security/startup/settings
+change or other-app rebuild is part of the feature. Design/protocol and test
+boundaries: [Hub project visibility](HUB-PROJECT-VISIBILITY.md).
+
+Software gates pass:47 focused methods,38 gated actual-C sanitizer replay
+processes,92 scoped and2532 full registered faults, with829 clean pre/post tests
+and544 independently restored frozen files. Windows views cross-compile only
+locally; native CI and installed acceptance remain separate. App delivery follows
+RELEASED; metadata-only request completion never changes it. After Hub resume the
+retained workers/PrintScreen -> supported mic direction -> LEDs/Bar/face ->
+Balance/Steady/manual backups -> independent Lighting Tray -> automatic slice
+preview -> future neural experiments queue. APP-05 remains separate; paused
+icons/renumbering, parked research and deferred optimization remain unchanged.
+
+## Prior release - DNS Pilot testing / Auto / interval (Hub 2.8.82)
 
 The latest owner request takes priority: Pilot sometimes does not finish testing
 and Auto selection / interval cannot be used. This is not a renewed UAC failure;

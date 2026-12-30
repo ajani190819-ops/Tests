@@ -66,6 +66,9 @@ TARGET_SHARED_SOURCES = {
                   ROOT / "project-hub" / "hub.ico"),
 }
 
+# The Hub-only offline project snapshot is data, not a child executable.
+TARGET_SHARED_SOURCES["hub"] += (ROOT / "project-hub" / "data" / "project-feed.tsv",)
+
 # All seven include the same host discovery/reconciliation code. AppReview
 # does not own a tray icon and must not rebuild for a tray-header-only edit.
 for _tray_consumer in ("hub", "btguard", "kbl", "dnspilot", "agentnotes", "audioswitcher", "weatherradar"):
