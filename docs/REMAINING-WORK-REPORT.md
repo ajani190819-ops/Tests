@@ -7,7 +7,31 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current owner request - Hub project visibility (2.8.83)
+## Current owner request - Hub priority and cleaner project views (2.8.84)
+
+The approved scope is one global local priority across category labels, with
+explicit pins in a separate top section, and cleanup of Project plan, Updates
+and Current request only. The implementation unifies arrows/keyboard/context
+menu and drag around insertion, preserving all other hidden/visible items'
+relative order. Drag grips, drop feedback, edge scrolling, stale/cancel handling,
+checked saves and stable selection remain branch/user-local. Secondary draft/
+reset actions move to More; main catalogue, settings and branding are unchanged.
+Copy request remains manual clipboard handoff, not remote submission.
+
+Local software gates pass:65 focused methods,68 gated actual-C sanitizer
+processes,53 scoped and2578 full registered faults,847 clean pre/post tests and
+545 independently restored files before final evidence/publication edits. All
+2532 prior IDs/order remain;2440 earlier definitions are unchanged,7 Hub
+boundaries adapted and46 new faults added. New/adapted detections are targeted
+assertions, not setup/test errors or fallback. The40-case real-control fixture
+cross-compiles locally, not native execution. Only Hub EXE changes; seven
+companions and main catalogue/settings/branding remain unchanged. Exact local
+and public/CI boundaries: [verification runbook](../.agent/runbooks/test-hub-project-visibility.md).
+Installed visual/DPI/accessibility/refresh/upgrade acceptance and APP-05 remain
+OPEN. The retained queue below, all20 IDs/history/approvals and missing-request
+reconciliation are not closed by this repair. No neural or input activation.
+
+## Previous request - Hub project visibility (2.8.83)
 
 Owner chose sanitized public checkpoints, a suite-wide Updates timeline with app
 filters, and simple local reordering/editing. The candidate adds the fixed

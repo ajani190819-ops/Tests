@@ -24717,57 +24717,57 @@
     "new": "return pinA-pinB;",
     "label": "Local pin sorts above unpinned items",
     "tests": [
-      "tests.test_hub_project.ProjectModelTests.test_local_pin_and_category_reorder_never_mutate_public_tasks"
+      "tests.test_hub_project.ProjectModelTests.test_global_priority_inserts_across_categories_without_mutating_public_tasks"
     ]
   },
   {
     "id": "hub-project-model-32",
     "file": "project-hub/src/parts/project_model.h",
-    "old": "if (a->categoryOrder!=b->categoryOrder) return a->categoryOrder<b->categoryOrder ? -1:1;",
-    "new": "if (0 && a->categoryOrder!=b->categoryOrder) return a->categoryOrder<b->categoryOrder ? -1:1;",
-    "label": "Maintained category priority comes before alphabetical category names",
+    "old": "    if (ar!=br) return ar<br ? -1:1;",
+    "new": "    if (a->categoryOrder!=b->categoryOrder) return a->categoryOrder<b->categoryOrder ? -1:1;\n    if (ar!=br) return ar<br ? -1:1;",
+    "label": "Global priority must not be regrouped by category",
     "tests": [
-      "tests.test_hub_project.ProjectModelTests.test_public_category_order_is_retained_before_future_experiments"
+      "tests.test_hub_project.ProjectModelTests.test_default_rank_and_id_ties_not_category_labels_determine_priority"
     ]
   },
   {
     "id": "hub-project-model-33",
     "file": "project-hub/src/parts/project_model.h",
-    "old": "if (!strcmp(a->id,b->id) || strcmp(a->category,b->category)) return 0;",
-    "new": "if (!strcmp(a->id,b->id)) return 0;",
-    "label": "Reordering never crosses published categories",
+    "old": "    int pin=HpPinned(ordered[from],p);",
+    "new": "    if (strcmp(ordered[from]->category,ordered[to]->category)) return 0;\n    int pin=HpPinned(ordered[from],p);",
+    "label": "Insertion is permitted across category labels",
     "tests": [
-      "tests.test_hub_project.ProjectModelTests.test_local_pin_and_category_reorder_never_mutate_public_tasks"
+      "tests.test_hub_project.ProjectModelTests.test_global_priority_inserts_across_categories_without_mutating_public_tasks"
     ]
   },
   {
     "id": "hub-project-model-34",
     "file": "project-hub/src/parts/project_model.h",
-    "old": "if ((ap ? ap->pinned:0)!=(bp ? bp->pinned:0)) return 0;",
-    "new": "if (0 && (ap ? ap->pinned:0)!=(bp ? bp->pinned:0)) return 0;",
+    "old": "if (pin!=HpPinned(ordered[to],p)) return 0;",
+    "new": "if (0 && pin!=HpPinned(ordered[to],p)) return 0;",
     "label": "Reordering never crosses pin groups",
     "tests": [
-      "tests.test_hub_project.ProjectModelTests.test_local_pin_and_category_reorder_never_mutate_public_tasks"
+      "tests.test_hub_project.ProjectModelTests.test_pins_are_separate_explicit_and_ordered_without_hidden_pin_changes"
     ]
   },
   {
     "id": "hub-project-model-35",
     "file": "project-hub/src/parts/project_model.h",
-    "old": "if (p->count + (!ap) + (!bp) > HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
-    "new": "if (0 && p->count + (!ap) + (!bp) > HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
-    "label": "A full preference table cannot partially mutate a refused reorder",
+    "old": "if (p->count+needed>HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
+    "new": "if (p->count+needed>HP_MAX_TASKS+HP_MAX_DRAFTS) { for (int i=0;i<p->count;i++) p->items[i].rank=i*100; return 0; }",
+    "label": "Capacity refusal must not normalize retained preferences in place",
     "tests": [
-      "tests.test_hub_project.ProjectModelTests.test_full_preference_table_and_equal_ranks_cannot_partially_reorder"
+      "tests.test_hub_project.ProjectModelTests.test_full_table_is_atomic_equal_ranks_are_repaired_and_noop_is_unsaved"
     ]
   },
   {
     "id": "hub-project-model-36",
     "file": "project-hub/src/parts/project_model.h",
-    "old": "ap->rank==bp->rank",
-    "new": "(0 && ap->rank==bp->rank)",
-    "label": "Equal-rank no-op is not reported as a successful move",
+    "old": "if (to==from) return 0;",
+    "new": "if (0 && to==from) return 0;",
+    "label": "A real insertion is required; no-op drags never save",
     "tests": [
-      "tests.test_hub_project.ProjectModelTests.test_full_preference_table_and_equal_ranks_cannot_partially_reorder"
+      "tests.test_hub_project.ProjectModelTests.test_full_table_is_atomic_equal_ranks_are_repaired_and_noop_is_unsaved"
     ]
   },
   {
@@ -25293,8 +25293,8 @@
   {
     "id": "hub-project-native-03",
     "file": "tools/test_hub_project_windows.py",
-    "old": "result[\"native_windows\"] = passed; result[\"scenarios\"] = 20 if passed else 0",
-    "new": "result[\"native_windows\"] = True; result[\"scenarios\"] = 20 if passed else 0",
+    "old": "result[\"native_windows\"] = passed; result[\"scenarios\"] = 40 if passed else 0",
+    "new": "result[\"native_windows\"] = True; result[\"scenarios\"] = 40 if passed else 0",
     "label": "Failed execution keeps native evidence false",
     "tests": [
       "tests.test_hub_project.ProjectNativeRunnerTests.test_compile_only_and_missing_native_sentinel_are_not_native_passes"
@@ -25318,6 +25318,466 @@
     "label": "Windows CI must run the isolated project fixture, not just cross-compile it",
     "tests": [
       "tests.test_hub_project.ProjectNativeRunnerTests.test_success_requires_exit_and_sentinel_and_ci_invokes_real_sdk_fixture"
+    ]
+  },
+  {
+    "id": "hub-priority-00",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (ar!=br) return ar<br ? -1:1;",
+    "new": "if (ar!=br) return ar>br ? -1:1;",
+    "label": "Ascending saved rank determines global priority",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_default_rank_and_id_ties_not_category_labels_determine_priority"
+    ]
+  },
+  {
+    "id": "hub-priority-01",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "return strcmp(a->id,b->id);",
+    "new": "return strcmp(b->id,a->id);",
+    "label": "Equal ranks have stable ascending ID ties",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_default_rank_and_id_ties_not_category_labels_determine_priority"
+    ]
+  },
+  {
+    "id": "hub-priority-02",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "count>HP_MAX_TASKS+HP_MAX_DRAFTS ||\n        p->count",
+    "new": "count>=HP_MAX_TASKS+HP_MAX_DRAFTS ||\n        p->count",
+    "label": "All 120 live items remain reorderable",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_maximum_live_items_remain_insertable_at_preference_capacity"
+    ]
+  },
+  {
+    "id": "hub-priority-03",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(after!=0 && after!=1)",
+    "new": "(after<0 || after>2)",
+    "label": "Insertion side is a closed before/after choice",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_noop_missing_or_invalid_insert_never_mutates_preferences"
+    ]
+  },
+  {
+    "id": "hub-priority-04",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (!strcmp(tasks[i]->id,tasks[j]->id)) return 0;",
+    "new": "if (0 && !strcmp(tasks[i]->id,tasks[j]->id)) return 0;",
+    "label": "Duplicate stable IDs cannot enter a reorder candidate",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_noop_missing_or_invalid_insert_never_mutates_preferences"
+    ]
+  },
+  {
+    "id": "hub-priority-05",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "    to+=after;",
+    "new": "    to+=!after;",
+    "label": "Before and after insertion halves are not inverted",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_filtered_anchor_insert_keeps_every_hidden_items_relative_order"
+    ]
+  },
+  {
+    "id": "hub-priority-06",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (p->count+needed>HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
+    "new": "if (p->count+needed>=HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;",
+    "label": "Existing full live preference tables still accept reorders",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_maximum_live_items_remain_insertable_at_preference_capacity"
+    ]
+  },
+  {
+    "id": "hub-priority-07",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "v->rank=rank++*100;",
+    "new": "v->rank=rank++*0;",
+    "label": "Normalization assigns distinct ranks instead of restoring ID order",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_insertion_matches_reference_for_mixed_categories_pins_and_equal_ranks"
+    ]
+  },
+  {
+    "id": "hub-priority-08",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "for (int i=0;i<count;i++) if (HpPinned(ordered[i],p)==pin) {",
+    "new": "for (int i=0;i<count;i++) if (HpPinned(ordered[i],p)!=pin) {",
+    "label": "Only the moved pin section is normalized",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_pins_are_separate_explicit_and_ordered_without_hidden_pin_changes"
+    ]
+  },
+  {
+    "id": "hub-priority-09",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "    *p=candidate; return 1;",
+    "new": "    (void)candidate; return 1;",
+    "label": "A successful insertion publishes the checked candidate",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_global_priority_inserts_across_categories_without_mutating_public_tasks"
+    ]
+  },
+  {
+    "id": "hub-priority-10",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "t->order=80000+(int)(strtoul(t->id+6,NULL,10)%20000);",
+    "new": "t->order=100+(int)(strtoul(t->id+6,NULL,10)%20000);",
+    "label": "New local drafts begin after canonical default priorities",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drafts_share_global_order_and_removal_keeps_surviving_order"
+    ]
+  },
+  {
+    "id": "hub-priority-11",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "d->dropRow=-1;",
+    "new": "d->dropRow=0;",
+    "label": "A cleared drag has no active drop row",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_context_is_bound_to_branch_revision_page_and_writable_state"
+    ]
+  },
+  {
+    "id": "hub-priority-12",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "!HpCopy(fresh.branch,sizeof(fresh.branch),branch)",
+    "new": "(!HpCopy(fresh.branch,sizeof(fresh.branch),branch) && !*branch)",
+    "label": "Overlong branch identities cannot arm a drag",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_context_is_bound_to_branch_revision_page_and_writable_state"
+    ]
+  },
+  {
+    "id": "hub-priority-13",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "page==1 && writable &&",
+    "new": "(page==0 || page==1 || page==2) && writable &&",
+    "label": "Only Project plan can retain an armed reorder",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_context_is_bound_to_branch_revision_page_and_writable_state"
+    ]
+  },
+  {
+    "id": "hub-priority-14",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "page==1 && writable &&",
+    "new": "page==1 && writable>=0 &&",
+    "label": "Read-only local state invalidates a pending drag",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_context_is_bound_to_branch_revision_page_and_writable_state"
+    ]
+  },
+  {
+    "id": "hub-priority-15",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "d->revision==revision &&",
+    "new": "(d->revision==revision || revision>0) &&",
+    "label": "New feed revisions invalidate the drag origin",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_context_is_bound_to_branch_revision_page_and_writable_state"
+    ]
+  },
+  {
+    "id": "hub-priority-16",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "!strcmp(d->branch,branch);",
+    "new": "(!strcmp(d->branch,branch) || *branch);",
+    "label": "Drag identity cannot transfer to another branch",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_context_is_bound_to_branch_revision_page_and_writable_state"
+    ]
+  },
+  {
+    "id": "hub-priority-17",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "return x>=width || y>=height;",
+    "new": "return x>width || y>height;",
+    "label": "Exact native drag thresholds activate movement",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry"
+    ]
+  },
+  {
+    "id": "hub-priority-18",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "return x>=width || y>=height;",
+    "new": "return x>=width && y>=height;",
+    "label": "Movement on either axis can activate dragging",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry"
+    ]
+  },
+  {
+    "id": "hub-priority-19",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "y>=height-margin ? 1:0;",
+    "new": "y>height-margin ? 1:0;",
+    "label": "The bottom edge threshold starts autoscrolling at its boundary",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry"
+    ]
+  },
+  {
+    "id": "hub-priority-20",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(int64_t)top+clipped/rowHeight",
+    "new": "(int64_t)0+clipped/rowHeight",
+    "label": "Drop hit testing includes the scrolled top index",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry"
+    ]
+  },
+  {
+    "id": "hub-priority-21",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "(int64_t)(clipped%rowHeight)*2>=rowHeight",
+    "new": "(int64_t)(clipped%rowHeight)*2>rowHeight",
+    "label": "A row midpoint selects the after half deterministically",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry"
+    ]
+  },
+  {
+    "id": "hub-priority-22",
+    "file": "project-hub/src/parts/project_model.h",
+    "old": "if (index>=count) { *after=1; return count-1; }",
+    "new": "if (index>=count) { *after=0; return count-1; }",
+    "label": "Blank space below the final row means after the final item",
+    "tests": [
+      "tests.test_hub_project.ProjectModelTests.test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry"
+    ]
+  },
+  {
+    "id": "hub-priority-23",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "return a && b && HpMoveCandidate(&candidate,a->id,b->id,direction>0) ? other:-1;",
+    "new": "return a && b && HpMoveCandidate(&candidate,a->id,b->id,direction<0) ? other:-1;",
+    "label": "Arrow eligibility uses the same insertion side as drag",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-24",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "for (int i=0;i<g_hpAllCount;i++) tasks[i]=HpViewTask(g_hpAllRows[i]);\n    return g_hpAllCount;",
+    "new": "for (int i=0;i<g_hpRowCount;i++) tasks[i]=HpViewTask(g_hpRows[i]);\n    return g_hpRowCount;",
+    "label": "Filtered moves include all hidden items, not only visible ranks",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-25",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "if (owned && GetCapture()==g_hpList) ReleaseCapture();",
+    "new": "if (owned && GetCapture()!=g_hpList) ReleaseCapture();",
+    "label": "Cancellation releases only this drag capture and never another owner",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_escape_capture_focus_cancel_and_destroy_never_apply"
+    ]
+  },
+  {
+    "id": "hub-priority-26",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "KillTimer(g_hpList,HP_DRAG_TIMER);",
+    "new": "if (g_hpDrag.active) KillTimer(g_hpList,HP_DRAG_TIMER);",
+    "label": "Cancellation stops the edge timer even after clearing the drag state",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_escape_capture_focus_cancel_and_destroy_never_apply"
+    ]
+  },
+  {
+    "id": "hub-priority-27",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "(!g_hpFeed || g_hpFeed->revision==g_hpDrag.revision);",
+    "new": "(!g_hpFeed || g_hpFeed->revision>=g_hpDrag.revision);",
+    "label": "A newer accepted feed cannot be reordered through a stale view",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_branch_revision_readonly_and_missing_source_cancel_stale_drags"
+    ]
+  },
+  {
+    "id": "hub-priority-28",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "return current && HpRowForId(g_hpDrag.source)>=0;",
+    "new": "return current && HpRowForId(g_hpDrag.source)>=-1;",
+    "label": "A hidden or removed drag source cancels instead of moving silently",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_branch_revision_readonly_and_missing_source_cancel_stale_drags"
+    ]
+  },
+  {
+    "id": "hub-priority-29",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "g_hpDrag.after=after;",
+    "new": "g_hpDrag.after=0;",
+    "label": "Mouse-up preserves the displayed drop side",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-30",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "g_hpDrag.dropRow>=0 && PtInRect(&client,point)",
+    "new": "g_hpDrag.dropRow>=0 && (PtInRect(&client,point) || point.x>=0)",
+    "label": "Releasing outside the list never applies a move",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_edge_autoscroll_drop_feedback_dpi_and_outside_release"
+    ]
+  },
+  {
+    "id": "hub-priority-31",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "LB_SETTOPINDEX,top+direction,0);",
+    "new": "LB_SETTOPINDEX,top-direction,0);",
+    "label": "Edge autoscroll moves in the pointer direction",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_edge_autoscroll_drop_feedback_dpi_and_outside_release"
+    ]
+  },
+  {
+    "id": "hub-priority-32",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "if (!g_hpDrag.active || !g_hpDrag.valid || g_hpDrag.dropRow<0",
+    "new": "if (!g_hpDrag.active || g_hpDrag.valid || g_hpDrag.dropRow<0",
+    "label": "A valid drop draws its clear insertion indicator",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_edge_autoscroll_drop_feedback_dpi_and_outside_release"
+    ]
+  },
+  {
+    "id": "hub-priority-33",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "if (active) HpDragTarget(point);",
+    "new": "if (active && point.x<0) HpDragTarget(point);",
+    "label": "Mouse-up rechecks the release position instead of using a stale hover",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_edge_autoscroll_drop_feedback_dpi_and_outside_release"
+    ]
+  },
+  {
+    "id": "hub-priority-34",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "HpCancelDrag();\n    if (changed) { HpCommitLocal(&candidate);",
+    "new": "HpCancelDrag();\n    if (changed || active) { HpCommitLocal(&candidate);",
+    "label": "A no-op or invalid drop does not save an unchanged overlay",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_normal_clicks_threshold_noops_and_blank_rows_do_not_save"
+    ]
+  },
+  {
+    "id": "hub-priority-35",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "HpCancelDrag();\n    if (changed) { HpCommitLocal(&candidate);",
+    "new": "if (changed) HpSourceLabel();\n    if (changed) { HpCommitLocal(&candidate);",
+    "label": "Mouse-up always clears drag capture, including no-op clicks",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_normal_clicks_threshold_noops_and_blank_rows_do_not_save"
+    ]
+  },
+  {
+    "id": "hub-priority-36",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "if (!(wp&MK_LBUTTON) || !HpDragContext())",
+    "new": "if ((wp&MK_LBUTTON) || !HpDragContext())",
+    "label": "Held left-button movement continues the armed interaction",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-37",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "SetCapture(hwnd); if (GetCapture()!=hwnd || !HpDragContext()) HpCancelDrag();",
+    "new": "SetCapture(hwnd); if (GetCapture()==hwnd || !HpDragContext()) HpCancelDrag();",
+    "label": "Only a failed capture cancels a newly armed drag",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-38",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "HpBuildRows(FALSE); HpRestoreRows(selected,top,TRUE);",
+    "new": "HpBuildRows(FALSE); HpRestoreRows(\"\",top,TRUE);",
+    "label": "Insertion keeps the moved stable ID selected",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-39",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "if (HpSelectedTask() && !strcmp(HpSelectedTask()->id,selected)) g_hpDetailScroll=scroll;",
+    "new": "if (HpSelectedTask() && strcmp(HpSelectedTask()->id,selected)) g_hpDetailScroll=scroll;",
+    "label": "A successful reorder preserves selected detail scroll",
+    "tests": [
+      "tests.test_hub_project.ProjectReorderTests.test_down_up_filtered_insertion_and_selected_id_match_arrows"
+    ]
+  },
+  {
+    "id": "hub-priority-40",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "EnableWindow(g_hpButtons[4],HpNeighbor(-1)>=0)",
+    "new": "EnableWindow(g_hpButtons[4],HpNeighbor(-1)>=-1)",
+    "label": "Move up is disabled at an ineligible section edge",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
+    ]
+  },
+  {
+    "id": "hub-priority-41",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "EnableWindow(g_hpButtons[5],HpNeighbor(1)>=0)",
+    "new": "EnableWindow(g_hpButtons[5],HpNeighbor(1)>=-1)",
+    "label": "Move down is disabled at an ineligible section edge",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
+    ]
+  },
+  {
+    "id": "hub-priority-42",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "case WM_DPICHANGED: { HpCancelDrag(); HpWindowFonts",
+    "new": "case WM_DPICHANGED: { HpWindowFonts",
+    "label": "DPI changes cancel drag geometry before changing fonts",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
+    ]
+  },
+  {
+    "id": "hub-priority-43",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "HpCancelDrag(); g_hpRebuilding=TRUE; g_hpPage=page;",
+    "new": "g_hpRebuilding=TRUE; g_hpPage=page;",
+    "label": "Page changes explicitly cancel a pending reorder",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
+    ]
+  },
+  {
+    "id": "hub-priority-44",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "for (int i=8;i<=10;i++) ShowWindow(g_hpButtons[i],SW_HIDE)",
+    "new": "for (int i=8;i<=10;i++) ShowWindow(g_hpButtons[i],SW_SHOW)",
+    "label": "Secondary draft/reset actions do not crowd the main project toolbar",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
+    ]
+  },
+  {
+    "id": "hub-priority-45",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "logicalW-(request ? 184:40)",
+    "new": "logicalW-40",
+    "label": "Current request footer leaves room for its Copy action",
+    "tests": [
+      "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
     ]
   }
 ]

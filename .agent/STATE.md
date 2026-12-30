@@ -2,9 +2,9 @@
 
 ## Next
 
-Hub2.8.83 verified; RELEASED controls app delivery.
-Public checkpoints/suite Updates/local edits approved; Copy request only,
-never remote Arena start/send. Current request: `project-hub/data/project-feed.json`.
+Hub2.8.84 priority/drag verified; RELEASED controls delivery.
+Global local priority/pins; 3-view cleanup. Copy only, never remote send.
+Current request: `project-hub/data/project-feed.json`.
 `docs/HUB-PROJECT-VISIBILITY.md`;20 IDs/history/reconciliation OPEN.
 After Hub: Guard/Prism PrintScreen next (protected workers first) -> supported mic direction/separate
 consent -> LEDs/Bar/face -> Balance/Steady/manual backups -> independent
@@ -61,7 +61,7 @@ APP-05 acceptance separate. No additional log request/owner-diagnosis gate.
 
 ## Safety / delivery
 
-- Hub2.8.83 delivery follows RELEASED. Keep instance/placement/tray/reveal/
+- Hub delivery follows RELEASED. Keep instance/placement/tray/reveal/
   settings/startup choices; prove stopped before EXE replacement.
 - Guard225/no-UAC != safe/false-positive/resolved. Never retry blocked launch,
   Allow/Restore, exclusions, security/policy bypass, evasion/repackaging or
@@ -71,5 +71,5 @@ APP-05 acceptance separate. No additional log request/owner-diagnosis gate.
 - Emblem: shared/win32/suite_emblem.c / SuiteEmblemDibPixel;30s/art/cache release.
 - Public Hub feed is inert, not telemetry/approval/app-update authority or
   private export. Release marker moves in a second commit.
-- Gates/runbook: `test-hub-project-visibility.md`;47tests/2532faults pass.
+- Gates/runbook: `test-hub-project-visibility.md`; current gates/evidence there.
   No raw-owner/source mirrors. HUD JDK25. Default context<=15,000; map on demand.

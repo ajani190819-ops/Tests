@@ -248,26 +248,96 @@ static inline HpPreference *HpPref(HpLocal *p, const char *id, int create, int r
     HpPreference *v=&p->items[p->count++]; memset(v,0,sizeof(*v));
     memcpy(v->id,id,strlen(id)+1); v->rank=rank; return v;
 }
+/* Local priority is global across categories, within an explicit pin section. */
+static inline int HpPinned(const HpTask *t, HpLocal *p) {
+    HpPreference *v=HpPref(p,t->id,0,0); return v ? v->pinned:0;
+}
 static inline int HpCompare(const HpTask *a, const HpTask *b, HpLocal *p) {
     HpPreference *ap=HpPref(p,a->id,0,0), *bp=HpPref(p,b->id,0,0);
     int pinA=ap ? ap->pinned:0, pinB=bp ? bp->pinned:0;
     if (pinA!=pinB) return pinB-pinA;
-    if (a->categoryOrder!=b->categoryOrder) return a->categoryOrder<b->categoryOrder ? -1:1;
-    int category=strcmp(a->category,b->category);
-    if (category) return category; /* reordering is within category/pin group */
     int ar=ap ? ap->rank:a->order, br=bp ? bp->rank:b->order;
     if (ar!=br) return ar<br ? -1:1;
     return strcmp(a->id,b->id);
 }
-static inline int HpMove(HpLocal *p, const HpTask *a, const HpTask *b) {
-    if (!strcmp(a->id,b->id) || strcmp(a->category,b->category)) return 0;
-    HpPreference *ap=HpPref(p,a->id,0,0), *bp=HpPref(p,b->id,0,0);
-    if ((ap ? ap->pinned:0)!=(bp ? bp->pinned:0)) return 0;
-    /* A full table must not cause a partial reorder. */
-    if (p->count + (!ap) + (!bp) > HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;
-    ap=HpPref(p,a->id,1,a->order); bp=HpPref(p,b->id,1,b->order);
-    if (!ap || !bp || ap->rank==bp->rank) return 0;
-    int rank=ap->rank; ap->rank=bp->rank; bp->rank=rank; return 1;
+/* Insert, never swap: nonmoved items (including filtered-out items) keep their
+   relative order. Work on a copy so full/stale preference tables are atomic. */
+static inline int HpMove(HpLocal *p, const HpTask *const *tasks, int count,
+                         const char *source, const char *anchor, int after) {
+    if (!p || !tasks || !source || !anchor || count<2 || count>HP_MAX_TASKS+HP_MAX_DRAFTS ||
+        p->count<0 || p->count>HP_MAX_TASKS+HP_MAX_DRAFTS || (after!=0 && after!=1) || !strcmp(source,anchor)) return 0;
+    const HpTask *ordered[HP_MAX_TASKS+HP_MAX_DRAFTS];
+    for (int i=0;i<count;i++) {
+        if (!tasks[i] || !HpId(tasks[i]->id)) return 0;
+        for (int j=0;j<i;j++) if (!strcmp(tasks[i]->id,tasks[j]->id)) return 0;
+        ordered[i]=tasks[i];
+    }
+    for (int i=0;i<count;i++) for (int j=i+1;j<count;j++)
+        if (HpCompare(ordered[i],ordered[j],p)>0) { const HpTask *t=ordered[i]; ordered[i]=ordered[j]; ordered[j]=t; }
+    int from=-1,to=-1;
+    for (int i=0;i<count;i++) { if (!strcmp(ordered[i]->id,source)) from=i; if (!strcmp(ordered[i]->id,anchor)) to=i; }
+    if (from<0 || to<0) return 0;
+    int pin=HpPinned(ordered[from],p);
+    if (pin!=HpPinned(ordered[to],p)) return 0;
+    const HpTask *moved=ordered[from];
+    memmove(ordered+from,ordered+from+1,(size_t)(count-from-1)*sizeof(ordered[0]));
+    if (from<to) to--;
+    to+=after;
+    if (to==from) return 0; /* A real insertion is required, not a saved no-op. */
+    memmove(ordered+to+1,ordered+to,(size_t)(count-to-1)*sizeof(ordered[0])); ordered[to]=moved;
+    int needed=0;
+    for (int i=0;i<count;i++) if (HpPinned(ordered[i],p)==pin && !HpPref(p,ordered[i]->id,0,0)) needed++;
+    if (p->count+needed>HP_MAX_TASKS+HP_MAX_DRAFTS) return 0;
+    HpLocal candidate=*p; int rank=0;
+    for (int i=0;i<count;i++) if (HpPinned(ordered[i],p)==pin) {
+        HpPreference *v=HpPref(&candidate,ordered[i]->id,1,ordered[i]->order); if (!v) return 0;
+        v->rank=rank++*100;
+    }
+    *p=candidate; return 1;
+}
+/* Drafts take part in the same priority model without becoming public tasks. */
+static inline int HpDraftItem(const HpLocal *p,int i,HpTask *t) {
+    if (!p || !t || i<0 || i>=p->draftCount || i>=HP_MAX_DRAFTS) return 0;
+    memset(t,0,sizeof(*t)); strcpy(t->id,p->drafts[i].id); strcpy(t->title,p->drafts[i].title);
+    strcpy(t->category,"Local drafts"); strcpy(t->state,"queued"); strcpy(t->stage,"Local only - not sent, approved or started");
+    t->percent=-1; t->categoryOrder=100000; t->order=80000+(int)(strtoul(t->id+6,NULL,10)%20000);
+    strcpy(t->last,"Saved as a local draft on this PC. No remote request has been submitted.");
+    strcpy(t->next,"Use Copy request, review the text and paste it into Arena. A local draft does not start a new turn.");
+    return 1;
+}
+/* Portable geometry/context used by the real native drag interaction. */
+typedef struct {
+    int armed,active,dropRow,after,valid,x,y;
+    uint64_t revision;
+    char branch[64],source[HP_ID];
+} HpDrag;
+static inline void HpDragClear(HpDrag *d) { memset(d,0,sizeof(*d)); d->dropRow=-1; }
+static inline int HpDragBegin(HpDrag *d,const char *branch,uint64_t revision,const char *source,int x,int y) {
+    HpDrag fresh; HpDragClear(&fresh);
+    if (!HpId(source) || !HpCopy(fresh.source,sizeof(fresh.source),source) || !HpCopy(fresh.branch,sizeof(fresh.branch),branch)) return 0;
+    fresh.armed=1; fresh.revision=revision; fresh.x=x; fresh.y=y; *d=fresh; return 1;
+}
+static inline int HpDragCurrent(const HpDrag *d,const char *branch,uint64_t revision,int page,int writable) {
+    return d->armed && page==1 && writable && d->revision==revision && !strcmp(d->branch,branch);
+}
+static inline int HpDragThreshold(int dx,int dy,int width,int height) {
+    if (width<1 || height<1) return 0;
+    int64_t x=dx,y=dy; if (x<0) x=-x; if (y<0) y=-y;
+    return x>=width || y>=height;
+}
+static inline int HpDragEdge(int y,int height,int margin) {
+    if (height<2 || margin<1) return 0;
+    if (margin>height/2) margin=height/2;
+    return y<margin ? -1:y>=height-margin ? 1:0;
+}
+static inline int HpDropIndex(int y,int height,int rowHeight,int top,int count,int *after) {
+    *after=0;
+    if (height<1 || rowHeight<1 || count<1 || count>HP_MAX_TASKS+HP_MAX_DRAFTS || top<0 || top>=count) return -1;
+    int clipped=y<0 ? 0:y>=height ? height-1:y;
+    int64_t index=(int64_t)top+clipped/rowHeight;
+    if (index>=count) { *after=1; return count-1; }
+    *after=y>=height || (y>=0 && (int64_t)(clipped%rowHeight)*2>=rowHeight);
+    return (int)index;
 }
 static inline int HpAddDraft(HpLocal *p, const char *title) {
     if (p->draftCount >= HP_MAX_DRAFTS || strlen(title)>=HP_TITLE || !*title || !HpUtf8(title,strlen(title)) || p->nextDraft>=0xffffffffu) return 0;

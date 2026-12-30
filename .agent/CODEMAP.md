@@ -178,31 +178,45 @@
 
 ## project-hub/src/parts/project_window.c
 
-- L35  f PromptTextInput
-- L38  f HpViewTask
-- L43  f HpSelectedRow
-- L47  f HpSelectedTask
-- L50  f HpDraftSelected
-- L51  f HpWindowFonts
-- L63  f HpLayout
-- L88  f HpSourceLabel
-- L101  f HpBuildCategories
-- L121  f HpUpdateButtons
-- L132  f HpReleaseVisible
-- L143  f HpBuildRows
-- L190  f HubProjectWindowRefresh
-- L217  f HpSetPage
-- L225  f HpDetailText
-- L231  f HpDetailUtf8
-- L234  f HpDetailPaint
-- L328  f HpDrawButton
-- L345  f HpDrawList
-- L391  f HpCommitLocal
-- L413  f HpCopyRequest
-- L433  f HpEditLocal
-- L526  f HubProjectKey
-- L535  f HubProjectOpen
-- globals: g_hpSearch (L21), g_hpButtons (L22), g_hpButtonIds (L23), g_hpButtonLabels (L24), g_hpFont (L25), g_hpBrush (L26), g_hpView (L27), g_hpLocal (L28), g_hpLocalWritable (L29), g_hpPage (L30), g_hpRows (L31), g_hpDraftTasks (L32), g_hpCategories (L33), g_hpLocalNotice (L34)
+- L43  f PromptTextInput
+- L46  f HpViewTask
+- L51  f HpSelectedRow
+- L55  f HpSelectedTask
+- L58  f HpDraftSelected
+- L59  f HpWindowFonts
+- L71  f HpLayout
+- L99  f HpSourceLabel
+- L112  f HpBuildCategories
+- L132  f HpRowForId
+- L139  f HpPriority
+- L143  f HpCollectTasks
+- L147  f HpMoveCandidate
+- L151  f HpNeighbor
+- L158  f HpUpdateButtons
+- L171  f HpReleaseVisible
+- L182  f HpRememberRows
+- L191  f HpRestoreRows
+- L198  f HpBuildRows
+- L245  f HubProjectWindowRefresh
+- L270  f HpSetPage
+- L279  f HpDetailText
+- L285  f HpDetailUtf8
+- L288  f HpDetailPaint
+- L382  f HpDrawButton
+- L399  f HpDrawList
+- L457  f HpCommitLocal
+- L482  f HpCopyRequest
+- L502  f HpEditLocal
+- L542  f HpCancelDrag  — Dragging is a preview until mouse-up; all writes still use HpCommitLocal.
+- L552  f HpDragContext
+- L560  f HpDragTarget
+- L578  f HpDragScroll
+- L589  f HpDrawDrop
+- L600  f HpDropDrag
+- L613  f HpShowMenu
+- L768  f HubProjectKey
+- L778  f HubProjectOpen
+- globals: g_hpSearch (L24), g_hpButtons (L25), g_hpButtonIds (L26), g_hpButtonLabels (L27), g_hpFont (L28), g_hpBrush (L29), g_hpView (L30), g_hpLocal (L31), g_hpLocalWritable (L32), g_hpPage (L33), g_hpRows (L34), g_hpDrag (L35), g_hpDraftTasks (L40), g_hpCategories (L41), g_hpLocalNotice (L42)
 
 ## project-hub/src/parts/protected_pilot.c
 
@@ -1677,11 +1691,12 @@
 
 - L26  f data_source
 - L30  f ProjectModelTests
-- L329  f ProjectPublisherTests
-- L430  f ProjectIntegrationTests
-- L505  f ProjectTransportTests
-- L547  f ProjectWorkerTests
-- L607  f ProjectNativeRunnerTests
+- L515  f ProjectPublisherTests
+- L616  f ProjectIntegrationTests
+- L713  f ProjectTransportTests
+- L755  f ProjectWorkerTests
+- L815  f ProjectReorderTests
+- L870  f ProjectNativeRunnerTests
 
 ## tests/test_hub_vault.py
 

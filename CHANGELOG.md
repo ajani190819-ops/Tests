@@ -1,5 +1,23 @@
 # Project changelog
 
+## 2026-11-16 (Project Hub 2.8.84 - priority ordering and cleaner project views)
+
+* Replaces category-limited rank swaps with global insertion ordering across
+  categories. Pins remain an explicit separate top section. Equal ranks are
+  handled deterministically; unavailable/no-op moves do not claim success.
+* Adds drag grips, a sky drop-position mark, edge auto-scroll and cancellation,
+  using the same ordering rule as buttons, Ctrl+Up/Down and the context menu.
+  Filters preserve all other visible/hidden items' relative order.
+* Cleans Project plan, Updates and Current request with contextual headings,
+  better pane proportions, a compact toolbar and secondary draft/reset actions
+  in More. Keeps native keyboard access, stable selection/detail scroll and
+  branch/user-local disk-first persistence with honest failure feedback.
+* Leaves main catalogue, settings, branding/Tri-Spoke, other app payloads and
+  all approvals/consent/startup choices unchanged. Copy request remains manual
+  clipboard handoff. Installed visual/native/owner acceptance stays distinct.
+  [Ordering contract](docs/HUB-PROJECT-VISIBILITY.md) and
+  [verification boundaries](.agent/runbooks/test-hub-project-visibility.md).
+
 ## 2026-11-16 (Project Hub 2.8.83 - project visibility)
 
 * Adds a fixed rounded Current request strip above General apps, with explicit

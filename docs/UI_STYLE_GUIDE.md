@@ -100,21 +100,32 @@ source-only entries must never look like verified released/installed software.
 App filtering changes both counts and visible change groups. Curated partial
 history is labelled honestly, not represented as every historical release.
 
-**Project plan** groups stable IDs by the maintained category order, then local
-order, with local pins above groups. Search/status/category filters and native
-list/edit/combo controls support keyboard navigation; status is always expressed
-in words as well as colour. Each selected item exposes stage, last action and
-next action in a separate scrollable pane. Accepted current use, software done,
-awaiting native/owner verification and parked/deferred work remain distinct.
-Local changes have an explicit local-only label and checked-save feedback.
+**Project plan** uses one global local priority order across categories, with
+an explicitly labelled pinned top section and a quiet section divider. Categories
+remain labels/filters. A six-dot grip and full-order number precede each title;
+stable IDs stay in native accessible item strings and the detail pane. Search,
+status/category filters and native list/edit/combo controls retain keyboard
+navigation. Status is always expressed in words, not only colour. Each selected
+item exposes stage, last action and next action in a separate scrollable pane.
+Accepted use, software done, awaiting verification and parked work stay distinct.
+
+Within the three owned project views, use contextual headings, quiet timestamp/
+source labels and a compact toolbar. Project plan keeps Move up/down, Pin/Unpin,
+Add draft and More; Rename/Remove/Reset belong in the native More/context menu.
+Copy request has a distinct sky action surface. The request view has no irrelevant
+search or list. Keep the main catalogue, top controls, settings and branding
+unchanged. Local edits always have a local-only label and checked-save feedback.
 
 Views resize down to 820x560 logical outer pixels. Wrap detail paragraphs; keep
 search, controls, footer, selected-row focus and independent scroll ownership
-inside client bounds. Main Hub access: Updates / Project plan strip buttons,
-F6 for Current request, Ctrl+U / Ctrl+P, and the existing utility menu. Inside
-Project plan, Tab and arrows navigate native controls; Ctrl+Up/Down on the list
-reorders within a category/pin group, Ctrl+C copies a request, Esc closes the
-owned view. No automatic popup, foreground theft on feed refresh or remote send.
+inside client bounds without overlapping Copy request and status feedback.
+Main Hub access: Updates / Project plan strip buttons, F6 for Current request,
+Ctrl+U / Ctrl+P, and the existing utility menu. Inside Project plan, Tab/arrows
+navigate native controls; Ctrl+Up/Down inserts before/after the adjacent visible
+item within the same pin section, across categories. Ctrl+C copies; right-click/
+Shift+F10 exposes actions. Drag only from the grip, show one sky insertion line,
+and auto-scroll near list edges. Esc cancels drag first, otherwise closes the
+view. No automatic popup, foreground theft on refresh or remote send.
 
 Freshness and offline/invalid/old-feed labels are independent of progress. Poll
 success is not a new work checkpoint. No ETA, internal reasoning, automatic

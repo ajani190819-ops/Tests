@@ -1,14 +1,19 @@
 # Owner status and verification reference — 20 retained IDs
 
-## Latest priority: Hub project visibility
+## Latest priority: Hub priority and cleaner project views
 
-Hub2.8.83 software gates pass; delivery follows the branch marker. Owner selected
-public checkpoints and suite-wide Updates; local order/pins/drafts are editable,
-not public approval/priority/completion. Copy request requires pasting into Arena;
-no automatic remote prompt or hosted Notes retry. New views preserve all20 IDs,
-last/next details, accepted history and remaining verification. Native Windows
-visual/keyboard/DPI/offline/upgrade acceptance is distinct from model tests and
-cross-compilation. [Contract](../../docs/HUB-PROJECT-VISIBILITY.md).
+Hub2.8.84 repairs local global ordering and adds drag grips/drop feedback/edge
+scrolling; pins change only by explicit Pin/Unpin. Filters insert beside their
+visible anchor without swapping hidden items. Project plan, Updates and Current
+request have a calmer toolbar/layout; main catalogue/settings/branding are
+unchanged. Local priority/drafts do not approve or complete shared work. Copy
+request still requires manually pasting into Arena, never automatic remote send.
+Delivery follows the branch marker. Installed Windows visual/keyboard/DPI,
+accessibility, refresh, persistence and upgrade/soak acceptance stays OPEN,
+separate from portable/fake-OS checks and isolated CI. Check drag and keyboard
+alternatives, cancellation, pinned boundaries, filtered moves and checked saves
+without changing security, startup, input consent or approved preferences.
+[Contract](../../docs/HUB-PROJECT-VISIBILITY.md).
 After this request resume the retained queue below; neural experiments last.
 
 ## Prior priority: DNS Pilot runtime (APP-01)

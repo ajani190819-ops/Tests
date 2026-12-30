@@ -27,6 +27,42 @@ this is a compact mirror, not a replacement or a claim of reconciled completenes
   interface is available here. No new backend, write token, hosted Notes retry,
   deployment or automatic prompt submission is introduced.
 
+## Priority ordering and project-view cleanup (2.8.84)
+
+Owner confirmed one manual priority order across categories. Categories are
+labels/filters, not movement barriers. Pinned items form a separate top section;
+only the explicit Pin/Unpin action changes pin state. Existing local files keep
+their pins, ranks and drafts; equal ranks use stable IDs until a real move
+normalizes that section. Reset local priority and pins (under More) preserves
+drafts and returns to the published default order. Nothing edits shared priority.
+
+Arrows, Ctrl+Up/Down, the row context menu and drag grips use one **insertion**
+rule, not a pairwise rank swap. Up inserts before the preceding visible item;
+Down inserts after the next visible item in the same pin section. A drop uses
+the upper/lower half of its target row. With any search/category/status filter,
+the item is inserted beside that visible anchor in the full local order; every
+other item, including hidden items, retains its relative order. This is not a
+hidden-row swap or an independent order per filter. Priority numbers refer to
+the full order and can therefore have gaps in a filtered view.
+
+The sky insertion mark, drag threshold and edge auto-scroll are previews only.
+Release inside the list to save; no-op/cross-pin/outside drops do not write.
+Esc cancels an armed drag before a second Esc closes the view. Capture/focus
+loss, page/filter/size/DPI changes, a changed branch/revision or a read-only
+local file cancels safely. Ordinary clicks and native keyboard selection remain
+native. Stable selected/top-row IDs and detail scroll survive reorder/refresh
+where the item remains present. Disk-first checked saves keep the old view on
+failure; unsupported files are preserved, not reset or overwritten. A full
+retained preference table refuses unavailable moves without partial edits.
+
+Cleanup is confined to **Project plan, Updates and Current request**: contextual
+headings, quieter metadata, a wider plan list, one compact primary toolbar,
+secondary Rename/Remove/Reset actions in **More**, and a distinct Copy request
+action. Right-click/Shift+F10 and the existing buttons/shortcuts remain keyboard
+alternatives to dragging. No main-catalogue, settings, startup, branding or
+Tri-Spoke engine change is included. Installed accessibility/visual acceptance
+remains separate from the software and isolated native fixtures.
+
 ## Data and trust boundary
 
 `project-hub/data/project-feed.json` is the reviewed public authoring source.
@@ -84,7 +120,7 @@ request as current. A failed or truncated response never partially replaces data
 Production-C parser/state/order/overlay runtime tests, extracted transport and
 worker replay with fake OS boundaries, UI integration contracts, Windows
 cross-compilation and full mutation execution cover software behavior. The
-20-scenario real-control/local-file Windows fixture is invoked by CI; local
+40-scenario real-control/local-file Windows fixture is invoked by CI; local
 compile-only results are never execution. [Procedures and current evidence](../.agent/runbooks/test-hub-project-visibility.md). They do
 not establish installed Windows layout, screen-reader behavior, online refresh,
 physical PrintScreen, driver/LED/mic results or owner acceptance. Native visual,

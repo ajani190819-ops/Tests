@@ -53,7 +53,17 @@ class ProjectModelTests(unittest.TestCase):
             "hp_utf8": (C.c_int, [C.c_char_p, C.c_size_t]),
             "hp_search": (C.c_int, [C.c_void_p, C.c_int, C.c_char_p, C.c_char_p, C.c_int]),
             "hp_compare": (C.c_int, [C.c_void_p, C.c_void_p, C.c_int, C.c_int]),
-            "hp_move": (C.c_int, [C.c_void_p, C.c_void_p, C.c_int, C.c_int]),
+            "hp_move": (C.c_int, [C.c_void_p, C.c_void_p, C.c_char_p, C.c_char_p, C.c_int]),
+            "hp_bad_move": (C.c_int, [C.c_void_p, C.c_void_p, C.c_int]),
+            "hp_order": (C.c_size_t, [C.c_void_p, C.c_void_p, C.c_void_p, C.c_size_t]),
+            "hp_drag": (C.c_void_p, []),
+            "hp_drag_begin": (C.c_int, [C.c_void_p, C.c_char_p, C.c_uint64, C.c_char_p, C.c_int, C.c_int]),
+            "hp_drag_current": (C.c_int, [C.c_void_p, C.c_char_p, C.c_uint64, C.c_int, C.c_int]),
+            "hp_drag_clear": (None, [C.c_void_p]),
+            "hp_drag_value": (C.c_int, [C.c_void_p, C.c_int]),
+            "hp_drag_threshold": (C.c_int, [C.c_int, C.c_int, C.c_int, C.c_int]),
+            "hp_drag_edge": (C.c_int, [C.c_int, C.c_int, C.c_int]),
+            "hp_drop_index": (C.c_int, [C.c_int, C.c_int, C.c_int, C.c_int, C.c_int, C.POINTER(C.c_int)]),
             "hp_pin": (C.c_int, [C.c_void_p, C.c_void_p, C.c_int]),
             "hp_draft": (C.c_int, [C.c_void_p, C.c_char_p]),
             "hp_remove": (C.c_int, [C.c_void_p, C.c_char_p]),
@@ -243,25 +253,214 @@ class ProjectModelTests(unittest.TestCase):
         self.assertEqual(self.c.hp_search(self.feed, parked, b"", b"", 5), 1)
         self.assertEqual(self.c.hp_search(self.feed, verify, b"", b"", 6), 0)
 
-    def test_local_pin_and_category_reorder_never_mutate_public_tasks(self):
-        a, b, other = self.index("APP-01"), self.index("APP-05"), self.index("FUTURE.neural")
-        self.assertLess(self.c.hp_compare(self.feed, self.local, a, b), 0)
-        self.assertEqual(self.c.hp_move(self.feed, self.local, a, b), 1)
-        self.assertGreater(self.c.hp_compare(self.feed, self.local, a, b), 0)
-        before = self.local_bytes()
-        self.assertEqual(self.c.hp_move(self.feed, self.local, a, other), 0)
-        self.assertEqual(self.local_bytes(), before)
-        self.assertEqual(self.c.hp_pin(self.feed, self.local, b), 1)
-        self.assertEqual(self.c.hp_move(self.feed, self.local, a, b), 0)
-        self.assertLess(self.c.hp_compare(self.feed, self.local, b, a), 0)
-        self.assertEqual(self.c.hp_text(self.feed, 2, b), b"verification")
-        self.assertEqual(self.c.hp_text(self.feed, 1, a), b"APP-01")
+    def order(self, feed=None, local=None):
+        buffer = C.create_string_buffer(120*65)
+        count = self.c.hp_order(feed or self.feed, local or self.local, buffer, len(buffer))
+        self.assertGreater(count, 0)
+        return buffer.raw[:count].decode().splitlines()
 
-    def test_public_category_order_is_retained_before_future_experiments(self):
-        a, b = self.index("APP-01"), self.index("FUTURE.neural")
-        self.assertLess(self.c.hp_compare(self.feed, self.local, a, b), 0)
-        self.assertEqual(self.c.hp_pin(self.feed, self.local, b), 1)
-        self.assertLess(self.c.hp_compare(self.feed, self.local, b, a), 0)
+    def move(self, source, anchor, after, feed=None, local=None):
+        return self.c.hp_move(feed or self.feed, local or self.local,
+                              source.encode(), anchor.encode(), int(after))
+
+    def test_global_priority_inserts_across_categories_without_mutating_public_tasks(self):
+        a, b, other = "APP-01", "APP-05", "FUTURE.neural"
+        original_feed = self.c.hp_text(self.feed, 3, self.index(a))
+        expected = self.order(); expected.remove(a); expected.insert(expected.index(b)+1, a)
+        self.assertEqual(self.move(a, b, True), 1)
+        self.assertEqual(self.order(), expected)
+        expected.remove(a); expected.insert(expected.index(other)+1, a)
+        self.assertEqual(self.move(a, other, True), 1)
+        self.assertEqual(self.order(), expected)
+        self.assertEqual(self.c.hp_pin(self.feed, self.local, self.index(b)), 1)
+        before = self.local_bytes()
+        self.assertEqual(self.move(a, b, False), 0)
+        self.assertEqual(self.local_bytes(), before)
+        self.assertEqual(self.order()[0], b)
+        self.assertEqual(self.c.hp_text(self.feed, 2, self.index(b)), b"verification")
+        self.assertEqual(self.c.hp_text(self.feed, 1, self.index(a)), b"APP-01")
+        self.assertEqual(self.c.hp_text(self.feed, 3, self.index(a)), original_feed)
+        self.assertEqual(self.c.hp_value(self.feed, 0), self.data["request"]["percent"])
+
+    def test_default_rank_and_id_ties_not_category_labels_determine_priority(self):
+        d = copy.deepcopy(self.data)
+        for t in d["tasks"]:
+            t["order"] = 100
+        # Deliberately misleading category grouping: equal ranks still use IDs.
+        f = self.new_feed(publisher.compile_feed(d))
+        self.assertEqual(self.order(f), sorted(t["id"] for t in d["tasks"]))
+        for t in d["tasks"]:
+            if t["id"] == "FUTURE.neural": t["order"] = 0
+        f = self.new_feed(publisher.compile_feed(d))
+        self.assertEqual(self.order(f)[0], "FUTURE.neural")
+        self.assertEqual(self.c.hp_pin(f, self.local, self.index("APP-05")), 1)
+        self.assertEqual(self.order(f)[0], "APP-05")
+
+    def test_filtered_anchor_insert_keeps_every_hidden_items_relative_order(self):
+        for source, anchor, after in (("APP-01", "FUTURE.neural", True),
+                                      ("PLAN-02", "APP-02", False),
+                                      ("ORCA-04", "APP-05", True)):
+            with self.subTest(source=source, anchor=anchor, after=after):
+                prior = self.order()
+                expected = prior.copy(); expected.remove(source)
+                expected.insert(expected.index(anchor)+int(after), source)
+                self.assertEqual(self.move(source, anchor, after), int(expected != prior))
+                self.assertEqual(self.order(), expected)
+                self.assertEqual([id for id in self.order() if id != source], [id for id in prior if id != source])
+                self.assertEqual(len(set(self.order())), len(prior))
+        # Moving up then down against the same visible neighbor restores a
+        # visible relationship, not a rank swap that moves hidden rows too.
+        self.assertEqual(self.move("FUTURE.neural", "APP-05", False), 1)
+        prior = self.order(); self.assertEqual(self.move("FUTURE.neural", "APP-05", True), 1)
+        self.assertEqual([i for i in self.order() if i != "FUTURE.neural"], [i for i in prior if i != "FUTURE.neural"])
+
+    def test_noop_missing_or_invalid_insert_never_mutates_preferences(self):
+        first, second = self.order()[:2]
+        before = self.local_bytes()
+        for source, anchor, after in ((first, first, False), (first, first, True),
+                                      (first, second, False), (second, first, True),
+                                      ("missing", first, True), (first, "missing", True)):
+            self.assertEqual(self.move(source, anchor, after), 0)
+            self.assertEqual(self.local_bytes(), before)
+        for fault in range(12):
+            with self.subTest(fault=fault):
+                self.assertEqual(self.c.hp_bad_move(self.feed, self.local, fault), 0)
+                self.assertEqual(self.local_bytes(), before)
+
+    def test_pins_are_separate_explicit_and_ordered_without_hidden_pin_changes(self):
+        a, b = "APP-05", "FUTURE.neural"
+        for id in (a, b): self.assertEqual(self.c.hp_pin(self.feed, self.local, self.index(id)), 1)
+        self.assertEqual(self.order()[:2], [a, b])
+        self.assertEqual(self.move(b, a, False), 1)
+        self.assertEqual(self.order()[:2], [b, a])
+        before = self.local_bytes()
+        self.assertEqual(self.move("APP-01", a, False), 0)
+        self.assertEqual(self.move(a, "APP-01", True), 0)
+        self.assertEqual(self.local_bytes(), before)
+        self.assertEqual(self.c.hp_pin(self.feed, self.local, self.index(a)), 1)
+        self.assertEqual(self.order()[0], b)
+        prefs = [r.split(b"\t") for r in self.local_bytes().splitlines() if r.startswith(b"PREF\t")]
+        self.assertEqual({r[1] for r in prefs if r[3] == b"1"}, {b.encode()})
+
+    def test_full_table_is_atomic_equal_ranks_are_repaired_and_noop_is_unsaved(self):
+        raw = (f"HUB-LOCAL\t1\t{self.data['branch']}\t0\n" +
+               "".join(f"PREF\tretained-{i}\t{i}\t0\n" for i in range(119)) + "END\t120\n").encode()
+        self.assertEqual(self.c.hp_local_parse(self.local, raw, len(raw), self.branch), 1)
+        before = self.local_bytes()
+        self.assertEqual(self.move("APP-01", "APP-05", True), 0)
+        self.assertEqual(self.local_bytes(), before)
+        raw = f"HUB-LOCAL\t1\t{self.data['branch']}\t0\nPREF\tAPP-01\t5\t0\nPREF\tAPP-05\t5\t0\nEND\t3\n".encode()
+        self.assertEqual(self.c.hp_local_parse(self.local, raw, len(raw), self.branch), 1)
+        expected = self.order(); expected.remove("APP-01"); expected.insert(expected.index("APP-05")+1, "APP-01")
+        self.assertEqual(self.move("APP-01", "APP-05", True), 1)
+        self.assertEqual(self.order(), expected)
+        before = self.local_bytes()
+        self.assertEqual(self.move("APP-01", "APP-05", True), 0)
+        self.assertEqual(self.local_bytes(), before)
+
+    def test_order_roundtrip_refresh_and_other_branch_stay_independent(self):
+        self.assertEqual(self.move("PLAN-01", "APP-01", False), 1)
+        expected = self.order(); raw = self.local_bytes()
+        reloaded = self.c.hp_local(self.branch); self.addCleanup(self.c.hp_free, reloaded)
+        self.assertEqual(self.c.hp_local_parse(reloaded, raw, len(raw), self.branch), 1)
+        self.assertEqual(self.order(local=reloaded), expected)
+        refreshed = copy.deepcopy(self.data); refreshed["revision"] += 1
+        for i, t in enumerate(refreshed["tasks"]):
+            t["order"] = 10000-i*10
+        f = self.new_feed(publisher.compile_feed(refreshed))
+        self.assertEqual(self.order(f, reloaded), expected)
+        other = self.c.hp_local(b"arena/separate-priority"); self.addCleanup(self.c.hp_free, other)
+        other_before = self.local_bytes(other)
+        self.assertEqual(self.c.hp_local_parse(other, raw, len(raw), b"arena/separate-priority"), 0)
+        self.assertEqual(self.local_bytes(other), other_before)
+        self.assertNotEqual(self.order(local=other), expected)
+
+    def test_drafts_share_global_order_and_removal_keeps_surviving_order(self):
+        self.assertEqual(self.c.hp_draft(self.local, "Local café item".encode()), 1)
+        self.assertEqual(self.c.hp_draft(self.local, b"Other local item"), 1)
+        self.assertEqual(self.order()[-2:], ["local-1", "local-2"])
+        expected = self.order(); expected.remove("local-1"); expected.insert(expected.index("OPS-01"), "local-1")
+        self.assertEqual(self.move("local-1", "OPS-01", False), 1)
+        self.assertEqual(self.order(), expected)
+        self.assertEqual(self.move("APP-05", "local-2", True), 1)
+        expected = self.order(); expected.remove("local-1")
+        self.assertEqual(self.c.hp_remove(self.local, b"local-1"), 1)
+        self.assertEqual(self.order(), expected)
+        self.assertEqual(self.c.hp_draft_text(self.local, 0, 0), b"local-2")
+
+    def test_insertion_matches_reference_for_mixed_categories_pins_and_equal_ranks(self):
+        import random
+        rng = random.Random(24884)
+        d = copy.deepcopy(self.data)
+        for t in d["tasks"]: t["order"] = rng.randrange(4)*100
+        f = self.new_feed(publisher.compile_feed(d))
+        for id in ("APP-05", "KBL-01", "ORCA-04"):
+            self.assertEqual(self.c.hp_pin(f, self.local, self.index(id)), 1)
+        for i in range(200):
+            prior = self.order(f); source, anchor = rng.sample(prior, 2); after = rng.randrange(2)
+            pinned = {"APP-05", "KBL-01", "ORCA-04"}
+            expected = prior.copy()
+            if (source in pinned) == (anchor in pinned):
+                expected.remove(source); expected.insert(expected.index(anchor)+after, source)
+            before = self.local_bytes()
+            self.assertEqual(self.move(source, anchor, after, feed=f), int(expected != prior), (i, source, anchor, after))
+            self.assertEqual(self.order(f), expected)
+            if expected == prior: self.assertEqual(self.local_bytes(), before)
+            prefs = [r.split(b"\t") for r in self.local_bytes().splitlines() if r.startswith(b"PREF\t")]
+            self.assertEqual({r[1].decode() for r in prefs if r[3] == b"1"}, pinned)
+
+    def test_maximum_live_items_remain_insertable_at_preference_capacity(self):
+        d = copy.deepcopy(self.data)
+        for i in range(96-len(d["tasks"])):
+            task = copy.deepcopy(d["tasks"][0]); task.update(id=f"capacity-{i:02}", order=3000+i*100)
+            d["tasks"].append(task)
+        f = self.new_feed(publisher.compile_feed(d))
+        for i in range(24): self.assertEqual(self.c.hp_draft(self.local, f"Local {i}".encode()), 1)
+        expected = self.order(f); source = expected.pop(); expected.insert(0, source)
+        self.assertEqual(self.move(source, expected[1], False, feed=f), 1)
+        self.assertEqual(self.order(f), expected)
+        self.assertEqual(self.c.hp_local_count(self.local, 1), 120)
+        self.assertEqual(self.move(source, expected[-1], True, feed=f), 1)
+        self.assertEqual(self.order(f)[-1], source)
+
+    def test_drag_context_is_bound_to_branch_revision_page_and_writable_state(self):
+        drag = self.c.hp_drag(); self.assertTrue(drag); self.addCleanup(self.c.hp_free, drag)
+        self.assertEqual(self.c.hp_drag_value(drag, 0), 0)
+        self.assertEqual(self.c.hp_drag_value(drag, 1), -1)
+        self.assertEqual(self.c.hp_drag_begin(drag, self.branch, 4294967295, b"APP-01", 12, 37), 1)
+        self.assertEqual(self.c.hp_drag_value(drag, 2), 12)
+        self.assertEqual(self.c.hp_drag_value(drag, 3), 37)
+        for branch, revision, page, writable, expected in (
+            (self.branch, 4294967295, 1, 1, 1), (b"other", 4294967295, 1, 1, 0),
+            (self.branch, 4294967294, 1, 1, 0), (self.branch, 4294967295, 0, 1, 0),
+            (self.branch, 4294967295, 2, 1, 0), (self.branch, 4294967295, 1, 0, 0)):
+            self.assertEqual(self.c.hp_drag_current(drag, branch, revision, page, writable), expected)
+        self.c.hp_drag_clear(drag)
+        self.assertEqual(self.c.hp_drag_current(drag, self.branch, 4294967295, 1, 1), 0)
+        self.assertEqual(self.c.hp_drag_value(drag, 1), -1)
+        for source, branch in ((b"invalid/id", self.branch), (b"APP-01", b"x"*64), (b"", self.branch)):
+            self.assertEqual(self.c.hp_drag_begin(drag, branch, 7, source, 0, 0), 0)
+            self.assertEqual(self.c.hp_drag_value(drag, 0), 0)
+
+    def test_drag_threshold_edges_drop_halves_and_scrolled_dpi_geometry(self):
+        for dx, dy, w, h, expected in ((0,0,4,4,0),(3,3,4,4,0),(4,0,4,4,1),
+                (0,-4,4,4,1),(-4,0,4,4,1),(7,7,8,8,0),(0,8,8,8,1),
+                (1,1,0,4,0),(-2147483648,0,4,4,1)):
+            self.assertEqual(self.c.hp_drag_threshold(dx,dy,w,h), expected)
+        for y, height, margin, expected in ((0,240,24,-1),(23,240,24,-1),(24,240,24,0),
+                (215,240,24,0),(216,240,24,1),(260,240,24,1),(-9,240,24,-1),
+                (0,0,24,0),(0,1,24,0),(0,240,0,0),(2,4,24,1)):
+            self.assertEqual(self.c.hp_drag_edge(y,height,margin), expected)
+        cases = ((0,240,82,0,30,0,0),(40,240,82,0,30,0,0),(41,240,82,0,30,0,1),
+                 (82,240,82,0,30,1,0),(239,240,82,5,30,7,1),
+                 (240,240,82,5,30,7,1),(-5,240,82,5,30,5,0),
+                 (400,500,82,0,3,2,1),(123,480,164,4,30,4,1),
+                 (0,0,82,0,30,-1,0),(0,240,0,0,30,-1,0),(0,240,82,-1,30,-1,0),
+                 (0,240,82,30,30,-1,0),(0,240,82,0,0,-1,0),(0,240,82,0,121,-1,0))
+        for y, height, row_height, top, count, expected, is_after in cases:
+            after = C.c_int(99)
+            self.assertEqual(self.c.hp_drop_index(y,height,row_height,top,count,C.byref(after)), expected)
+            self.assertEqual(after.value, is_after)
 
     def test_local_drafts_have_independent_ids_capacity_and_utf8(self):
         title = "Investigate café palettes ★".encode()
@@ -296,19 +495,6 @@ class ProjectModelTests(unittest.TestCase):
         tiny = C.create_string_buffer(3)
         self.assertEqual(self.c.hp_format(other, tiny, len(tiny)), 0)
 
-
-    def test_full_preference_table_and_equal_ranks_cannot_partially_reorder(self):
-        a, b = self.index("APP-01"), self.index("APP-05")
-        raw = (f"HUB-LOCAL\t1\t{self.data['branch']}\t0\n" +
-               "".join(f"PREF\tretained-{i}\t{i}\t0\n" for i in range(119)) + "END\t120\n").encode()
-        self.assertEqual(self.c.hp_local_parse(self.local, raw, len(raw), self.branch), 1)
-        before = self.local_bytes()
-        self.assertEqual(self.c.hp_move(self.feed, self.local, a, b), 0)
-        self.assertEqual(self.local_bytes(), before)
-        raw = f"HUB-LOCAL\t1\t{self.data['branch']}\t0\nPREF\tAPP-01\t5\t0\nPREF\tAPP-05\t5\t0\nEND\t3\n".encode()
-        self.assertEqual(self.c.hp_local_parse(self.local, raw, len(raw), self.branch), 1)
-        self.assertEqual(self.c.hp_move(self.feed, self.local, a, b), 0)
-        self.assertEqual(self.local_bytes(), raw)
 
     def test_local_overlay_limits_duplicate_fields_and_serial_overflow_are_closed(self):
         header = f"HUB-LOCAL\t1\t{self.data['branch']}\t1\n".encode()
@@ -502,6 +688,28 @@ class ProjectIntegrationTests(unittest.TestCase):
         self.assertIn('"tools/hub_project_feed.py", "--check"', (ROOT / "tools/check_all.py").read_text())
 
 
+    def test_priority_drag_controls_cleanup_and_cancel_paths_are_wired(self):
+        ui = (PARTS / "project_window.c").read_text()
+        for marker in ("SetWindowSubclass(g_hpList,HpListProc,1,0)",
+                       "EnableWindow(g_hpButtons[4],HpNeighbor(-1)>=0)",
+                       "EnableWindow(g_hpButtons[5],HpNeighbor(1)>=0)",
+                       "Local priority %d%s", "HP_MORE", "TPM_RETURNCMD|TPM_NONOTIFY|TPM_RIGHTBUTTON",
+                       "WM_CONTEXTMENU", "WM_CAPTURECHANGED", "WM_CANCELMODE", "WM_KILLFOCUS",
+                       "HpMoveCandidate(&candidate", "HpDrawDrop(dc)", "HP_BUTTON_COUNT 13"):
+            self.assertIn(marker, ui)
+        self.assertIn("for (int i=8;i<=10;i++) ShowWindow(g_hpButtons[i],SW_HIDE)", ui)
+        key = ui[ui.index("static BOOL HubProjectKey"):ui.index("static void HubProjectOpen(HWND owner, int page) {")]
+        self.assertLess(key.index("VK_ESCAPE && g_hpDrag.armed"), key.index("DestroyWindow(g_hpWindow)"))
+        rebuild = ui[ui.index("static void HpBuildRows"):ui.index("static void HubProjectWindowRefresh")]
+        self.assertLess(rebuild.index("HpCancelDrag()"), rebuild.index("g_hpRowCount=0"))
+        refresh = ui[ui.index("static void HubProjectWindowRefresh"):ui.index("static void HpSetPage")]
+        self.assertLess(refresh.index("HpCancelDrag()"), refresh.index("free(g_hpView)"))
+        self.assertIn("case WM_DPICHANGED: { HpCancelDrag(); HpWindowFonts", ui)
+        self.assertIn("HpCancelDrag(); g_hpRebuilding=TRUE; g_hpPage=page;", ui)
+        self.assertIn("logicalW-(request ? 184:40)", ui)
+        self.assertIn("reordered==20", (ROOT / "tests/native/hub_project_windows.c").read_text())
+
+
 class ProjectTransportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -604,6 +812,61 @@ class ProjectWorkerTests(unittest.TestCase):
         self.scenario(11, 12, 13)
 
 
+class ProjectReorderTests(unittest.TestCase):
+    """Actual production drag/neighbor/save functions; fake OS, never Windows."""
+    @classmethod
+    def setUpClass(cls):
+        compiler = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not compiler:
+            raise unittest.SkipTest("portable C compiler unavailable")
+        cls.temp = tempfile.TemporaryDirectory(prefix="hub-project-reorder-")
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        source = (PARTS / "project_window.c").read_text()
+        subject = (source[source.index("static int HpRowForId"):source.index("static void HpUpdateButtons")] +
+                   source[source.index("static BOOL HpCommitLocal"):source.index("static void HpCopyRequest")] +
+                   source[source.index("static void HpCancelDrag(void) {"):source.index("static void HpShowMenu(HWND anchor,POINT point,BOOL onRow) {")] +
+                   source[source.index("static LRESULT CALLBACK HpListProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR subclass,DWORD_PTR reference) {"):source.index("static LRESULT CALLBACK HpWindowProc")])
+        (folder / "hub_project_reorder_subject.h").write_text(subject)
+        cls.executable = folder / "reorder-replay"
+        result = subprocess.run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(folder),
+                                 str(ROOT / "tests/native/hub_project_reorder.c"), "-o", str(cls.executable)],
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise AssertionError(result.stderr)
+
+    def scenario(self, *scenarios):
+        for scenario in scenarios:
+            with self.subTest(scenario=scenario):
+                result = subprocess.run([str(self.executable), str(scenario)], capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"PASS project reorder scenario {scenario}", result.stdout)
+
+    def test_normal_clicks_threshold_noops_and_blank_rows_do_not_save(self):
+        self.scenario(0, 1, 6, 28)
+
+    def test_down_up_filtered_insertion_and_selected_id_match_arrows(self):
+        self.scenario(2, 3, 25, 26)
+
+    def test_pin_boundaries_are_explicit_and_pinned_rows_reorder(self):
+        self.scenario(4, 5)
+
+    def test_escape_capture_focus_cancel_and_destroy_never_apply(self):
+        self.scenario(7, 8, 9, 10, 22, 27)
+
+    def test_branch_revision_readonly_and_missing_source_cancel_stale_drags(self):
+        self.scenario(11, 12, 13, 14)
+
+    def test_disk_failure_and_branch_change_during_save_keep_visible_state(self):
+        self.scenario(15, 16)
+
+    def test_edge_autoscroll_drop_feedback_dpi_and_outside_release(self):
+        self.scenario(17, 18, 19, 20, 21)
+
+    def test_capture_or_timer_failure_does_not_leave_drag_ownership(self):
+        self.scenario(23, 24)
+
+
 class ProjectNativeRunnerTests(unittest.TestCase):
     def test_compile_only_and_missing_native_sentinel_are_not_native_passes(self):
         from tools import test_hub_project_windows as runner
@@ -631,7 +894,7 @@ class ProjectNativeRunnerTests(unittest.TestCase):
                 code = runner.main(["--output", str(Path(directory) / "native")])
             self.assertEqual(code, 0)
             result = json.loads((Path(directory) / "native/hub-project-windows.json").read_text())
-            self.assertTrue(result["native_windows"]); self.assertEqual(result["scenarios"], 20)
+            self.assertTrue(result["native_windows"]); self.assertEqual(result["scenarios"], 40)
             self.assertFalse(result["installed_visual_acceptance"])
         live = (ROOT / ".github/workflows/ci.yml").read_bytes()
         self.assertEqual(live, (ROOT / "docs/ci/ci.yml").read_bytes())

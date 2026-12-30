@@ -4,6 +4,23 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Reliable local priority and drag ordering (2.8.84)
+
+Project plan has one priority order across categories, with explicitly pinned
+items kept at the top. Drag the six-dot grips or use Move up/down / Ctrl+Up/Down.
+The sky line shows the insertion position; list edges auto-scroll and Esc cancels.
+Filters do not create independent orders: a move inserts beside its visible
+anchor while every other item, including hidden rows, keeps its relative order.
+Pin/Unpin remains explicit; crossing a pinned boundary does not change it.
+
+The three project views have clearer headings and spacing, a wider plan list,
+and a compact toolbar. **More** contains Rename draft, Remove draft and Reset
+local priority/pins; the latter preserves drafts. Right-click/Shift+F10 remains
+an alternative. Saves are disk-first with checked feedback; selection is kept
+by stable ID, and invalid local files remain untouched. Main catalogue, settings,
+startup and branding are unchanged. Installed appearance/accessibility/upgrade
+acceptance remains open; see the contract and verification links below.
+
 ## Updates, current request and project plan (2.8.83)
 
 The fixed strip above **General apps** shows the current published request,

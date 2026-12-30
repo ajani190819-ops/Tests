@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SENTINEL = "PASS Hub project views: 20 isolated native scenarios; no network or installed-app operations"
+SENTINEL = "PASS Hub project views: 40 isolated native scenarios; no network or installed-app operations"
 LIBS = ["-luser32", "-lgdi32", "-lshell32", "-lole32", "-luuid", "-lcomctl32", "-lwinhttp",
         "-lshlwapi", "-lbcrypt", "-lcrypt32", "-ladvapi32", "-loleaut32"]
 
@@ -49,14 +49,14 @@ def main(argv=None):
             executed = subprocess.run([str(output / "HubProjectFixture.exe")], capture_output=True, text=True, timeout=45)
             (output / "fixture.log").write_text(executed.stdout + executed.stderr, encoding="utf-8")
             passed = executed.returncode == 0 and SENTINEL in executed.stdout.splitlines()
-            result["native_windows"] = passed; result["scenarios"] = 20 if passed else 0
+            result["native_windows"] = passed; result["scenarios"] = 40 if passed else 0
             status = executed.returncode or (0 if passed else 1)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         (output / "runner-error.log").write_text(f"{type(error).__name__}: {error}\n", encoding="utf-8"); status = 1
     for name in ("project_model.h", "project_feed.c", "project_strip.c", "project_window.c"):
         result.setdefault("source_sha256", {})[name] = hashlib.sha256((ROOT / "project-hub/src/parts" / name).read_bytes()).hexdigest()
     (output / "hub-project-windows.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print("Hub project views:", "FAILED" if status else "compiled only; NOT executed" if args.compile_only else "20 isolated native scenarios passed")
+    print("Hub project views:", "FAILED" if status else "compiled only; NOT executed" if args.compile_only else "40 isolated native scenarios passed")
     return status
 
 
