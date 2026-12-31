@@ -19,12 +19,28 @@ static void fixtureRequest(ScRequest *q,uint32_t op,uint64_t seq) {
     q->row=SC_NO_ROW; q->op=op; q->sequence=seq;
     if (op!=SC_GET) { q->generation=8; q->value=1; }
 }
+/* Closing a client and rearming a PIPE_NOWAIT listener are distinct OS steps.
+   Pump the real owner timer before the next test; never retry a command. */
+static int fixtureReady(void) {
+    uint64_t end=GetTickCount64()+SC_TIMEOUT_MS+1000;
+    do {
+        ScServerPoll(&server,fixtureRead,fixtureRun);
+        if (!server.connectedAt) {
+            /* A disconnect needs another ConnectNamedPipe poll to listen. */
+            ScServerPoll(&server,fixtureRead,fixtureRun);
+            return 0;
+        }
+        Sleep(5);
+    } while (GetTickCount64()<end);
+    HC_CHECK(0); return 1;
+}
 static int fixtureRoundTrip(ScClient *c,ScRequest *q,const wchar_t *image) {
+    HC_CHECK(!fixtureReady());
     HC_CHECK(ScClientBegin(c,q,image));
     uint64_t end=GetTickCount64()+SC_TIMEOUT_MS+1000;
     do {
         ScServerPoll(&server,fixtureRead,fixtureRun);
-        if (ScClientPoll(c)) { HC_CHECK(c->result==SC_IO_OK); ScServerPoll(&server,fixtureRead,fixtureRun); return 0; }
+        if (ScClientPoll(c)) { HC_CHECK(c->result==SC_IO_OK); return fixtureReady(); }
         Sleep(5);
     } while (GetTickCount64()<end);
     HC_CHECK(0); return 1;
@@ -64,9 +80,9 @@ static int fixtureTransport(const wchar_t *image) {
     fixtureRequest(&q,SC_GET,1); HC_CHECK(!fixtureRoundTrip(&client,&q,image));
     HC_CHECK(client.reply.sequence==1 && client.reply.pid==GetCurrentProcessId() && !dispatched); scenarios++;
     fixtureRequest(&q,SC_GET,2); HC_CHECK(!ScClientBegin(&client,&q,L"Z:\\not-the-fixture.exe") && client.result==SC_IO_INVALID);
-    ScServerPoll(&server,fixtureRead,fixtureRun); scenarios++;
+    HC_CHECK(!fixtureReady()); scenarios++;
     fixtureRequest(&q,SC_GET,3); q.session++; HC_CHECK(!ScClientBegin(&client,&q,image) && client.result==SC_IO_INVALID);
-    ScServerPoll(&server,fixtureRead,fixtureRun); scenarios++;
+    HC_CHECK(!fixtureReady()); scenarios++;
     fixtureRequest(&q,SC_PRIMARY,10); HC_CHECK(!fixtureRoundTrip(&client,&q,image));
     HC_CHECK(client.reply.status==(elevation.TokenIsElevated ? SC_OK : SC_DENIED));
     HC_CHECK(dispatched==(elevation.TokenIsElevated ? 1 : 0)); scenarios++;
@@ -80,13 +96,13 @@ static int fixtureTransport(const wchar_t *image) {
     uint64_t until=GetTickCount64()+SC_TIMEOUT_MS+2000;
     while (WaitForSingleObject(process.hProcess,0)==WAIT_TIMEOUT && GetTickCount64()<until) { ScServerPoll(&server,fixtureRead,fixtureRun); Sleep(5); }
     DWORD code=9; HC_CHECK(GetExitCodeProcess(process.hProcess,&code) && code==0); CloseHandle(process.hProcess);
-    ScServerPoll(&server,fixtureRead,fixtureRun); scenarios++;
+    HC_CHECK(!fixtureReady()); scenarios++;
     HANDLE raw=fixtureRaw(); HC_CHECK(raw!=INVALID_HANDLE_VALUE); ScServerPoll(&server,fixtureRead,fixtureRun);
     HC_CHECK(server.connectedAt); Sleep(SC_TIMEOUT_MS+30); ScServerPoll(&server,fixtureRead,fixtureRun);
-    HC_CHECK(!server.connectedAt); CloseHandle(raw); scenarios++;
+    HC_CHECK(!server.connectedAt); CloseHandle(raw); HC_CHECK(!fixtureReady()); scenarios++;
     raw=fixtureRaw(); HC_CHECK(raw!=INVALID_HANDLE_VALUE); DWORD word=1,wrote=0;
     HC_CHECK(WriteFile(raw,&word,sizeof(word),&wrote,NULL) && wrote==sizeof(word)); ScServerPoll(&server,fixtureRead,fixtureRun);
-    HC_CHECK(!server.connectedAt && dispatched==(elevation.TokenIsElevated ? 1 : 0)); CloseHandle(raw); scenarios++;
+    HC_CHECK(!server.connectedAt && dispatched==(elevation.TokenIsElevated ? 1 : 0)); CloseHandle(raw); HC_CHECK(!fixtureReady()); scenarios++;
     return 0;
 }
 static BOOL inside(HWND child,HWND parent) {

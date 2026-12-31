@@ -243,6 +243,13 @@ class ControlNativeRunnerTests(unittest.TestCase):
         # visibility, not that unrelated flag, define this unavailable action.
         self.assertIn("HcRow()==NULL && !IsWindowVisible(HcField(HC_SET))", fixture)
         self.assertIn("FAIL Hub v3 fixture L%d:", fixture)
+        drain = production_function(fixture, "fixtureReady")
+        self.assertEqual(drain.count("ScServerPoll(&server,fixtureRead,fixtureRun)"), 2)
+        self.assertIn("GetTickCount64()<end", drain)
+        self.assertIn("Sleep(5)", drain)
+        trip = production_function(fixture, "fixtureRoundTrip")
+        self.assertLess(trip.index("fixtureReady()"), trip.index("ScClientBegin"))
+        self.assertIn("return fixtureReady()", trip)
         self.assertIn("scenarios==20", fixture)
 
 
