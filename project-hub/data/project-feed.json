@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 19,
-  "published": "2026-11-16T21:48:47Z",
+  "revision": 20,
+  "published": "2026-11-16T22:32:43Z",
   "request": {
     "id": "hub-v3-controls-20261116",
     "title": "Build Hub v3 shared app controls",
-    "stage": "verification",
-    "state": "active",
-    "percent": 85,
-    "updated": "2026-11-16T21:48:47Z",
-    "last": "The connected Hub v3 controls pass uncached repository checks, 40 sanitizer replays and all 2646 registered faults, with clean pre/post suites and independently restored files.",
-    "next": "Verify exact release artifacts, publish implementation and separate marker, and verify public delivery and Windows CI. Installed acceptance and retained advanced boundaries remain separate."
+    "stage": "complete",
+    "state": "complete",
+    "percent": 100,
+    "updated": "2026-11-16T22:32:43Z",
+    "last": "Hub 3.0.0 and four companion adapters are published. Exact public payloads, reproducible builds, regression/mutation gates, Windows/Linux CI and Guide/Master synchronization are verified.",
+    "next": "Use the normal selected-branch update for Hub and the four companions. Installed acceptance and advanced/private/privileged/host integrations remain separate; retain native fallbacks, consent and the deferred queue."
   },
   "steps": [
     {
@@ -28,11 +28,11 @@
     },
     {
       "label": "Verify release and native test boundaries",
-      "state": "active"
+      "state": "done"
     },
     {
       "label": "Publish release and synchronize the retained plan",
-      "state": "queued"
+      "state": "done"
     }
   ],
   "tasks": [
@@ -370,12 +370,12 @@
       "id": "FUTURE.hub-consolidation",
       "category": "Future experiments",
       "state": "verification",
-      "stage": "First v3 controls verified; publication next",
+      "stage": "First v3 controls released; acceptance open",
       "percent": 85,
       "order": 2750,
       "title": "Reorganize selected app controls into Hub",
-      "last": "The connected workspace and four app-owned adapters pass uncached checks, sanitizer replays and all 2646 registered faults. Native/private/security/host limits and completed design history remain.",
-      "next": "Verify exact release artifacts and publish the implementation plus separate marker. Installed app, network, hardware and advanced integration acceptance remain separate."
+      "last": "Hub 3.0.0 shared controls are public with verified app artifacts, full regression/mutation gates, passing Windows/Linux CI and synchronized Guide/Master records. The completed design and history remain.",
+      "next": "Use the normal update for Hub and the four changed companions. Installed acceptance and advanced/private/privileged/host integration remain separate; native fallbacks and the retained deferred queue stay intact."
     },
     {
       "id": "FUTURE.hub-consolidation.plan",
@@ -395,7 +395,7 @@
       "date": "2026-11-16",
       "version": "Hub 3.0.0",
       "title": "Shared app controls, independent engines",
-      "state": "source-only",
+      "state": "released",
       "changes": [
         {
           "app": "Project Hub",
