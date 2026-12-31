@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 15,
-  "published": "2026-11-16T18:23:06Z",
+  "revision": 16,
+  "published": "2026-11-16T18:27:53Z",
   "request": {
     "id": "hub-consolidation-plan-20261116",
     "title": "Plan Hub consolidation before changing app behavior",
-    "stage": "publishing",
-    "state": "active",
-    "percent": 95,
-    "updated": "2026-11-16T18:23:06Z",
-    "last": "Completed the app-by-app consolidation proposal, settings/process ownership map, interface gaps and six candidate phases. All 106 focused tests, uncached repository checks and eight isolated Windows build targets pass. No app behavior changed.",
-    "next": "Publish the reviewed plan and synchronize the Guide and Master To-Do. HC-01 read-only DNS details is a recommendation for review, not approved coding; live adapters, controls and migration remain unimplemented."
+    "stage": "complete",
+    "state": "complete",
+    "percent": 100,
+    "updated": "2026-11-16T18:27:53Z",
+    "last": "Published the full control/process proposal at d721f98; synchronized and read back the Guide and Master To-Do. 106 focused tests, uncached checks, eight isolated Windows builds and exact-plan CI 53016384315 pass. Released apps are unchanged.",
+    "next": "Review the recommended HC-01 read-only DNS details before choosing code. Consolidation implementation stays queued, with existing engines/settings/privacy intact; preview and mic support remain blocked, deferred work nonblocking and neural work unstarted."
   },
   "steps": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "label": "Verify and publish the consolidation plan",
-      "state": "active"
+      "state": "done"
     }
   ],
   "tasks": [
