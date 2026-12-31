@@ -250,6 +250,8 @@ class ControlNativeRunnerTests(unittest.TestCase):
         trip = production_function(fixture, "fixtureRoundTrip")
         self.assertLess(trip.index("fixtureReady()"), trip.index("ScClientBegin"))
         self.assertIn("return fixtureReady()", trip)
+        self.assertIn("SWP_NOSENDCHANGING", fixture)
+        self.assertIn("small.right<S(784,dpi) && small.bottom<S(560,dpi)", fixture)
         self.assertIn("scenarios==20", fixture)
 
 

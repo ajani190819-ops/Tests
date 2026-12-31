@@ -1797,7 +1797,7 @@
 - L30  f ControlModelTests
 - L116  f ControlOwnerTests
 - L176  f ControlNativeRunnerTests
-- L256  f ControlIntegrationTests
+- L258  f ControlIntegrationTests
 
 ## tests/test_hub_project.py
 

@@ -146,7 +146,10 @@ static int fixtureUi(const wchar_t *image) {
         HC_CHECK(inside(g_hcStamp,g_hcWindow) && inside(g_hcSummary,g_hcWindow) && inside(g_hcNotice,g_hcWindow));
     }
     InvalidateRect(g_hcWindow,NULL,TRUE); UpdateWindow(g_hcWindow); scenarios++;
-    SetWindowPos(g_hcWindow,NULL,0,0,S(640,dpi),S(480,dpi),SWP_NOZORDER|SWP_NOACTIVATE); HcLayout();
+    /* The runner has a large monitor: bypass only its normal size-clamp
+       notification to emulate a smaller viewport, without changing the desktop. */
+    HC_CHECK(SetWindowPos(g_hcWindow,NULL,0,0,S(640,dpi),S(480,dpi),SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOSENDCHANGING)); HcLayout();
+    RECT small; HC_CHECK(GetClientRect(g_hcWindow,&small) && small.right<S(784,dpi) && small.bottom<S(560,dpi));
     SCROLLINFO horizontal={sizeof(horizontal),SIF_ALL,0,0,0,0,0},vertical={sizeof(vertical),SIF_ALL,0,0,0,0,0};
     HC_CHECK(GetScrollInfo(g_hcWindow,SB_HORZ,&horizontal) && GetScrollInfo(g_hcWindow,SB_VERT,&vertical));
     HC_CHECK(horizontal.nPage<(UINT)horizontal.nMax+1 && vertical.nPage<(UINT)vertical.nMax+1);
