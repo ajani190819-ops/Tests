@@ -1,38 +1,38 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 13,
-  "published": "2026-11-16T17:43:22Z",
+  "revision": 14,
+  "published": "2026-11-16T18:13:05Z",
   "request": {
-    "id": "plan-priorities-preview-20261116",
-    "title": "Update project priorities and begin the next active item",
+    "id": "hub-consolidation-plan-20261116",
+    "title": "Plan Hub consolidation before changing app behavior",
     "stage": "design",
-    "state": "waiting",
+    "state": "active",
     "percent": 10,
-    "updated": "2026-11-16T17:43:22Z",
-    "last": "Published the revised 31-item plan, synchronized Guide and Master To-Do, and verified planning commit 8b068e9 in both CI jobs. Deferred owner-handled tasks remain nonblocking. Automatic preview is host-handoff-blocked, not implemented.",
-    "next": "Await a scoped supported implementation route. Retain genuine microphone direction, automatic preview, future neural work and explicit Hub consolidation; do not silently activate inputs, train a network, merge apps or reopen deferred work."
+    "updated": "2026-11-16T18:13:05Z",
+    "last": "Planning-first scope selected. Inventoried the existing Hub catalogue, narrow tray/settings routes and app ownership. Current Open/tray controls are not a general runtime-control or status API.",
+    "next": "Map proposed Hub pages, retained engine processes, settings/privacy boundaries and a phased implementation order. No app merger, sensor activation, runtime change or new release is authorized by this planning step."
   },
   "steps": [
     {
-      "label": "Reconcile every retained plan item",
+      "label": "Inventory existing app roles and interfaces",
       "state": "done"
     },
     {
-      "label": "Review supported current-slice access",
-      "state": "done"
-    },
-    {
-      "label": "Implement automatic preview",
-      "state": "blocked"
-    },
-    {
-      "label": "Select the next supported implementation scope",
+      "label": "Map Hub controls and process owners",
       "state": "active"
     },
     {
-      "label": "Publish plan and synchronize documents",
-      "state": "done"
+      "label": "Define settings and consent boundaries",
+      "state": "queued"
+    },
+    {
+      "label": "Sequence candidate implementation increments",
+      "state": "queued"
+    },
+    {
+      "label": "Verify and publish the consolidation plan",
+      "state": "queued"
     }
   ],
   "tasks": [
@@ -99,8 +99,8 @@
       "percent": -1,
       "order": 400,
       "title": "App review and capture reference",
-      "last": "AppReview is delivered as a manual, non-capturing review tool. Prior current-use approval is retained.",
-      "next": "Keep manual native-kit status distinct from capture acceptance; do not request a repeat matrix."
+      "last": "AppReview is an on-demand utility for explicitly selected running-window captures and read-only checks. The separate native verification kit remains manual/unrun; prior current-use approval is retained.",
+      "next": "Keep selected-window utility reports, native-kit execution and physical PrintScreen acceptance distinct. No automatic capture, blocked-app launch or repeat matrix is requested."
     },
     {
       "id": "APP-05",
@@ -370,12 +370,12 @@
       "id": "FUTURE.hub-consolidation",
       "category": "Future experiments",
       "state": "queued",
-      "stage": "App-by-app scope required; not implemented",
-      "percent": 0,
+      "stage": "Planning selected; runtime merger not approved",
+      "percent": 10,
       "order": 2750,
       "title": "Reorganize selected app controls into Hub",
-      "last": "The owner retains the goal of bringing selected app functionality into Hub. Project-view cleanup and unified tray icons are not a merger of application controls or processes.",
-      "next": "Define which app controls become Hub pages and which processes remain independent. Preserve settings, startup, consent and privilege boundaries; do not silently merge or migrate apps."
+      "last": "The owner selected the full consolidation plan before code: map controls that could live in Hub and the processes that should remain independent.",
+      "next": "Prepare an app-by-app proposal and candidate first increment. Preserve existing settings, startup, privacy, consent and privilege boundaries; do not implement a merger yet."
     }
   ],
   "releases": [
