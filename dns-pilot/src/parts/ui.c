@@ -96,10 +96,8 @@ static void SetPilotAuto(int enabled) {
     InvalidateRect(g_hwnd, NULL, FALSE);
 }
 
-static void CyclePilotInterval(void) {
-    int steps[6] = { 0, 15, 30, 60, 120, 300 }, current = 2;
-    for (int i = 0; i < 6; i++) if (steps[i] == g_intervalMin) current = i;
-    g_intervalMin = steps[(current + 1) % 6];
+static void SetPilotInterval(int minutes) {
+    g_intervalMin = minutes;
     CancelAutomaticWork();
     g_autoRun = g_testing && g_auto;
     SaveConfig();
@@ -111,6 +109,12 @@ static void CyclePilotInterval(void) {
     }
     if (g_auto && g_elevated && !g_testing && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) StartTest(1);
     InvalidateRect(g_hwnd, NULL, FALSE);
+}
+
+static void CyclePilotInterval(void) {
+    int steps[6] = { 0, 15, 30, 60, 120, 300 }, current = 2;
+    for (int i = 0; i < 6; i++) if (steps[i] == g_intervalMin) current = i;
+    SetPilotInterval(steps[(current + 1) % 6]);
 }
 
 /* The Hub sends this as a local one-shot rather than a window command, because
@@ -477,7 +481,12 @@ static void PollPilotWork(void) {
     if (finished) InvalidateRect(g_hwnd, NULL, FALSE);
 }
 
+#include "hub_controls.c"
+
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg==WM_TIMER && wp==SC_TIMER) {
+        PollPilotWork(); ScServerPoll(&g_controlServer,ControlRead,ControlRun); return 0;
+    }
     if (HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = 0;
@@ -486,6 +495,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     switch (msg) {
     case WM_CREATE:
+        ScServerOpen(&g_controlServer,SC_DNS);
+        SetTimer(hwnd,SC_TIMER,50,NULL);
         EnableHubDnsReveal(hwnd);
         return 0;
     case WM_PAINT:
@@ -599,6 +610,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        KillTimer(hwnd,SC_TIMER);
+        ScServerClose(&g_controlServer);
         g_quitting = 1;
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
@@ -665,6 +678,7 @@ static void RequestHubExit(void) { RequestHubOneShot(L"hub-exit.flag"); }
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) {
     (void)hPrev;
     (void)nShow;
+    if (cmdLine && !wcsncmp(cmdLine,L"--hub-control",13)) return DnsControlHelper();
     WSADATA wsa;
     g_exitMsg = RegisterWindowMessageW(L"KBLSuiteDnsPilot_Exit");
 

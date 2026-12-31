@@ -112,7 +112,8 @@ static void DrawActionBtn(HDC hdc, uint32_t *px, int W, int H, const ActionBtn *
    painting and hit-testing share these rectangles even when sections scroll. */
 static RECT g_groupRects[HUB_GROUP_COUNT];
 static RECT g_rcProjectStrip;
-static ActionBtn g_projectBtns[2] = {
+static ActionBtn g_projectBtns[3] = {
+    { ID_APP_CONTROLS, L"App controls (F7)", BTN_PRIMARY, 140, {0,0,0,0}, NULL, FALSE },
     { ID_PROJECT_UPDATES, L"Updates", BTN_SECONDARY, 88, {0,0,0,0}, NULL, FALSE },
     { ID_PROJECT_PLAN, L"Project plan", BTN_SECONDARY, 114, {0,0,0,0}, NULL, FALSE }
 };
@@ -183,7 +184,7 @@ static void ComputeLayout(HWND hwnd) {
 
     SetRect(&g_rcProjectStrip, pad, headerH + S(10, dpi), w - pad, headerH + S(106, dpi));
     int projectRight = w - pad - S(12, dpi);
-    for (int i = 1; i >= 0; i--) {
+    for (int i = 2; i >= 0; i--) {
         int bw = S(g_projectBtns[i].widthPx, dpi);
         SetRect(&g_projectBtns[i].rc, projectRight - bw, g_rcProjectStrip.top + S(10, dpi),
                 projectRight, g_rcProjectStrip.top + S(42, dpi));
@@ -237,7 +238,7 @@ static int HitTestButtons(POINT pt, int headerBottom, int footerTop) {
         if (g_topBtns[i].hidden) continue;
         if (PtInRect(&g_topBtns[i].rc, pt)) return g_topBtns[i].id;
     }
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < 3; i++)
         if (PtInRect(&g_projectBtns[i].rc, pt)) return g_projectBtns[i].id;
     if (PtInRect(&g_rcProjectStrip, pt)) return ID_PROJECT_REQUEST;
     int contentTop = HubContentTop(g_rcProjectStrip.right + g_rcProjectStrip.left, GetWinDpi(g_hwnd));

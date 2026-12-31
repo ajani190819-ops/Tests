@@ -70,7 +70,7 @@ static void PaintProjectStrip(HDC dc, uint32_t *pixels, int width, int height, i
     RECT text={r.left+S(14,dpi),r.top+S(10,dpi),g_projectBtns[0].rc.left-S(12,dpi),r.top+S(34,dpi)};
     SelectObject(dc,g_fontTitle); SetTextColor(dc,COL_TEXT_PRIMARY);
     DrawTextW(dc,title,-1,&text,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
-    for (int i=0;i<2;i++) DrawActionBtn(dc,pixels,width,height,&g_projectBtns[i],dpi,0,height);
+    for (int i=0;i<3;i++) DrawActionBtn(dc,pixels,width,height,&g_projectBtns[i],dpi,0,height);
     COLORREF color=have ? HpStateColor(request.state):COL_TEXT_MUTED;
     if (have) {
         _snwprintf(line,384,L"%s  \x00b7  %s  \x00b7  ~%d%% checkpoint progress  \x00b7  Click for details",

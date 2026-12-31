@@ -238,11 +238,14 @@ static BOOL GetMessageW(MSG *message, HWND window, UINT first, UINT last) {
 static BOOL TranslateMessage(const MSG *message) { CHECK(message); dispatches++; return TRUE; }
 static LRESULT DispatchMessageW(const MSG *message) { CHECK(message); dispatches++; return 0; }
 
+static int hubControlHelpers;
+static int DnsControlHelper(void) { hubControlHelpers++; return 37; }
+
 #include "dns_startup_production.h"
 
 static void Reset(const char *name) {
     scenario = name;
-    g_auto=configAuto=0;
+    g_auto=configAuto=0; hubControlHelpers=0;
     memset(&g_watchCs, 0, sizeof(g_watchCs)); memset(&g_statsCs, 0, sizeof(g_statsCs));
     memset(&g_nid, 0, sizeof(g_nid)); g_hwnd = NULL; g_exitMsg = 0;
     lastError = 0; winsockResult = mutexResult = 0; classOk = createOk = TRUE; priorExists = FALSE;
@@ -340,6 +343,10 @@ int main(void) {
     wchar_t protectedStart[] = L"-ProtectedLaunch -Silent";
     CHECK(Run(protectedStart) == 0);
     CHECK(!tasks && configs == 1 && tests == 1 && workers == 1 && !shows && !foregrounds);
-    puts("DNS Pilot startup: 16 scenarios passed");
+    Reset("explicit Hub command helper cannot start a second Pilot engine");
+    wchar_t control[] = L"--hub-control 71 900 8 10 2 1";
+    CHECK(Run(control) == 37 && hubControlHelpers == 1 && !mutexCreates);
+    CheckNoDomainStart();
+    puts("DNS Pilot startup: 17 scenarios passed");
     return 0;
 }

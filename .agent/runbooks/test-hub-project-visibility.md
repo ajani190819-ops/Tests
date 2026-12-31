@@ -101,7 +101,8 @@ owner priority change makes worker/capture and LED/face follow-up mostly handled
 nonblocking, and backups/Tray deferred. Automatic preview is selected but lacks
 a supported final host handoff; direction remains support/consent-gated. Explicit
 Hub consolidation has a [planning-first control/process proposal](../../docs/HUB-CONSOLIDATION-PLAN.md),
-not an implemented merger or approved live controls. [Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
+now followed by owner-authorized [v3 controls](test-hub-controls.md);
+the planning-only restriction is superseded, not the acceptance limits. [Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
 
 ## 2.8.84 priority repair: verification record
 

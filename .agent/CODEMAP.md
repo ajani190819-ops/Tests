@@ -6,11 +6,11 @@
 
 ## project-hub/src/project_hub.c
 
-- L348  f GetWinDpi
-- L363  f S
-- L365  f ApplyModernWindowFrame
-- L384  f RebuildFontsAndIcons
-- globals: g_hInst (L253), g_hwnd (L254), g_fontHero (L255), g_fontSub (L256), g_fontTitle (L257), g_fontBody (L258), g_fontBtn (L259), g_fontBadge (L260), g_appIcon (L261), g_hdrEmblem (L262), g_cardIcons (L263), g_showEvent (L264), g_hMutex (L265), g_trayHostEvent (L266), g_hubNid (L267), g_hubTrayVisible (L268), g_hubQuitting (L269), g_hubSeenAgentWait (L270), g_hubSeenRainAlert (L271), g_cs (L272), g_topBtns (L274), g_rcEmblem (L281), g_cards (L283), g_cardCount (L284), g_dynIdx (L285), g_hoverId (L286), g_scrollY (L287), g_maxScrollY (L288), g_exePath (L290), g_exeDir (L291), g_localApp (L292), g_probeRef (L296), g_roamApp (L297), g_suiteDir (L298), g_hubCfgDir (L299), g_btgDir (L300), g_btgExtraExe (L301), g_kblDir (L302), g_dnsDir (L303), g_notesDir (L304), g_audioSwitcherDir (L305), g_modsDir (L306), g_orcaBatDir (L307), g_suiteHubExe (L315), g_mirrorDirs (L316), g_mirrorCount (L317), g_activeBranch (L320), g_branchMenuNames (L321), g_branchMenuN (L322), g_branchPromptOut (L323), g_autoBranchLastCheck (L326), g_autoBranchRetryDelay (L327), g_remHubVer (L328), g_remWaveVer (L329), g_remInfillVer (L330), g_remHudName (L331), g_remHudPath (L332), g_remHudSize (L333), g_statusMsg (L334), g_progressVal (L335), g_hubUpdAvail (L336), g_taskQueue (L339), g_qHead (L340), g_qTail (L341), g_qSem (L342), g_running (L343)
+- L349  f GetWinDpi
+- L364  f S
+- L366  f ApplyModernWindowFrame
+- L385  f RebuildFontsAndIcons
+- globals: g_hInst (L254), g_hwnd (L255), g_fontHero (L256), g_fontSub (L257), g_fontTitle (L258), g_fontBody (L259), g_fontBtn (L260), g_fontBadge (L261), g_appIcon (L262), g_hdrEmblem (L263), g_cardIcons (L264), g_showEvent (L265), g_hMutex (L266), g_trayHostEvent (L267), g_hubNid (L268), g_hubTrayVisible (L269), g_hubQuitting (L270), g_hubSeenAgentWait (L271), g_hubSeenRainAlert (L272), g_cs (L273), g_topBtns (L275), g_rcEmblem (L282), g_cards (L284), g_cardCount (L285), g_dynIdx (L286), g_hoverId (L287), g_scrollY (L288), g_maxScrollY (L289), g_exePath (L291), g_exeDir (L292), g_localApp (L293), g_probeRef (L297), g_roamApp (L298), g_suiteDir (L299), g_hubCfgDir (L300), g_btgDir (L301), g_btgExtraExe (L302), g_kblDir (L303), g_dnsDir (L304), g_notesDir (L305), g_audioSwitcherDir (L306), g_modsDir (L307), g_orcaBatDir (L308), g_suiteHubExe (L316), g_mirrorDirs (L317), g_mirrorCount (L318), g_activeBranch (L321), g_branchMenuNames (L322), g_branchMenuN (L323), g_branchPromptOut (L324), g_autoBranchLastCheck (L327), g_autoBranchRetryDelay (L328), g_remHubVer (L329), g_remWaveVer (L330), g_remInfillVer (L331), g_remHudName (L332), g_remHudPath (L333), g_remHudSize (L334), g_statusMsg (L335), g_progressVal (L336), g_hubUpdAvail (L337), g_taskQueue (L340), g_qHead (L341), g_qTail (L342), g_qSem (L343), g_running (L344)
 
 ## project-hub/src/parts/app_activation.c
 
@@ -36,7 +36,7 @@
 - L162  f SetActiveBranch
 - L185  f ShowBranchMenu
 - L221  f HandleActionCommand
-- L728  f ApplyStagedHubUpdate  — The staged Hub EXE is a short-lived updater, not the interactive app.
+- L732  f ApplyStagedHubUpdate  — The staged Hub EXE is a short-lived updater, not the interactive app.
 
 ## project-hub/src/parts/builtin_card_text.c
 
@@ -82,6 +82,37 @@
 - L263  f ReadTextFileUtf8
 - L279  f WriteBinaryFileAtomic
 - globals: g_checkActive (L118), g_remBtgSize (L119), g_remBtgSha (L122), g_rcFooterDot (L124)
+
+## project-hub/src/parts/control_workspace.c
+
+- L46  f HcNotice
+- L47  f HcSequence
+- L53  f HcSnapshotAge
+- L57  f HcField
+- L58  f HcBusy
+- L61  f HcRow
+- L65  f HcShow
+- L66  f HcEnable
+- L67  f HcSetNumber
+- L71  f HcNumber
+- L84  f HcImageAllowed
+- L102  f HcTarget
+- L115  f HcUnavailable
+- L122  f HcRequest
+- L166  f HcAccept
+- L196  f HubControlsPoll
+- L235  f HcUpdate
+- L282  f HcPage
+- L297  f HcCreate
+- L302  f HcMove
+- L303  f HcFonts
+- L313  f HcLayout
+- L349  f HcScroll
+- L367  f HcFocusVisible
+- L381  f HcCommand
+- L528  f HubControlsShutdown
+- L533  f HubControlsOpen
+- globals: g_hcWindow (L25), g_hcFields (L26), g_hcFont (L27), g_hcBrush (L28), g_hcClient (L29), g_hcView (L30), g_hcHelper (L31), g_hcSerial (L32), g_hcNextPoll (L33), g_hcApp (L34), g_hcLive (L35), g_hcScrollX (L36), g_hcNames (L37), g_hcIdentity (L39), g_hcSubdirs (L40), g_hcRepoDirs (L41), g_hcIntervals (L42), g_hcNotice (L46), g_hcScrollX (L302)
 
 ## project-hub/src/parts/emblem.c
 
@@ -341,18 +372,20 @@
 
 ## project-hub/src/parts/ui_renderer.c
 
+- L5  f PackRgb  — ============================================================================
+- L9  f BlendRgb
 - L18  f FillCanvasRect
 - L31  f SmoothRoundRect
 - L89  f DrawActionBtn
-- L126  f HubCardIcon
-- L134  f HubHeaderHeight
-- L148  f HubContentTop
-- L152  f ComputeLayout
-- L234  f HitTestButtons
-- L261  f PaintEmblemBlit
-- L286  f PaintHubWindow
-- L566  f ShowUtilityMenu
-- globals: g_groupRects (L113), g_rcProjectStrip (L114), g_projectBtns (L115), g_groupTitles (L119), g_frameCache (L283), g_fcW (L284)
+- L127  f HubCardIcon
+- L135  f HubHeaderHeight
+- L149  f HubContentTop
+- L153  f ComputeLayout
+- L235  f HitTestButtons
+- L262  f PaintEmblemBlit
+- L287  f PaintHubWindow
+- L567  f ShowUtilityMenu
+- globals: g_groupRects (L113), g_rcProjectStrip (L114), g_projectBtns (L115), g_groupTitles (L120), g_frameCache (L284), g_fcW (L285)
 
 ## project-hub/src/parts/vault_local.c
 
@@ -538,6 +571,8 @@
 
 ## bluetooth-guard/src/parts/ui_renderer.c
 
+- L4  f PackRgb  — =========================================================================
+- L8  f BlendRgb
 - L17  f FillCanvasRect
 - L30  f SmoothRoundRect
 
@@ -675,6 +710,15 @@
 - L333  f ParseLayoutTxt
 - globals: g_barOrder (L328), g_barQ (L329), g_barLayoutN (L330), g_layoutReadAt (L331)
 
+## keyboard-lighting/src/parts/hub_controls.c
+
+- L7  f ControlEffectAllowed
+- L19  f ControlInputsNativeOnly
+- L23  f ControlGeneration
+- L28  f ControlRead
+- L55  f ControlRun
+- globals: g_controlServer (L5)
+
 ## keyboard-lighting/src/parts/m4_m5_hold.c
 
 - L72  f HasReleaseSrc
@@ -771,11 +815,13 @@
 - L251  f ApplyHubLightingToggle
 - L257  f ApplyHubExit
 - L264  f ShowTrayContextMenu
-- L584  f InitKblPaths
+- L589  f InitKblPaths
 - globals: g_pickOrig (L6), g_pickLast (L7), g_pickIdx (L8), g_pickLive (L9)
 
 ## keyboard-lighting/src/parts/ui_renderer.c
 
+- L5  f PackRgb  — ============================================================================
+- L9  f BlendRgb
 - L18  f FillCanvasRect
 - L31  f SmoothRoundRect
 - L78  f SmoothCircle
@@ -860,6 +906,14 @@
 - L15  f RelaunchElevated
 - L27  f EnsureAutostart
 
+## dns-pilot/src/parts/hub_controls.c
+
+- L9  f DnsControlGeneration
+- L17  f ControlRead
+- L39  f ControlRun
+- L59  f DnsControlHelper
+- globals: g_controlServer (L7)
+
 ## dns-pilot/src/parts/live_stats.c
 
 - L1  S live stats strip: passive throughput + 1 Hz ping (tiny footprint)
@@ -895,21 +949,22 @@
 - L57  f DrawBtn
 - L78  f DnsTraySync
 - L84  f SetPilotAuto
-- L99  f CyclePilotInterval
-- L118  f ApplyHubAutoToggle
-- L125  f ApplyHubExit
-- L134  f ShowTrayContextMenu
-- L150  f RowRect
-- L160  f PaintAll
-- L353  f HitBtn
-- L364  f UpdateStatusAfterTest
-- L417  f DoApplyFastest
-- L454  f PollPilotWork
-- L630  f ReportDnsStartupFailure
-- L641  f RequestHubOneShot
-- L662  f RequestHubAutoToggle
-- L663  f RequestHubExit
-- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L157), g_fcW (L158)
+- L99  f SetPilotInterval
+- L114  f CyclePilotInterval
+- L122  f ApplyHubAutoToggle
+- L129  f ApplyHubExit
+- L138  f ShowTrayContextMenu
+- L154  f RowRect
+- L164  f PaintAll
+- L357  f HitBtn
+- L368  f UpdateStatusAfterTest
+- L421  f DoApplyFastest
+- L458  f PollPilotWork
+- L643  f ReportDnsStartupFailure
+- L654  f RequestHubOneShot
+- L675  f RequestHubAutoToggle
+- L676  f RequestHubExit
+- globals: g_rcEmblem (L4), g_dnsPilotEmblem (L7), g_frameCache (L161), g_fcW (L162)
 
 ## dns-pilot/src/parts/window_activation.c
 
@@ -1029,13 +1084,13 @@
 
 ## audio-switcher/src/parts/audio_subsystem.c
 
-- L68  f com_create_enumerator
-- L75  f com_release_enumerator
-- L84  f policy_activate  — Obtain IPolicyConfig.
-- L114  f endpoint_make_default  — Make endpoint `idx` the system default for ALL THREE roles.
-- L146  f endpoints_refresh
-- L254  f endpoints_cleanup
-- globals: g_endpoints (L25), g_endpoint_count (L26), g_default_endpoint_idx (L27), g_sessions (L28), g_session_count (L29), g_applied_pids (L36), g_applied_pid_count (L37), g_enum (L39), g_default_device (L40), g_session_mgr (L41), g_session_mgrs (L44), g_session_mgr_count (L45), g_session_sweep_used (L46), g_policy (L47), g_policy_variant (L53), g_policy_hr (L58), g_sessions_hr (L62), g_last_switch_hr (L65), g_last_switch_idx (L66)
+- L71  f com_create_enumerator
+- L78  f com_release_enumerator
+- L87  f policy_activate  — Obtain IPolicyConfig.
+- L117  f endpoint_make_default  — Make endpoint `idx` the system default for ALL THREE roles.
+- L149  f endpoints_refresh
+- L259  f endpoints_cleanup
+- globals: g_audioControlEpoch (L27), g_endpoints (L28), g_endpoint_count (L29), g_default_endpoint_idx (L30), g_sessions (L31), g_session_count (L32), g_applied_pids (L39), g_applied_pid_count (L40), g_enum (L42), g_default_device (L43), g_session_mgr (L44), g_session_mgrs (L47), g_session_mgr_count (L48), g_session_sweep_used (L49), g_policy (L50), g_policy_variant (L56), g_policy_hr (L61), g_sessions_hr (L65), g_last_switch_hr (L68), g_last_switch_idx (L69)
 
 ## audio-switcher/src/parts/control_theming.c
 
@@ -1057,6 +1112,13 @@
 - L61  f run_diagnostics
 - globals: g_diag_fp (L20), g_diag_path (L21)
 
+## audio-switcher/src/parts/hub_controls.c
+
+- L9  f AudioControlGeneration
+- L26  f ControlRead
+- L59  f ControlRun
+- globals: g_controlServer (L5), g_controlAudioIds (L6), g_controlAudioCount (L7), g_controlAudioEndpointCount (L8)
+
 ## audio-switcher/src/parts/remembered_levels.c
 
 - L29  f key_from_path  — Lowercased exe basename: the identity an app keeps across launches.
@@ -1068,14 +1130,14 @@
 - L154  f pid_already_applied
 - L160  f mark_pid_applied
 - L173  f sessions_collect_from_device  — Collect the audio sessions of ONE render device into g_sessions.
-- L314  f sessions_refresh
-- L375  f sessions_cleanup
-- L388  f endpoint_set_volume
-- L394  f endpoint_get_volume
-- L401  f endpoint_get_mute
-- L408  f endpoint_set_mute
-- L414  f session_set_volume
-- L421  f session_set_mute
+- L320  f sessions_refresh
+- L381  f sessions_cleanup
+- L394  f endpoint_set_volume
+- L400  f endpoint_get_volume
+- L407  f endpoint_get_mute
+- L414  f endpoint_set_mute
+- L420  f session_set_volume
+- L427  f session_set_mute
 - globals: g_remembered (L23), g_remembered_count (L24), g_levels_path (L25), g_levels_enabled (L26)
 
 ## audio-switcher/src/parts/ui_reconcile.c
@@ -1149,6 +1211,13 @@
 - L265  f EnsWindowProb
 - L286  f EnsCompleteWindowProb
 - L307  f PoPWindowMax
+
+## weather-radar/src/parts/hub_controls.c
+
+- L6  f ControlGeneration
+- L12  f ControlRead
+- L48  f ControlRun
+- globals: g_controlServer (L5)
 
 ## weather-radar/src/parts/json.c
 
@@ -1391,14 +1460,44 @@
 - L155  f SuiteEmblemEnsure
 - L182  f SuiteEmblemDraw
 
+## shared/suite_control_model.h
+
+- L50  f ScUtf8
+- L68  f ScHash
+- L73  f ScFindRow
+- L78  f ScTimely
+- L81  f ScInterval
+- L87  f ScPolicy
+- L127  f ScReplyValid
+
+## shared/win32/suite_control.h
+
+- L15  f ScProcessSession
+- L20  f ScPipeName
+- L24  f ScCurrentImage
+- L28  f ScFullEqual
+- L33  f ScHubImageAllowed
+- L52  f ScPeerProcess
+- L93  f ScText
+- L102  f ScWide
+- L108  f ScSnapshotInit
+- L123  f ScServerOpen
+- L151  f ScServerDisconnect
+- L155  f ScServerClose
+- L161  f ScServerPoll
+- L214  f ScClientFinish
+- L221  f ScClientCancel  — Cancel is a state, not immediate permission to reuse OVERLAPPED/buffers.
+- L226  f ScClientBegin
+- L251  f ScClientPoll  — Returns 1 once, with DONE.
+
 ## tools/agent_map.py
 
-- L47  f comment_purpose
-- L71  f scan_c
-- L96  f scan_py
-- L107  f c_file_list
-- L119  f build
-- L144  f main
+- L49  f comment_purpose
+- L73  f scan_c
+- L98  f scan_py
+- L109  f c_file_list
+- L121  f build
+- L146  f main
 
 ## tools/agent_notes_hosted.py
 
@@ -1439,11 +1538,11 @@
 
 ## tools/build_windows.py
 
-- L78  f zig_version
-- L83  f target_key
-- L104  f ensure_zig_python
-- L120  f build_target
-- L156  f main
+- L84  f zig_version
+- L89  f target_key
+- L110  f ensure_zig_python
+- L126  f build_target
+- L162  f main
 
 ## tools/bump_version.py
 
@@ -1585,6 +1684,11 @@
 
 - L25  f main
 
+## tools/test_hub_controls_windows.py
+
+- L23  f native_platform
+- L27  f main
+
 ## tools/test_hub_project_windows.py
 
 - L22  f main
@@ -1686,6 +1790,14 @@
 
 - L18  f DnsPilotRuntimeTests
 - L159  f DnsPilotWindowsRunnerTests
+
+## tests/test_hub_controls.py
+
+- L21  f production_function
+- L30  f ControlModelTests
+- L116  f ControlOwnerTests
+- L176  f ControlNativeRunnerTests
+- L245  f ControlIntegrationTests
 
 ## tests/test_hub_project.py
 

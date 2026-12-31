@@ -1,22 +1,26 @@
 # Remaining-work implementation report
 
-## Current selected task - full Hub consolidation plan
+## Current selected task - owner-authorized Hub v3 controls
 
-The owner selected **plan the full consolidation before code**. The
-[app-by-app plan](HUB-CONSOLIDATION-PLAN.md) maps every catalogue entry plus
-Hub/manual App Review, retained process/state owners, current interface gaps,
-privacy/consent boundaries and phased rollout. It recommends native Hub pages
-backed by independent existing engines, not a single elevated mega-process.
+Planning-first is complete. The owner then authorized genuine shared controls
+backed by existing independent app-owned engines/state and native fallbacks.
+The [full inventory / HC map](HUB-CONSOLIDATION-PLAN.md) is retained. Source now
+selects3.0.0 with a connected App controls workspace and four real adapters:
+DNS Auto/interval/Test/Apply, exact/procedural Lighting controls, Core Audio
+output/session controls, and saved-place/forecast Weather controls.
 
-**Plan delivered, implementation not approved or started.** The proposed first
-increment HC-01 is read-only DNS Pilot details using existing installation/window
-facts and saved Auto/interval, explicitly not live state. No benchmark, DNS write,
-helper launch or new Guard/Prism worker prerequisite. Later live snapshots and
-commands require their own reviewed adapters and scope approval. The plan-design
-child can be complete while FUTURE.hub-consolidation remains queued.
+The [implementation contract](HUB-CONTROLS.md) distinguishes accepted commands,
+saved/pending state and actual live/device results. Opening/refreshing starts
+nothing. Input-reactive or sensor-enabled Lighting setups stay native-only;
+Notes retains one private writer, Guard no blocked retry/broad elevation and
+Orca/Minecraft their host ownership. No Arena Link source/integration is invented.
 
-All app source/EXEs/versions and RELEASED stay unchanged. The remaining priority
-changes and historical IDs below remain in force, not reinstated as blockers.
+Builds, uncached checks,40 sanitizer processes and all2646 registered faults
+pass; all8 release EXEs reproduce with fresh caches. Publication remains next. Exact
+current evidence and unclaimed Windows/network/hardware/owner acceptance:
+[controls runbook](../.agent/runbooks/test-hub-controls.md). RELEASED remains
+Hub2.8.84 until a verified implementation and separate marker are committed and
+pushed together. No additional log request.
 
 ## Current priority reconciliation
 
@@ -34,7 +38,7 @@ not fabricated native/hardware acceptance or completion of deferred work.
 | KBL-01.tray — independent Lighting Tray | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Keep separate from APP-05 unified Hub tray; do not change startup/preferences. |
 | PLAN-01 — automatic current-slice preview without exporting | **Selected; supported final-output handoff BLOCKED** | Source review of Orca2.5.2 confirms no exposed final processed-slice/native reload route for the custom profile. The chosen-export viewer is partial, not that feature. [Boundary](ROADMAP.md#current-slice-handoff-review). |
 | FUTURE.neural — neural experimentation | **Retained future work; not started** | Define a bounded experiment after relevant active scope. The owner-deferred items above are not mandatory gates. No training, runtime learning or sensor use. |
-| FUTURE.hub-consolidation — selected app controls in Hub | **Plan delivered; runtime scope not approved** | Review the [control/process map](HUB-CONSOLIDATION-PLAN.md). HC-01 read-only DNS details is recommended, not selected for coding. Existing project views/tray grouping are not a merger. |
+| FUTURE.hub-consolidation — selected app controls in Hub | **Owner authorized; v3 implementation under verification** | Four real shared-control adapters and native fallback; finish release gates. Private/privileged/host-specific expansion and installed acceptance remain separate. |
 
 Hub2.8.84 remains the released app: implementation
 `4e704d52a3b160a10d36bfc344ce76c6c5348373`, separate marker commit
@@ -44,7 +48,8 @@ Hub-consolidation child item, and changes only inert JSON/TSV. No app, plugin,
 version, EXE or RELEASED authority changes. Installed Hub/Pilot/APP-05 acceptance
 remains separate. Pilot UAC and Lighting Open/Save/M4 approvals stand without
 fresh logs or owner diagnosis. Icons/renumbering stay PAUSED, Orca research
-PARKED, optimization DEFERRED. No merger or neural implementation is claimed.
+PARKED, optimization DEFERRED. The historical planning-only statement is superseded by the authorized v3
+controls above; no process merger or neural implementation is claimed.
 
 Later sections retain release/history evidence. Any earlier “next”, “current”
 or ordered worker/lighting queue there is historical, superseded by this table.

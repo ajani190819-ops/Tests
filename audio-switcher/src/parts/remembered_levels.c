@@ -223,6 +223,12 @@ static int sessions_collect_from_device(IMMDevice *dev, BOOL note_device,
 
         AudioSession *s = &g_sessions[g_session_count];
         memset(s, 0, sizeof(*s));
+        LPWSTR instance_id=NULL;
+        if (SUCCEEDED(CALL_VTBL1(ctl2,GetSessionInstanceIdentifier,&instance_id)) &&
+            instance_id && wcslen(instance_id)<1024)
+            wcscpy(s->instance_id,instance_id);
+        if (instance_id) CoTaskMemFree(instance_id);
+
 
         /* GetProcessId is slot 14 of IAudioSessionControl2. It used to be
          * declared at slot 3, which is really GetState, so this "PID" was the

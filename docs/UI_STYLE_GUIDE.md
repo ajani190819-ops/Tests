@@ -132,15 +132,18 @@ success is not a new work checkpoint. No ETA, internal reasoning, automatic
 Arena telemetry or remote prompt-start claim. Full data/workflow contract:
 [`HUB-PROJECT-VISIBILITY.md`](HUB-PROJECT-VISIBILITY.md).
 
-## 5. Proposed Hub consolidation pages
+## 5. Hub v3 app controls
 
-[The consolidation plan](HUB-CONSOLIDATION-PLAN.md) is a proposal, not a shipped
-layout change or approval to replace the catalogue. Candidate details pages
-should show one selected app at a time with native keyboard-accessible controls,
-quiet source/age labels and explicit unknown/stale/pending states. Saved settings
-are not live engine state. Keep consequential actions named and confirmed, and
-keep existing Open/native fallback paths during staged rollout. Do not crowd the
-Home screen with every app's controls or reparent foreign windows. Reuse Soft
-Slate/Tri-Spoke; no icon redesign, new numbering, automatic popup or sensor use.
-The existing five top controls and 2.8.84 project-view scope remain unchanged
-until a separate navigation increment is approved.
+The authorized [shared controls](HUB-CONTROLS.md) use one selected app at a time,
+not every control panel crowded onto Home. App controls is the third project-
+strip action; original five top controls, catalogue and project views remain.
+Native controls expose real accessible item text, explicit unknown/stale/pending
+states and named actions. The canonical Tri-Spoke header and Soft Slate rounded
+buttons/canvas are reused, not foreign-window reparenting or synthetic UI input.
+
+The initial980x740/minimum800x620 logical outer window is bounded to the monitor
+work area. A smaller/high-DPI viewport uses native horizontal/vertical scrolling
+of the minimum784x560 content canvas, with Tab focus brought into view. Summary,
+rows and explicit controls have separate space; edit focus pauses polling.
+Advanced/native-only controls are labelled honestly. No icon redesign, series
+renumbering, automatic popup, private data publication or sensor activation.

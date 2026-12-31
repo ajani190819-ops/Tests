@@ -289,10 +289,18 @@ static DWORD GetProcessId(HANDLE handle) {
     return shellPids[(uintptr_t)handle - 900];
 }
 static void ApplyModernWindowFrame(HWND window) { CHECK(insideChild && IsWindow(window)); }
+/* Control-pipe creation is separate OS I/O; this activation fixture checks
+   admission/order only. The new pipe fixture tests its real Windows boundary. */
+#include "../../shared/suite_control_model.h"
+static int g_controlServer;
+static BOOL ScServerOpen(int *server,uint32_t app) {
+    CHECK(server==&g_controlServer && insideChild && (app==SC_DNS || app==SC_LIGHTING)); return TRUE;
+}
 static UINT_PTR SetTimer(HWND window, UINT_PTR id, unsigned interval, void *callback) {
     if (insideChild) {
         CHECK(IsWindow(window) && !callback);
         BOOL lighting = wcscmp(window->klass, L"TestsKeyboardLightingSuiteWnd") == 0;
+        if (id==SC_TIMER) { CHECK((lighting || !wcscmp(window->klass,L"KBLSuiteDnsPilotWindow")) && interval==50); childTimers++; return id; }
         CHECK(lighting ? ((id == 1 && interval == 45) || (id == 2 && interval == 600) || (id == 3 && interval == 15))
                        : ((id == 1 && interval == 700) || (id == 3 && interval == 50)));
         childTimers++; return id;
@@ -399,7 +407,7 @@ static void EnableChildReveal(HWND window) {
     CHECK((IsDns(window) ? DnsWindowCreate(window) : IsNotes(window) ? NotesWindowCreate(window) :
            IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
     insideChild = FALSE;
-    CHECK(childTimers - before == ((IsNotes(window) || IsDns(window)) ? 0 : IsLighting(window) ? 3 : 2));
+    CHECK(childTimers - before == (IsNotes(window) ? 0 : IsDns(window) ? 1 : IsLighting(window) ? 4 : 2));
 }
 static BOOL HandleChildReveal(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
     if (IsDns(window)) return HandleHubDnsReveal(window, msg, wp, lp);

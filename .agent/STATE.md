@@ -2,22 +2,23 @@
 
 ## Next
 
-Hub2.8.84/RELEASED; global pins/order,3-view cleanup;
-Copy only, never remote send. `project-hub/data/project-feed.json` is current.
-Workers/capture/LED/face owner-handled/nonblocking; backups/Tray deferred.
-Automatic preview host-handoff BLOCKED; export viewer partial.
-Mic support/consent gated; neural unstarted. Full Hub plan selected first.
-`docs/HUB-CONSOLIDATION-PLAN.md`: proposal only. APP-05 separate. No additional log request.
+Hub3.0.0 source verified: F7 controls + DNS/Lighting/Audio/Weather owners.
+Next: publish implementation + separate marker; RELEASED2.8.84.
+Independent owners/native fallbacks; no sensor/Notes/Guard broker.
+Order/pins/3views preserved; Copy manual, feed inert.
+Workers/capture/LED/face nonblocking; backups/Tray deferred.
+Preview host-handoff BLOCKED; export viewer partial. Mic support/consent gated;
+neural unstarted. Plan-first done, v3 authorized; `test-hub-controls.md`.
+No additional log request.
 
 ## Focus / retained 20 IDs
 
 - **APP-01:** Pilot2.8.82 software repair published; owner-network OPEN.
-  UAC good/no repeat. Lighting Open good, other routes unclaimed; no
-  nothing visible/offscreen diagnosis.
+  UAC/Lighting Open good/no repeat; other routes unclaimed; nothing visible/offscreen cause unclaimed.
   `test-dns-pilot-runtime.md` / `test-hub-open-to-front.md`.
 - **APP-02:** use good. **APP-03:** layout/icons good; shared spin repair
   software verified, native appearance OPEN. **APP-04:** AppReview selected capture;
-  native kit unrun; approval!=execution/capture. Guard/Prism capture mostly
+  native kit unrun; approval!=capture. Guard/Prism capture
   owner-handled/nonblocking, not new physical proof; `test-windows-snipping.md`.
 - **APP-05 CURRENT:** intermittent reunification;2.8.81 retry repair, native OPEN.
   Keep fallbacks/preferences/historical startup approval; independent Tray !=
@@ -35,7 +36,7 @@ Mic support/consent gated; neural unstarted. Full Hub plan selected first.
   Keep5..240/s, exact master/curve, HID lock/pacing/PinGate/single-engine,
   ASCII/C#5. LED/Bar/face mostly owner-handled; backups/Balance/Steady/Tray
   DEFERRED, not verified. Pref retry/face merge/DPI cancel retained; icons PAUSED.
-  Full constraints: `test-lighting-input.md`.
+  `test-lighting-input.md`.
 - **PLAN-01:** Save/M4 good; no more Config/log collection. Orca2.5.2/Ender3/
   PLA205C/Auto/12V; PWM!=voltage. Wave0.0.58 default0.5/S127; wall/curl OPEN.
   Automatic preview selected without old lighting gates; native preferred,
@@ -55,13 +56,13 @@ Mic support/consent gated; neural unstarted. Full Hub plan selected first.
 - **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 - **FUTURE.neural:** retained after relevant active scope, no training/input use.
   Deferred items are not prerequisites.
-- **FUTURE.hub-consolidation:** plan first; proposal ready, not implementation.
-  No silent settings/startup/privilege/consent migration or merger.
+- **FUTURE.hub-consolidation:** v3 controls verified, publication next;
+  design done. No silent settings/startup/privilege/consent migration or merger.
 
 ## Safety / delivery
 
-- Hub delivery follows RELEASED. Keep instance/placement/tray/reveal/
-  settings/startup choices; prove stopped before EXE replacement.
+- RELEASED delivery: keep instance/placement/tray/reveal/settings/startup;
+  prove stopped before EXE replacement.
 - Guard225/no-UAC != safe/false-positive/resolved. Never retry blocked launch,
   Allow/Restore, exclusions, security/policy bypass, evasion/repackaging or
   elevation for evidence. Collector remains read-only/ordinary.
@@ -70,5 +71,4 @@ Mic support/consent gated; neural unstarted. Full Hub plan selected first.
 - Emblem: shared/win32/suite_emblem.c / SuiteEmblemDibPixel;30s/art/cache release.
 - Public feed inert: no telemetry, private export or approval/update authority.
   RELEASED moves only in a second commit.
-- Gates/runbook: `test-hub-project-visibility.md`; current gates/evidence there.
-  No private mirrors. HUD JDK25; context<=15,000; map on demand.
+- Gates: `test-hub-controls.md`; HUD JDK25. No private mirrors.

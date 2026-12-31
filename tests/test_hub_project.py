@@ -142,7 +142,7 @@ class ProjectModelTests(unittest.TestCase):
                 self.assertNotEqual(tasks[task]["percent"], 100)
         self.assertEqual(self.c.hp_text(self.feed, 2, self.index("KBL-01.direction")), b"blocked")
         self.assertEqual(self.c.hp_text(self.feed, 2, self.index("PLAN-01")), b"blocked")
-        self.assertEqual(self.c.hp_text(self.feed, 2, self.index("FUTURE.hub-consolidation")), b"queued")
+        self.assertIn(self.c.hp_text(self.feed, 2, self.index("FUTURE.hub-consolidation")), (b"active", b"verification"))
         self.assertEqual(self.c.hp_text(self.feed, 2, self.index("NAME-01.icons")), b"paused")
         self.assertNotEqual(tasks["PLAN-01.reconcile"]["state"], "done")
         self.assertEqual(tasks["FUTURE.neural"]["state"], "deferred")

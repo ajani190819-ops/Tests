@@ -1,37 +1,37 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 17,
-  "published": "2026-11-16T19:38:31Z",
+  "revision": 19,
+  "published": "2026-11-16T21:48:47Z",
   "request": {
     "id": "hub-v3-controls-20261116",
     "title": "Build Hub v3 shared app controls",
-    "stage": "design",
+    "stage": "verification",
     "state": "active",
-    "percent": 10,
-    "updated": "2026-11-16T19:38:31Z",
-    "last": "The owner authorized implementation of Hub v3 after reviewing the full consolidation direction. Bring real app controls into Hub while retaining independent engines, private state, existing startup choices and native fallbacks.",
-    "next": "Build the native control workspace and bounded app-owned adapters. Do not activate sensors, migrate protected tasks, retry blocked services or replace unsupported host integrations with guessed controls."
+    "percent": 85,
+    "updated": "2026-11-16T21:48:47Z",
+    "last": "The connected Hub v3 controls pass uncached repository checks, 40 sanitizer replays and all 2646 registered faults, with clean pre/post suites and independently restored files.",
+    "next": "Verify exact release artifacts, publish implementation and separate marker, and verify public delivery and Windows CI. Installed acceptance and retained advanced boundaries remain separate."
   },
   "steps": [
     {
-      "label": "Inventory existing app roles and interfaces",
+      "label": "Confirm inventory and independent owners",
+      "state": "done"
+    },
+    {
+      "label": "Build shared controls and app adapters",
+      "state": "done"
+    },
+    {
+      "label": "Run regression, mutation and build gates",
+      "state": "done"
+    },
+    {
+      "label": "Verify release and native test boundaries",
       "state": "active"
     },
     {
-      "label": "Map Hub controls and process owners",
-      "state": "queued"
-    },
-    {
-      "label": "Define settings and consent boundaries",
-      "state": "queued"
-    },
-    {
-      "label": "Sequence candidate implementation increments",
-      "state": "queued"
-    },
-    {
-      "label": "Verify and publish the consolidation plan",
+      "label": "Publish release and synchronize the retained plan",
       "state": "queued"
     }
   ],
@@ -369,13 +369,13 @@
     {
       "id": "FUTURE.hub-consolidation",
       "category": "Future experiments",
-      "state": "queued",
-      "stage": "Plan ready; runtime implementation not approved",
-      "percent": 10,
+      "state": "verification",
+      "stage": "First v3 controls verified; publication next",
+      "percent": 85,
       "order": 2750,
       "title": "Reorganize selected app controls into Hub",
-      "last": "The requested app-by-app proposal maps all catalogue entries, Hub and manual App Review, independent engines/state owners, current interface gaps and a staged rollout. This delivers planning, not a merger.",
-      "next": "Review the proposal before choosing implementation. HC-01 read-only DNS details is recommended; live status and commands need reviewed app-owned interfaces. No control/process migration or engine activation is approved yet."
+      "last": "The connected workspace and four app-owned adapters pass uncached checks, sanitizer replays and all 2646 registered faults. Native/private/security/host limits and completed design history remain.",
+      "next": "Verify exact release artifacts and publish the implementation plus separate marker. Installed app, network, hardware and advanced integration acceptance remain separate."
     },
     {
       "id": "FUTURE.hub-consolidation.plan",
@@ -386,10 +386,49 @@
       "order": 2760,
       "title": "Hub consolidation control and process map",
       "last": "Documented existing app interfaces, candidate Hub pages, retained engine and settings owners, consent/privacy/privilege boundaries, six rollout phases and per-phase verification gates.",
-      "next": "Review the recommended first read-only DNS increment. The parent consolidation task remains queued; this completed plan does not approve a merger, live controls, startup changes, sensors or neural work."
+      "next": "Completed design remains the compatibility map for the owner-authorized v3 implementation. Preserve independent owners, native fallbacks, history and all retained boundaries."
     }
   ],
   "releases": [
+    {
+      "id": "hub-3.0.0",
+      "date": "2026-11-16",
+      "version": "Hub 3.0.0",
+      "title": "Shared app controls, independent engines",
+      "state": "source-only",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "App controls (F7) workspace with native fallbacks, visible local reply age and real app-owned local interfaces. Existing five top controls, catalogue and local project ordering remain."
+        },
+        {
+          "app": "DNS Pilot",
+          "kind": "added",
+          "text": "Live Auto, interval and benchmark state; explicit Auto/interval/Test/Apply through the existing controller and fixed-purpose UAC helper. Admission is not completed DNS or network success."
+        },
+        {
+          "app": "Prism Lighting",
+          "kind": "added",
+          "text": "Exact master and scoped Keyboard/Bar brightness, speed, on/off and procedural effects. Sensor-enabled and input-reactive setups remain native-only; no hardware acknowledgment is invented."
+        },
+        {
+          "app": "Audio Switcher",
+          "kind": "added",
+          "text": "Output/default/volume/mute and per-session levels through the existing COM owner, with exact endpoint/session-instance identity and native remembered levels."
+        },
+        {
+          "app": "Weather Report",
+          "kind": "added",
+          "text": "Existing saved-place selection, forecast refresh and accepted point ensemble odds. Regional/provider coverage remains secondary; no duplicate provider or location poller."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "Notes privacy, Guard security and Orca/Minecraft host limits stay explicit. No new Notes writer, blocked launch retry, sensor consent, startup migration or process merger."
+        }
+      ]
+    },
     {
       "id": "hub-2.8.84",
       "date": "2026-11-16",

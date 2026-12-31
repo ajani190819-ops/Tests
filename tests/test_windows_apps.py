@@ -5838,7 +5838,7 @@ class AppOpenFocusTests(unittest.TestCase):
             self.assertEqual(built.returncode, 0, built.stderr)
             ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
             self.assertEqual(ran.returncode, 0, ran.stderr)
-            self.assertIn("DNS Pilot startup: 16 scenarios passed", ran.stdout)
+            self.assertIn("DNS Pilot startup: 17 scenarios passed", ran.stdout)
 
     def test_hub_open_executes_real_activation_policy_with_mocked_win32_io(self):
         """Exercise hidden/minimized/modal/offscreen, startup, double-click,

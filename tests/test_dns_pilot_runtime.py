@@ -25,7 +25,7 @@ class DnsPilotRuntimeTests(unittest.TestCase):
         if not compiler:
             raise RuntimeError("a native C compiler is required; not a skipped pass")
         ui = (ROOT / "dns-pilot/src/parts/ui.c").read_text()
-        names = ("SetPilotAuto", "CyclePilotInterval", "UpdateStatusAfterTest",
+        names = ("SetPilotAuto", "SetPilotInterval", "CyclePilotInterval", "UpdateStatusAfterTest",
                  "DoApplyFastest", "PollPilotWork", "ApplyHubAutoToggle")
         (folder / "dns_runtime_ui.h").write_text("\n".join(production_function(ui, name) for name in names))
         probe = (ROOT / "dns-pilot/src/parts/dns_probe.c").read_text()

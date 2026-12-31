@@ -9,7 +9,7 @@ navigation, never automatic context.
 | --- | --- | --- |
 | Native suite, Hub, Weather Radar, icons | `.agent/facts/windows-suite.md` | `python3 tools/build_windows.py && python3 tools/check_all.py` |
 | Hub checkpoints / Updates / plan | `docs/HUB-PROJECT-VISIBILITY.md` | `python3 -m unittest tests.test_hub_project` |
-| Hub consolidation | `docs/HUB-CONSOLIDATION-PLAN.md` | `python3 -m unittest tests.test_review_tools` |
+| Hub v3 controls / map | `docs/HUB-CONTROLS.md`, `docs/HUB-CONSOLIDATION-PLAN.md` | `python3 -m unittest tests.test_hub_controls` |
 | App Review / settings-preserving captures | `.agent/runbooks/test-app-review.md` | `python3 tests/test_app_review.py` |
 | Spatial HUD | `.agent/facts/spatial-hud.md` | `(cd spatial-hud-template-26.3 && ./gradlew build)` |
 | HUD capture scope | `.agent/decisions/0001-selected-hud-only.md` | — |

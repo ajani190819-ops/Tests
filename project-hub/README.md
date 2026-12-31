@@ -4,14 +4,20 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
-## Consolidation proposal - planning only
+## Hub v3 - shared app controls
 
-The owner selected [the full control/process map](../docs/HUB-CONSOLIDATION-PLAN.md)
-before choosing implementation. It proposes Hub app-detail pages with independent
-existing engines and native fallbacks, beginning with read-only DNS details if
-approved. Existing tray/settings routes are not a general live control API.
-No page, app merger, product-source/EXE/version change or release is delivered by this
-planning document; Hub2.8.84 remains current.
+**App controls (F7)** beside Updates/Project plan opens real DNS, Lighting, Audio and
+Weather controls backed by the existing app-owned engines/state. Nothing starts
+on opening/refreshing; native windows remain available. Input-reactive Lighting
+setups, private Notes/Guard and Orca/Minecraft boundaries remain explicit, not
+fake completed integrations. Original catalogue/top controls and project order/
+pins/drafts are retained. Source version3.0.0; `.agent/RELEASED` alone names the
+published implementation.
+
+[Controls and protocol](../docs/HUB-CONTROLS.md), [completed plan/current map](../docs/HUB-CONSOLIDATION-PLAN.md),
+and [verification/acceptance](../.agent/runbooks/test-hub-controls.md). Update Hub
+plus the four changed companions normally; retain startup/tray/consent choices.
+No additional log request.
 
 ## Reliable local priority and drag ordering (2.8.84)
 

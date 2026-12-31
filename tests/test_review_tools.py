@@ -309,7 +309,7 @@ class OwnerHandoffContractTests(unittest.TestCase):
         self.assertEqual(len(rows), len(expected))
         self.assertEqual(set(re.findall(r"(?m)^\| (HC-\d{2}) -", text)),
                          {f"HC-{i:02}" for i in range(6)})
-        for phrase in ("planning approval only", "not an implemented merger",
+        for phrase in ("owner-authorized hub v3 implementation", "four app-owned adapters",
                        "independent existing app engines", "read-only dns pilot details page",
                        "dns reads those at startup", "not existing apis", "one logical state owner",
                        "public json/tsv remains inert", "separate consent", "native verification kit",
@@ -328,7 +328,7 @@ class OwnerHandoffContractTests(unittest.TestCase):
         tasks = {task["id"]: task for task in feed["tasks"]}
         self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["state"], "done")
         self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["percent"], 100)
-        self.assertEqual(tasks["FUTURE.hub-consolidation"]["state"], "queued")
+        self.assertIn(tasks["FUTURE.hub-consolidation"]["state"], ("active", "verification"))
         self.assertNotEqual(tasks["FUTURE.hub-consolidation"]["percent"], 100)
 
     def test_lighting_owner_removed_log_prerequisite_without_removing_safeguards(self):

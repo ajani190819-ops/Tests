@@ -13,16 +13,16 @@ Capability names, module/storage paths and G-code stamp prefixes stay stable.
 
 Automatic current-slice preview without manual export remains selected, with
 native Preview preferred and a separate viewer acceptable, but the supported
-final-output handoff is BLOCKED. The current task is the owner-selected
-[full Hub consolidation plan](HUB-CONSOLIDATION-PLAN.md) before code, not a merger.
+final-output handoff is BLOCKED. Planning-first is complete; the owner authorized
+[Hub v3 shared controls](HUB-CONTROLS.md), backed by existing independent engines.
 Worker/capture and physical LED/Bar/face work
 is mostly owner-handled/nonblocking. Balance/Steady/manual backups and independent
 Lighting Tray follow-up is deferred, not done. None is a mandatory preview or
 neural prerequisite. Genuine microphone direction remains capability- and
-separately-consent-gated. Neural work and explicit app-to-Hub consolidation
-remain retained; no training, input activation or app merger has started.
-The control/process map is proposed; HC-01 read-only DNS details is recommended,
-not an approved implementation. Existing engines and native fallbacks stay intact.
+separately-consent-gated. Neural work remains unstarted. Four real app-control
+adapters are implemented for v3; private/privileged and host-specific expansion
+stays limited by safe APIs. No training, sensitive input activation or process
+merger is introduced. Existing engines and native fallbacks stay intact.
 All20 stable parent IDs/history remain; missing-request reconciliation OPEN,
 icons/renumbering PAUSED, ORCA-04/05 PARKED and PLAN-02 optimization DEFERRED.
 [Full current plan](REMAINING-WORK-REPORT.md#current-priority-reconciliation).

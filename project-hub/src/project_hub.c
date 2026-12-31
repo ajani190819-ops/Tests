@@ -25,8 +25,8 @@
 #include "../../shared/win32/window_reveal.h"
 #include "../../shared/win32/window_reveal_ready.h"
 
-#define HUB_VERSION       "2.8.84"
-#define HUB_VERSION_W     L"2.8.84"
+#define HUB_VERSION       "3.0.0"
+#define HUB_VERSION_W     L"3.0.0"
 #define APP_TITLE         L"Project Hub"
 #define SINGLE_MUTEX_NAME L"Local\\Tests_ProjectHub_SingleInstance_v2"
 #define SHOW_EVENT_NAME   L"Local\\Tests_ProjectHub_ShowWindow_v2"
@@ -89,6 +89,7 @@
 #define ID_EMBLEM_MENU       1004
 #define ID_BTN_BRANCH        1005
 #define ID_BTN_SETTINGS      1006
+#define ID_APP_CONTROLS      1044
 #define ID_PROJECT_REQUEST   1041
 #define ID_PROJECT_UPDATES   1042
 #define ID_PROJECT_PLAN      1043
@@ -459,5 +460,6 @@ static void OpenVaultWindow(HWND owner);
 #include "parts/settings_page.c"
 #include "parts/vault_local.c"
 #include "parts/vault_window.c"
+#include "parts/control_workspace.c"
 #include "parts/branch_picker_entry.c"
 #include "parts/tray_unified.c"

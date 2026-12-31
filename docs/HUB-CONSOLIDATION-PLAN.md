@@ -1,9 +1,23 @@
 # Hub consolidation plan
 
-**Status: planning approval only. This is a proposal, not an implemented merger.**
-The owner selected the full consolidation plan before choosing the first code
-increment. The recommended control/process split below has not been approved as
-runtime behavior. Hub 2.8.84 and every companion remain unchanged.
+**Status: owner-authorized Hub v3 implementation.** The planning-first task was
+completed at `d721f98`; the owner then explicitly authorized combining real
+controls in Hub. That design history is retained, not a request for another
+app choice or another approval of the settled scope. Source now selects3.0.0;
+[RELEASED](../.agent/RELEASED) remains the exact app-release authority.
+
+The native **App controls** workspace is wired to four app-owned adapters: DNS,
+Lighting, Audio and Weather. These are real explicit mutations, not read-only
+installation details relabelled as integration. Existing independent app
+engines, formats and native fallbacks remain. Notes/Guard and Orca/Minecraft
+pages explain the safe ownership boundary instead of inventing an unsupported
+composer, device-policy or host API.
+
+[Implemented control/protocol contract](HUB-CONTROLS.md) and
+[verification/remaining acceptance](../.agent/runbooks/test-hub-controls.md).
+All20 parent IDs/approvals/history remain; reconciliation stays OPEN. The HC-00
+plan is done; private, privileged, advanced and host-specific work is not
+silently completed by the first shared-control release.
 
 ## Recommendation in plain terms
 
@@ -14,25 +28,24 @@ own processes. Keep native windows available as fallbacks during migration.
 A page failing, closing or refreshing must not restart an engine or change a
 setting. A stalled engine must not freeze Hub or the other apps.
 
-Start, if approved, with a **read-only DNS Pilot details page** using existing
-installation/window and saved-setting information. Label saved Auto/interval
-as saved settings, not live runtime state. Add live status only after a real,
-bounded, identity-checked app interface is implemented and tested. This first
-candidate does not change DNS, run benchmarks, launch an elevated helper or
-make the deferred Guard/Prism worker project a prerequisite.
+The original recommendation began with a **read-only DNS Pilot details page**.
+That design baseline is preserved in Git history. The subsequent v3 approval
+covers the useful live snapshots and explicit owner-controller controls now
+implemented; it does not authorize sensitive inputs, a new protected-worker
+migration or a broad execution broker. Viewing/refreshing remains read-only.
 
 ### Decisions and approval status
 
 | Decision | Status |
 | --- | --- |
 | Retain the entire project list/history; defer the owner-deprioritized work | Owner instruction; in force |
-| Produce the complete consolidation map before selecting implementation | Owner-selected current task |
-| Prefer Hub pages backed by independent existing app engines | Recommendation for review, not runtime approval |
-| Start with read-only DNS details, then add live status and explicit commands | Proposed first sequence, not approved |
+| Produce the complete consolidation map before implementation | Completed design at d721f98 |
+| Hub pages backed by independent existing app engines | Owner authorized; implemented for four safe app surfaces |
+| DNS details, live snapshots and explicit owner-controller commands | Implemented with fixed-purpose explicit UAC; network/installed acceptance separate |
 | Merge all executables, elevate Hub or replace every native window | Not selected; not part of this proposal |
 | Train a neural network or activate microphone/camera/location/capture inputs | Not authorized by this plan |
 
-## 1. What already exists
+## 1. Existing inventory and compatibility baseline
 
 - The catalogue manages nine entries: six desktop companions, two independent
   Orca plugins and the Minecraft mod. App Review is a separate manual utility,
@@ -57,6 +70,9 @@ make the deferred Guard/Prism worker project a prerequisite.
   dependency chain is safe to elevate. Protected Pilot setup is a separate
   existing opt-in route, not a general app broker.
 
+The bullets above retain the planning inventory. The new adapters and third
+project-strip action are documented below; existing tray/Settings routes remain.
+
 **Inventory exception:** the style guide mentions Arena Link Windows, but
 `arena-link-windows/` has no tracked source, build target or catalogue entry in
 this checkout. Retain it as a historical design reference, not a running app or
@@ -71,17 +87,19 @@ anchors: [Hub activation](../project-hub/src/parts/app_activation.c),
 
 ## 2. App-by-app control and process map
 
-Every row is a **candidate scope**. Listing a control is not permission to turn
-it on, change its defaults or claim its integration already exists. The stable
-catalogue IDs are retained; no package, capability or installed-path rename.
+Every row retains the full design scope, not a claim that every advanced
+control is delivered. Implemented shared controls are distinguished from native-
+only/blocked surfaces in [the current contract](HUB-CONTROLS.md). Listing an input
+is not consent to turn it on or change its defaults. Stable catalogue IDs and
+package/capability/installed-path identities are retained.
 
 | ID / feature | Proposed Hub surface | Keep as the work/state owner | Current seam and implementation gap |
 | --- | --- | --- | --- |
-| `hub` - Project Hub | Home/catalogue, app details, branch/update controls, suite settings, private manual backups, Project plan/Updates/Current request | Hub owns the shell, delivery, local project overlays and existing manual backup UI, not companion engines | Existing source; new app-detail navigation/layout is still a proposal |
-| `dnspilot` - DNS Pilot | Saved vs live Auto/interval, benchmark progress/results, active resolver summary; later explicit Test/Apply/Auto/interval controls | Pilot's benchmark/watch/apply workers, adapter validation and protected opening | Existing Open/tray one-shots and startup INI editor; no general live snapshot/acknowledged control interface established |
-| `kbl` - Prism Lighting | Intended Keyboard/Bar previews, master/effect/palette and per-output controls, Alive status; consent controls only in a separately approved scope | One existing native/PowerShell engine, HID/frame ownership, hotkeys, pacing, saved effects and input lifetimes | Existing scoped settings/files and tray toggles are narrow; full page needs an owned snapshot/command interface, not a second lighting engine |
-| `audioswitcher` - Audio Switcher | Output selector and per-app volume/mute, with explicit changes | Existing Core Audio device/session enumeration and remembered levels | Open/quit exists; no Hub session-control API established. Commands must bind the selected current session/endpoint, not a stale row index or name |
-| `weatherradar` - Weather Report | Selected saved place, exact-point rain summary, planner and radar details; explicit location action only if selected later | Existing provider/cache/forecast/radar workers, location consent and rain-watch episodes | Current app owns staging and late-result rejection. A page must share accepted state, not start a duplicate provider poller or location watcher |
+| `hub` - Project Hub | Home/catalogue, app details, branch/update controls, suite settings, private manual backups, Project plan/Updates/Current request | Hub owns the shell, delivery, local project overlays and existing manual backup UI, not companion engines | App controls is a third project-strip action; the five top controls and three project views remain |
+| `dnspilot` - DNS Pilot | Saved vs live Auto/interval, benchmark progress/results, active resolver summary; later explicit Test/Apply/Auto/interval controls | Pilot's benchmark/watch/apply workers, adapter validation and protected opening | Pilot-owned snapshot/controller adapter and fixed-purpose same-image UAC helper implemented; startup INI editing remains saved intent |
+| `kbl` - Prism Lighting | Intended Keyboard/Bar previews, master/effect/palette and per-output controls, Alive status; consent controls only in a separately approved scope | One existing native/PowerShell engine, HID/frame ownership, hotkeys, pacing, saved effects and input lifetimes | Native adapter implements exact master, scoped on/brightness/speed/procedural effects; input-reactive/sensor-enabled setups and advanced controls remain native-only |
+| `audioswitcher` - Audio Switcher | Output selector and per-app volume/mute, with explicit changes | Existing Core Audio device/session enumeration and remembered levels | Native COM/UI-thread adapter implemented; exact ordered endpoint/session-instance IDs and generations bind controls, not names/PIDs |
+| `weatherradar` - Weather Report | Selected saved place, exact-point rain summary, planner and radar details; explicit location action only if selected later | Existing provider/cache/forecast/radar workers, location consent and rain-watch episodes | Adapter shares accepted forecasts, saved-place selection and explicit refresh; planner/map/radar detail remains native; no duplicate poller or location watcher |
 | `agentnotes` - Agent Notes | Private composer/activity view if separately approved; preserve Queued/Saved/Read distinctions and manual fallback | One existing outbox/receipt writer and its approved transport; keys remain private | Current Open and generic waiting-alert integration is not a composer API. Do not let Hub become a second outbox writer or retry the blocked hosted service |
 | `btguard` - Bluetooth Guard | Device/review list and policy status; later explicit Accept/Auto-Connect/Deny/Forget and Guard controls | Guard's address-based policy/controller, profile preservation and existing privilege boundary | Current tray toggle is not a device-management API. Integration must refuse blocked/unverified routes; no relaunch for evidence, broad elevation or mandatory worker migration |
 | `orca` - Undahang | Install/version/help/setup entry and current host-integration limits | Orca's plugin host, config scope, callbacks and Undahang engine | Existing management is usable; live host settings/toolpaths need a real supported host seam. Automatic processed current-slice preview remains blocked |
@@ -102,7 +120,9 @@ Key behavior sources: [DNS runtime](../dns-pilot/src/parts/auto_watch.c),
 ### Existing saved-state ownership
 
 Paths below are existing formats, not new Hub storage. `%LOCALAPPDATA%` refers
-to the owning Windows user. No data is moved or read by publishing this plan.
+to the owning Windows user. No data is moved into Hub. Publishing plan/status
+metadata reads no private runtime data; the local controls receive only their
+bounded current app snapshot.
 
 | Owner | Existing persistence | Compatibility rule for a future page |
 | --- | --- | --- |
@@ -123,15 +143,15 @@ Source anchors: [Hub paths](../project-hub/src/parts/version_probe_cache.c),
 [Notes storage](../agent-notes/src/parts/config_outbox.c) and
 [Guard paths](../bluetooth-guard/src/parts/bt_actions.c).
 
-## 3. Proposed Hub organization
+## 3. Hub organization
 
-Keep the main screen uncluttered. A candidate application-details view would
-use a compact app selector, one selected-app pane and a small status header,
+Keep the main screen uncluttered. App controls uses a compact app selector,
+one selected-app pane and a small status header,
 not every app's complete control panel on the Home screen. Keep advanced,
 rare or consequential actions behind named details/confirmation controls.
 
-Retain the current catalogue/Open fallback and five existing top controls until
-a navigation increment is explicitly approved. Reuse Project plan, Updates and
+Retain the current catalogue/Open fallback and five existing top controls. The
+authorized navigation adds App controls beside Updates/Project plan. Reuse Project plan, Updates and
 Current request rather than duplicate their filters, local order or drafts.
 Orca plugins and the game mod retain their managed-item identity. Manual tools
 stay separate from routine app operation.
@@ -145,7 +165,9 @@ copies of another app's entire window. No icon redesign or series renumbering.
 
 ## 4. State, interfaces and failure ownership
 
-These are proposed requirements for any future interface, **not existing APIs**:
+These are the implementation requirements. Planning-only tray/file routes were
+**not existing APIs** for live control; the bounded v1 adapters are now real
+local APIs, not generic command or state-file brokers:
 
 1. **One logical state owner.** Reuse the app's validated controller and saved
    format. Do not create a second settings schema. Existing narrow Hub editors
@@ -156,12 +178,13 @@ These are proposed requirements for any future interface, **not existing APIs**:
    installed/build identity, window/process presence, saved settings, accepted
    runtime snapshot and pending commands. Unknown/stale/disconnected stays
    labelled. An old result or successful file write is not a healthy live app.
-3. **Read-only bridge first.** A future app-owned local interface needs explicit
+3. **Read-only bridge first.** The app-owned local interface requires explicit
    version/capability negotiation, bounded data/time/queues and identity checks
-   for the intended user/session/running image. Choose and review its transport
-   and per-app limits before coding it. Existing tray events/files and the
+   for the intended user/session/running image. Protocol v1 fixes its transport
+   and per-app operation limits; exact definitions are linked in the control
+   contract. Existing tray events/files and the
    disconnected protected-worker foundation are not such a general protocol.
-4. **Explicit commands later.** Each allowlisted operation needs an operation
+4. **Explicit commands.** Each allowlisted operation needs an operation
    ID, target identity/generation and acknowledged outcome. Reject stale or
    mismatched targets; never replay a possibly completed side effect merely
    because a reply was lost. DNS changes, pairing/Forget, preset writes and
@@ -186,25 +209,27 @@ Copy request remains manual clipboard handoff, not remote Arena submission.
 Notes Saved/Read, vault approval, update authority and sensor consent are
 independent; none grants another capability.
 
-## 5. Candidate implementation sequence and exit gates
+## 5. HC implementation sequence and retained exit gates
 
-This is the proposed order **within consolidation**, not a revived mandatory
-worker/lighting queue. Each write-capable app increment needs an approved scope.
+This retains the design sequence **within consolidation**, not a revived
+mandatory worker/lighting queue. The owner authorized the four safe app-control
+increments; private/privileged/host-specific expansion keeps its own boundary.
 No dates or completion percentages are inferred from elapsed time.
 
-| Phase | Proposed deliverable | Exit gate before moving further |
+| Phase | Current deliverable / standing | Retained verification / expansion gate |
 | --- | --- | --- |
-| HC-00 - plan | This control/process map, source inventory and retained work | Plan delivered; recommendation clearly distinguished from approval |
-| HC-01 - read-only first page | DNS Pilot details: existing install/window facts and saved Auto/interval; live state explicitly unknown; retain Open/Settings | No helper launch, probe or DNS/config write from viewing/refreshing. Clear source/age/unknown labels. Keyboard/DPI/offline/stale tests |
-| HC-02 - one live adapter | A reviewed Pilot-owned read-only snapshot bridge, then live benchmark/watch presentation | Bounded identity/version/cancellation tests; missing/elevated/old helper refuses safely. No setting changes and no dependency on deferred Guard/Prism workers |
-| HC-03 - first controls | Explicit Pilot Test/Apply/Auto/interval actions through its existing controller | Scope approved; real acknowledgments, duplicate/stale command handling, failure/pause and existing DNS-tool/protected-opening gates. No owner-network success inferred from mocks |
-| HC-04 - additional pages | Per-app Lighting, Audio and Weather increments, independently reviewable | Each snapshot/control adapter has its own state/consent/DPI/lifetime and failure tests. No second engine/poller or settings reset |
-| HC-05 - private/privileged and host-specific areas | Notes composer only with one writer; Guard controls only through a safe unblocked seam; plugins/HUD remain host-managed; manual tools stay explicit | Separate privacy/privilege/host scope approvals. Unsupported capabilities remain unavailable; deferred native/physical work is not silently reactivated |
+| HC-00 - plan | Completed source-grounded map and retained history | Completed design is not erased or confused with acceptance |
+| HC-01 - read-only first page | App controls shell, safe discovery and native fallback implemented | Opening/refreshing launches no helper or engine and writes no settings; keyboard/DPI/unknown labels remain required |
+| HC-02 - one live adapter | Pilot-owned bounded live snapshot implemented | Real image/token/session/version/deadline checks; unavailable/old process refuses safely; no deferred worker prerequisite |
+| HC-03 - first controls | Explicit Pilot Auto/interval/Test/Apply through existing owner, with same-image UAC helper | Fixed numeric operation set; stale/replay/unknown outcomes; admission is not completed DNS/network acceptance |
+| HC-04 - additional pages | Lighting, Audio and Weather adapters and useful explicit controls implemented | Per-app identity/state/failure tests; no sensor activation or second engine/poller/writer; advanced surfaces stay native |
+| HC-05 - private/privileged and host-specific areas | Boundary pages delivered, not private composer/Guard policy/host runtime integration | One Notes writer; safe unblocked privilege seam; real supported Orca/Minecraft API required; unsupported controls stay unavailable |
 
-**Recommended next code candidate:** HC-01 only. It is useful without claiming
-live DNS control and does not require reopening owner-handled worker, lighting,
-backup or independent Tray work. It remains a recommendation, not permission
-to implement HC-01 or any later phase before the plan is reviewed.
+**Current next:** finish software/release verification of the authorized v3
+workspace and retain native/installed/hardware acceptance separately. The old
+"HC-01 only, before the plan is reviewed" recommendation is completed planning
+history, not a new approval gate. Owner-handled worker, lighting, backup and
+independent Tray follow-ups are not reinstated as prerequisites.
 
 ## 6. Compatibility, rollout and rollback
 
@@ -247,13 +272,17 @@ OPEN. The plan-design child can be complete without completing its parent
   approvals stand; icons/renumbering PAUSED, Orca research PARKED and additional
   optimization DEFERRED.
 
-## 8. Verification boundary for this document
+## 8. Design history and verification boundary
 
-The inventory is grounded in the linked current source, not a native run or a
-new host/device experiment. Regression checks ensure all catalogue entries,
-manual App Review, phase IDs and the proposal/privacy boundaries remain listed,
-and that a completed plan child is not presented as a completed merger.
-Build/check results validate repository consistency, not a working live bridge,
-Windows appearance, microphone bearing, DNS outcome, physical capture or LEDs.
-No app source, executable, version, startup/task, engine or release marker is
-changed to produce this proposal.
+The original d721f98 plan was documentation/inert metadata only: no app source,
+executable, version or release marker changed to produce that proposal. It was
+not a working live bridge and carried no implicit implementation approval.
+The owner subsequently authorized v3; current source implements the adapters
+and controls described above. Regression checks preserve the catalogue/manual
+App Review map, all phase IDs, ownership/safety boundaries and completed design
+child while leaving the broader consolidation parent awaiting acceptance.
+
+Build/check/mutation and isolated native evidence is maintained in the linked
+runbook, not inferred from this inventory. Windows appearance/accessibility,
+real DNS outcome, Core Audio hotplug, provider behavior, physical capture/LEDs,
+microphone bearing and owner acceptance remain separate. No additional log request.

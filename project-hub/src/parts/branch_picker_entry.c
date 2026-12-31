@@ -220,6 +220,7 @@ static void ShowBranchMenu(HWND hwnd) {
 
 static void HandleActionCommand(HWND hwnd, int id) {
     wchar_t p[MAX_PATH];
+    if (id==ID_APP_CONTROLS) { HubControlsOpen(hwnd); return; }
     if (id == ID_PROJECT_UPDATES || id == ID_PROJECT_PLAN || id == ID_PROJECT_REQUEST) {
         HubProjectOpen(hwnd, id == ID_PROJECT_UPDATES ? 0 : id == ID_PROJECT_PLAN ? 1 : 2);
         return;
@@ -544,6 +545,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_KEYDOWN: {
+        if (wp == VK_F7) { HubControlsOpen(hwnd); return 0; }
         if (wp == VK_F6 || ((GetKeyState(VK_CONTROL) & 0x8000) && (wp == 'U' || wp == 'P'))) {
             HubProjectOpen(hwnd, wp == 'U' ? 0 : wp == 'P' ? 1 : 2);
             return 0;
@@ -667,6 +669,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_TIMER:
+        HubControlsPoll();
         if (wp == HUB_OPEN_TIMER) { HubPollOpen(); return 0; }
         if (wp == 2) {
             /* Emblem spin only - keep this light so the animated mark
@@ -714,6 +717,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         InterlockedExchange(&g_hpClosing, 1);
         if (g_hpStop) SetEvent(g_hpStop);
         HubCancelOpen();
+        HubControlsShutdown();
         HubTrayRemove();
         ReleaseWayfinderEmblem();
         PostQuitMessage(0);
@@ -852,6 +856,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+        if (g_hcWindow && (msg.hwnd==g_hcWindow || IsChild(g_hcWindow,msg.hwnd)) &&
+            IsDialogMessageW(g_hcWindow,&msg)) { HcFocusVisible(); continue; }
         if (HubProjectKey(&msg)) continue;
         if (g_hpWindow && (msg.hwnd == g_hpWindow || IsChild(g_hpWindow, msg.hwnd)) &&
             IsDialogMessageW(g_hpWindow, &msg)) continue;

@@ -66,6 +66,12 @@ TARGET_SHARED_SOURCES = {
                   ROOT / "project-hub" / "hub.ico"),
 }
 
+# Hub v3 controls: shared ABI/transport must invalidate every actual consumer.
+for _control_consumer in ("hub", "kbl", "dnspilot", "audioswitcher", "weatherradar"):
+    TARGET_SHARED_SOURCES[_control_consumer] += (
+        ROOT / "shared" / "suite_control_model.h",
+        ROOT / "shared" / "win32" / "suite_control.h",)
+
 # The Hub-only offline project snapshot is data, not a child executable.
 TARGET_SHARED_SOURCES["hub"] += (ROOT / "project-hub" / "data" / "project-feed.tsv",)
 

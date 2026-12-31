@@ -19122,8 +19122,8 @@
   {
     "id": "pilot-open-17",
     "file": "dns-pilot/src/parts/ui.c",
-    "old": "    case WM_DESTROY:\n        g_quitting = 1;",
-    "new": "    case WM_DESTROY:\n        g_quitting = 0;",
+    "old": "    case WM_DESTROY:\n        KillTimer(hwnd,SC_TIMER);\n        ScServerClose(&g_controlServer);\n        g_quitting = 1;",
+    "new": "    case WM_DESTROY:\n        KillTimer(hwnd,SC_TIMER);\n        ScServerClose(&g_controlServer);\n        g_quitting = 0;",
     "label": "Pilot closes reveal admission before destroying the watch state",
     "tests": [
       "tests.test_windows_apps.AppOpenFocusTests.test_pilot_reveal_is_wired_show_only_fresh_and_keeps_its_privilege_contract"
@@ -25778,6 +25778,686 @@
     "label": "Current request footer leaves room for its Copy action",
     "tests": [
       "tests.test_hub_project.ProjectIntegrationTests.test_priority_drag_controls_cleanup_and_cancel_paths_are_wired"
+    ]
+  },
+  {
+    "id": "hub-v3-01",
+    "file": "shared/suite_control_model.h",
+    "old": "q->version!=SC_VERSION ||",
+    "new": "0 ||",
+    "label": "Reject incompatible request versions",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_read_is_parameterless_and_requires_an_authorized_peer"
+    ]
+  },
+  {
+    "id": "hub-v3-02",
+    "file": "shared/suite_control_model.h",
+    "old": "q->pid!=s->pid ||",
+    "new": "0 ||",
+    "label": "Bind the message to the actual target PID",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_read_is_parameterless_and_requires_an_authorized_peer"
+    ]
+  },
+  {
+    "id": "hub-v3-03",
+    "file": "shared/suite_control_model.h",
+    "old": "q->session!=s->session ||",
+    "new": "0 ||",
+    "label": "Bind request to exact process creation time",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_read_is_parameterless_and_requires_an_authorized_peer"
+    ]
+  },
+  {
+    "id": "hub-v3-04",
+    "file": "shared/suite_control_model.h",
+    "old": "!q->generation || q->generation!=s->generation",
+    "new": "!q->generation || 0",
+    "label": "Refuse stale owner generation",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_stale_generation_row_and_nonempty_text_never_dispatch"
+    ]
+  },
+  {
+    "id": "hub-v3-05",
+    "file": "shared/suite_control_model.h",
+    "old": "if (q->text[0]) return SC_INVALID;",
+    "new": "if (0 && q->text[0]) return SC_INVALID;",
+    "label": "No string-bearing mutation or private Notes broker",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_stale_generation_row_and_nonempty_text_never_dispatch"
+    ]
+  },
+  {
+    "id": "hub-v3-06",
+    "file": "shared/suite_control_model.h",
+    "old": "if (!(peer&SC_PEER_ADMIN_APP)) return SC_DENIED;",
+    "new": "if (0 && !(peer&SC_PEER_ADMIN_APP)) return SC_DENIED;",
+    "label": "Ordinary Hub cannot mutate elevated DNS",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_dns_mutations_require_the_verified_elevated_same_image_helper"
+    ]
+  },
+  {
+    "id": "hub-v3-07",
+    "file": "shared/suite_control_model.h",
+    "old": "return v==0 || v==15 || v==30 || v==60 || v==120 || v==300;",
+    "new": "return v>=0 && v<=300;",
+    "label": "DNS accepts only explicit interval presets",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_dns_mutations_require_the_verified_elevated_same_image_helper"
+    ]
+  },
+  {
+    "id": "hub-v3-08",
+    "file": "shared/suite_control_model.h",
+    "old": "q->value<=1000 ? SC_OK : SC_INVALID;",
+    "new": "q->value<=100 ? SC_OK : SC_INVALID;",
+    "label": "Lighting master retains full exact native range",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_lighting_exact_master_output_speed_and_exported_effect_choices"
+    ]
+  },
+  {
+    "id": "hub-v3-09",
+    "file": "shared/suite_control_model.h",
+    "old": "q->op==SC_VALUE && row->value>=0",
+    "new": "q->op==SC_VALUE && 1",
+    "label": "Audio unavailable level cannot mutate",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_audio_endpoint_session_ranges_and_unavailable_controls"
+    ]
+  },
+  {
+    "id": "hub-v3-10",
+    "file": "shared/suite_control_model.h",
+    "old": "q->value>=1 && q->value<=50",
+    "new": "q->value>=0 && q->value<=50",
+    "label": "Lighting speed excludes zero",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_lighting_exact_master_output_speed_and_exported_effect_choices"
+    ]
+  },
+  {
+    "id": "hub-v3-11",
+    "file": "shared/suite_control_model.h",
+    "old": "effect->kind==SC_EFFECT_ROW",
+    "new": "effect->kind==SC_LIGHT",
+    "label": "Effects must be advertised procedural choices",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_lighting_exact_master_output_speed_and_exported_effect_choices"
+    ]
+  },
+  {
+    "id": "hub-v3-12",
+    "file": "shared/suite_control_model.h",
+    "old": "row->kind==SC_ENDPOINT && !(row->flags&SC_PAUSED)",
+    "new": "row->kind==SC_ENDPOINT && 1",
+    "label": "Unavailable endpoint identity cannot be selected",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_audio_endpoint_session_ranges_and_unavailable_controls"
+    ]
+  },
+  {
+    "id": "hub-v3-13",
+    "file": "shared/suite_control_model.h",
+    "old": "s->count>SC_ROWS || s->total<s->count",
+    "new": "s->count>SC_ROWS || 0",
+    "label": "Reply total cannot undercount bounded rows",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_reply_bounds_identity_duplicate_rows_reserved_and_utf8"
+    ]
+  },
+  {
+    "id": "hub-v3-14",
+    "file": "shared/suite_control_model.h",
+    "old": "if (s->rows[k].id==r->id) return 0;",
+    "new": "if (0 && s->rows[k].id==r->id) return 0;",
+    "label": "Duplicate snapshot row IDs are invalid",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_reply_bounds_identity_duplicate_rows_reserved_and_utf8"
+    ]
+  },
+  {
+    "id": "hub-v3-15",
+    "file": "shared/suite_control_model.h",
+    "old": "if (first<low || first>high) return 0;",
+    "new": "if (0 && (first<low || first>high)) return 0;",
+    "label": "UTF-8 rejects overlong surrogate and out-of-range scalars",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_reply_bounds_identity_duplicate_rows_reserved_and_utf8"
+    ]
+  },
+  {
+    "id": "hub-v3-16",
+    "file": "shared/suite_control_model.h",
+    "old": "q->expires-now<=SC_TIMEOUT_MS",
+    "new": "q->expires-now<=SC_TIMEOUT_MS+1",
+    "label": "Reject excessive future request deadlines",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_deadline_rejects_expired_and_excessive_future_requests"
+    ]
+  },
+  {
+    "id": "hub-v3-17",
+    "file": "shared/suite_control_model.h",
+    "old": "s->session!=q->session ||",
+    "new": "0 ||",
+    "label": "Replies must match the target process session",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_reply_bounds_identity_duplicate_rows_reserved_and_utf8"
+    ]
+  },
+  {
+    "id": "hub-v3-18",
+    "file": "shared/win32/suite_control.h",
+    "old": "s->request.sequence<=s->lastSequence",
+    "new": "s->request.sequence<s->lastSequence",
+    "label": "Duplicate mutating sequence cannot replay after lost reply",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_monotonic_replay_gate_survives_more_than_a_ring_of_commands"
+    ]
+  },
+  {
+    "id": "hub-v3-19",
+    "file": "shared/win32/suite_control.h",
+    "old": "s->lastSequence=s->request.sequence;",
+    "new": "s->lastSequence=0;",
+    "label": "Consume side-effect sequence before dispatch",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_monotonic_replay_gate_survives_more_than_a_ring_of_commands"
+    ]
+  },
+  {
+    "id": "hub-v3-20",
+    "file": "shared/win32/suite_control.h",
+    "old": "s->replied=1; /* keep",
+    "new": "s->replied=0; /* keep",
+    "label": "Retain one reply and never redispatch a connection",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_monotonic_replay_gate_survives_more_than_a_ring_of_commands"
+    ]
+  },
+  {
+    "id": "hub-v3-21",
+    "file": "shared/win32/suite_control.h",
+    "old": "available!=sizeof(s->request) ||",
+    "new": "available>sizeof(s->request) ||",
+    "label": "Reject partial fixed messages before native dispatch",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_stale_generation_row_and_nonempty_text_never_dispatch"
+    ]
+  },
+  {
+    "id": "hub-v3-22",
+    "file": "shared/win32/suite_control.h",
+    "old": "if (!ScTimely(&s->request,GetTickCount64()))",
+    "new": "if (0 && !ScTimely(&s->request,GetTickCount64()))",
+    "label": "Expiry applies on app owner thread before side effects",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_stale_generation_row_and_nonempty_text_never_dispatch"
+    ]
+  },
+  {
+    "id": "hub-v3-23",
+    "file": "shared/win32/suite_control.h",
+    "old": "c->phase=SC_IO_CANCEL; c->result=SC_IO_UNKNOWN;",
+    "new": "c->phase=SC_IO_DONE; c->result=SC_IO_UNKNOWN;",
+    "label": "Cancellation cannot free/reuse an outstanding OS buffer",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_cancel_waits_for_os_completion_before_reusing_owned_buffers"
+    ]
+  },
+  {
+    "id": "hub-v3-24",
+    "file": "shared/win32/suite_control.h",
+    "old": "GetOverlappedResult(c->pipe,&c->ov,&got,FALSE)",
+    "new": "GetOverlappedResult(c->pipe,&c->ov,&got,TRUE)",
+    "label": "Hub completion polling is zero-wait",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_cancel_waits_for_os_completion_before_reusing_owned_buffers"
+    ]
+  },
+  {
+    "id": "hub-v3-25",
+    "file": "shared/win32/suite_control.h",
+    "old": "if (c->phase==SC_IO_CANCEL) {",
+    "new": "if (0 && c->phase==SC_IO_CANCEL) {",
+    "label": "Cancellation remains unknown even when completion raced",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_cancel_waits_for_os_completion_before_reusing_owned_buffers"
+    ]
+  },
+  {
+    "id": "hub-v3-26",
+    "file": "shared/win32/suite_control.h",
+    "old": "ScProcessSession(c->peer)!=request->session",
+    "new": "0",
+    "label": "Client verifies process creation identity before sending",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_client_identity_length_mismatches_and_late_completion_fail_closed"
+    ]
+  },
+  {
+    "id": "hub-v3-27",
+    "file": "shared/win32/suite_control.h",
+    "old": "!ScReplyValid(&c->reply,&c->request)",
+    "new": "0",
+    "label": "Client validates reply identity/shape before promotion",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_client_identity_length_mismatches_and_late_completion_fail_closed"
+    ]
+  },
+  {
+    "id": "hub-v3-28",
+    "file": "shared/win32/suite_control.h",
+    "old": "if (c->phase!=SC_IO_IDLE && c->phase!=SC_IO_DONE) return 0;",
+    "new": "if (c->phase!=SC_IO_IDLE && c->phase!=SC_IO_DONE && c->phase!=SC_IO_CANCEL) return 0;",
+    "label": "Pending cancellation cannot be replaced by a new request",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_cancel_waits_for_os_completion_before_reusing_owned_buffers"
+    ]
+  },
+  {
+    "id": "hub-v3-29",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "g_hcHelperSerial=serial;",
+    "new": "g_hcHelperSerial=g_hcSerial;",
+    "label": "UAC message pumping cannot attach old acknowledgment to a new page",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_uses_only_explicit_fixed_dns_helper_and_preserves_origin_through_uac"
+    ]
+  },
+  {
+    "id": "hub-v3-30",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": " || session!=g_hcView.session",
+    "new": " || 0",
+    "label": "Replaced/restarted app cannot receive a stale UI command",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-31",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "if (ScPolicy(&q,&g_hcView,g_hcApp==0 ? SC_PEER_ADMIN_APP : SC_PEER_HUB)!=SC_OK)",
+    "new": "if (0 && ScPolicy(&q,&g_hcView,g_hcApp==0 ? SC_PEER_ADMIN_APP : SC_PEER_HUB)!=SC_OK)",
+    "label": "Hub composes only allowlisted absolute owner commands",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-32",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "L\"Outcome unknown: Windows did not confirm delivery. Refresh before deciding whether to repeat; no automatic retry.\"",
+    "new": "L\"Delivery confirmed.\"",
+    "label": "A lost immediate acknowledgment is not success",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-33",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "d>9 || v>(UINT32_MAX-d)/10",
+    "new": "d>9 || 0",
+    "label": "Numeric edit cannot wrap a huge value to a valid level",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_exact_number_validation_and_sequences_are_monotonic"
+    ]
+  },
+  {
+    "id": "hub-v3-34",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "q.row=row; q.value=value;",
+    "new": "q.row=row; q.value=(value/10)*10;",
+    "label": "Hub forwards an exact 673 master instead of a percentage echo",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-35",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "if (!HcTarget(&pid,&session,image)) { HcUnavailable(); return; }",
+    "new": "if (!HcTarget(&pid,&session,image)) { HcUpdate(); }",
+    "label": "An unavailable app is not automatically launched or controlled",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-36",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "if (HcBusy() || g_hcApp>3)",
+    "new": "if (0 || g_hcApp>3)",
+    "label": "Busy command cannot be silently replaced",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-37",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "launch.lpVerb=L\"runas\";",
+    "new": "launch.lpVerb=L\"open\";",
+    "label": "Only explicit DNS mutations request the fixed-purpose UAC helper",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_uses_only_explicit_fixed_dns_helper_and_preserves_origin_through_uac"
+    ]
+  },
+  {
+    "id": "hub-v3-38",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "q.generation=g_hcView.generation;",
+    "new": "q.generation=g_hcView.generation+1;",
+    "label": "Owner commands bind the displayed accepted generation",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_builds_absolute_owner_commands_without_launch_or_restart_side_effects"
+    ]
+  },
+  {
+    "id": "hub-v3-39",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "SetMasterBrightnessLevel(q->value);",
+    "new": "SetMasterBrightnessLevel((q->value/10)*10);",
+    "label": "Native Lighting adapter never quantizes the exact master",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_preserves_exact_master_and_reports_publish_failure_without_rollback_claim"
+    ]
+  },
+  {
+    "id": "hub-v3-40",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "ControlGeneration()!=q->generation ||",
+    "new": "0 ||",
+    "label": "Native Lighting reconciles external edits before dispatch",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-41",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "GroupCfg *group=q->row ? &g_cfg.bar : &g_cfg.kbd;",
+    "new": "GroupCfg *group=q->row ? &g_cfg.kbd : &g_cfg.bar;",
+    "label": "Per-zone mutation targets the selected output only",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-42",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "g_tab=q->row; SyncLinkedZone();",
+    "new": "g_tab=q->row; /* no native linked-zone reconciliation */",
+    "label": "Use native linked-zone semantics without changing selected tab",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-43",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "if (effect<0 || effect>=EFFECT_COUNT) return 0;",
+    "new": "if (effect<0 || effect>=EFFECT_COUNT) return 0;\n    return 1;",
+    "label": "No input-reactive effect may be enabled by the shared page",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-44",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "if (ControlInputsNativeOnly()) return SC_DENIED;",
+    "new": "if (0 && ControlInputsNativeOnly()) return SC_DENIED;",
+    "label": "Sensor-enabled/input-reactive setups stay native-only",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-45",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "return g_panelSaveFailed ? SC_FAILED : SC_OK;",
+    "new": "return SC_OK;",
+    "label": "Pending save failure is not reported as saved success",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-46",
+    "file": "keyboard-lighting/src/parts/hub_controls.c",
+    "old": "    FlushLiveApply(); InvalidateRect(g_hwnd,NULL,FALSE);",
+    "new": "    InvalidateRect(g_hwnd,NULL,FALSE);",
+    "label": "Native owner keeps its existing save/live publisher",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_lighting_scoped_groups_native_link_and_input_effect_refusal"
+    ]
+  },
+  {
+    "id": "hub-v3-47",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": " || g_endpoint_count!=g_controlAudioEndpointCount",
+    "new": " || 0",
+    "label": "Audio generation includes endpoint/session boundary with identical strings",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_exact_session_instances_reject_recycled_rows_even_with_same_pid_name"
+    ]
+  },
+  {
+    "id": "hub-v3-48",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": "if (ok) levels_remember(session->key,volume,mute);",
+    "new": "levels_remember(session->key,volume,mute);",
+    "label": "Failed audio writes never become remembered levels",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_remembers_only_success_with_current_mute_level_and_partial_switch_refresh"
+    ]
+  },
+  {
+    "id": "hub-v3-49",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": "FAILED(CALL_VTBL1(session->svol,GetMute,&mute))",
+    "new": "0",
+    "label": "Remember the current native mute state after a volume change",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_remembers_only_success_with_current_mute_level_and_partial_switch_refresh"
+    ]
+  },
+  {
+    "id": "hub-v3-50",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": "!session->instance_id[0] || !session->svol",
+    "new": "0 || !session->svol",
+    "label": "Do not mutate unidentified/recycled audio sessions",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_remembers_only_success_with_current_mute_level_and_partial_switch_refresh"
+    ]
+  },
+  {
+    "id": "hub-v3-51",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": "    if (changed) {",
+    "new": "    if (1 || changed) {",
+    "label": "Unchanged real session instances do not stale every polling interval",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_exact_session_instances_reject_recycled_rows_even_with_same_pid_name"
+    ]
+  },
+  {
+    "id": "hub-v3-52",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": "            endpoints_refresh(); sessions_refresh();",
+    "new": "            /* omitted partial-failure re-enumeration */",
+    "label": "Partial default-role switch still refreshes actual owner state",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_remembers_only_success_with_current_mute_level_and_partial_switch_refresh"
+    ]
+  },
+  {
+    "id": "hub-v3-53",
+    "file": "audio-switcher/src/parts/hub_controls.c",
+    "old": "if (!g_endpoints[q->row].id_exact) return SC_FAILED;",
+    "new": "if (0 && !g_endpoints[q->row].id_exact) return SC_FAILED;",
+    "label": "A missing/truncated endpoint identity cannot be controlled",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_audio_remembers_only_success_with_current_mute_level_and_partial_switch_refresh"
+    ]
+  },
+  {
+    "id": "hub-v3-54",
+    "file": "weather-radar/src/parts/hub_controls.c",
+    "old": "double point=EnsWindowProb(&g_ens,g_fc.have ? g_fc.nowIdx : 0,6);",
+    "new": "double point=PoPWindowMax(&g_fc,0,6);",
+    "label": "Headline is genuine exact-point ensemble probability, not coverage",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_weather_selection_refresh_and_missing_point_data_are_not_regional_odds"
+    ]
+  },
+  {
+    "id": "hub-v3-55",
+    "file": "weather-radar/src/parts/hub_controls.c",
+    "old": "(int)llround(regional*10.0)",
+    "new": "(int)llround(regional*1000.0)",
+    "label": "Regional percent converts to permille exactly once",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_weather_selection_refresh_and_missing_point_data_are_not_regional_odds"
+    ]
+  },
+  {
+    "id": "hub-v3-56",
+    "file": "weather-radar/src/parts/hub_controls.c",
+    "old": "s->value=isnan(point) ? -1",
+    "new": "s->value=isnan(point) ? (int)llround(regional*10.0)",
+    "label": "Missing point data is unknown, not regional fallback",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_weather_selection_refresh_and_missing_point_data_are_not_regional_odds"
+    ]
+  },
+  {
+    "id": "hub-v3-57",
+    "file": "weather-radar/src/parts/hub_controls.c",
+    "old": "OnPickSavedRow(q->row); return SC_OK;",
+    "new": "return SC_OK;",
+    "label": "Saved-place changes go through the existing Weather controller",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_weather_selection_refresh_and_missing_point_data_are_not_regional_odds"
+    ]
+  },
+  {
+    "id": "hub-v3-58",
+    "file": "weather-radar/src/parts/hub_controls.c",
+    "old": "if (q->generation!=ControlGeneration()) return SC_STALE;",
+    "new": "if (0 && q->generation!=ControlGeneration()) return SC_STALE;",
+    "label": "Stale place coordinates cannot receive row-index commands",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_weather_selection_refresh_and_missing_point_data_are_not_regional_odds"
+    ]
+  },
+  {
+    "id": "hub-v3-59",
+    "file": "weather-radar/src/parts/hub_controls.c",
+    "old": "q->op==SC_REFRESH && CurrentPlace()",
+    "new": "q->op==SC_REFRESH",
+    "label": "No forecast refresh without a current saved place",
+    "tests": [
+      "tests.test_hub_controls.ControlOwnerTests.test_weather_selection_refresh_and_missing_point_data_are_not_regional_odds"
+    ]
+  },
+  {
+    "id": "hub-v3-60",
+    "file": "shared/win32/suite_control.h",
+    "old": "EqualSid(((TOKEN_USER *)user)->User.Sid,((TOKEN_USER *)ownUser)->User.Sid)",
+    "new": "TRUE",
+    "label": "Pipe trust requires actual same-user token identity",
+    "tests": [
+      "tests.test_hub_controls.ControlIntegrationTests.test_local_acl_and_peer_verification_are_real_os_checks_not_message_flags"
+    ]
+  },
+  {
+    "id": "hub-v3-61",
+    "file": "shared/win32/suite_control.h",
+    "old": "PIPE_NOWAIT|PIPE_REJECT_REMOTE_CLIENTS",
+    "new": "PIPE_NOWAIT|0",
+    "label": "Local pipe explicitly rejects remote clients",
+    "tests": [
+      "tests.test_hub_controls.ControlIntegrationTests.test_local_acl_and_peer_verification_are_real_os_checks_not_message_flags"
+    ]
+  },
+  {
+    "id": "hub-v3-62",
+    "file": "shared/win32/suite_control.h",
+    "old": "&& !elevation.TokenIsElevated;",
+    "new": "&& elevation.TokenIsElevated;",
+    "label": "Elevated non-DNS companions cannot become privileged brokers",
+    "tests": [
+      "tests.test_hub_controls.ControlIntegrationTests.test_local_acl_and_peer_verification_are_real_os_checks_not_message_flags"
+    ]
+  },
+  {
+    "id": "hub-v3-63",
+    "file": "shared/win32/suite_control.h",
+    "old": "ScFullEqual(image,expectedImage)",
+    "new": "TRUE",
+    "label": "Client checks actual peer image, never a claimed path",
+    "tests": [
+      "tests.test_hub_controls.ControlIntegrationTests.test_local_acl_and_peer_verification_are_real_os_checks_not_message_flags"
+    ]
+  },
+  {
+    "id": "hub-v3-64",
+    "file": "tools/test_hub_controls_windows.py",
+    "old": "status == 0 and run.stdout.strip() == SENTINEL and not run.stderr",
+    "new": "status == 0",
+    "label": "Native execution requires exact sentinel and clean stderr",
+    "tests": [
+      "tests.test_hub_controls.ControlNativeRunnerTests.test_success_requires_exact_sentinel_empty_stderr_and_zero_exit"
+    ]
+  },
+  {
+    "id": "hub-v3-65",
+    "file": "tools/test_hub_controls_windows.py",
+    "old": "result[\"scenarios\"] = 20",
+    "new": "result[\"scenarios\"] = 21",
+    "label": "Native result reports only the actual isolated scenario count",
+    "tests": [
+      "tests.test_hub_controls.ControlNativeRunnerTests.test_success_requires_exact_sentinel_empty_stderr_and_zero_exit"
+    ]
+  },
+  {
+    "id": "hub-v3-66",
+    "file": ".github/workflows/ci.yml",
+    "old": "python tools/test_hub_controls_windows.py --output $controlsOutput",
+    "new": "python tools/test_hub_controls_windows.py --compile-only --output $controlsOutput",
+    "label": "Windows CI must actually execute the controls fixture",
+    "tests": [
+      "tests.test_hub_controls.ControlNativeRunnerTests.test_real_windows_ci_invokes_the_isolated_fixture_and_retains_logs"
+    ]
+  },
+  {
+    "id": "hub-v3-67",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "return now>=g_hcSnapshotAt ? (now-g_hcSnapshotAt)/1000 : 0;",
+    "new": "return now>=g_hcSnapshotAt ? 0 : 0;",
+    "label": "Snapshot age remains actual local acknowledgment age, not always fresh",
+    "tests": [
+      "tests.test_hub_controls.ControlModelTests.test_hub_exact_number_validation_and_sequences_are_monotonic"
+    ]
+  },
+  {
+    "id": "hub-v3-68",
+    "file": "project-hub/src/parts/branch_picker_entry.c",
+    "old": "if (wp == VK_F7) { HubControlsOpen(hwnd); return 0; }",
+    "new": "if (wp == VK_F8) { HubControlsOpen(hwnd); return 0; }",
+    "label": "App controls retain the advertised keyboard-only F7 entry",
+    "tests": [
+      "tests.test_hub_controls.ControlIntegrationTests.test_workspace_has_real_native_controls_no_second_engine_or_writer_and_preserves_lifecycle"
     ]
   }
 ]

@@ -311,8 +311,11 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         KeyboardTraySync();
         return 0;
     }
+    if (msg==WM_TIMER && wp==SC_TIMER) { ScServerPoll(&g_controlServer,ControlRead,ControlRun); return 0; }
     switch (msg) {
     case WM_CREATE:
+        ScServerOpen(&g_controlServer,SC_LIGHTING);
+        SetTimer(hwnd,SC_TIMER,50,NULL);
         ApplyModernWindowFrame(hwnd);
         EnableHubLightingReveal(hwnd);
         SetTimer(hwnd, 1, 45, NULL);  /* 22 FPS live preview & slider debounce */
@@ -561,6 +564,8 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        KillTimer(hwnd,SC_TIMER);
+        ScServerClose(&g_controlServer);
         SuiteClearWindowReveal(hwnd);
         CancelMicrophoneProbe();
         KillTimer(hwnd, 1);
