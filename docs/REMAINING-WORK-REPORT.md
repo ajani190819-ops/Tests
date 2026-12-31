@@ -1,11 +1,11 @@
 # Remaining-work implementation report
 
-## Current selected task - owner-authorized Hub v3 controls
+## Current delivery - bounded Hub v3 app controls
 
 Planning-first is complete. The owner then authorized genuine shared controls
 backed by existing independent app-owned engines/state and native fallbacks.
 The [full inventory / HC map](HUB-CONSOLIDATION-PLAN.md) is retained. Source now
-selects3.0.0 with a connected App controls workspace and four real adapters:
+selects3.0.0 with a connected App controls (F7) workspace and four real adapters:
 DNS Auto/interval/Test/Apply, exact/procedural Lighting controls, Core Audio
 output/session controls, and saved-place/forecast Weather controls.
 
@@ -16,11 +16,18 @@ Notes retains one private writer, Guard no blocked retry/broad elevation and
 Orca/Minecraft their host ownership. No Arena Link source/integration is invented.
 
 Builds, uncached checks,40 sanitizer processes and all2646 registered faults
-pass; all8 release EXEs reproduce with fresh caches. Publication remains next. Exact
-current evidence and unclaimed Windows/network/hardware/owner acceptance:
-[controls runbook](../.agent/runbooks/test-hub-controls.md). RELEASED remains
-Hub2.8.84 until a verified implementation and separate marker are committed and
-pushed together. No additional log request.
+pass; all8 release EXEs reproduce with fresh caches. Verified implementation
+`c3785ad0be3cb76f41fa8283fbd157eb3214a0bb` and separate marker
+`6fa10f2fe8e3b436360734e364b46fed8d038ffd` were pushed together on the active
+branch. Anonymous immutable delivery matches all562 Git blobs/eight EXEs.
+Exact-head Windows/Linux CI passes both jobs/all22 steps, including the strict
+native controls invocation. Guide/Master release sections are synchronized with
+localized guarded edits/readbacks; later fixture-only setup corrections change
+no app source or payload. The broader consolidation parent retains installed
+and advanced/private/privileged/host acceptance rather than false completion.
+[Exact evidence and acceptance limits](../.agent/runbooks/test-hub-controls.md).
+Installed app/network/hardware acceptance and advanced integration stay open.
+No additional log request.
 
 ## Current priority reconciliation
 
@@ -38,9 +45,9 @@ not fabricated native/hardware acceptance or completion of deferred work.
 | KBL-01.tray — independent Lighting Tray | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Keep separate from APP-05 unified Hub tray; do not change startup/preferences. |
 | PLAN-01 — automatic current-slice preview without exporting | **Selected; supported final-output handoff BLOCKED** | Source review of Orca2.5.2 confirms no exposed final processed-slice/native reload route for the custom profile. The chosen-export viewer is partial, not that feature. [Boundary](ROADMAP.md#current-slice-handoff-review). |
 | FUTURE.neural — neural experimentation | **Retained future work; not started** | Define a bounded experiment after relevant active scope. The owner-deferred items above are not mandatory gates. No training, runtime learning or sensor use. |
-| FUTURE.hub-consolidation — selected app controls in Hub | **Owner authorized; v3 implementation under verification** | Four real shared-control adapters and native fallback; finish release gates. Private/privileged/host-specific expansion and installed acceptance remain separate. |
+| FUTURE.hub-consolidation — selected app controls in Hub | **First v3 controls software-delivered; acceptance open** | Four real shared-control adapters and native fallback; retain installed acceptance. Private/privileged/host-specific expansion and installed acceptance remain separate. |
 
-Hub2.8.84 remains the released app: implementation
+Previous Hub2.8.84 release history: implementation
 `4e704d52a3b160a10d36bfc344ce76c6c5348373`, separate marker commit
 `682c504c08a2e4443e86ce5e248a910511495f25`. The planning checkpoint
 `44bdf26` preserves all prior task IDs and release entries, adds the explicit

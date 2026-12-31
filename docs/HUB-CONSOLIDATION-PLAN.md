@@ -1,12 +1,12 @@
 # Hub consolidation plan
 
-**Status: owner-authorized Hub v3 implementation.** The planning-first task was
+**Status: owner-authorized Hub v3 implementation; first bounded controls software-delivered.** The planning-first task was
 completed at `d721f98`; the owner then explicitly authorized combining real
 controls in Hub. That design history is retained, not a request for another
 app choice or another approval of the settled scope. Source now selects3.0.0;
 [RELEASED](../.agent/RELEASED) remains the exact app-release authority.
 
-The native **App controls** workspace is wired to four app-owned adapters: DNS,
+The native **App controls (F7)** workspace is wired to four app-owned adapters: DNS,
 Lighting, Audio and Weather. These are real explicit mutations, not read-only
 installation details relabelled as integration. Existing independent app
 engines, formats and native fallbacks remain. Notes/Guard and Orca/Minecraft
@@ -225,8 +225,9 @@ No dates or completion percentages are inferred from elapsed time.
 | HC-04 - additional pages | Lighting, Audio and Weather adapters and useful explicit controls implemented | Per-app identity/state/failure tests; no sensor activation or second engine/poller/writer; advanced surfaces stay native |
 | HC-05 - private/privileged and host-specific areas | Boundary pages delivered, not private composer/Guard policy/host runtime integration | One Notes writer; safe unblocked privilege seam; real supported Orca/Minecraft API required; unsupported controls stay unavailable |
 
-**Current next:** finish software/release verification of the authorized v3
-workspace and retain native/installed/hardware acceptance separately. The old
+**Current next:** use the verified first v3 control set through the normal
+selected-branch update, retaining native/installed/hardware acceptance and the
+advanced/private/privileged/host ownership limits separately. The old
 "HC-01 only, before the plan is reviewed" recommendation is completed planning
 history, not a new approval gate. Owner-handled worker, lighting, backup and
 independent Tray follow-ups are not reinstated as prerequisites.

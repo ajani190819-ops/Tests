@@ -64,8 +64,7 @@ network, HID or owner acceptance.
 ## Current verification record
 
 - All eight Windows target outcomes pass. Five EXEs change: Hub, DNS, Lighting,
-  Audio and Weather. Guard, Notes and App Review are unchanged. Final artifact
-  reproduction and public delivery are recorded below only after completion.
+  Audio and Weather. Guard, Notes and App Review are unchanged.
 - Uncached `check_all.py --no-cache` passes every repository suite and consistency
   gate in both optional-dependency states. The controls suite has 30 methods;
   the 20-scenario Windows fixture cross-compiles locally, native=false/zero
@@ -97,10 +96,50 @@ network, HID or owner acceptance.
   **eight canonical EXEs byte-for-byte**, without changing the canonical tree.
   Hub RCDATA91 contains the exact **19261-byte verification/85 feed** and
   RCDATA90 the exact rebuilt DNS payload. Uncached checks pass again afterward.
-- The live Guide/Master candidate sections were updated with guarded localized
-  edits/readbacks; design and retained history are preserved. Immutable public
-  delivery, final release synchronization and exact-head CI remain pending.
-  Cross-compilation alone never establishes these gates or installed acceptance.
+- Guide and Master release sections are synchronized from verified Git: eight
+  localized replacements each, fresh revision guards and successful readbacks.
+  Completed design, all20 stable IDs, approvals/history and pending/parked work
+  are preserved. Missing-request reconciliation remains OPEN. Cross-compilation
+  alone never establishes native execution or installed acceptance.
+
+## Public release and native verification
+
+- Verified implementation: `c3785ad0be3cb76f41fa8283fbd157eb3214a0bb`.
+  Separate marker: `6fa10f2fe8e3b436360734e364b46fed8d038ffd`, hub=3.0.0.
+  Both were pushed together to `arena/5a040876-tests`, without a main merge,
+  force-push, new PR or settings/startup/security/input migration.
+- Anonymous immutable archives match all562 Git blobs/eight EXEs:66917081
+  implementation payload bytes and66917080 marker payload bytes. The later
+  fixture-only tip22dc3e3 also matches all562 blobs/eight unchanged EXEs.
+- The full2646 campaign preceded native-fixture-only corrections. App sources,
+  all eight EXEs, protocol, versions and RELEASED are unchanged by those fixes.
+  They correct fixture assumptions, not production policies: pump and rearm
+  the real nonblocking listener between clients (ERROR_PIPE_BUSY was not an
+  identity verdict), check no selection plus hidden controls rather than a
+  hidden control's unrelated enabled bit, and explicitly create a small test
+  viewport instead of having Windows clamp it to the large runner monitor.
+  Failure text now reaches the existing CI annotation filter. No assertion of
+  peer identity, stale-generation refusal or scroll/focus behavior is removed.
+- Final post-correction replay: **69/69 detected in189.186 seconds**, all targeted
+  assertions, zero survivors/stale/errors/fallbacks, restored=true; clean879-test
+  pre/post and562 independently unchanged files. Uncached checks pass again.
+- Exact-head [CI53047771328](https://github.com/ajani190819-ops/Tests/actions/runs/53047771328)
+  at `22dc3e399a5809ba5209fe23ca3d2792fe94178f` passes both jobs/all22 steps.
+  The Windows native group invokes the strict20-scenario controls fixture
+  without compile-only and fails on nonzero exit, wrong sentinel or stderr.
+  This is the same app source/eight EXEs as the released implementation;
+  subsequent changes are fixture assertions/setup and generated navigation only.
+  Earlier failed fixture runs are not counted as passes.
+- One unrelated unchanged Lighting synthetic face-ABI probe failed before native
+  controls; its bounded rerun reached the controls fixture without changing or
+  skipping that old gate. No owner camera, app, network, physical capture or
+  security change is involved. Hosted log/artifact downloads are unavailable
+  from this environment; annotations, exact-head job/step status and committed
+  strict runners are the available CI evidence, not independently inspected
+  artifact payloads. None closes installed or physical acceptance.
+- The shipped fallback remains the exact verification/85 snapshot. Final online
+  completion uses only the approved inert JSON/TSV publication path, without
+  rebuilding an app, moving RELEASED or creating another application update.
 
 ## Installed acceptance remains open; no new log request
 

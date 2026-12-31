@@ -11,7 +11,7 @@ Weather controls backed by the existing app-owned engines/state. Nothing starts
 on opening/refreshing; native windows remain available. Input-reactive Lighting
 setups, private Notes/Guard and Orca/Minecraft boundaries remain explicit, not
 fake completed integrations. Original catalogue/top controls and project order/
-pins/drafts are retained. Source version3.0.0; `.agent/RELEASED` alone names the
+pins/drafts are retained. Hub3.0.0 is software-delivered; `.agent/RELEASED` alone names the
 published implementation.
 
 [Controls and protocol](../docs/HUB-CONTROLS.md), [completed plan/current map](../docs/HUB-CONSOLIDATION-PLAN.md),

@@ -20,7 +20,7 @@ is mostly owner-handled/nonblocking. Balance/Steady/manual backups and independe
 Lighting Tray follow-up is deferred, not done. None is a mandatory preview or
 neural prerequisite. Genuine microphone direction remains capability- and
 separately-consent-gated. Neural work remains unstarted. Four real app-control
-adapters are implemented for v3; private/privileged and host-specific expansion
+adapters are delivered in Hub3.0.0; private/privileged and host-specific expansion
 stays limited by safe APIs. No training, sensitive input activation or process
 merger is introduced. Existing engines and native fallbacks stay intact.
 All20 stable parent IDs/history remain; missing-request reconciliation OPEN,

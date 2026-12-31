@@ -2,8 +2,8 @@
 
 ## Next
 
-Hub3.0.0 source verified: F7 controls + DNS/Lighting/Audio/Weather owners.
-Next: publish implementation + separate marker; RELEASED2.8.84.
+Hub3.0.0 released: F7 controls + DNS/Lighting/Audio/Weather owners.
+Next: normal-use acceptance; advanced/private/host limits stay native.
 Independent owners/native fallbacks; no sensor/Notes/Guard broker.
 Order/pins/3views preserved; Copy manual, feed inert.
 Workers/capture/LED/face nonblocking; backups/Tray deferred.
@@ -56,7 +56,7 @@ No additional log request.
 - **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 - **FUTURE.neural:** retained after relevant active scope, no training/input use.
   Deferred items are not prerequisites.
-- **FUTURE.hub-consolidation:** v3 controls verified, publication next;
+- **FUTURE.hub-consolidation:** first v3 controls released; advanced/native acceptance OPEN;
   design done. No silent settings/startup/privilege/consent migration or merger.
 
 ## Safety / delivery
