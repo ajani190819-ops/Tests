@@ -1,38 +1,38 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 11,
-  "published": "2026-11-16T17:24:57Z",
+  "revision": 12,
+  "published": "2026-11-16T17:36:47Z",
   "request": {
     "id": "plan-priorities-preview-20261116",
     "title": "Update project priorities and begin the next active item",
     "stage": "design",
-    "state": "active",
+    "state": "waiting",
     "percent": 10,
-    "updated": "2026-11-16T17:24:57Z",
-    "last": "Reprioritized the retained plan: worker/capture and LED/face follow-up are mostly owner-handled and not current blockers; Balance/Steady/backups and the independent Lighting Tray are deferred. Neural work and Hub consolidation remain listed.",
-    "next": "Check the supported current-slice preview handoff before implementation. Keep microphone direction capability/consent-gated; do not activate sensors, train a network or resume deferred tasks."
+    "updated": "2026-11-16T17:36:47Z",
+    "last": "Reconciled the retained plan and explicit Hub-consolidation item. Orca 2.5.2 source review found no supported final processed-slice handoff for the custom profile; automatic preview is blocked, not implemented. Plan regression checks pass.",
+    "next": "Select a bounded supported implementation scope. Keep preview and microphone capability limits visible; do not reactivate owner-deferred tasks, sensors or neural training. Finish publishing and synchronizing the revised plan."
   },
   "steps": [
     {
-      "label": "Update retained project plan",
+      "label": "Reconcile every retained plan item",
       "state": "done"
     },
     {
-      "label": "Establish supported preview handoff",
+      "label": "Review supported current-slice access",
+      "state": "done"
+    },
+    {
+      "label": "Implement automatic preview",
+      "state": "blocked"
+    },
+    {
+      "label": "Select the next supported implementation scope",
       "state": "active"
     },
     {
-      "label": "Implement the supported route",
-      "state": "queued"
-    },
-    {
-      "label": "Run verification gates",
-      "state": "queued"
-    },
-    {
-      "label": "Document and publish",
-      "state": "queued"
+      "label": "Publish plan and synchronize documents",
+      "state": "active"
     }
   ],
   "tasks": [
@@ -314,13 +314,13 @@
     {
       "id": "PLAN-01",
       "category": "Planning & preview",
-      "state": "active",
-      "stage": "Checking supported current-slice handoff",
+      "state": "blocked",
+      "stage": "Supported final processed-slice handoff unavailable",
       "percent": 10,
       "order": 50,
       "title": "Orca preview and plan reconciliation",
-      "last": "The owner removed the earlier worker/lighting prerequisites. The exported-file viewer remains partial; automatic preview is now the next active implementation target.",
-      "next": "Select a supported final processed-slice handoff for Orca 2.5.2/custom profile before changing plugins. No mapped-file overwrite, brand spoofing, guessed reload API, profile write or host fork."
+      "last": "Reviewed Orca 2.5.2 host and slicing bindings: the custom-profile path provides no supported final processed-slice handoff or native preview reload. GCodeExportFinished precedes post-processing; the exported-file viewer remains partial.",
+      "next": "Keep this selected target visible until a supported handoff exists or a distinct host change is explicitly scoped. Do not substitute a folder watcher, mapped-file overwrite, brand spoofing, guessed API or manual export."
     },
     {
       "id": "PLAN-01.reconcile",

@@ -101,8 +101,11 @@ this paragraph or an unreleased tip, governs delivery.
 | project-hub/ProjectHub.exe | 929792 | `40b959d61a23ff883c2ce97efcdcf7fa53081f1c4812181ac6d37e9a8f65dce7` |
 | dns-pilot/DnsPilot.exe | 204800 | `26b392d59b0b7ca6486167087cc7dfca4c6684fb8707309fa932b392b9d73f2c` |
 
-Next: Pilot/Open + UAC -> physical PrintScreen/ordinary Snipping -> supported
-mic direction -> LEDs/Bar -> Balance/Steady -> Tray -> automatic slice preview.
+The old Open/UAC/capture/lighting prerequisite chain is superseded by
+[the current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
+Owner-handled worker/capture/LED/face and deferred backups/Tray are nonblocking;
+automatic preview and genuine direction retain their host/capability gates.
+Neural work and Hub consolidation remain explicitly listed, not implemented.
 Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
 
 ## Earlier owner clarification - Lighting approval retained

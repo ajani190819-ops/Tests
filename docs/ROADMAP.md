@@ -9,6 +9,21 @@ Capability names, module/storage paths and G-code stamp prefixes stay stable.
 | Undahang | 0.0.58. Owner-confirmed Save resolution. Fan default/fallbacks explicitly 0.5 and independent S127 code cap retained. Wall safeguards retained; no new physical/curl acceptance. |
 | Wave Overhangs Geometry | Archived, not a new development target. |
 
+## Current priority reconciliation
+
+The owner's latest instruction selects automatic current-slice preview without
+manual export as the next implementation target, with native Preview preferred
+and a separate viewer acceptable. Worker/capture and physical LED/Bar/face work
+is mostly owner-handled/nonblocking. Balance/Steady/manual backups and independent
+Lighting Tray follow-up is deferred, not done. None is a mandatory preview or
+neural prerequisite. Genuine microphone direction remains capability- and
+separately-consent-gated. Neural work and explicit app-to-Hub consolidation
+remain retained; no training, input activation or app merger has started.
+The apps/controls/process boundaries for consolidation still need a decision.
+All20 stable parent IDs/history remain; missing-request reconciliation OPEN,
+icons/renumbering PAUSED, ORCA-04/05 PARKED and PLAN-02 optimization DEFERRED.
+[Full current plan](REMAINING-WORK-REPORT.md#current-priority-reconciliation).
+
 ## Approved first pass — settings and setup only
 
 The owner explicitly selected settings/setup for both plugins, **all controls
@@ -45,10 +60,11 @@ prior attempts had no observable effect, and reopens **Balance/Steady Colours
 restoration** (one or both revert on restart). Earlier broad preferences
 approval is superseded, not the Orca Save resolution. The owner has since
 confirmed the released M4 fix working and removed the fresh Lighting-log
-prerequisite; logs are optional diagnostics, not an edit/release gate. Prism
-colour flicker is CURRENT; saved-state acceptance and the independent Tray
-rounding audit remain open, separate from automated checks. Processed preview
-follows these Prism repairs. Renumbering remains paused.
+prerequisite; logs are optional diagnostics, not an edit/release gate. At that stage Prism
+colour flicker and saved-state/independent-Tray acceptance were current, separate
+from automated checks. The earlier
+Prism-first queue is superseded by the current priorities above. Renumbering
+remains paused.
 The owner confirms **Orca 2.5.2**, a custom modified-Ender-3 profile, **PLA at
 205°C**, Auto fan and a **12 V fan**. New print feedback is an unsupported outer
 strand before waves and upward-curling edges. The explicit ≤50% duty request
@@ -92,9 +108,9 @@ Series renumbering is paused (0.0.x retained; Infill remains independent).
   (`5841f9652d2fb2ab437797850829c19f3191efaf`). The fresh comparison covers these
   four files, not every 2.5.2 API.
 - Both shipped plugins use `psGCodePostProcess`. The reviewed
-  [post-processor](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.1/src/slic3r/GUI/PostProcessor.cpp#L266-L340)
+  [post-processor](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/slic3r/GUI/PostProcessor.cpp#L266-L340)
   dispatches that seam for the selected slicing-pipeline capabilities.
-  [`GCodeExportFinished`](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.1/src/libslic3r/GCode.cpp#L3116-L3127)
+  [`GCodeExportFinished`](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/libslic3r/GCode.cpp#L3116-L3127)
   fires before this post-processing call; it is not a final processed-output
   notification. A separate inspector still needs a reliable processed snapshot.
 - **Next:** select a supported processed-output handoff for the confirmed
@@ -103,6 +119,47 @@ Series renumbering is paused (0.0.x retained; Infill remains independent).
   A one-click export/reload action is not promised through an absent API.
   No UI work in synchronous slicing/lifecycle callbacks, live-reference
   retention, printer-brand spoofing or audit/permission bypass is approved.
+
+### Current-slice handoff review
+
+**Selected target; implementation BLOCKED, not a delivered automatic preview.**
+The current review fetched26 files from the owner-confirmed **Orca v2.5.2**:
+all host-binding and slicing-pipeline binding files, Python interface/bridge,
+background slicing, post-processing, G-code export and the two relevant demos.
+The pinned release resolves to
+`f92a7c065c5718b8ef1baac1cd704df2911238f4`. This is source-level API evidence,
+not a run in the owner's Orca, and not a claim about every future host version.
+No plugin or host source is changed by the review.
+
+- The [background slicing branch](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/slic3r/GUI/BackgroundSlicingProcess.cpp#L282-L304)
+  runs post-processing before preview reload only for `is_BBL_printer()`.
+  The custom modified-Ender-3 profile must not be spoofed to enter that branch.
+- The [non-Bambu finalizer](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/slic3r/GUI/BackgroundSlicingProcess.cpp#L853-L873)
+  uses a separate `.pp` working copy on export, explicitly to avoid modifying
+  the original mapped file and invalidating its move/line references.
+- [The exposed Plater API](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/slic3r/plugin/host/PluginHostApp.cpp#L154-L189)
+  has project inspection and `export_3mf_copy`, not current-G-code export,
+  final-result access or native preview reload. Full slicing bindings expose
+  geometry/configuration, not a read-only final processed toolpath result.
+- [`GCodeExportFinished`](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/libslic3r/GCode.cpp#L3116-L3127)
+  reports the base G-code export before the background caller runs the
+  post-processors. Its path is therefore not a final-chain output handoff.
+  [`SlicingPipelineContext.gcode_path`](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.2/src/slic3r/plugin/pluginTypes/slicingPipeline/SlicingPipelinePluginCapability.hpp#L19-L43)
+  exists only at `psGCodePostProcess`; this still does not make that seam run
+  on every ordinary custom-profile slice or prove later processors finished.
+- A dock panel supplies presentation, not that missing result. Slicing-context
+  references cannot outlive `execute(ctx)`; UI work on the synchronous slicing
+  thread can deadlock. A filename, plugin stamp, last export or directory watch
+  cannot establish current plate/revision identity and final chain order.
+
+The implementation prerequisite is a **supported final processed-slice snapshot
+handoff**, with reliable identity, completion/cancellation/invalidation and safe
+UI dispatch, or an explicitly scoped upstream host change. No fork is approved.
+Do not fill the gap with guessed method names, overwriting a host-mapped file,
+manual-export automation, printer-profile changes, audit bypass, another plugin
+capability or a simulator presented as the actual final current slice.
+The existing [chosen-export viewer](PROCESSED-GCODE-PREVIEW.md) stays available
+and partial; its parser/rendering checks do not close this host-integration item.
 
 ### Sequence and retained later proposals
 

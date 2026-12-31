@@ -195,12 +195,13 @@ log collection or full retest request. Safely approved real use must preserve
 one instance, preferences, active dialogs and closing/newer-input safeguards;
 a refused or security-blocked operation is not permission to retry/bypass it.
 
-Pilot/Open + remaining UAC/legacy Guard/Lighting -> physical PrintScreen itself
-opening ordinary Snipping Tool with suite main/modal foreground -> independently
-supported mic direction with separate consent -> LED white/front/order/flicker/
-Bar/face feel -> installed Balance/Steady -> independent Tray -> automatic
-current-slice preview. All20 IDs/history stay; missing-request reconciliation
-OPEN. Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
+The former mandatory queue is superseded: worker/capture and LED/Bar/face are
+mostly owner-handled/nonblocking; Balance/Steady/backups/independent Tray deferred.
+Automatic preview is selected but needs a supported host handoff; mic direction
+needs genuine capability/separate consent. Neural work and explicit Hub
+consolidation remain retained, not started. All20 IDs/history/reconciliation
+OPEN, icons/renumbering PAUSED, research PARKED and optimization DEFERRED remain.
+[Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
 
 ### First native-CI follow-up (fixture-only correction)
 

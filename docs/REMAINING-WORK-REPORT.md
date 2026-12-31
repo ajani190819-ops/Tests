@@ -1,5 +1,36 @@
 # Remaining-work implementation report
 
+## Current priority reconciliation
+
+The owner's latest instruction supersedes the old seven-item prerequisite
+chain below. Keep every discussed item and all20 stable parent IDs/history;
+missing-request reconciliation stays **OPEN**. These are priority changes,
+not fabricated native/hardware acceptance or completion of deferred work.
+
+| Retained work | Current standing | Next action / boundary |
+| --- | --- | --- |
+| OPS-01 / OPS-01.capture — protected workers and PrintScreen | Mostly handled by the owner; **DEFERRED / NONBLOCKING** | No worker installation, capture retest or security-blocked launch is scheduled. The staged foundation is not production integration. |
+| KBL-01.direction — genuine microphone direction | **BLOCKED on capability; separate consent required** | Metadata is not synchronized raw channels or driver bearing. No guessed direction or input activation. |
+| KBL-01.leds — LEDs, Bar and face-follow tuning | Mostly handled by the owner; **DEFERRED / NONBLOCKING** | Preserve current effects and consent; no new calibration or physical acceptance is claimed. |
+| KBL-01.backups — Balance/Steady/manual backups | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Retain delivered software and previous approvals. Not declared completed or a prerequisite. |
+| KBL-01.tray — independent Lighting Tray | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Keep separate from APP-05 unified Hub tray; do not change startup/preferences. |
+| PLAN-01 — automatic current-slice preview without exporting | **Selected; supported final-output handoff BLOCKED** | Source review of Orca2.5.2 confirms no exposed final processed-slice/native reload route for the custom profile. The chosen-export viewer is partial, not that feature. [Boundary](ROADMAP.md#current-slice-handoff-review). |
+| FUTURE.neural — neural experimentation | **Retained future work; not started** | Define a bounded experiment after relevant active scope. The owner-deferred items above are not mandatory gates. No training, runtime learning or sensor use. |
+| FUTURE.hub-consolidation — selected app controls in Hub | **Retained explicitly; scope pending** | Select apps/controls and Hub-page vs helper-process boundaries before implementation. Existing project views/tray grouping are not a merger. |
+
+Hub2.8.84 remains the released app: implementation
+`4e704d52a3b160a10d36bfc344ce76c6c5348373`, separate marker commit
+`682c504c08a2e4443e86ce5e248a910511495f25`. The planning checkpoint
+`44bdf26` preserves all prior task IDs and release entries, adds the explicit
+Hub-consolidation child item, and changes only inert JSON/TSV. No app, plugin,
+version, EXE or RELEASED authority changes. Installed Hub/Pilot/APP-05 acceptance
+remains separate. Pilot UAC and Lighting Open/Save/M4 approvals stand without
+fresh logs or owner diagnosis. Icons/renumbering stay PAUSED, Orca research
+PARKED, optimization DEFERRED. No merger or neural implementation is claimed.
+
+Later sections retain release/history evidence. Any earlier “next”, “current”
+or ordered worker/lighting queue there is historical, superseded by this table.
+
 Hub backups and named-palette portability, a Notes reopen repair, the earlier
 Lighting fixes and a separate exported-toolpath viewer are implemented. This is
 **not** a claim that every reported Windows or physical-device problem is fixed.
@@ -7,7 +38,7 @@ The exact released implementation is identified by [`.agent/RELEASED`](../.agent
 on the active Arena branch. PR #17 was explicitly authorized and merged at
 `60118c727456d7b0d8d07c6ff198c9028e844c53`; no further main merge is authorized.
 
-## Current owner request - Hub priority and cleaner project views (2.8.84)
+## Released request - Hub priority and cleaner project views (2.8.84)
 
 The approved scope is one global local priority across category labels, with
 explicit pins in a separate top section, and cleanup of Project plan, Updates
@@ -128,7 +159,11 @@ automatic current-slice preview without exporting -> future neural experiments.
 APP-05 acceptance stays separate; all20 IDs/history, PAUSED/PARKED/DEFERRED work
 and missing-request reconciliation OPEN remain. No other queue item is closed.
 
-## Approved next implementation - Guard/Prism protected workers (UNRELEASED)
+## Retained deferred foundation - Guard/Prism protected workers (UNRELEASED)
+
+The latest owner priority change makes this integration nonblocking/deferred;
+the approved architecture and historical verification below are retained, not
+an instruction to resume it before preview or other selected active work.
 
 The owner explicitly approved ordinary Guard/Prism windows with separate
 protected, fixed-purpose device workers, retaining normal Windows consent,
@@ -272,7 +307,7 @@ regressions. Only Hub/Guard/Prism EXEs change; five others and ten protected/
 unrelated files are unchanged. This is software evidence, not native capture
 acceptance. [Exact evidence and artifact hashes](../.agent/runbooks/test-windows-snipping.md#completed-software-verification---2880).
 
-## Latest owner update - Pilot UAC accepted; Guard/Prism capture next
+## Historical owner update - Pilot UAC accepted; capture then prioritized
 
 **Pilot UAC owner-reported good.** Do not reopen that accepted current-use
 issue or request a repeat test. This does not identify every task/token/route
@@ -475,17 +510,17 @@ No new owner logs or diagnosis gate. [Maintainer plan and evidence boundary](../
   EXEs, and the branch marker. Only Lighting's EXE changes; the hosted Notes
   discovery link and other7 EXEs stay unchanged. No `main` merge.
 
-## Completed versus still open
+## Delivered software and retained acceptance limits
 
-| Agreed work order | Completed in this follow-up | Still needs verification or implementation |
+| Retained item (not mandatory work order) | Delivered software/history | Current priority and evidence boundary |
 |---|---|---|
 | **Pilot Open / remaining UAC — APP-01, OPS-01** | **Pilot UAC owner-reported good.** Pilot lock/show repair; per-user Notes/Audio/Weather/Notes-stop repair; optional protected Pilot setup/update/removal and validated Open; honest DNS failure/pause. | No repeat Pilot UAC test. Unobserved launch/setup/task/ACL cases are not blanket-certified. Guard/Lighting and legacy writable-code Highest tasks remain unresolved; UAC stays enabled. |
-| **1. Guard/Prism physical PrintScreen / ordinary Snipping — NEXT** | Owner reports partial improvement elsewhere; reserved-key prevention and focused source review retained, no substitute capture/remap/launcher. | **Bluetooth Guard and Prism Lighting still fail; no new fix or diagnosed cause.** Other working apps/stage/modes unconfirmed. Physical PrintScreen over main/modal plus screenshot/full-screen/recording remains required. |
+| **1. Guard/Prism protected workers / physical PrintScreen — DEFERRED** | Earlier failure and source-review history retained; no substitute capture/remap/launcher. | **Owner mostly handled / nonblocking.** No new worker integration, physical capture proof, diagnosed cause or repeat test request. Historical reference procedures apply only if this work is reopened. |
 | **2. Genuine microphone direction** | Preserved the existing non-capturing capability report and separate consent boundaries. | **Conditional, not enabled.** Array metadata/shared stereo does not establish independent synchronized channels or genuine driver bearing. No recording, guessed direction, camera fallback or new microphone consent. |
-| **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Physical acceptance remains OPEN:** pure-white blue cast, calibration, real lamp IDs/order/front, flicker and face-follow feel cannot be certified here. No guessed correction or brightness/rate workaround. |
-| **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | Actual installed Windows save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |
-| **5. Independent legacy Tray audit** | Repaired `Tray.ps1` exact `MasterLevel` handling on load, merge/save, live output, full themes and startup. Unrelated apply no longer reads the rounded percentage slider back as the master. Only an explicit master action chooses a whole percent; quiet refresh does not. Old percentage-only files remain supported; stale live output is not startup authority. | Actual stock Windows PowerShell adapter tests passed in CI47720729424; source checks/native-panel tests alone are not that execution. Owner-installed refresh/resume/interaction and hardware remain unobserved. |
-| **6. Processed Orca preview** | Added a self-contained, read-only browser viewer of a chosen final `.gcode`: real non-planar Z, explicit layers, travel toggle, isometric/orthographic views, bounded XY/helical arcs, no uploads/file changes. Synthetic JS and real headless-browser checks exercise it. | **Partial delivery only.** Automatic/native preview of Orca's current slice **without exporting is still OPEN**. No established export/reload API, host/profile spoofing, mapped-file overwrite, host fork or new plugin capability. A processing comment is not freshness/execution proof. |
+| **3. Prism physical white/front/order/flicker/Bar mapping** | Fixed native slider centre/hit agreement across DPI and hover, and drag cancellation/capture loss. Intended palette preview remains independent of output gains; the Aura output engine is unchanged. | **Owner mostly handled / nonblocking; further tuning DEFERRED.** No new physical calibration or output measurement is claimed. Preserve current effects, gains and input consent. |
+| **4. Balance / Steady restoration** | Native panel: reproduced and fixed preference-only failed saves that had no retry. The existing UI clock now retries them without needing a brightness change, preserving malformed external files and local edits. Also fixed an omitted three-way merge of the external face-tracking preference without enabling camera/mic. | **Owner-deprioritized / DEFERRED, not completed or a blocker.** Installed save/reopen and physical output acceptance remain separate from deterministic tests. No preference reset or forced checkbox values. |
+| **5. Independent legacy Tray audit** | Repaired `Tray.ps1` exact `MasterLevel` handling on load, merge/save, live output, full themes and startup. Unrelated apply no longer reads the rounded percentage slider back as the master. Only an explicit master action chooses a whole percent; quiet refresh does not. Old percentage-only files remain supported; stale live output is not startup authority. | **Owner-deprioritized / DEFERRED, not completed or a blocker.** Historical stock Windows PowerShell adapter tests passed in CI47720729424; owner-installed refresh/resume/interaction and hardware remain unobserved. APP-05 stays separate. |
+| **6. Processed Orca preview** | Added a self-contained, read-only browser viewer of a chosen final `.gcode`: real non-planar Z, explicit layers, travel toggle, isometric/orthographic views, bounded XY/helical arcs, no uploads/file changes. Synthetic JS and real headless-browser checks exercise it. | **Selected active work, but supported handoff BLOCKED.** The export viewer remains partial. Refreshed Orca2.5.2 source review establishes no exposed final processed-slice/native reload route for the custom profile; no host fork, profile spoofing, mapped-file overwrite or guessed callback is substituted. A processing comment is not freshness/execution proof. |
 
 ## Use the delivered software
 

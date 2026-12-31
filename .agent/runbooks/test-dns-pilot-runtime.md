@@ -141,9 +141,10 @@ Do not change firewall/UAC/DNS policy or weaken a managed network to make a
 resolver answer. A network that blocks external DNS should produce completed
 unreachable results, not require such a workaround.
 
-Retained order: protected workers/physical PrintScreen -> independently supported
-mic direction with separate consent -> real LEDs/Bar/face -> Balance/Steady and
-approved manual backups -> independent Lighting Tray -> current-slice preview.
-Then future neural experimentation. APP-05 installed tray acceptance remains
-separate; icons/renumbering PAUSED, Orca research PARKED, optimization DEFERRED,
-missing-request reconciliation OPEN. Existing20 task IDs/history are retained.
+Current priorities supersede this release's old queue: worker/capture and
+LED/Bar/face follow-up is mostly owner-handled/nonblocking; Balance/Steady/
+manual backups and independent Tray are deferred. Automatic preview is selected
+but capability-blocked; genuine direction needs support/separate consent.
+Neural and explicit Hub consolidation remain retained, not implemented.
+APP-05 acceptance stays separate; all20 IDs/history, PAUSED/PARKED/DEFERRED work
+and missing-request reconciliation OPEN remain. See the current report.

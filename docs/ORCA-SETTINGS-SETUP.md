@@ -283,8 +283,12 @@ checks do not establish a new owner export or physical/curl acceptance. PWM is
 not voltage conversion; wiring and physical outcome remain unverified.
 Printer/filament setup stays read-only; the limit affects output, not presets.
 
-The next request is to preview **processed G-code without manually exporting
-and reopening it**. [Feasibility findings](ROADMAP.md#processed-g-code-preview--feasibility-review)
+The selected next implementation is to preview **processed G-code without
+manually exporting and reopening it**, no longer gated on worker/lighting items
+the owner has made nonblocking. The refreshed26-file Orca2.5.2 source review
+finds no supported final processed-output handoff/native reload for the custom
+profile; implementation is **BLOCKED**, not delivered by an export watcher.
+[Current boundary](ROADMAP.md#current-slice-handoff-review). [Feasibility findings](ROADMAP.md#processed-g-code-preview--feasibility-review)
 remain a review, not a delivered feature or approval for adaptive toolpaths.
 Native Preview is preferred; a separate viewer is acceptable if necessary.
 Series renumbering remains paused; the patch continues 0.0.x (Infill 0.4.11).

@@ -1,5 +1,14 @@
 # Normal Windows Snipping Tool compatibility (OPEN)
 
+## Current priority reconciliation
+
+The owner has since said worker/capture follow-up is mostly handled and need
+not remain an active blocker. This item is DEFERRED / NONBLOCKING, not newly
+proved by a physical key test. No repeat matrix, worker integration or blocked
+Guard launch is scheduled. The reference procedures/history below remain for
+any explicitly reopened work; they do not override the revised plan.
+[Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
+
 ## Latest owner acceptance and focused failure
 
 **Pilot UAC owner-reported good.** This accepted issue is not reopened by the

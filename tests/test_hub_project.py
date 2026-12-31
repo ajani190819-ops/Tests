@@ -124,6 +124,30 @@ class ProjectModelTests(unittest.TestCase):
         self.assertEqual(self.c.hp_text(self.feed, 2, self.index("ORCA-04")), b"parked")
         self.assertEqual(self.c.hp_text(self.feed, 2, self.index("FUTURE.neural")), b"deferred")
 
+    def test_reviewed_plan_keeps_reprioritized_followups_and_hub_scope_visible(self):
+        required = {
+            "APP-01.hub-visibility", "APP-01.plan-order", "OPS-01.capture",
+            "KBL-01.direction", "KBL-01.leds", "KBL-01.backups", "KBL-01.tray",
+            "PLAN-01.reconcile", "FUTURE.neural", "FUTURE.hub-consolidation",
+            "NAME-01.icons",
+        }
+        tasks = {t["id"]: t for t in self.data["tasks"]}
+        self.assertTrue((publisher.STABLE_IDS | required) <= tasks.keys())
+        for task in ("OPS-01", "OPS-01.capture", "KBL-01.leds",
+                     "KBL-01.backups", "KBL-01.tray"):
+            with self.subTest(task=task):
+                self.assertEqual(self.c.hp_text(self.feed, 2, self.index(task)), b"deferred")
+                self.assertLess(tasks["PLAN-01"]["order"], tasks[task]["order"])
+                self.assertNotEqual(tasks[task]["percent"], 100)
+        self.assertEqual(self.c.hp_text(self.feed, 2, self.index("KBL-01.direction")), b"blocked")
+        self.assertEqual(self.c.hp_text(self.feed, 2, self.index("PLAN-01")), b"blocked")
+        self.assertEqual(self.c.hp_text(self.feed, 2, self.index("FUTURE.hub-consolidation")), b"queued")
+        self.assertEqual(self.c.hp_text(self.feed, 2, self.index("NAME-01.icons")), b"paused")
+        self.assertNotEqual(tasks["PLAN-01.reconcile"]["state"], "done")
+        self.assertEqual(tasks["FUTURE.neural"]["state"], "deferred")
+        for task in ("FUTURE.neural", "FUTURE.hub-consolidation"):
+            self.assertNotEqual(tasks[task]["percent"], 100)
+
     def test_truncated_extra_and_embedded_zero_bodies_are_rejected(self):
         for cut in [0, 1, 24, len(self.raw)-1, self.raw.index(b"TASK"), self.raw.rindex(b"END")]:
             self.invalid(self.raw[:cut])

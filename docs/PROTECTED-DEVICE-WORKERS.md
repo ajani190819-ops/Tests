@@ -362,9 +362,12 @@ Before switching app behavior, finish and test:
    modal windows, screenshot/full-screen/recording. Do not infer it from the
    architecture or ask for fresh owner logs/diagnosis. Never retry blocked Guard.
 
-All app integration and physical acceptance remain OPEN. After that retained
-queue: independently supported genuine mic direction/separate consent; physical
-LED/Bar white/front/order/flicker/face feel; installed Balance/Steady and approved
-manual backups; independent Lighting Tray; automatic current-slice preview.
-Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED. All20 IDs
-and historical approvals stay; missing-request reconciliation remains OPEN.
+All app integration and physical proof remain unverified. The owner now treats
+this worker/capture follow-up as mostly handled and NONBLOCKING/DEFERRED, not a
+prerequisite for other work. LED/Bar/face is likewise mostly owner-handled;
+Balance/Steady/backups/independent Tray deferred. Automatic preview is selected
+but lacks the supported host handoff; direction still needs genuine support and
+separate consent. Neural and explicit Hub consolidation remain retained, not
+implemented. All20 IDs/history/approvals, reconciliation OPEN, icons/renumbering
+PAUSED, research PARKED and optimization DEFERRED stay.
+[Current plan](REMAINING-WORK-REPORT.md#current-priority-reconciliation).

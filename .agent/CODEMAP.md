@@ -1691,12 +1691,12 @@
 
 - L26  f data_source
 - L30  f ProjectModelTests
-- L515  f ProjectPublisherTests
-- L616  f ProjectIntegrationTests
-- L713  f ProjectTransportTests
-- L755  f ProjectWorkerTests
-- L815  f ProjectReorderTests
-- L870  f ProjectNativeRunnerTests
+- L539  f ProjectPublisherTests
+- L640  f ProjectIntegrationTests
+- L737  f ProjectTransportTests
+- L779  f ProjectWorkerTests
+- L839  f ProjectReorderTests
+- L894  f ProjectNativeRunnerTests
 
 ## tests/test_hub_vault.py
 
@@ -1779,7 +1779,7 @@
 - L26  f WeatherReviewToolTests
 - L181  f OrcaExportEvidenceTests
 - L299  f OwnerHandoffContractTests
-- L477  f ProcessedGcodePreviewTests
+- L487  f ProcessedGcodePreviewTests
 
 ## tests/test_spatial_hud.py
 

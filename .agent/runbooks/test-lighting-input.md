@@ -1,5 +1,17 @@
 # KBL-01 - brightness rebuild and saved-state restoration
 
+## Current priority reconciliation
+
+Owner says LED/Bar/face-follow concerns are mostly handled/nonblocking, and is
+not currently concerned about Balance/Steady/manual backups or independent Tray:
+those follow-ups are DEFERRED, not newly verified. No repeat logs/acceptance
+matrix is scheduled. Genuine direction still requires supported capability and
+separate explicit consent. Automatic preview no longer waits behind those items;
+its remaining blocker is the Orca final processed-output handoff. Neural and
+Hub-consolidation planning remain retained, not input/training/merger approval.
+Historical "next after Prism" statements below describe their release time, not
+the current order. [Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
+
 ## Separate output panels / shared Alive / sleeping breath (current)
 
 Owner asks for separate Keyboard and Light Bar preview panels, then a third

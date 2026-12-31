@@ -96,7 +96,12 @@ Installed layout, keyboard/accessibility, real online refresh, upgrade/soak and
 owner acceptance remain separate from portable tests and isolated Windows CI.
 Physical PrintScreen, protected-worker integration, mic direction, LEDs/Bar/face,
 Balance/Steady, backups, independent Lighting Tray, automatic slice preview and
-future neural work are not performed or closed by this feature.
+future neural work are not performed or closed by this feature. The later
+owner priority change makes worker/capture and LED/face follow-up mostly handled/
+nonblocking, and backups/Tray deferred. Automatic preview is selected but lacks
+a supported final host handoff; direction remains support/consent-gated. Explicit
+Hub consolidation is retained as a separate scope decision, not a merger already
+implemented. [Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
 
 ## 2.8.84 priority repair: verification record
 

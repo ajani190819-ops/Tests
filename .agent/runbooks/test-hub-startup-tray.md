@@ -125,9 +125,10 @@ Earlier source inspection identified failed-delete retry as a lead only. It did
 not reproduce the issue, change tray code or add startup registration. Earlier
 Lighting Open/offscreen/receiver repairs and the 2.8.80 Guard/Prism focus handoff
 are separate deliveries, not proof of APP-05 or physical PrintScreen acceptance.
-Pilot UAC remains owner-reported good. The retained order after this tray slice
-is Guard/Prism physical PrintScreen, supported genuine mic direction with
-separate consent, real LEDs/Bar/face feel, installed Balance/Steady and approved
-backups, independent Tray, then automatic current-slice preview. Icons and
-renumbering stay PAUSED; Orca research PARKED; optimization DEFERRED. All20
-stable IDs/history remain and missing-request reconciliation stays OPEN.
+Pilot UAC remains owner-reported good. The owner has since made worker/capture
+and LED/Bar/face follow-up mostly handled/nonblocking, and backups/Balance/Steady/
+independent Tray deferred. Automatic preview is selected but host-handoff-blocked;
+genuine direction stays support/separate-consent gated. Neural work and explicit
+Hub consolidation remain listed, not implemented. Icons/renumbering PAUSED;
+research PARKED; optimization DEFERRED. All20 IDs/history and reconciliation
+OPEN remain. [Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
