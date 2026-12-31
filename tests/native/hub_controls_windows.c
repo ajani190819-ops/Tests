@@ -4,7 +4,7 @@
 #define wWinMain HubControlsOriginalWinMain
 #include "../../project-hub/src/project_hub.c"
 #undef wWinMain
-#define HC_CHECK(x) do { if (!(x)) { fwprintf(stderr,L"Hub v3 fixture L%d: %S (Windows %lu)\n",__LINE__,#x,(unsigned long)GetLastError()); return 1; } } while (0)
+#define HC_CHECK(x) do { if (!(x)) { fwprintf(stderr,L"FAIL Hub v3 fixture L%d: %S (Windows %lu)\n",__LINE__,#x,(unsigned long)GetLastError()); return 1; } } while (0)
 static int scenarios,dispatched;
 static ScServer server;
 static uint32_t fixtureValue;
@@ -116,7 +116,7 @@ static int fixtureUi(const wchar_t *image) {
     const wchar_t *invalid[]={L"-1",L"+1",L" 1",L"1 ",L"1e2",L"4294967296",L"1001",L""};
     for (int i=0;i<8;i++) { SetWindowTextW(HcField(HC_MASTER),invalid[i]); HC_CHECK(!HcNumber(HC_MASTER,0,1000,&value)); } scenarios++;
     HcAccept(&view); HC_CHECK(SendMessageW(g_hcList,LB_GETCURSEL,0,0)==0);
-    view.generation++; HcAccept(&view); HC_CHECK(SendMessageW(g_hcList,LB_GETCURSEL,0,0)==LB_ERR && !IsWindowEnabled(HcField(HC_SET))); scenarios++;
+    view.generation++; HcAccept(&view); HC_CHECK(SendMessageW(g_hcList,LB_GETCURSEL,0,0)==LB_ERR && HcRow()==NULL && !IsWindowVisible(HcField(HC_SET))); scenarios++;
     g_hcApp=4; HcPage(); wchar_t text[1400]; GetWindowTextW(g_hcSummary,text,1400);
     HC_CHECK(wcsstr(text,L"Queued is not Saved") && wcsstr(text,L"Saved is not Read") && IsWindowEnabled(HcField(HC_NATIVE)) && !g_hcLive); scenarios++;
     g_hcApp=5; HcPage(); HC_CHECK(!IsWindowEnabled(HcField(HC_NATIVE)) && !g_hcHelper); scenarios++;

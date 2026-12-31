@@ -239,6 +239,10 @@ class ControlNativeRunnerTests(unittest.TestCase):
             self.assertNotIn(forbidden, fixture)
         self.assertIn("ScServerPoll(&server,fixtureRead,fixtureRun)", fixture)
         self.assertIn("HubControlsOpen(owner)", fixture)
+        # Hidden native controls may retain WS_DISABLED=false. Selection and
+        # visibility, not that unrelated flag, define this unavailable action.
+        self.assertIn("HcRow()==NULL && !IsWindowVisible(HcField(HC_SET))", fixture)
+        self.assertIn("FAIL Hub v3 fixture L%d:", fixture)
         self.assertIn("scenarios==20", fixture)
 
 
