@@ -1,38 +1,38 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 10,
-  "published": "2026-11-16T13:05:22Z",
+  "revision": 11,
+  "published": "2026-11-16T17:24:57Z",
   "request": {
-    "id": "hub-plan-drag-20261116",
-    "title": "Hub priority ordering, drag-and-drop and cleaner views",
-    "stage": "complete",
-    "state": "complete",
-    "percent": 100,
-    "updated": "2026-11-16T13:05:22Z",
-    "last": "Hub 2.8.84 is released on the selected branch. Full software gates, exact public archives and Windows/Linux CI pass; the Project Guide and Master To-Do are synchronized. Installed visual, keyboard, DPI, accessibility, refresh and upgrade acceptance remain open.",
-    "next": "Update Hub normally on this branch, preserving settings and startup choices. Next engineering work is the retained protected-worker and physical PrintScreen queue; other approvals, paused work and separate APP-05 acceptance remain unchanged."
+    "id": "plan-priorities-preview-20261116",
+    "title": "Update project priorities and begin the next active item",
+    "stage": "design",
+    "state": "active",
+    "percent": 10,
+    "updated": "2026-11-16T17:24:57Z",
+    "last": "Reprioritized the retained plan: worker/capture and LED/face follow-up are mostly owner-handled and not current blockers; Balance/Steady/backups and the independent Lighting Tray are deferred. Neural work and Hub consolidation remain listed.",
+    "next": "Check the supported current-slice preview handoff before implementation. Keep microphone direction capability/consent-gated; do not activate sensors, train a network or resume deferred tasks."
   },
   "steps": [
     {
-      "label": "Scope and design",
+      "label": "Update retained project plan",
       "state": "done"
     },
     {
-      "label": "Implement reorder and cleaner views",
-      "state": "done"
+      "label": "Establish supported preview handoff",
+      "state": "active"
     },
     {
-      "label": "Regression and build checks",
-      "state": "done"
+      "label": "Implement the supported route",
+      "state": "queued"
     },
     {
-      "label": "Mutation verification",
-      "state": "done"
+      "label": "Run verification gates",
+      "state": "queued"
     },
     {
-      "label": "Documentation and delivery",
-      "state": "done"
+      "label": "Document and publish",
+      "state": "queued"
     }
   ],
   "tasks": [
@@ -56,7 +56,7 @@
       "order": 100,
       "title": "Hub updates, request progress and project plan",
       "last": "Hub 2.8.83 is public. All three views, software gates, release CI and Guide/Master synchronization are complete.",
-      "next": "Keep installed visual, accessibility, online-refresh and upgrade acceptance separate; resume protected workers and physical PrintScreen without new owner-log or UAC gates."
+      "next": "Installed visual, accessibility, online-refresh and upgrade acceptance remains separate. Follow the revised preview/microphone/future-work plan; deferred worker or lighting tasks are not prerequisites."
     },
     {
       "id": "APP-01.plan-order",
@@ -67,7 +67,7 @@
       "order": 150,
       "title": "Priority ordering, drag-and-drop and layout cleanup",
       "last": "Hub 2.8.84 implements global insertion ordering across categories, explicit pins, matching arrows and drag controls, and cleaner project views. Local software and failure-path gates pass.",
-      "next": "Use the normal Hub update on this branch. Installed visual, keyboard, DPI, accessibility, refresh and upgrade acceptance remain open; resume the retained protected-worker and physical PrintScreen queue separately."
+      "next": "Use the normal Hub update on this branch. Installed appearance, keyboard, DPI, accessibility, refresh and upgrade acceptance stays open without blocking the revised active queue."
     },
     {
       "id": "APP-02",
@@ -116,24 +116,24 @@
     {
       "id": "OPS-01",
       "category": "Protected workers",
-      "state": "queued",
-      "stage": "Approved split; integration open",
+      "state": "deferred",
+      "stage": "Owner mostly handled; integration deferred",
       "percent": -1,
       "order": 600,
       "title": "Guard and Prism protected workers",
-      "last": "Control/token/peer/storage foundations are staged source only; no production caller or protected installation is integrated. Pilot UAC stays accepted.",
-      "next": "Resume bounded local transport, running-image binding, explicit setup/update/removal and narrow device integration. Never elevate the writable Prism chain."
+      "last": "The owner says the former worker/capture priority is mostly dealt with and not needed as an active blocker. The staged worker foundations remain source-only, not a completed production integration.",
+      "next": "Retain the approved split and safety history, but do not resume worker implementation unless requested. Never elevate the writable Prism dependency chain or retry security-blocked Guard."
     },
     {
       "id": "OPS-01.capture",
       "category": "Protected workers",
-      "state": "queued",
-      "stage": "Physical acceptance open",
+      "state": "deferred",
+      "stage": "Owner mostly handled; further tests deferred",
       "percent": -1,
       "order": 700,
       "title": "Physical PrintScreen and ordinary Snipping",
-      "last": "Guard and Prism capture remains unresolved. A focus-handoff source repair is not proof of capture or its cause.",
-      "next": "After safe worker integration, verify physical PrintScreen with main and harmless modal windows. No remap, hook, alternate capturer or security bypass."
+      "last": "The owner says the earlier capture follow-up is largely handled. No new physical-key test or technical cause is claimed by this planning update.",
+      "next": "No repeat capture matrix or worker prerequisite is scheduled. Reopen only if requested; retain the no-remap, no-hook, no-security-bypass boundary."
     },
     {
       "id": "BT-01",
@@ -150,56 +150,56 @@
       "id": "KBL-01",
       "category": "Lighting",
       "state": "verification",
-      "stage": "General use good; physical details open",
+      "stage": "General use good; follow-up reprioritized",
       "percent": -1,
       "order": 900,
       "title": "Prism Lighting",
-      "last": "General use and M4 are owner-reported good. Preview/input/saved-state repairs are delivered; physical LED/Bar/face and independent Tray acceptance remain open.",
-      "next": "Follow the retained lighting subitems after protected workers; no repeated log collection."
+      "last": "General use, Open and M4 approvals are retained. The owner has largely handled output/face-follow concerns and deferred Balance/Steady/backups and independent Tray follow-up.",
+      "next": "Only the genuine-direction capability decision remains on the active list; no sensor activation or repeated logs. Other lighting follow-up remains retained but deferred."
     },
     {
       "id": "KBL-01.direction",
       "category": "Lighting",
-      "state": "queued",
-      "stage": "Capability and separate consent required",
+      "state": "blocked",
+      "stage": "Supported capability and separate consent required",
       "percent": -1,
-      "order": 1000,
+      "order": 75,
       "title": "Genuine microphone direction",
       "last": "Array metadata is known, but genuine synchronized-channel/driver bearing support is unproved. No directional input is activated.",
-      "next": "Use direction only if independently supported, and only after separate explicit consent. Never guess a bearing."
+      "next": "Establish genuine synchronized-channel or driver-bearing support without activating input. If unsupported, record that limit rather than guessing; any use still needs separate explicit consent."
     },
     {
       "id": "KBL-01.leds",
       "category": "Lighting",
-      "state": "queued",
-      "stage": "Physical acceptance open",
+      "state": "deferred",
+      "stage": "Owner mostly handled; tuning deferred",
       "percent": -1,
       "order": 1100,
       "title": "Real LEDs, Bar and face-follow feel",
-      "last": "Source previews and controller checks do not measure white/front/order/flicker or physical face-follow feel.",
-      "next": "After the supported mic decision, address real output behavior without inventing calibration or resetting saved effects."
+      "last": "The owner says the LED/Bar/face-follow item is largely dealt with and does not need to remain a blocker. No new calibration or physical measurement is claimed.",
+      "next": "Keep current effects, input consent and earlier repairs unchanged. Do not resume output tuning or collect new evidence unless requested."
     },
     {
       "id": "KBL-01.backups",
       "category": "Lighting",
-      "state": "queued",
-      "stage": "Installed acceptance open",
+      "state": "deferred",
+      "stage": "Owner-deprioritized; not an active blocker",
       "percent": -1,
       "order": 1200,
       "title": "Balance, Steady and manual backups",
-      "last": "Saved-state and manual backup/palette software is delivered. Installed acceptance is separate.",
-      "next": "Verify approved manual Hold/Balance/Steady backups with preview/default-No restore; no whole-effect autosync or consent/credential transfer."
+      "last": "The owner is not currently concerned about Balance/Steady/manual-backup follow-up. Existing delivered software and prior approvals are retained; installed verification is not invented.",
+      "next": "Retain this item for later, without making it a prerequisite for preview, neural planning or Hub consolidation. No new backup, restore or settings change is requested."
     },
     {
       "id": "KBL-01.tray",
       "category": "Lighting",
-      "state": "queued",
-      "stage": "Independent Tray acceptance open",
+      "state": "deferred",
+      "stage": "Owner-deprioritized; not an active blocker",
       "percent": -1,
       "order": 1300,
       "title": "Independent Lighting Tray",
-      "last": "Refresh/resume/interaction and exact-master source work is retained. This is not APP-05 unified Hub tray acceptance.",
-      "next": "Check the independent Tray after Balance/Steady, preserving exact master and startup choices."
+      "last": "The owner is not currently concerned about the independent Lighting Tray follow-up. Its software/history is retained; this is separate from APP-05 unified Hub tray acceptance.",
+      "next": "Keep current tray/startup preferences. Resume only if requested; do not treat independent Tray acceptance as an active prerequisite."
     },
     {
       "id": "WX-01",
@@ -314,13 +314,13 @@
     {
       "id": "PLAN-01",
       "category": "Planning & preview",
-      "state": "queued",
-      "stage": "Automatic current-slice preview open",
-      "percent": -1,
-      "order": 2400,
+      "state": "active",
+      "stage": "Checking supported current-slice handoff",
+      "percent": 10,
+      "order": 50,
       "title": "Orca preview and plan reconciliation",
-      "last": "Settings/setup and Save are owner-reported good. A separate exported-toolpath viewer is partial, not automatic current-slice integration. The 20-ID history is retained.",
-      "next": "After the lighting queue, implement a supported current-slice preview without exporting. Keep missing-request reconciliation open, renumbering paused, printer/filament read-only and no autosave."
+      "last": "The owner removed the earlier worker/lighting prerequisites. The exported-file viewer remains partial; automatic preview is now the next active implementation target.",
+      "next": "Select a supported final processed-slice handoff for Orca 2.5.2/custom profile before changing plugins. No mapped-file overwrite, brand spoofing, guessed reload API, profile write or host fork."
     },
     {
       "id": "PLAN-01.reconcile",
@@ -348,12 +348,12 @@
       "id": "FUTURE.neural",
       "category": "Future experiments",
       "state": "deferred",
-      "stage": "Only after current items finish",
+      "stage": "Retained future work; deferred items are not blockers",
       "percent": -1,
       "order": 2700,
       "title": "Future neural-network experiments",
-      "last": "Possible later app integration is exploratory and has not started.",
-      "next": "Finish the current queue first; no new training, sensor input or runtime-learning activation is authorized."
+      "last": "Neural-network experimentation remains listed and has not started. The owner has deprioritized worker/capture and lighting follow-ups; they are not mandatory gates.",
+      "next": "Resolve the remaining active scope and define a bounded offline experiment before training. No microphone/camera activation, runtime learning or silent app integration is authorized."
     },
     {
       "id": "NAME-01.icons",
@@ -365,6 +365,17 @@
       "title": "Icon redesign and series renumbering",
       "last": "Existing approved names/artwork are retained. Icon redesign and renumbering are paused, not deleted or completed.",
       "next": "Wait for explicit owner reprioritization; no redesign, new numbering or regeneration is started."
+    },
+    {
+      "id": "FUTURE.hub-consolidation",
+      "category": "Future experiments",
+      "state": "queued",
+      "stage": "App-by-app scope required; not implemented",
+      "percent": 0,
+      "order": 2750,
+      "title": "Reorganize selected app controls into Hub",
+      "last": "The owner retains the goal of bringing selected app functionality into Hub. Project-view cleanup and unified tray icons are not a merger of application controls or processes.",
+      "next": "Define which app controls become Hub pages and which processes remain independent. Preserve settings, startup, consent and privilege boundaries; do not silently merge or migrate apps."
     }
   ],
   "releases": [
