@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 12,
-  "published": "2026-11-16T17:36:47Z",
+  "revision": 13,
+  "published": "2026-11-16T17:43:22Z",
   "request": {
     "id": "plan-priorities-preview-20261116",
     "title": "Update project priorities and begin the next active item",
     "stage": "design",
     "state": "waiting",
     "percent": 10,
-    "updated": "2026-11-16T17:36:47Z",
-    "last": "Reconciled the retained plan and explicit Hub-consolidation item. Orca 2.5.2 source review found no supported final processed-slice handoff for the custom profile; automatic preview is blocked, not implemented. Plan regression checks pass.",
-    "next": "Select a bounded supported implementation scope. Keep preview and microphone capability limits visible; do not reactivate owner-deferred tasks, sensors or neural training. Finish publishing and synchronizing the revised plan."
+    "updated": "2026-11-16T17:43:22Z",
+    "last": "Published the revised 31-item plan, synchronized Guide and Master To-Do, and verified planning commit 8b068e9 in both CI jobs. Deferred owner-handled tasks remain nonblocking. Automatic preview is host-handoff-blocked, not implemented.",
+    "next": "Await a scoped supported implementation route. Retain genuine microphone direction, automatic preview, future neural work and explicit Hub consolidation; do not silently activate inputs, train a network, merge apps or reopen deferred work."
   },
   "steps": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "label": "Publish plan and synchronize documents",
-      "state": "active"
+      "state": "done"
     }
   ],
   "tasks": [
