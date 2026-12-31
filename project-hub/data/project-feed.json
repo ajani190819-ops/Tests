@@ -1,38 +1,38 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 16,
-  "published": "2026-11-16T18:27:53Z",
+  "revision": 17,
+  "published": "2026-11-16T19:38:31Z",
   "request": {
-    "id": "hub-consolidation-plan-20261116",
-    "title": "Plan Hub consolidation before changing app behavior",
-    "stage": "complete",
-    "state": "complete",
-    "percent": 100,
-    "updated": "2026-11-16T18:27:53Z",
-    "last": "Published the full control/process proposal at d721f98; synchronized and read back the Guide and Master To-Do. 106 focused tests, uncached checks, eight isolated Windows builds and exact-plan CI 53016384315 pass. Released apps are unchanged.",
-    "next": "Review the recommended HC-01 read-only DNS details before choosing code. Consolidation implementation stays queued, with existing engines/settings/privacy intact; preview and mic support remain blocked, deferred work nonblocking and neural work unstarted."
+    "id": "hub-v3-controls-20261116",
+    "title": "Build Hub v3 shared app controls",
+    "stage": "design",
+    "state": "active",
+    "percent": 10,
+    "updated": "2026-11-16T19:38:31Z",
+    "last": "The owner authorized implementation of Hub v3 after reviewing the full consolidation direction. Bring real app controls into Hub while retaining independent engines, private state, existing startup choices and native fallbacks.",
+    "next": "Build the native control workspace and bounded app-owned adapters. Do not activate sensors, migrate protected tasks, retry blocked services or replace unsupported host integrations with guessed controls."
   },
   "steps": [
     {
       "label": "Inventory existing app roles and interfaces",
-      "state": "done"
+      "state": "active"
     },
     {
       "label": "Map Hub controls and process owners",
-      "state": "done"
+      "state": "queued"
     },
     {
       "label": "Define settings and consent boundaries",
-      "state": "done"
+      "state": "queued"
     },
     {
       "label": "Sequence candidate implementation increments",
-      "state": "done"
+      "state": "queued"
     },
     {
       "label": "Verify and publish the consolidation plan",
-      "state": "done"
+      "state": "queued"
     }
   ],
   "tasks": [
