@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "branch": "arena/5a040876-tests",
-  "revision": 14,
-  "published": "2026-11-16T18:13:05Z",
+  "revision": 15,
+  "published": "2026-11-16T18:23:06Z",
   "request": {
     "id": "hub-consolidation-plan-20261116",
     "title": "Plan Hub consolidation before changing app behavior",
-    "stage": "design",
+    "stage": "publishing",
     "state": "active",
-    "percent": 10,
-    "updated": "2026-11-16T18:13:05Z",
-    "last": "Planning-first scope selected. Inventoried the existing Hub catalogue, narrow tray/settings routes and app ownership. Current Open/tray controls are not a general runtime-control or status API.",
-    "next": "Map proposed Hub pages, retained engine processes, settings/privacy boundaries and a phased implementation order. No app merger, sensor activation, runtime change or new release is authorized by this planning step."
+    "percent": 95,
+    "updated": "2026-11-16T18:23:06Z",
+    "last": "Completed the app-by-app consolidation proposal, settings/process ownership map, interface gaps and six candidate phases. All 106 focused tests, uncached repository checks and eight isolated Windows build targets pass. No app behavior changed.",
+    "next": "Publish the reviewed plan and synchronize the Guide and Master To-Do. HC-01 read-only DNS details is a recommendation for review, not approved coding; live adapters, controls and migration remain unimplemented."
   },
   "steps": [
     {
@@ -20,19 +20,19 @@
     },
     {
       "label": "Map Hub controls and process owners",
-      "state": "active"
+      "state": "done"
     },
     {
       "label": "Define settings and consent boundaries",
-      "state": "queued"
+      "state": "done"
     },
     {
       "label": "Sequence candidate implementation increments",
-      "state": "queued"
+      "state": "done"
     },
     {
       "label": "Verify and publish the consolidation plan",
-      "state": "queued"
+      "state": "active"
     }
   ],
   "tasks": [
@@ -370,12 +370,23 @@
       "id": "FUTURE.hub-consolidation",
       "category": "Future experiments",
       "state": "queued",
-      "stage": "Planning selected; runtime merger not approved",
+      "stage": "Plan ready; runtime implementation not approved",
       "percent": 10,
       "order": 2750,
       "title": "Reorganize selected app controls into Hub",
-      "last": "The owner selected the full consolidation plan before code: map controls that could live in Hub and the processes that should remain independent.",
-      "next": "Prepare an app-by-app proposal and candidate first increment. Preserve existing settings, startup, privacy, consent and privilege boundaries; do not implement a merger yet."
+      "last": "The requested app-by-app proposal maps all catalogue entries, Hub and manual App Review, independent engines/state owners, current interface gaps and a staged rollout. This delivers planning, not a merger.",
+      "next": "Review the proposal before choosing implementation. HC-01 read-only DNS details is recommended; live status and commands need reviewed app-owned interfaces. No control/process migration or engine activation is approved yet."
+    },
+    {
+      "id": "FUTURE.hub-consolidation.plan",
+      "category": "Future experiments",
+      "state": "done",
+      "stage": "Design proposal delivered; no runtime changes",
+      "percent": 100,
+      "order": 2760,
+      "title": "Hub consolidation control and process map",
+      "last": "Documented existing app interfaces, candidate Hub pages, retained engine and settings owners, consent/privacy/privilege boundaries, six rollout phases and per-phase verification gates.",
+      "next": "Review the recommended first read-only DNS increment. The parent consolidation task remains queued; this completed plan does not approve a merger, live controls, startup changes, sensors or neural work."
     }
   ],
   "releases": [

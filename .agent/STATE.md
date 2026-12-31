@@ -4,10 +4,10 @@
 
 Hub2.8.84/RELEASED; global pins/order,3-view cleanup;
 Copy only, never remote send. `project-hub/data/project-feed.json` is current.
-Owner: workers/capture/LED/face mostly handled/nonblocking; backups/Tray deferred.
-Selected automatic preview is host-handoff BLOCKED, not export-viewer complete.
-Mic capability/consent gated; neural unstarted; Hub consolidation needs scope.
-`docs/REMAINING-WORK-REPORT.md` supersedes old queues. APP-05 separate. No additional log request.
+Workers/capture/LED/face owner-handled/nonblocking; backups/Tray deferred.
+Automatic preview host-handoff BLOCKED; export viewer partial.
+Mic support/consent gated; neural unstarted. Full Hub plan selected first.
+`docs/HUB-CONSOLIDATION-PLAN.md`: proposal only. APP-05 separate. No additional log request.
 
 ## Focus / retained 20 IDs
 
@@ -16,8 +16,8 @@ Mic capability/consent gated; neural unstarted; Hub consolidation needs scope.
   nothing visible/offscreen diagnosis.
   `test-dns-pilot-runtime.md` / `test-hub-open-to-front.md`.
 - **APP-02:** use good. **APP-03:** layout/icons good; shared spin repair
-  software verified, native appearance OPEN. **APP-04:** AppReview manual/
-  unrun kit separate; approval!=execution/capture. Guard/Prism capture mostly
+  software verified, native appearance OPEN. **APP-04:** AppReview selected capture;
+  native kit unrun; approval!=execution/capture. Guard/Prism capture mostly
   owner-handled/nonblocking, not new physical proof; `test-windows-snipping.md`.
 - **APP-05 CURRENT:** intermittent reunification;2.8.81 retry repair, native OPEN.
   Keep fallbacks/preferences/historical startup approval; independent Tray !=
@@ -28,8 +28,7 @@ Mic capability/consent gated; neural unstarted; Hub consolidation needs scope.
   Never elevate Prism's writable dependency chain wholesale.
   `docs/PROTECTED-DEVICE-WORKERS.md`.
 - **KBL-01:** use/Open/M4 good. One Keys-owned Alive creature; own gains/Off,
-  saved effects restore; held sleeping pose/projection,5s Breathing/entry fade.
-  Doing/State/Energy/Interest/Why, Current/Destination; Interest!=Energy.
+  Saved effects/held rest/5s Breathing retained; Interest!=Energy.
   Frozen223-param; pose-only face, X-only Bar mirror, held loss/reset.
   Camera/face opt-in/2hits/750ms/pause/Stopping/no-overlap; Computer ON,
   other inputs OFF. ASUS metadata!=bearing: support+separate consent, no guess.
@@ -55,8 +54,8 @@ Mic capability/consent gated; neural unstarted; Hub consolidation needs scope.
   presets/aliases and Infill/Guard identities retained; renumbering PAUSED.
 - **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 - **FUTURE.neural:** retained after relevant active scope, no training/input use.
-  Owner-deferred items are not prerequisites.
-- **FUTURE.hub-consolidation:** explicitly retained; select apps/controls first.
+  Deferred items are not prerequisites.
+- **FUTURE.hub-consolidation:** plan first; proposal ready, not implementation.
   No silent settings/startup/privilege/consent migration or merger.
 
 ## Safety / delivery

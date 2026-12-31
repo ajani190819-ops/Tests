@@ -4,6 +4,15 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
+## Consolidation proposal - planning only
+
+The owner selected [the full control/process map](../docs/HUB-CONSOLIDATION-PLAN.md)
+before choosing implementation. It proposes Hub app-detail pages with independent
+existing engines and native fallbacks, beginning with read-only DNS details if
+approved. Existing tray/settings routes are not a general live control API.
+No page, app merger, product-source/EXE/version change or release is delivered by this
+planning document; Hub2.8.84 remains current.
+
 ## Reliable local priority and drag ordering (2.8.84)
 
 Project plan has one priority order across categories, with explicitly pinned

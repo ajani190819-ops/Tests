@@ -8,7 +8,7 @@ Every desktop application in this repository shares one calm, approachable, unif
 - **Spatial HUD** (`docs/brand/spatial-hud.ico`)
 - **Undahang** (`docs/brand/undahang-wave-v1.ico`)
 - **Unlayered Infill** (`docs/brand/orca-plugins.ico`, unchanged legacy asset path)
-- **Arena Link Windows** (`arena-link-windows/`, icon: `arena-link-windows/assets/icon.ico`)
+- **Arena Link Windows** - historical design reference (`arena-link-windows/`, icon: `arena-link-windows/assets/icon.ico`); that directory is absent from this checkout and the current catalogue/build targets. Do not invent an integration or install it as part of Hub consolidation.
 
  Suite icon family preview: [`docs/brand/suite-icons-preview.png`](brand/suite-icons-preview.png) · Master suite emblem: [`docs/brand/suite-emblem.png`](brand/suite-emblem.png)
 
@@ -131,3 +131,16 @@ Freshness and offline/invalid/old-feed labels are independent of progress. Poll
 success is not a new work checkpoint. No ETA, internal reasoning, automatic
 Arena telemetry or remote prompt-start claim. Full data/workflow contract:
 [`HUB-PROJECT-VISIBILITY.md`](HUB-PROJECT-VISIBILITY.md).
+
+## 5. Proposed Hub consolidation pages
+
+[The consolidation plan](HUB-CONSOLIDATION-PLAN.md) is a proposal, not a shipped
+layout change or approval to replace the catalogue. Candidate details pages
+should show one selected app at a time with native keyboard-accessible controls,
+quiet source/age labels and explicit unknown/stale/pending states. Saved settings
+are not live engine state. Keep consequential actions named and confirmed, and
+keep existing Open/native fallback paths during staged rollout. Do not crowd the
+Home screen with every app's controls or reparent foreign windows. Reuse Soft
+Slate/Tri-Spoke; no icon redesign, new numbering, automatic popup or sensor use.
+The existing five top controls and 2.8.84 project-view scope remain unchanged
+until a separate navigation increment is approved.

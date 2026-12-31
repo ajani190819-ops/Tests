@@ -1,5 +1,16 @@
 # Owner status and verification reference — 20 retained IDs
 
+## Selected task - consolidation plan before code
+
+The [full Hub consolidation proposal](../../docs/HUB-CONSOLIDATION-PLAN.md)
+is delivered: every app/control surface, independent work/state owner, current
+interface gap and candidate rollout phase is mapped. Planning approval is not
+runtime approval; no app merger or live bridge is implemented. HC-01 read-only
+DNS details is the recommended first increment for review, not approved coding.
+The design child may be done while its parent implementation remains queued.
+Do not change DNS, settings, input consent, startup, engine ownership or release
+authority to demonstrate the proposal. All retained priorities below still apply.
+
 ## Current priority reconciliation
 
 The latest owner direction supersedes the historical queue below. Workers/
@@ -327,8 +338,8 @@ newly executed individual acceptance matrix or independently verified test.
 | Planning | PLAN-02 | First optimization shipped; further caching/workers DEFERRED |
 
 **Retained follow-ups:** FUTURE.neural — scope pending, no training or input use;
-FUTURE.hub-consolidation — choose apps/controls/process boundaries before a
-merger. Neither is silently dropped or declared implemented.
+FUTURE.hub-consolidation — [control/process plan delivered](../../docs/HUB-CONSOLIDATION-PLAN.md),
+implementation queued pending review. Neither is silently dropped or declared implemented.
 
 The current task needs no new owner logs or reproduction. Existing procedures
 are reference only, not a request to compile tools, reset settings or rerun the

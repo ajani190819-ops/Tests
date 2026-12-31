@@ -129,6 +129,7 @@ class ProjectModelTests(unittest.TestCase):
             "APP-01.hub-visibility", "APP-01.plan-order", "OPS-01.capture",
             "KBL-01.direction", "KBL-01.leds", "KBL-01.backups", "KBL-01.tray",
             "PLAN-01.reconcile", "FUTURE.neural", "FUTURE.hub-consolidation",
+            "FUTURE.hub-consolidation.plan",
             "NAME-01.icons",
         }
         tasks = {t["id"]: t for t in self.data["tasks"]}
@@ -145,6 +146,8 @@ class ProjectModelTests(unittest.TestCase):
         self.assertEqual(self.c.hp_text(self.feed, 2, self.index("NAME-01.icons")), b"paused")
         self.assertNotEqual(tasks["PLAN-01.reconcile"]["state"], "done")
         self.assertEqual(tasks["FUTURE.neural"]["state"], "deferred")
+        self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["state"], "done")
+        self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["percent"], 100)
         for task in ("FUTURE.neural", "FUTURE.hub-consolidation"):
             self.assertNotEqual(tasks[task]["percent"], 100)
 

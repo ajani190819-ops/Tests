@@ -1,5 +1,23 @@
 # Remaining-work implementation report
 
+## Current selected task - full Hub consolidation plan
+
+The owner selected **plan the full consolidation before code**. The
+[app-by-app plan](HUB-CONSOLIDATION-PLAN.md) maps every catalogue entry plus
+Hub/manual App Review, retained process/state owners, current interface gaps,
+privacy/consent boundaries and phased rollout. It recommends native Hub pages
+backed by independent existing engines, not a single elevated mega-process.
+
+**Plan delivered, implementation not approved or started.** The proposed first
+increment HC-01 is read-only DNS Pilot details using existing installation/window
+facts and saved Auto/interval, explicitly not live state. No benchmark, DNS write,
+helper launch or new Guard/Prism worker prerequisite. Later live snapshots and
+commands require their own reviewed adapters and scope approval. The plan-design
+child can be complete while FUTURE.hub-consolidation remains queued.
+
+All app source/EXEs/versions and RELEASED stay unchanged. The remaining priority
+changes and historical IDs below remain in force, not reinstated as blockers.
+
 ## Current priority reconciliation
 
 The owner's latest instruction supersedes the old seven-item prerequisite
@@ -16,7 +34,7 @@ not fabricated native/hardware acceptance or completion of deferred work.
 | KBL-01.tray — independent Lighting Tray | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Keep separate from APP-05 unified Hub tray; do not change startup/preferences. |
 | PLAN-01 — automatic current-slice preview without exporting | **Selected; supported final-output handoff BLOCKED** | Source review of Orca2.5.2 confirms no exposed final processed-slice/native reload route for the custom profile. The chosen-export viewer is partial, not that feature. [Boundary](ROADMAP.md#current-slice-handoff-review). |
 | FUTURE.neural — neural experimentation | **Retained future work; not started** | Define a bounded experiment after relevant active scope. The owner-deferred items above are not mandatory gates. No training, runtime learning or sensor use. |
-| FUTURE.hub-consolidation — selected app controls in Hub | **Retained explicitly; scope pending** | Select apps/controls and Hub-page vs helper-process boundaries before implementation. Existing project views/tray grouping are not a merger. |
+| FUTURE.hub-consolidation — selected app controls in Hub | **Plan delivered; runtime scope not approved** | Review the [control/process map](HUB-CONSOLIDATION-PLAN.md). HC-01 read-only DNS details is recommended, not selected for coding. Existing project views/tray grouping are not a merger. |
 
 Hub2.8.84 remains the released app: implementation
 `4e704d52a3b160a10d36bfc344ce76c6c5348373`, separate marker commit

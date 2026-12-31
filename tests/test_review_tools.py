@@ -297,6 +297,40 @@ class OrcaExportEvidenceTests(unittest.TestCase):
 
 
 class OwnerHandoffContractTests(unittest.TestCase):
+    def test_hub_consolidation_plan_covers_real_catalogue_and_preserves_approval_boundaries(self):
+        import re
+        path = ROOT / "docs/HUB-CONSOLIDATION-PLAN.md"
+        text = path.read_text()
+        normalized = " ".join(text.split()).lower()
+        catalogue = json.loads((ROOT / "suite-apps.json").read_text())
+        expected = {app["id"] for app in catalogue["apps"]} | {"hub", "appreview"}
+        rows = re.findall(r"(?m)^\| `([^`]+)` -", text)
+        self.assertEqual(set(rows), expected)
+        self.assertEqual(len(rows), len(expected))
+        self.assertEqual(set(re.findall(r"(?m)^\| (HC-\d{2}) -", text)),
+                         {f"HC-{i:02}" for i in range(6)})
+        for phrase in ("planning approval only", "not an implemented merger",
+                       "independent existing app engines", "read-only dns pilot details page",
+                       "dns reads those at startup", "not existing apis", "one logical state owner",
+                       "public json/tsv remains inert", "separate consent", "native verification kit",
+                       "before the plan is reviewed", "not a working live bridge",
+                       "arena link windows", "historical design reference",
+                       "existing saved-state ownership", "no data is moved"):
+            with self.subTest(boundary=phrase):
+                self.assertIn(phrase, normalized)
+        for link in re.findall(r"\]\(([^)]+)\)", text):
+            with self.subTest(link=link):
+                self.assertNotIn("://", link, "use local verified source/doc anchors")
+                target = (path.parent / link.split("#", 1)[0]).resolve()
+                self.assertTrue(target.is_relative_to(ROOT))
+                self.assertTrue(target.is_file())
+        feed = json.loads((ROOT / "project-hub/data/project-feed.json").read_text())
+        tasks = {task["id"]: task for task in feed["tasks"]}
+        self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["state"], "done")
+        self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["percent"], 100)
+        self.assertEqual(tasks["FUTURE.hub-consolidation"]["state"], "queued")
+        self.assertNotEqual(tasks["FUTURE.hub-consolidation"]["percent"], 100)
+
     def test_lighting_owner_removed_log_prerequisite_without_removing_safeguards(self):
         agents = " ".join((ROOT / "AGENTS.md").read_text().split())
         self.assertIn("Fresh owner logs are optional, not an edit gate", agents)

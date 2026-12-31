@@ -11,15 +11,18 @@ Capability names, module/storage paths and G-code stamp prefixes stay stable.
 
 ## Current priority reconciliation
 
-The owner's latest instruction selects automatic current-slice preview without
-manual export as the next implementation target, with native Preview preferred
-and a separate viewer acceptable. Worker/capture and physical LED/Bar/face work
+Automatic current-slice preview without manual export remains selected, with
+native Preview preferred and a separate viewer acceptable, but the supported
+final-output handoff is BLOCKED. The current task is the owner-selected
+[full Hub consolidation plan](HUB-CONSOLIDATION-PLAN.md) before code, not a merger.
+Worker/capture and physical LED/Bar/face work
 is mostly owner-handled/nonblocking. Balance/Steady/manual backups and independent
 Lighting Tray follow-up is deferred, not done. None is a mandatory preview or
 neural prerequisite. Genuine microphone direction remains capability- and
 separately-consent-gated. Neural work and explicit app-to-Hub consolidation
 remain retained; no training, input activation or app merger has started.
-The apps/controls/process boundaries for consolidation still need a decision.
+The control/process map is proposed; HC-01 read-only DNS details is recommended,
+not an approved implementation. Existing engines and native fallbacks stay intact.
 All20 stable parent IDs/history remain; missing-request reconciliation OPEN,
 icons/renumbering PAUSED, ORCA-04/05 PARKED and PLAN-02 optimization DEFERRED.
 [Full current plan](REMAINING-WORK-REPORT.md#current-priority-reconciliation).
