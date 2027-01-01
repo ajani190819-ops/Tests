@@ -97,6 +97,24 @@ embedded feed and disposable local files. No normal Hub startup/feed worker,
 installed app start, receiver/hosted Notes request, device or elevation occurs.
 This is not a visual, screen-reader, mixed-monitor or installed-app test.
 
+## Published first chunk and native CI
+
+- Implementation `02b8643bd15be8e57e23109bb1740c061594a14b`; separate marker
+  `f00281c83d76d7d4b03ce50cb9f6e884b3257117`, hub=3.0.1. Pushed together to
+  `arena/5a040876-tests`; draft PR18 stays open/unmerged. Only Hub's EXE changes.
+- Anonymous immutable implementation/marker archives each match all568 Git
+  blobs/eight EXEs/67028936 payload bytes. Production source/payload bytes remain those
+  verified by the full campaign and isolated fresh-cache reproduction.
+- Exact marker-head [CI53190701955](https://github.com/ajani190819-ops/Tests/actions/runs/53190701955)
+  passes both jobs/all22 steps. Windows job164715148442 passes its bundled
+  native-fixture step, which executes the committed strict20-scenario shell
+  runner and adapted40-scenario Projects/20-scenario controls fixtures without
+  compile-only. Shell stderr, nonzero exit or a wrong sentinel fail that step.
+  Local native execution is still zero; CI step results and the committed
+  strict runner are the evidence, not independently downloaded artifact payloads.
+  Isolated native execution does not establish installed visual, screen-reader,
+  mixed-monitor, network, HID, physical capture or owner acceptance.
+
 ## Installed acceptance remains OPEN; no additional log request
 
 Normal use of the released update must still establish the single-window
