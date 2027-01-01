@@ -2,8 +2,8 @@
 #  Audio Switcher - Setup & Updater
 #
 #  Verifies AudioSwitcher.exe is present, creates the Start menu
-#  shortcut, sets it to start when you log in (silent, elevated,
-#  scheduled task - no permission prompt at boot), launches Audio Switcher,
+#  shortcut, sets it to start when you log in (silent, per-user,
+#  limited scheduled task - no admin rights needed), launches Audio Switcher,
 #  and verifies that it started cleanly.
 #
 #  Run it any time. It works out what is needed and does it:
@@ -71,22 +71,18 @@ Write-Host '   [OK]   Start Menu shortcut ready.' -ForegroundColor Green
 if (-not $NoAutostart) {
     Write-Host '   [3/4] Setting automatic Windows startup...' -ForegroundColor Gray
     try {
-        # Migrate away from any old Run-key entry: a Run-key launch trips
-        # a UAC prompt at every boot now that the exe requires administrator.
-        # Use a silent, elevated scheduled task instead - no prompt, high
-        # priority, starts on battery.
-        Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name $RunName -ErrorAction SilentlyContinue
-
-        if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
-            Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
-        }
-        $act = New-ScheduledTaskAction -Execute $Exe -Argument '--silent' -WorkingDirectory $Here
-        $trg  = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-        $prin = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest
+        # Audio uses the current user's Core Audio session and local settings.
+        # Keep the existing startup choice, but do not create a privileged
+        # task for a per-user program. Existing admin-owned tasks may refuse
+        # migration here; report that rather than prompting or deleting them.
+        $act = New-ScheduledTaskAction -Execute $Exe -Argument '--silent' -WorkingDirectory $Here -ErrorAction Stop
+        $trg  = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME -ErrorAction Stop
+        $prin = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited -ErrorAction Stop
         $set  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-                -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
+                -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable -ErrorAction Stop
         Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trg `
-            -Principal $prin -Settings $set -Description 'Audio Switcher auto-start' -Force | Out-Null
+            -Principal $prin -Settings $set -Description 'Audio Switcher auto-start' -Force -ErrorAction Stop | Out-Null
+        Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name $RunName -ErrorAction SilentlyContinue
         Write-Host '   [OK]   Will start at log in, with no permission prompt.' -ForegroundColor Green
     } catch {
         Write-Host ('   [WARN] Autostart could not be set: ' + $_.Exception.Message) -ForegroundColor Yellow

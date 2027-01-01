@@ -15,6 +15,7 @@
 #include <math.h>
 #include "../../shared/win32/hub_tray_host.h"
 #include "../../shared/win32/window_reveal.h"
+#include "../../shared/win32/window_reveal_ready.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -458,4 +459,5 @@ static void InitDefaultCfg(void) {
 #include "parts/mouse_drag_menus.c"
 #include "parts/window_activation.c"
 #include "parts/alive_controls.c"
+#include "parts/hub_controls.c"
 #include "parts/picker_window_entry.c"

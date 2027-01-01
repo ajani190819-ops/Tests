@@ -1354,14 +1354,19 @@ static void SubmitSearch(void) {
     InvalidateRect(g_hwnd, NULL, FALSE);
 }
 
+#include "hub_controls.c"
+
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = 0;
         WeatherTraySync();
         return 0;
     }
+    if (msg==WM_TIMER && wp==SC_TIMER) { ScServerPoll(&g_controlServer,ControlRead,ControlRun); return 0; }
     switch (msg) {
     case WM_CREATE: {
+        ScServerOpen(&g_controlServer,SC_WEATHER);
+        SetTimer(hwnd,SC_TIMER,50,NULL);
         g_hSearch = CreateWindowExW(0, L"EDIT", L"",
             WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
             0, 0, 1, 1, hwnd, (HMENU)(intptr_t)ID_EDIT_SEARCH, g_hInst, NULL);
@@ -1662,6 +1667,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_DESTROY:
+        KillTimer(hwnd,SC_TIMER);
+        ScServerClose(&g_controlServer);
         CancelWindowsLocation();
         LocationProviderShutdown();
         KillTimer(hwnd, TIMER_ANIM);

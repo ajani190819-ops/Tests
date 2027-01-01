@@ -101,7 +101,7 @@ static void DrawActionBtn(HDC hdc, uint32_t *px, int W, int H, const ActionBtn *
         bg     = hot ? COL_BTN_HOVER : COL_BTN_BG;
         border = hot ? COL_HOVER_BORDER : COL_BTN_BORDER;
     }
-    SmoothRoundRect(px, W, H, &btn->rc, (float)S(7, dpi), bg, border, clipTop, clipBottom);
+    SmoothRoundRect(px, W, H, &btn->rc, (float)S(9, dpi), bg, border, clipTop, clipBottom);
     SelectObject(hdc, g_fontBtn);
     SetTextColor(hdc, fg);
     RECT tr = btn->rc;
@@ -111,6 +111,12 @@ static void DrawActionBtn(HDC hdc, uint32_t *px, int W, int H, const ActionBtn *
 /* Physical card slots are stable identities, not visual ordering. Layout,
    painting and hit-testing share these rectangles even when sections scroll. */
 static RECT g_groupRects[HUB_GROUP_COUNT];
+static RECT g_rcProjectStrip;
+static ActionBtn g_projectBtns[3] = {
+    { ID_APP_CONTROLS, L"App controls (F7)", BTN_PRIMARY, 140, {0,0,0,0}, NULL, FALSE },
+    { ID_PROJECT_UPDATES, L"Updates", BTN_SECONDARY, 88, {0,0,0,0}, NULL, FALSE },
+    { ID_PROJECT_PLAN, L"Project plan", BTN_SECONDARY, 114, {0,0,0,0}, NULL, FALSE }
+};
 static const wchar_t *g_groupTitles[HUB_GROUP_COUNT] = {
     L"General apps", L"Orca plugins", L"Minecraft mods"
 };
@@ -138,6 +144,10 @@ static int HubHeaderHeight(int width, int dpi) {
         if (visible++) required += S(9, dpi);
     }
     return S(width < required ? 124 : 76, dpi);
+}
+
+static int HubContentTop(int width, int dpi) {
+    return HubHeaderHeight(width, dpi) + S(44 + 118, dpi);
 }
 
 static void ComputeLayout(HWND hwnd) {
@@ -172,6 +182,15 @@ static void ComputeLayout(HWND hwnd) {
         bx -= S(9, dpi);
     }
 
+    SetRect(&g_rcProjectStrip, pad, headerH + S(44 + 10, dpi), w - pad, headerH + S(44 + 106, dpi));
+    int projectRight = w - pad - S(12, dpi);
+    for (int i = 2; i >= 0; i--) {
+        int bw = S(g_projectBtns[i].widthPx, dpi);
+        SetRect(&g_projectBtns[i].rc, projectRight - bw, g_rcProjectStrip.top + S(10, dpi),
+                projectRight, g_rcProjectStrip.top + S(42, dpi));
+        projectRight -= bw + S(8, dpi);
+    }
+    int bodyTop = HubContentTop(w, dpi);
     int counts[HUB_GROUP_COUNT] = {0};
     for (int c = 0; c < g_cardCount; c++) counts[g_cards[c].category]++;
     int contentH = S(24, dpi), groups = 0;
@@ -180,12 +199,12 @@ static void ComputeLayout(HWND hwnd) {
         contentH += headingH + counts[group] * cardH + (counts[group] - 1) * gap;
         if (groups++) contentH += groupGap;
     }
-    int viewH = h - headerH - footerH;
+    int viewH = h - bodyTop - footerH;
     g_maxScrollY = (contentH > viewH) ? (contentH - viewH) : 0;
     if (g_scrollY > g_maxScrollY) g_scrollY = g_maxScrollY;
     if (g_scrollY < 0) g_scrollY = 0;
 
-    int startY = headerH + S(12, dpi) + ((viewH > contentH) ? (viewH - contentH) / 2 : 0) - g_scrollY;
+    int startY = bodyTop + S(12, dpi) + ((viewH > contentH) ? (viewH - contentH) / 2 : 0) - g_scrollY;
     int btnH = S(30, dpi);
     for (int group = 0; group < HUB_GROUP_COUNT; group++) {
         SetRect(&g_groupRects[group], 0, 0, 0, 0);
@@ -219,6 +238,12 @@ static int HitTestButtons(POINT pt, int headerBottom, int footerTop) {
         if (g_topBtns[i].hidden) continue;
         if (PtInRect(&g_topBtns[i].rc, pt)) return g_topBtns[i].id;
     }
+    if (g_hsPage != HS_HOME) return 0;
+    for (int i = 0; i < 3; i++)
+        if (PtInRect(&g_projectBtns[i].rc, pt)) return g_projectBtns[i].id;
+    if (PtInRect(&g_rcProjectStrip, pt)) return ID_PROJECT_REQUEST;
+    int contentTop = HubContentTop(g_rcProjectStrip.right + g_rcProjectStrip.left, GetWinDpi(g_hwnd));
+    if (headerBottom < contentTop) headerBottom = contentTop;
     /* Match the paint clip, including its one-pixel divider margins. */
     if (pt.y <= headerBottom || pt.y >= footerTop - 1) return 0;
     for (int c = 0; c < g_cardCount; c++) {
@@ -233,6 +258,8 @@ static int HitTestButtons(POINT pt, int headerBottom, int footerTop) {
 /* Blit the spinning emblem square straight to a DC (spin fast-path). The
    square is filled with the canvas background first - a raw COLORREF fill
    would swap red/blue in the 32bpp DIB and show as a box. */
+#include "project_strip.c"
+
 static void PaintEmblemBlit(HDC dc, int x, int y, int sz) {
     if (sz < 8 || sz > 512) return;
     uint32_t *px = (uint32_t *)malloc((size_t)sz * sz * sizeof(uint32_t));
@@ -311,15 +338,17 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
     FillCanvasRect(px, w, h, 0, 0, w, footerTop, COL_BG);
     FillCanvasRect(px, w, h, 0, footerTop, w, h, COL_FOOTER_BG);
 
-    /* Clipped project cards */
+    int bodyTop = HubContentTop(w, dpi);
+    if (g_hsPage == HS_HOME) {
+    /* Clipped project cards: the checkpoint strip stays fixed while they scroll. */
     int saved = SaveDC(hdc);
-    IntersectClipRect(hdc, 0, headerH + 1, w, footerTop - 1);
+    IntersectClipRect(hdc, 0, bodyTop + 1, w, footerTop - 1);
 
     SelectObject(hdc, g_fontTitle);
     SetTextColor(hdc, COL_TEXT_SECONDARY);
     for (int group = 0; group < HUB_GROUP_COUNT; group++) {
         RECT title = g_groupRects[group];
-        if (title.bottom <= headerH || title.top >= footerTop) continue;
+        if (title.bottom <= bodyTop || title.top >= footerTop) continue;
         DrawTextW(hdc, g_groupTitles[group], -1, &title,
                   DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     }
@@ -330,7 +359,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
         if (card->rcCard.bottom < headerH || card->rcCard.top > footerTop) continue;
 
         SmoothRoundRect(px, w, h, &card->rcCard, (float)S(10, dpi),
-                        COL_CARD_BG, COL_CARD_BORDER, headerH + 1, footerTop - 1);
+                        COL_CARD_BG, COL_CARD_BORDER, bodyTop + 1, footerTop - 1);
 
         COLORREF tagFg = COL_TEXT_SECONDARY, tagBg = COL_IDLE_BG, barCol = COL_IDLE_SLATE;
         if (card->badgeKind == BADGE_OK) {
@@ -350,7 +379,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
             card->rcCard.left + S(5, dpi),
             card->rcCard.bottom - S(16, dpi)
         };
-        SmoothRoundRect(px, w, h, &barRc, (float)S(2, dpi), barCol, barCol, headerH + 1, footerTop - 1);
+        SmoothRoundRect(px, w, h, &barRc, (float)S(2, dpi), barCol, barCol, bodyTop + 1, footerTop - 1);
 
         /* Catalog icon first, then the card's embedded resource, letter tile.
            Extra cards cannot use g_cardIcons[c] by position: catalog order can
@@ -367,7 +396,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
             if (!ico && card->title && card->title[0]) {
                 RECT tile = { ix, iy, ix + cardIcoSz, iy + cardIcoSz };
                 SmoothRoundRect(px, w, h, &tile, (float)S(10, dpi),
-                                COL_SKY_BG, COL_SKY, headerH + 1, footerTop - 1);
+                                COL_SKY_BG, COL_SKY, bodyTop + 1, footerTop - 1);
                 wchar_t lt[2];
                 lt[0] = card->title[0];
                 lt[1] = L'\0';
@@ -390,7 +419,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
             card->rcCard.right - S(16, dpi),
             card->rcCard.top + S(11, dpi) + pillH
         };
-        SmoothRoundRect(px, w, h, &pillRc, (float)pillH * 0.5f, tagBg, tagBg, headerH + 1, footerTop - 1);
+        SmoothRoundRect(px, w, h, &pillRc, (float)pillH * 0.5f, tagBg, tagBg, bodyTop + 1, footerTop - 1);
 
         int dotD = S(6, dpi);
         RECT dotRc = {
@@ -399,7 +428,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
             pillRc.left + S(9, dpi) + dotD,
             pillRc.top + (pillH - dotD) / 2 + dotD
         };
-        SmoothRoundRect(px, w, h, &dotRc, (float)dotD * 0.5f, tagFg, tagFg, headerH + 1, footerTop - 1);
+        SmoothRoundRect(px, w, h, &dotRc, (float)dotD * 0.5f, tagFg, tagFg, bodyTop + 1, footerTop - 1);
 
         RECT pillTxtRc = { pillRc.left + S(19, dpi), pillRc.top, pillRc.right - S(8, dpi), pillRc.bottom };
         SetTextColor(hdc, tagFg);
@@ -432,11 +461,14 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
 
         for (int b = 0; b < card->btnCount; b++) {
             if (card->btns[b].hidden) continue;
-            DrawActionBtn(hdc, px, w, h, &card->btns[b], dpi, headerH + 1, footerTop - 1);
+            DrawActionBtn(hdc, px, w, h, &card->btns[b], dpi, bodyTop + 1, footerTop - 1);
         }
     }
 
     RestoreDC(hdc, saved);
+
+    PaintProjectStrip(hdc, px, w, h, dpi);
+    }
 
     /* Header: Suite Tri-Spoke Core Emblem + natural title + calm subtitle + rounded buttons */
     int embSz = S(52, dpi);
@@ -541,6 +573,9 @@ static void ShowUtilityMenu(HWND hwnd) {
     if (g_hubUpdAvail)
         AppendMenuW(hMenu, MF_STRING, ID_BTN_SELF_UPDATE, L"Self-Update Project Hub Now");
     AppendMenuW(hMenu, MF_STRING, ID_BTN_BRANCH, L"Download Branch...");
+    AppendMenuW(hMenu, MF_STRING, ID_PROJECT_UPDATES, L"Updates (Ctrl+U)");
+    AppendMenuW(hMenu, MF_STRING, ID_PROJECT_PLAN, L"Project plan (Ctrl+P)");
+    AppendMenuW(hMenu, MF_STRING, ID_PROJECT_REQUEST, L"Current request (F6)");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(hMenu, MF_STRING, ID_MENU_SUITE_DIR, L"Open Managed Suite Folder");
     AppendMenuW(hMenu, MF_STRING, ID_MENU_HUB_TOSUITE, L"Install Hub into Suite Folder");

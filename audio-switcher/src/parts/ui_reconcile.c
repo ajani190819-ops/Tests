@@ -553,14 +553,10 @@ static void ui_status_text(wchar_t *out, size_t cap) {
 
 
 static void AudioTraySync(void) {
-    BOOL wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) g_trayVisible = TRUE;
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = FALSE;
-    }
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 0);
 }
+
+#include "hub_controls.c"
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == SuiteTaskbarCreatedMessage()) {
@@ -568,6 +564,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         AudioTraySync();
         return 0;
     }
+    if (msg==WM_TIMER && wp==SC_TIMER) { ScServerPoll(&g_controlServer,ControlRead,ControlRun); return 0; }
     switch (msg) {
     case WM_CREATE: {
         g_hwnd = hwnd;
@@ -612,6 +609,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
            screen, and publishes the scrollbar the lists need. */
         ui_rebuild();
 
+        ScServerOpen(&g_controlServer,SC_AUDIO);
+        SetTimer(hwnd,SC_TIMER,50,NULL);
         SetTimer(hwnd, 1, 2000, NULL);
         /* Emblem spin timer - 50ms for smooth rotation */
         SetTimer(hwnd, 2, 50, NULL);
@@ -619,6 +618,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_DESTROY:
+        KillTimer(hwnd,SC_TIMER);
+        ScServerClose(&g_controlServer);
         g_quitting = TRUE;
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);

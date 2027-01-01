@@ -8,7 +8,7 @@ Every desktop application in this repository shares one calm, approachable, unif
 - **Spatial HUD** (`docs/brand/spatial-hud.ico`)
 - **Undahang** (`docs/brand/undahang-wave-v1.ico`)
 - **Unlayered Infill** (`docs/brand/orca-plugins.ico`, unchanged legacy asset path)
-- **Arena Link Windows** (`arena-link-windows/`, icon: `arena-link-windows/assets/icon.ico`)
+- **Arena Link Windows** - historical design reference (`arena-link-windows/`, icon: `arena-link-windows/assets/icon.ico`); that directory is absent from this checkout and the current catalogue/build targets. Do not invent an integration or install it as part of Hub consolidation.
 
  Suite icon family preview: [`docs/brand/suite-icons-preview.png`](brand/suite-icons-preview.png) · Master suite emblem: [`docs/brand/suite-emblem.png`](brand/suite-emblem.png)
 
@@ -81,3 +81,102 @@ retain their existing analytic builders. Keep Undahang's two-stroke silhouette
 distinct from Unlayered Infill's three ribbons, preserve the transparent outer
 margin, and keep the shared native header emblem engine unchanged. The family
 preview grows with the icon list so new entries are not clipped off the sheet.
+
+---
+
+## 4. Hub project visibility
+
+The **Current request** strip sits full-width above General apps and stays fixed
+while cards scroll. Retain the original five top controls and canonical
+Tri-Spoke engine. Rounded 14px slate surfaces, 9px buttons, readable Title Case,
+quiet secondary timestamps and restrained sky progress match the suite. The
+strip shows only request/stage/approximate checkpoint/time; last/next actions
+belong inside the detail view, not on the main screen. No timer-driven progress.
+
+**Updates** uses a date/version list on the left and an independently scrollable
+right pane: mint **Added**, sky **Changed**, amber **Fixed**, with corresponding
+counts in the selected row. Selected rows are smoothly rounded; planned and
+source-only entries must never look like verified released/installed software.
+App filtering changes both counts and visible change groups. Curated partial
+history is labelled honestly, not represented as every historical release.
+
+**Project plan** uses one global local priority order across categories, with
+an explicitly labelled pinned top section and a quiet section divider. Categories
+remain labels/filters. A six-dot grip and full-order number precede each title;
+stable IDs stay in native accessible item strings and the detail pane. Search,
+status/category filters and native list/edit/combo controls retain keyboard
+navigation. Status is always expressed in words, not only colour. Each selected
+item exposes stage, last action and next action in a separate scrollable pane.
+Accepted use, software done, awaiting verification and parked work stay distinct.
+
+Within the three owned project views, use contextual headings, quiet timestamp/
+source labels and a compact toolbar. Project plan keeps Move up/down, Pin/Unpin,
+Add draft and More; Rename/Remove/Reset belong in the native More/context menu.
+Copy request has a distinct sky action surface. The request view has no irrelevant
+search or list. Keep the Home catalogue, five top controls and branding; Settings belongs
+to the shared frame, not a second presentation window. Local edits always have a local-only label and checked-save feedback.
+
+Project pages retain an820x560 logical content minimum; the shared viewport
+scrolls it on a smaller monitor instead of forcing a second frame. Wrap detail paragraphs; keep
+search, controls, footer, selected-row focus and independent scroll ownership
+inside client bounds without overlapping Copy request and status feedback.
+Main Hub access: Updates / Project plan strip buttons, F6 for Current request,
+Ctrl+U / Ctrl+P, and the existing utility menu. Inside Project plan, Tab/arrows
+navigate native controls; Ctrl+Up/Down inserts before/after the adjacent visible
+item within the same pin section, across categories. Ctrl+C copies; right-click/
+Shift+F10 exposes actions. Drag only from the grip, show one sky insertion line,
+and auto-scroll near list edges. Esc cancels drag first, otherwise returns Home without destroying the page. No automatic popup, foreground theft on refresh or remote send.
+
+Freshness and offline/invalid/old-feed labels are independent of progress. Poll
+success is not a new work checkpoint. No ETA, internal reasoning, automatic
+Arena telemetry or remote prompt-start claim. Full data/workflow contract:
+[`HUB-PROJECT-VISIBILITY.md`](HUB-PROJECT-VISIBILITY.md).
+
+## 5. Hub v3 app controls
+
+The authorized [shared controls](HUB-CONTROLS.md) use one selected app at a time,
+not every control panel crowded onto Home. App controls is the third project-
+strip action; original five top controls, catalogue and project views remain.
+Native controls expose real accessible item text, explicit unknown/stale/pending
+states and named actions. The canonical Tri-Spoke header and Soft Slate rounded
+buttons/canvas are reused, not foreign-window reparenting or synthetic UI input.
+
+Within the shared frame, the controls page retains its minimum784x560 logical
+content canvas and its own horizontal/vertical scrolling. Do not wrap a second
+scroller around it. Tab focus is brought into view. Summary,
+rows and explicit controls have separate space; edit focus pauses polling.
+Advanced/native-only controls are labelled honestly. No icon redesign, series
+renumbering, automatic popup, private data publication or sensor activation.
+
+## 6. One-window Hub navigation (3.0.1 shell)
+
+Use one native root/title bar and the existing canonical Tri-Spoke header, five
+utility controls and footer. Reserve44 logical pixels below the header for
+native accessible tabs: **Home**, **Projects / reports**, **App controls (partial)**,
+**Settings**. A slate canvas, rounded9-10px tab surfaces, restrained sky selected
+border/fill and a native focus rectangle match the suite. Keep real tab item text
+for accessibility; narrow widths may ellipsize visually, not remove the name.
+Tab widths adapt to the available client area; no new icons/renumbering.
+
+Home retains its Current request strip and scrollable catalogue. Hide both its
+paint and hit-testing off Home. Project/report views and Settings are our own
+WS_CHILD pages; no extra title bars, foreign reparenting or synthetic UI input.
+Leaving a page retains controls, local edits/filter/details and focus/scroll.
+Close native combo popups and cancel preview-only drags before hiding a page.
+Status polling must not synthesize unchanged resizes that cancel a drag.
+
+The root minimum720x460 logical outer size is clamped to the monitor work area.
+Projects retain820x560 logical content, Settings640x772; an outer two-axis
+viewport reveals focused controls on small/high-DPI screens. Only that shell
+owns page placement; child DPI handlers must not apply top-level screen bounds.
+Settings relayout changes geometry/fonts, never preference values or consent.
+Native dialogs disable the root, not only a child. No shortcut may navigate
+behind a disabled/modal owner. Tab/Shift+Tab traverse the shared strip/pages;
+native arrows select tabs, Ctrl+Tab / Ctrl+Shift+Tab cycle pages, Alt+Home returns
+Home and F6/Ctrl+U/Ctrl+P/F7 retain their actions. Esc cancels a drag/dropdown
+first, then navigates Home. No automatic foreground theft or popup on refresh.
+
+The third tab must remain explicitly **partial** until actual normal app
+interfaces are implemented. The shell is the first chunk, not completion of
+Notes, other app workflows, repeated UAC or installed visual/accessibility
+acceptance. [Verification and limits](../.agent/runbooks/test-hub-shell.md).

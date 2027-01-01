@@ -28,6 +28,7 @@ _Static_assert(VTBL_SLOT(IAudioSessionEnumeratorVtbl, GetSession) == 4,         
 _Static_assert(VTBL_SLOT(IAudioSessionControlVtbl, GetState) == 3,               "IAudioSessionControl::GetState must be slot 3");
 _Static_assert(VTBL_SLOT(IAudioSessionControlVtbl, GetDisplayName) == 4,         "IAudioSessionControl::GetDisplayName must be slot 4");
 _Static_assert(VTBL_SLOT(IAudioSessionControl2Vtbl, GetSessionIdentifier) == 12, "IAudioSessionControl2::GetSessionIdentifier must be slot 12");
+_Static_assert(VTBL_SLOT(IAudioSessionControl2Vtbl, GetSessionInstanceIdentifier) == 13, "IAudioSessionControl2::GetSessionInstanceIdentifier must be slot 13");
 _Static_assert(VTBL_SLOT(IAudioSessionControl2Vtbl, GetProcessId) == 14,         "IAudioSessionControl2::GetProcessId must be slot 14");
 _Static_assert(VTBL_SLOT(IAudioSessionControl2Vtbl, IsSystemSoundsSession) == 15,"IAudioSessionControl2::IsSystemSoundsSession must be slot 15");
 _Static_assert(VTBL_SLOT(ISimpleAudioVolumeVtbl, SetMasterVolume) == 3,          "ISimpleAudioVolume::SetMasterVolume must be slot 3");

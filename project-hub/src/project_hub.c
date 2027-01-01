@@ -23,9 +23,10 @@
 #include <wchar.h>
 #include "../../shared/win32/hub_tray_host.h"
 #include "../../shared/win32/window_reveal.h"
+#include "../../shared/win32/window_reveal_ready.h"
 
-#define HUB_VERSION       "2.8.76"
-#define HUB_VERSION_W     L"2.8.76"
+#define HUB_VERSION       "3.0.1"
+#define HUB_VERSION_W     L"3.0.1"
 #define APP_TITLE         L"Project Hub"
 #define SINGLE_MUTEX_NAME L"Local\\Tests_ProjectHub_SingleInstance_v2"
 #define SHOW_EVENT_NAME   L"Local\\Tests_ProjectHub_ShowWindow_v2"
@@ -88,6 +89,10 @@
 #define ID_EMBLEM_MENU       1004
 #define ID_BTN_BRANCH        1005
 #define ID_BTN_SETTINGS      1006
+#define ID_APP_CONTROLS      1044
+#define ID_PROJECT_REQUEST   1041
+#define ID_PROJECT_UPDATES   1042
+#define ID_PROJECT_PLAN      1043
 #define ID_MENU_SHORTCUT     1011
 #define ID_MENU_BRANCH_BASE  1600
 #define ID_MENU_BRANCH_CUSTOM 1699
@@ -276,6 +281,24 @@ static ActionBtn        g_topBtns[5] = {
 };
 static RECT             g_rcEmblem    = {0, 0, 0, 0};
 
+/* Shared presentation shell; each page is a native child, never another
+   top-level workspace. App workflow migration remains a separate rollout. */
+enum { HS_HOME, HS_PROJECTS, HS_APPS, HS_SETTINGS, HS_PAGE_COUNT };
+#define HS_NAV 4050
+#define HS_NAV_HEIGHT 44
+static int g_hsPage=HS_HOME;
+static BOOL HubShellInit(HWND owner);
+static HWND HubShellPageParent(HWND owner);
+static BOOL HubShellSelect(HWND owner,int page);
+static void HubShellLayout(HWND owner);
+static void HubShellDpi(HWND owner);
+static BOOL HubShellKey(MSG *msg);
+static BOOL HubShellNotify(LPARAM lp);
+static BOOL HubShellDrawTab(const DRAWITEMSTRUCT *item);
+static void HubShellShutdown(void);
+static HWND HubDialogOwner(HWND owner);
+
+
 static ProjectCard      g_cards[MAX_APPS];
 static int              g_cardCount = BUILTIN_CARD_COUNT;
 static int              g_dynIdx = 0;      /* target of TASK_*_DYN */
@@ -438,6 +461,7 @@ static int HubTrayHandleCommand(HWND hwnd, int id);
 #include "parts/http_layer.c"
 #include "parts/version_probe_cache.c"
 #include "parts/install_folder.c"
+#include "parts/protected_pilot.c"
 #include "parts/app_activation.c"
 #include "parts/catalog_icons_json.c"
 #include "parts/orca_plugins.c"
@@ -447,10 +471,14 @@ static int HubTrayHandleCommand(HWND hwnd, int id);
 #include "parts/workers_remote.c"
 #include "parts/workers_install.c"
 #include "parts/enqueue_restart_prompts.c"
+#include "parts/project_feed.c"
 #include "parts/ui_renderer.c"
+#include "parts/project_window.c"
 static void OpenVaultWindow(HWND owner);
 #include "parts/settings_page.c"
 #include "parts/vault_local.c"
 #include "parts/vault_window.c"
+#include "parts/control_workspace.c"
+#include "parts/shell_pages.c"
 #include "parts/branch_picker_entry.c"
 #include "parts/tray_unified.c"

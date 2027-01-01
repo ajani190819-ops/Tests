@@ -105,6 +105,17 @@ jobs:
           NOTES_PROBE_BRANCH: ${{ github.ref_name }}
           NOTES_HOSTED_PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.notes_hosted_probe }}
         run: |
+          function Report-IsolatedFixtureFailure([string]$label, [string]$directory) {
+              if (Test-Path -LiteralPath $directory) {
+                  foreach ($log in Get-ChildItem -LiteralPath $directory -Filter '*.log') {
+                      $details = @(Get-Content -LiteralPath $log.FullName -Tail 30 | Where-Object { $_ -match '(^FAIL\b|error:|Traceback)' })
+                      if ($details.Count -gt 0) {
+                          $message = ($details -join "`n").Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+                          Write-Output "::error title=$label fixture diagnostics::$message"
+                      }
+                  }
+              }
+          }
           $output = Join-Path $env:RUNNER_TEMP "AgentNotes-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           $nativeArgs = @('--output', $output)
           if ($env:NOTES_PUBLIC_PROBE -eq 'true') {
@@ -114,10 +125,40 @@ jobs:
               $nativeArgs += @('--probe-hosted')
           }
           python tools/test_agent_notes_windows.py @nativeArgs
-          if ($LASTEXITCODE -ne 0) { throw "Notes native fixture or explicitly requested public probe failed; not a pass" }
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Notes" $output; throw "Notes native fixture or explicitly requested public probe failed; not a pass" }
           $vaultOutput = Join-Path $env:RUNNER_TEMP "HubVault-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           python tools/test_hub_vault_windows.py --output $vaultOutput
-          if ($LASTEXITCODE -ne 0) { throw "Hub vault isolated file/INI/DPAPI fixture failed; not a pass" }
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Hub vault" $vaultOutput; throw "Hub vault isolated file/INI/DPAPI fixture failed; not a pass" }
+          $projectOutput = Join-Path $env:RUNNER_TEMP "HubProject-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_hub_project_windows.py --output $projectOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Hub project views" $projectOutput; throw "Hub project isolated UI/file fixture failed; not installed visual acceptance" }
+          $controlsOutput = Join-Path $env:RUNNER_TEMP "HubControls-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_hub_controls_windows.py --output $controlsOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Hub v3 controls" $controlsOutput; throw "Hub controls isolated pipe/UI fixture failed; not installed app or device acceptance" }
+          $shellOutput = Join-Path $env:RUNNER_TEMP "HubShell-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_hub_shell_windows.py --output $shellOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Hub single-window shell" $shellOutput; throw "Hub shell isolated child-page/keyboard/file fixture failed; not installed visual acceptance" }
+          $pilotOutput = Join-Path $env:RUNNER_TEMP "ProtectedPilot-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_pilot_windows.py --output $pilotOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Protected Pilot" $pilotOutput; throw "Protected Pilot isolated policy adapters failed; not an installed acceptance pass" }
+          $dnsRuntimeOutput = Join-Path $env:RUNNER_TEMP "DnsPilotRuntime-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_dns_pilot_windows.py --output $dnsRuntimeOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "DNS Pilot loopback" $dnsRuntimeOutput; throw "Pilot Winsock loopback fixture failed; not owner-network acceptance" }
+          $trayOutput = Join-Path $env:RUNNER_TEMP "TrayReunification-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_tray_reunification_windows.py --output $trayOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Tray reunification" $trayOutput; throw "Tray isolated state-machine fixture failed; not installed Explorer acceptance" }
+          $workerProtocolOutput = Join-Path $env:RUNNER_TEMP "WorkerProtocol-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_protocol_windows.py --output $workerProtocolOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker protocol" $workerProtocolOutput; throw "Staged worker control protocol failed; no production integration or hardware acceptance" }
+          $workerIdentityOutput = Join-Path $env:RUNNER_TEMP "WorkerIdentity-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_identity_windows.py --output $workerIdentityOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker identity" $workerIdentityOutput; throw "Staged token adapter failed; no connected-peer or installed acceptance" }
+          $workerPeerOutput = Join-Path $env:RUNNER_TEMP "WorkerPeer-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_peer_windows.py --output $workerPeerOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker peer" $workerPeerOutput; throw "Staged connected-token fixture failed; no protected worker or installed acceptance" }
+          $workerStorageOutput = Join-Path $env:RUNNER_TEMP "WorkerStorage-native-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python tools/test_protected_worker_storage_windows.py --output $workerStorageOutput
+          if ($LASTEXITCODE -ne 0) { Report-IsolatedFixtureFailure "Worker storage" $workerStorageOutput; throw "Staged storage fixture failed; no positive protected-installation acceptance" }
 
       - name: Retain Notes transport metadata, never owner notes
         if: always()
@@ -133,5 +174,43 @@ jobs:
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/vault-windows.json
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
             ${{ runner.temp }}/HubVault-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/hub-project-windows.json
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/HubProject-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/HubControls-native-${{ github.run_id }}-${{ github.run_attempt }}/hub-controls-windows.json
+            ${{ runner.temp }}/HubControls-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/HubControls-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/HubControls-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/HubShell-native-${{ github.run_id }}-${{ github.run_attempt }}/hub-shell-windows.json
+            ${{ runner.temp }}/HubShell-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/HubShell-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/HubShell-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-pilot-windows.json
+            ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/ProtectedPilot-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/DnsPilotRuntime-native-${{ github.run_id }}-${{ github.run_attempt }}/dns-pilot-windows.json
+            ${{ runner.temp }}/DnsPilotRuntime-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/DnsPilotRuntime-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/DnsPilotRuntime-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/tray-windows.json
+            ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/TrayReunification-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-protocol-windows.json
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerProtocol-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-identity-windows.json
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerIdentity-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-peer-windows.json
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerPeer-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/protected-worker-storage-windows.json
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/compile.log
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/fixture.log
+            ${{ runner.temp }}/WorkerStorage-native-${{ github.run_id }}-${{ github.run_attempt }}/runner-error.log
           if-no-files-found: warn
           retention-days: 7

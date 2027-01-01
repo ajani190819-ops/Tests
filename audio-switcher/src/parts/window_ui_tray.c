@@ -12,10 +12,10 @@ static BOOL   g_silent = FALSE;
 /* Single-instance "show the window" signalling. A second launch (the Hub's
    Open button, a desktop shortcut, a double-click) cannot create a second
    window, so it sets this named event and a watcher thread marshals the
-   request onto the UI thread. An event is used instead of a cross-process
-   PostMessage because the tray instance is normally elevated (the logon task
-   runs RunLevel Highest) and UIPI silently drops a message from a lower-
-   integrity launcher; a named event is not subject to UIPI. */
+   request onto the UI thread. Keep the event for compatibility with older
+   installs whose logon task still starts an elevated instance: UIPI can drop
+   cross-integrity messages. New installs use a limited per-user task and
+   normal manual launches no longer request administrator rights. */
 static HANDLE g_showEvent = NULL;
 static HANDLE g_showThread = NULL;
 static volatile BOOL g_showThreadRun = FALSE;

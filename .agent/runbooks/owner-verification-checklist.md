@@ -1,14 +1,96 @@
 # Owner status and verification reference — 20 retained IDs
 
-**Latest owner report:** UAC/account-control prompts, Lighting and startup seem
-fixed for current use. Record **owner-reported good**, not permanent/native
-certification. This supersedes the prior Lighting report of **nothing visible**
-happening; no new Guard outcome or installed-build identity is supplied. The
+## Selected task - consolidation plan before code
+
+The [full Hub consolidation proposal](../../docs/HUB-CONSOLIDATION-PLAN.md)
+is delivered: every app/control surface, independent work/state owner, current
+interface gap and candidate rollout phase is mapped. Planning approval is not
+runtime approval; no app merger or live bridge is implemented. HC-01 read-only
+DNS details is the recommended first increment for review, not approved coding.
+The design child may be done while its parent implementation remains queued.
+Do not change DNS, settings, input consent, startup, engine ownership or release
+authority to demonstrate the proposal. All retained priorities below still apply.
+
+## Current priority reconciliation
+
+The latest owner direction supersedes the historical queue below. Workers/
+PrintScreen (OPS-01 and capture) and LEDs/Bar/face-follow (KBL-01.leds) are
+mostly owner-handled, **DEFERRED / NONBLOCKING**, not newly hardware-certified.
+Balance/Steady/manual backups and independent Lighting Tray are explicitly
+**DEFERRED / NONBLOCKING**, not done. No repeat matrix or new logs are requested.
+
+**Selected next implementation:** automatic current-slice preview without manual
+export. The Orca2.5.2/custom-profile source review found no supported final
+processed-output handoff/native reload in the reviewed bindings; implementation
+is **BLOCKED**, and the existing exported-file viewer remains partial. Do not
+work around this through mapped-file writes, spoofed brands, guessed APIs or a
+host fork. [Current plan](../../docs/REMAINING-WORK-REPORT.md#current-priority-reconciliation).
+
+Genuine microphone direction stays capability- and separately-consent-gated.
+Neural experiments and explicit app-to-Hub consolidation remain listed; no
+training, input use or app merger has begun. The exact consolidation apps,
+controls and process boundaries need a scope decision. Owner-deferred items
+are not prerequisites. Keep20 stable IDs/history and reconciliation OPEN;
+icons/renumbering PAUSED, research PARKED and optimization DEFERRED.
+Hub/Pilot/APP-05 installed acceptance remains separate; prior approvals stand.
+
+## Released scope: Hub priority and cleaner project views
+
+Hub2.8.84 repairs local global ordering and adds drag grips/drop feedback/edge
+scrolling; pins change only by explicit Pin/Unpin. Filters insert beside their
+visible anchor without swapping hidden items. Project plan, Updates and Current
+request have a calmer toolbar/layout; main catalogue/settings/branding are
+unchanged. Local priority/drafts do not approve or complete shared work. Copy
+request still requires manually pasting into Arena, never automatic remote send.
+Delivery follows the branch marker. Installed Windows visual/keyboard/DPI,
+accessibility, refresh, persistence and upgrade/soak acceptance stays OPEN,
+separate from portable/fake-OS checks and isolated CI. Check drag and keyboard
+alternatives, cancellation, pinned boundaries, filtered moves and checked saves
+without changing security, startup, input consent or approved preferences.
+[Contract](../../docs/HUB-PROJECT-VISIBILITY.md).
+Follow the current priority reconciliation above, not the earlier queue.
+
+## Prior priority: DNS Pilot runtime (APP-01)
+
+The intermittent unfinished-test / Auto selection / interval report is current.
+Hub2.8.82 contains the software-verified repair; branch delivery is governed by
+`.agent/RELEASED`. Owner-network/desktop acceptance is still OPEN. Pilot UAC remains owner-reported good, with no
+repeat UAC test or log/diagnosis prerequisite. Preserve the20 task IDs and
+existing safety/acceptance boundaries below. See `test-dns-pilot-runtime.md`.
+This release does not reactivate worker/capture or lighting follow-up. Neural
+work and app-to-Hub consolidation remain retained, not implemented.
+
+
+**Current tray report - APP-05 reopened:** companion icons sometimes fail to
+reunify under Hub. The2.8.81 shared reconciliation repairs reproduced deletion,
+silent-loss and duplicate-broadcast gaps for all six companions. Installed
+Explorer/sign-in/soak acceptance remains OPEN; prior startup approval below is
+historical, not a lasting fix. Keep fallbacks/preferences and no new startup or
+security changes. No owner log/diagnosis gate. This is not the separate Lighting
+Tray task. [Repair](test-hub-startup-tray.md).
+
+**Earlier owner report retained:** **Pilot UAC owner-reported good**; do not reopen that
+accepted issue or ask for a repeat test. Screenshotting is only partly improved:
+**Bluetooth Guard and Prism Lighting still fail**. The failing stage/modes and
+other working app identities are unconfirmed, not a diagnosis or blanket pass.
+The earlier Pilot Open report is retained without certifying every launch route,
+setup/update/removal case or installed token. Guard/Lighting/legacy tasks remain
+unresolved; no suite-wide UAC claim. No owner log/diagnosis prerequisite.
+
+**2.8.80 software follow-up:** a reproduced old-Open focus-handoff flaw is
+repaired for Guard/Prism. Newer input revokes pending focus before foreground
+changes, and updated callers use one guarded reveal instead of delayed duplicate
+signals. This is not native PrintScreen/capture acceptance or a new Pilot UAC
+issue; legacy/installed/hardware boundaries and the remaining queue stay open.
+
+**Earlier approval retained:** Lighting Open and startup seemed fixed for
+current use. Record **owner-reported good**, not permanent/native certification. This supersedes the prior Lighting report of **nothing visible**
+happening; no new Guard Open/security outcome or installed-build identity is supplied. The
 historical affected Open apps were Bluetooth Guard and Keyboard Lighting.
 Kill/reopen and Lighting **Unfreeze** remain workarounds, not intended Open.
 No repeated logs/matrix or invented fixture/security/hardware/print evidence.
 
-## Current actions only
+## Retained item scope and earlier evidence
 
 - **PLAN-01 CURRENT:** approved settings/setup increment implemented for
   both Orca plugins: every control visible in labelled groups, exact approved
@@ -24,16 +106,23 @@ No repeated logs/matrix or invented fixture/security/hardware/print evidence.
   Next: supported processed-preview handoff; native preferred, separate viewer
   acceptable if needed. Series renumbering remains paused.
   ORCA-04/05 remain PARKED. [Scope](../../docs/ORCA-SETTINGS-SETUP.md).
-- **APP-01 Owner-reported good:** Lighting Open/current use now fine. The 2.8.72
-  offscreen source regression does not establish the owner's cause or installed
-  build, and no new Guard-specific result is inferred. No log/test loop.
+- **APP-01 CURRENT:** prior Pilot Open report retained; startup/reveal source
+  delivered, unobserved launch routes unclaimed. Pilot UAC is now owner-reported
+  good, separate from the retained Lighting Open approval and new Guard/Prism
+  screenshot failure. The historical offscreen issue is not a diagnosed cause.
+  No new Guard Open/security outcome or failure of every app is inferred.
   See [`test-hub-open-to-front.md`](test-hub-open-to-front.md).
-- **APP-05 MONITOR / Owner-reported good:** startup currently working; preserve
-  usable fallback icons and choices. The source-only delete/retry lead remains
-  in [`test-hub-startup-tray.md`](test-hub-startup-tray.md), not new coding scope.
-- **OPS-01 Owner-reported good:** UAC seems fixed; exact historical prompting
-  executable/path/action remains unknown, not a new evidence request.
-- **KBL-01 Owner-reported good:** Lighting generally fine; no separately executed
+- **APP-05 CURRENT:** intermittent tray reunification reopened;2.8.81 source
+  repair implemented after production regression, native acceptance OPEN. Preserve
+  fallbacks/choices and historical startup approval; no sign-in policy change.
+  [`test-hub-startup-tray.md`](test-hub-startup-tray.md).
+- **OPS-01 DEFERRED / NONBLOCKING:** Pilot UAC stays good; do not reopen it. The
+  per-user Notes/Audio/Weather slice and optional protected Pilot are delivered.
+  This is not a suite-wide UAC pass or certification of every setup/task/token
+  case. Guard/Lighting/legacy tasks remain unresolved. UAC stays enabled; no
+  writable-code task is adopted as protected approval.
+- **KBL-01 / Owner-reported good general use:** output/face follow-up is mostly
+  owner-handled; other follow-ups deferred except gated direction. No separately executed
   physical-hold test claimed; fresh `engine-6.log` received and fully scanned.
   No new `input-status.txt` or engine-log request; do not repeat that loop.
   See [`test-lighting-input.md`](test-lighting-input.md).
@@ -41,6 +130,11 @@ No repeated logs/matrix or invented fixture/security/hardware/print evidence.
 The older shorthand `2/3. kindarandom/ all` did not identify the UAC executable
 or historical Hub presence. The affected Open apps are now known; do not ask
 which apps again. No more log collection is the next action.
+
+Current next: establish a supported automatic-preview handoff or select a
+new supported implementation scope. Mic direction requires capability/consent;
+deferred worker/capture/lighting follow-up is not reinstated as a blocker.
+Icons/renumbering PAUSED; Orca research PARKED; optimization DEFERRED.
 
 The procedures below are retained **reference**, not a new request to retest
 items the owner has just reported good. The ledger at the end is current.
@@ -197,14 +291,17 @@ verification boundary: [`test-app-review.md`](test-app-review.md).
 
 ## Monitoring, evidence limits and parked work
 
-- **OPS-01:** UAC seems fixed for current use. The historical prompting
-  EXE/path/action is unknown, not a new collection request. Guard's earlier
-  225 case had no prompt; do not infer a shared cause or change elevation.
+- **OPS-01:** Pilot UAC is owner-reported good; do not reopen. Restricted
+  protected Pilot is delivered; unobserved installed cases remain OPEN and
+  Guard/Lighting/legacy tasks unresolved.
+  No blanket elevation or policy change. The historical prompt
+  identity is unknown, not a new collection request. Guard's earlier 225 case
+  had no prompt; do not infer a shared cause or retry a blocked launch.
 - **KBL-01:** Lighting is generally fine for current use; the fresh log was
   already received/scanned. Its write warnings and prior receiver diagnostics
   do not establish a physical-hold result or installed build. No repeated
   `input-status.txt`/engine-log request; preserve settings and other software.
-  APP-01's earlier active failure is superseded, not an ongoing source task.
+  APP-01's earlier Lighting failure is superseded; Pilot's new failure is current.
 - **PLAN-01:** the known list is owner-reviewed. Retain all IDs and add any
   recovered omissions; do not claim recovery of unsaved conversations.
 - **ORCA-04 / ORCA-05:** wake/seam blending and smoother curved-boundary
@@ -220,16 +317,16 @@ newly executed individual acceptance matrix or independently verified test.
 | Category | ID | Current owner status / next action |
 | --- | --- | --- |
 | Bluetooth | BT-01 | Owner-reported good; known wording finding not falsely marked fixed |
-| Hub/Windows | APP-01 | Owner-reported good: Lighting current use; no new Guard outcome or proof of offscreen cause |
+| Hub/Windows | APP-01 | CURRENT: prior Pilot Open report retained; unobserved routes unclaimed. Owner-reported good: Pilot UAC; Lighting retained; no new Guard Open/security outcome or proof of offscreen cause |
 | Hub/Windows | APP-02 | Owner-reported good; no new detailed soak claimed |
 | Hub/Windows | APP-03 | Owner-reported good: current layout/icons |
 | Hub/Windows | APP-04 | Owner-reported good; separate native kit still manual/unrun |
-| Hub/Windows | APP-05 | **MONITOR / Owner-reported good:** startup currently working; earlier one-icon report retained, no lasting startup fix claimed |
-| Hub/Windows | OPS-01 | Owner-reported good: UAC seems fixed; historical prompt identity unproven, no new request |
+| Hub/Windows | APP-05 | **CURRENT: tray reunification reopened; source retry repair, native acceptance OPEN.** Historical MONITOR / Owner-reported good: startup currently working; earlier one-icon report retained, no lasting startup fix claimed |
+| Hub/Windows | OPS-01 | DEFERRED / NONBLOCKING: owner mostly handled worker/capture follow-up. Pilot UAC owner-reported good; staged worker foundation not integrated; no new installed proof or suite-wide UAC claim |
 | Weather | WX-01 | Owner-reported good: planner |
 | Weather | WX-02 | Owner-reported good: live map/desktop |
 | Weather | WX-03 | Owner-reported good: actual-position experience; no new measurement claimed |
-| Lighting | KBL-01 | Owner-reported good: Lighting generally fine; no separately executed physical-hold test or repeated log request |
+| Lighting | KBL-01 | Owner-reported good: general use/Open/M4. LED/Bar/face mostly owner-handled; Balance/Steady/backups/Tray DEFERRED. Direction requires supported capability and separate consent; no separately executed physical-hold test or repeated logs |
 | Spatial HUD | HUD-01 | Current experience owner-reported good; missing original methods not claimed restored |
 | Orca | ORCA-01 | Owner-reported good; no new configuration/export artifact claimed |
 | Orca | ORCA-02 | Owner-reported good; no independently documented print claimed |
@@ -237,8 +334,12 @@ newly executed individual acceptance matrix or independently verified test.
 | Orca | ORCA-04 | PARKED: wake/seam research, no coding approval |
 | Orca | ORCA-05 | PARKED: curved-boundary research, no coding approval |
 | Naming | NAME-01 | Rollout owner-reported good; own lighting branding unchanged |
-| Planning | PLAN-01 | **CURRENT:** settings/setup menus owner-reported good; prints pending; preview feasibility next, renumbering paused; printer/filament read-only, no autosave; known list owner-reviewed, all old IDs retained |
+| Planning | PLAN-01 | Automatic preview selected; reviewed final-output handoff BLOCKED. settings/setup/Save approval stands; printer/filament read-only, no autosave. All IDs retained; missing-request reconciliation OPEN |
 | Planning | PLAN-02 | First optimization shipped; further caching/workers DEFERRED |
+
+**Retained follow-ups:** FUTURE.neural — scope pending, no training or input use;
+FUTURE.hub-consolidation — [control/process plan delivered](../../docs/HUB-CONSOLIDATION-PLAN.md),
+implementation queued pending review. Neither is silently dropped or declared implemented.
 
 The current task needs no new owner logs or reproduction. Existing procedures
 are reference only, not a request to compile tools, reset settings or rerun the

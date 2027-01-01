@@ -38,27 +38,47 @@ CC_FLAGS = ["-target", "x86_64-windows-gnu", "-Os", "-s", "-Wall", "-Wextra",
 # These native unity builds include the one canonical Tri-Spoke engine from
 # outside their src/ directory.  It must participate in their individual cache
 # keys or a shared rendering fix could leave a stale consumer EXE on disk.
-# Hub/Guard/Lighting/Notes also share the show-only window-reveal protocol.
+# Hub/Guard/Lighting/Notes/Pilot share the show-only window-reveal protocol.
+# Hub and all six tray-owning companions share the tray reconciliation header.
 # Hub embeds the approved external Undahang icon; artwork-only edits must
 # invalidate its EXE without rebuilding unrelated child apps.
 TARGET_SHARED_SOURCES = {
     "audioswitcher": (ROOT / "shared" / "win32" / "suite_emblem.c",),
     "hub": (ROOT / "shared" / "win32" / "suite_emblem.c",
             ROOT / "shared" / "win32" / "window_reveal.h",
+            ROOT / "shared" / "win32" / "window_reveal_ready.h",
             ROOT / "docs" / "brand" / "undahang-wave-v1.ico",
-            ROOT / "keyboard-lighting" / "src" / "parts" / "colour_library_store.h"),
+            ROOT / "keyboard-lighting" / "src" / "parts" / "colour_library_store.h",
+            ROOT / "dns-pilot" / "DnsPilot.exe"),
     "btguard": (ROOT / "shared" / "win32" / "window_reveal.h",
+                ROOT / "shared" / "win32" / "window_reveal_ready.h",
                 ROOT / "shared" / "win32" / "suite_emblem.c"),
     "kbl": (ROOT / "shared" / "win32" / "window_reveal.h",
+            ROOT / "shared" / "win32" / "window_reveal_ready.h",
             ROOT / "shared" / "win32" / "suite_emblem.c",
             ROOT / "keyboard-lighting" / "Aura-Background.ps1"),
-    "dnspilot": (ROOT / "shared" / "win32" / "suite_emblem.c",),
+    "dnspilot": (ROOT / "shared" / "win32" / "suite_emblem.c",
+                 ROOT / "shared" / "win32" / "window_reveal.h"),
     "agentnotes": (ROOT / "shared" / "win32" / "suite_emblem.c",
                    ROOT / "shared" / "win32" / "window_reveal.h"),
     "weatherradar": (ROOT / "shared" / "win32" / "suite_emblem.c",),
     "appreview": (ROOT / "shared" / "win32" / "suite_emblem.c",
                   ROOT / "project-hub" / "hub.ico"),
 }
+
+# Hub v3 controls: shared ABI/transport must invalidate every actual consumer.
+for _control_consumer in ("hub", "kbl", "dnspilot", "audioswitcher", "weatherradar"):
+    TARGET_SHARED_SOURCES[_control_consumer] += (
+        ROOT / "shared" / "suite_control_model.h",
+        ROOT / "shared" / "win32" / "suite_control.h",)
+
+# The Hub-only offline project snapshot is data, not a child executable.
+TARGET_SHARED_SOURCES["hub"] += (ROOT / "project-hub" / "data" / "project-feed.tsv",)
+
+# All seven include the same host discovery/reconciliation code. AppReview
+# does not own a tray icon and must not rebuild for a tray-header-only edit.
+for _tray_consumer in ("hub", "btguard", "kbl", "dnspilot", "agentnotes", "audioswitcher", "weatherradar"):
+    TARGET_SHARED_SOURCES[_tray_consumer] += (ROOT / "shared" / "win32" / "hub_tray_host.h",)
 
 
 def zig_version(zig_py: str) -> str:
@@ -164,7 +184,7 @@ def main() -> int:
             ROOT / "project-hub" / "src" / "project_hub.c",
             ROOT / "project-hub" / "ProjectHub.exe",
             ["-luser32", "-lgdi32", "-lshell32", "-lole32", "-luuid",
-             "-lcomctl32", "-lwinhttp", "-lshlwapi", "-lbcrypt", "-lcrypt32"],
+             "-lcomctl32", "-lwinhttp", "-lshlwapi", "-lbcrypt", "-lcrypt32", "-ladvapi32", "-loleaut32"],
         ),
         (
             "btguard",
@@ -221,6 +241,14 @@ def main() -> int:
         ),
     ]
 
+    # Hub embeds the exact verified Pilot payload. Build that prerequisite
+    # before hashing/compiling Hub, including on an entirely cold/forced run.
+    prerequisite = next(target for target in targets if target[0] == "dnspilot")
+    result = build_target(zig_py, env, *prerequisite, zig_ver, force)
+    print(result)
+    if result.startswith("FAIL"):
+        return 1
+    targets = [target for target in targets if target is not prerequisite]
     failed = False
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futs = [pool.submit(build_target, zig_py, env, *t, zig_ver, force)

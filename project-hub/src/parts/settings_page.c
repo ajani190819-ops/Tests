@@ -27,6 +27,7 @@
 #define IDS_HOTKEYS        2018
 #define IDS_BALANCE        2019
 #define IDS_VAULT          2020
+#define IDS_PROTECTED_PILOT 2021
 
 #define SET_STATUS_INFO   0
 #define SET_STATUS_OK     1
@@ -46,6 +47,20 @@ static HBRUSH g_setBgBrush  = NULL;
 static HBRUSH g_setCardBrush = NULL;
 static HBRUSH g_setAccentBrush = NULL;
 static int g_setStatusTone  = SET_STATUS_INFO;
+typedef struct { HWND window; int x,y,w,h,id; } SetControlGeometry;
+static SetControlGeometry g_setGeometry[32];
+static int g_setGeometryCount;
+static void HubSettingsLayout(void) {
+    if (!g_setHwnd) return;
+    int dpi=GetWinDpi(g_setHwnd);
+    for (int i=0;i<g_setGeometryCount;i++) {
+        const SetControlGeometry *control=&g_setGeometry[i];
+        MoveWindow(control->window,S(control->x,dpi),S(control->y,dpi),S(control->w,dpi),S(control->h,dpi),TRUE);
+        HFONT font=control->id==IDS_SET_TITLE || control->id==IDS_KBL_GROUP || control->id==IDS_DNS_GROUP || control->id==IDS_BRANCH_GROUP ? g_fontTitle : g_fontBody;
+        SendMessageW(control->window,WM_SETFONT,(WPARAM)font,TRUE);
+    }
+    InvalidateRect(g_setHwnd,NULL,FALSE);
+}
 
 /* The three values the lighting engine accepts, verbatim. */
 static const char *kSetModes[3] = { "tap", "latch", "burst" };
@@ -561,6 +576,8 @@ static HWND SetCtl(DWORD style, const wchar_t *cls, const wchar_t *text,
                                SetScale(x, dpi), SetScale(y, dpi),
                                SetScale(w, dpi), SetScale(h, dpi),
                                parent, (HMENU)(INT_PTR)id, g_hInst, NULL);
+    if (ctl && g_setGeometryCount<(int)(sizeof(g_setGeometry)/sizeof(g_setGeometry[0])))
+        g_setGeometry[g_setGeometryCount++]=(SetControlGeometry){ctl,x,y,w,h,id};
     if (ctl && g_fontBody) SendMessageW(ctl, WM_SETFONT, (WPARAM)g_fontBody, TRUE);
     if (ctl && (lstrcmpiW(cls, L"BUTTON") == 0 || lstrcmpiW(cls, L"COMBOBOX") == 0))
         SetSettingsNativeControlTheme(ctl);
@@ -627,7 +644,9 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
     if (msg == WM_COMMAND) {
         int id = LOWORD(wp);
         int code = HIWORD(wp);
-        if (id == IDS_VAULT && code == BN_CLICKED) { OpenVaultWindow(hwnd); return 0; }
+        if (id == IDCANCEL) { HubShellSelect(HubDialogOwner(hwnd),HS_HOME); return 0; }
+        if (id == IDS_PROTECTED_PILOT && code == BN_CLICKED) { PpShowSetupMenu(HubDialogOwner(hwnd)); return 0; }
+        if (id == IDS_VAULT && code == BN_CLICKED) { OpenVaultWindow(HubDialogOwner(hwnd)); return 0; }
         if ((id == IDS_HOLD_TAP || id == IDS_HOLD_LATCH || id == IDS_HOLD_BURST) &&
             code == BN_CLICKED) {
             int mode = (id == IDS_HOLD_TAP) ? 0 : (id == IDS_HOLD_LATCH) ? 1 : 2;
@@ -736,7 +755,7 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         SetBkMode(dc, TRANSPARENT);
         return (LRESULT)(g_setCardBrush ? g_setCardBrush : GetSysColorBrush(COLOR_BTNFACE));
     }
-    if (msg == WM_CLOSE) { DestroyWindow(hwnd); return 0; }
+    if (msg == WM_CLOSE) { HubShellSelect(HubDialogOwner(hwnd),HS_HOME); return 0; }
     if (msg == WM_DESTROY) {
         KillTimer(hwnd, 1);
         g_setHwnd = NULL;
@@ -745,14 +764,17 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         g_setBalance = NULL;
         g_setHotkeys = NULL;
         g_setStatus = NULL;
+        g_setDnsAuto=g_setDnsInt=g_setAutoBranch=NULL;
+        ZeroMemory(g_setHold,sizeof(g_setHold));
+        ZeroMemory(g_setGeometry,sizeof(g_setGeometry)); g_setGeometryCount=0;
         ReleaseSettingsBrushes();
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-static void OpenSettingsWindow(HWND owner) {
-    if (g_setHwnd) { SetForegroundWindow(g_setHwnd); return; }
+static void HubSettingsEnsure(HWND parent) {
+    if (g_setHwnd) return;
     WNDCLASSEXW wc;
     EnsureSettingsBrushes();
     ZeroMemory(&wc, sizeof(wc));
@@ -768,17 +790,12 @@ static void OpenSettingsWindow(HWND owner) {
         return;
     }
 
-    int dpi = GetWinDpi(owner);
-    int W = SetScale(640, dpi), H = SetScale(820, dpi);
-    RECT rr;
-    GetWindowRect(owner, &rr);
-    int x = rr.left + ((rr.right - rr.left) - W) / 2;
-    int y = rr.top + ((rr.bottom - rr.top) - H) / 2;
-    g_setHwnd = CreateWindowExW(0, wc.lpszClassName, L"Project Hub Settings",
-                                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN,
-                                x, y, W, H, owner, NULL, g_hInst, NULL);
+    int dpi = GetWinDpi(parent);
+    g_setGeometryCount=0;
+    g_setHwnd = CreateWindowExW(WS_EX_CONTROLPARENT, wc.lpszClassName, L"Project Hub Settings",
+                                WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
+                                0, 0, 1, 1, parent, NULL, g_hInst, NULL);
     if (!g_setHwnd) { ReleaseSettingsBrushes(); return; }
-    ApplyModernWindowFrame(g_setHwnd);
 
     int CW = 600, xL = 20;
     HWND title = SetCtl(0, L"STATIC", L"Settings", xL, 17, 400, 30,
@@ -815,6 +832,8 @@ static void OpenSettingsWindow(HWND owner) {
     HWND dnsHead = SetCtl(0, L"STATIC", L"DNS Pilot", xL + 12, 378, CW - 24, 22,
                           IDS_DNS_GROUP, g_setHwnd, dpi);
     SetSettingsFont(dnsHead, g_fontTitle);
+    SetCtl(BS_PUSHBUTTON | WS_TABSTOP, L"BUTTON", L"Protected Pilot opening...",
+           xL + 332, 374, 242, 28, IDS_PROTECTED_PILOT, g_setHwnd, dpi);
     g_setDnsAuto = SetCtl(BS_AUTOCHECKBOX | WS_TABSTOP, L"BUTTON",
                           L"Automatically choose the fastest DNS",
                           xL + 16, 407, CW - 32, 22, IDS_DNS_AUTO, g_setHwnd, dpi);
@@ -898,6 +917,10 @@ static void OpenSettingsWindow(HWND owner) {
         SetStatusText(L"Lighting and Hub choices apply now. DNS Pilot needs a restart.");
 
     SetTimer(g_setHwnd, 1, 1000, NULL);
-    ShowWindow(g_setHwnd, SW_SHOWNORMAL);
-    UpdateWindow(g_setHwnd);
+    HubSettingsLayout();
+}
+
+static void OpenSettingsWindow(HWND owner) {
+    HWND parent=HubShellPageParent(owner); if (!parent) return;
+    HubSettingsEnsure(parent); HubShellSelect(owner,HS_SETTINGS);
 }

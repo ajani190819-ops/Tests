@@ -24,6 +24,9 @@ typedef void *HANDLE;
 #define MAX_PATH 260
 #define UPDATE_SCAN_MAX_PIDS 64
 #define SYNCHRONIZE 0x100000
+#define EVENT_MODIFY_STATE 2
+#define WAIT_OBJECT_0 0
+#define WAIT_TIMEOUT 258
 #define ERROR_SUCCESS 0
 #define ERROR_ACCESS_DENIED 5
 #define FORMAT_MESSAGE_FROM_SYSTEM 0x1000
@@ -58,6 +61,7 @@ typedef struct FakeWindow *HWND;
 struct FakeWindow {
     BOOL exists, visible, iconic, maximized, tool, revealEnabled;
     DWORD pid;
+    HANDLE revealCapability;
     const wchar_t *klass, *title;
     HWND owner, popup;
     RECT bounds;
@@ -82,7 +86,13 @@ static int errorDialogs, failLaunchCall;
 static BOOL failErrorFormat, longErrorFormat, shellSetsError;
 static wchar_t errorDetails[1600];
 static int lastShow, revealPosts, childShows, filterCalls, childTimers;
-static BOOL insideChild, g_quitting, postOk, registerOk = TRUE, inputOk;
+static BOOL insideChild, g_quitting, postOk, filterOk, registerOk = TRUE, inputOk, propertyOk;
+static int propertySets, propertyRemoves;
+static int inputReads, inputChangeAt, inputFailAt;
+static int eventOpens, eventSignals, eventCloses, showWrites, showDeletes;
+static BOOL eventAvailable, eventPending, showPending;
+static HANDLE g_showEvent = (HANDLE)(uintptr_t)1002;
+static const wchar_t *g_showPath = L"C:\\SuiteTest\\show.flag";
 static HWND queuedWindow;
 static UINT queuedMessage;
 static WPARAM queuedWp;
@@ -112,7 +122,12 @@ static DWORD GetWindowThreadProcessId(HWND window, DWORD *pid) {
 }
 static HWND GetForegroundWindow(void) { return foreground; }
 static ULONGLONG GetTickCount64(void) { return tick; }
-static BOOL GetLastInputInfo(LASTINPUTINFO *input) { input->dwTime = inputTick; return inputOk; }
+static BOOL GetLastInputInfo(LASTINPUTINFO *input) {
+    inputReads++;
+    if (inputReads == inputChangeAt) inputTick++;
+    input->dwTime = inputTick;
+    return inputOk && inputReads != inputFailAt;
+}
 static BOOL IsWindow(HWND window) { return window && window->exists; }
 static BOOL IsWindowVisible(HWND window) { return IsWindow(window) && window->visible; }
 static BOOL IsIconic(HWND window) { return window && window->iconic; }
@@ -174,13 +189,32 @@ static BOOL ShowWindowAsync(HWND window, int command) {
     }
     return TRUE;
 }
+static HANDLE GetPropW(HWND window, const wchar_t *name) {
+    CHECK(IsWindow(window) && wcscmp(name, L"Tests.Suite.RevealWindow.Guarded.v1") == 0);
+    return window->revealCapability;
+}
+static BOOL SetPropW(HWND window, const wchar_t *name, HANDLE value) {
+    CHECK(insideChild && IsWindow(window) && window->revealEnabled);
+    CHECK(wcscmp(name, L"Tests.Suite.RevealWindow.Guarded.v1") == 0 && (uintptr_t)value == 1);
+    propertySets++;
+    if (!propertyOk) return FALSE;
+    window->revealCapability = value; return TRUE;
+}
+static HANDLE RemovePropW(HWND window, const wchar_t *name) {
+    CHECK(insideChild && IsWindow(window) && wcscmp(name, L"Tests.Suite.RevealWindow.Guarded.v1") == 0);
+    HANDLE prior = window->revealCapability;
+    window->revealCapability = NULL; propertyRemoves++; return prior;
+}
 static UINT RegisterWindowMessageW(const wchar_t *name) {
     CHECK(wcscmp(name, L"Tests.Suite.RevealWindow.v1") == 0);
     return registerOk ? 0xC123 : 0;
 }
 static BOOL ChangeWindowMessageFilterEx(HWND window, UINT message, DWORD action, void *change) {
     CHECK(IsWindow(window) && message == 0xC123 && action == MSGFLT_ALLOW && !change);
-    filterCalls++; window->revealEnabled = TRUE; return TRUE;
+    CHECK(insideChild);
+    filterCalls++;
+    if (!filterOk) return FALSE;
+    window->revealEnabled = TRUE; return TRUE;
 }
 static BOOL PostMessageW(HWND window, UINT message, WPARAM wp, LPARAM lp) {
     CHECK(IsWindow(window) && message == 0xC123);
@@ -245,6 +279,7 @@ static int MessageBoxW(HWND owner, const wchar_t *text, const wchar_t *title, un
 static BOOL CloseHandle(HANDLE handle) {
     lastError = 8888; /* Cleanup APIs may destroy the shell failure code. */
     if ((uintptr_t)handle == 1001) mutexCloses++;
+    else if ((uintptr_t)handle == 1002) eventCloses++;
     else { CHECK((uintptr_t)handle > 900 && (uintptr_t)handle < 916); processCloses++; }
     return TRUE;
 }
@@ -254,10 +289,18 @@ static DWORD GetProcessId(HANDLE handle) {
     return shellPids[(uintptr_t)handle - 900];
 }
 static void ApplyModernWindowFrame(HWND window) { CHECK(insideChild && IsWindow(window)); }
+/* Control-pipe creation is separate OS I/O; this activation fixture checks
+   admission/order only. The new pipe fixture tests its real Windows boundary. */
+#include "../../shared/suite_control_model.h"
+static int g_controlServer;
+static BOOL ScServerOpen(int *server,uint32_t app) {
+    CHECK(server==&g_controlServer && insideChild && (app==SC_DNS || app==SC_LIGHTING)); return TRUE;
+}
 static UINT_PTR SetTimer(HWND window, UINT_PTR id, unsigned interval, void *callback) {
     if (insideChild) {
         CHECK(IsWindow(window) && !callback);
         BOOL lighting = wcscmp(window->klass, L"TestsKeyboardLightingSuiteWnd") == 0;
+        if (id==SC_TIMER) { CHECK((lighting || !wcscmp(window->klass,L"KBLSuiteDnsPilotWindow")) && interval==50); childTimers++; return id; }
         CHECK(lighting ? ((id == 1 && interval == 45) || (id == 2 && interval == 600) || (id == 3 && interval == 15))
                        : ((id == 1 && interval == 700) || (id == 3 && interval == 50)));
         childTimers++; return id;
@@ -268,7 +311,30 @@ static UINT_PTR SetTimer(HWND window, UINT_PTR id, unsigned interval, void *call
 static BOOL KillTimer(HWND window, UINT_PTR id) {
     CHECK(window == g_hwnd && id == 3); timerKills++; lastError = 6666; return TRUE;
 }
-static BOOL FileExistsW(const wchar_t *path) { CHECK(path && path[0]); return fileExists; }
+static HANDLE OpenEventW(DWORD access, BOOL inherit, const wchar_t *name) {
+    CHECK(access == EVENT_MODIFY_STATE && !inherit);
+    CHECK(wcscmp(name, L"Local\\Tests_BluetoothGuard_ShowWindow") == 0 ||
+          wcscmp(name, L"Local\\Tests_KeyboardLighting_ShowWindow_v2") == 0);
+    eventOpens++; return eventAvailable ? g_showEvent : NULL;
+}
+static BOOL SetEvent(HANDLE event) {
+    CHECK(event == g_showEvent); eventSignals++; eventPending = TRUE; return TRUE;
+}
+static DWORD WaitForSingleObject(HANDLE event, DWORD timeout) {
+    CHECK(event == g_showEvent && !timeout);
+    BOOL pending = eventPending; eventPending = FALSE;
+    return pending ? WAIT_OBJECT_0 : WAIT_TIMEOUT;
+}
+static BOOL WriteAtomicUtf8(const wchar_t *path, const char *text) {
+    CHECK(path == g_showPath && strcmp(text, "1") == 0);
+    showWrites++; showPending = TRUE; return TRUE;
+}
+static BOOL DeleteFileW(const wchar_t *path) {
+    CHECK(path == g_showPath); showDeletes++; showPending = FALSE; return TRUE;
+}
+static BOOL FileExistsW(const wchar_t *path) {
+    CHECK(path && path[0]); return path == g_showPath ? showPending : fileExists;
+}
 static void SetFooterStatus(const wchar_t *text, int progress) {
     (void)progress; wcsncpy(footer, text, 255); footer[255] = L'\0';
 }
@@ -295,11 +361,35 @@ static BOOL ShellExecuteExW(SHELLEXECUTEINFOW *launch) {
 }
 
 #include "../../shared/win32/window_reveal.h"
+#include "../../shared/win32/window_reveal_ready.h"
 #include "../../bluetooth-guard/src/parts/window_activation.c"
 #include "../../keyboard-lighting/src/parts/window_activation.c"
 #include "../../agent-notes/src/parts/window_activation.c"
-/* Exact WM_CREATE bodies extracted from the two production window procedures. */
+#include "../../dns-pilot/src/parts/window_activation.c"
+/* Exact WM_CREATE bodies extracted from all four production window procedures. */
 #include "hub_open_create_production.h"
+#include "hub_open_duplicate_production.h"
+/* Native task/filesystem policy has its own production-function harness.
+   Here only its asynchronous I/O result is substituted for UI integration. */
+static BOOL ppConfigured, ppStartOk, ppDone, ppOk;
+static ULONG ppSerial;
+static int ppStarts, ppCancels;
+static BOOL PpConfigured(void) { return ppConfigured; }
+static void PpCancelLaunch(void) { if (ppSerial) ppCancels++; }
+static BOOL PpStartLaunch(const wchar_t *source, ULONG serial) {
+    CHECK(source && wcsstr(source, L"DnsPilot.exe")); ppStarts++;
+    if (ppStartOk) ppSerial = serial;
+    return ppStartOk;
+}
+static BOOL PpRetargetLaunch(ULONG oldSerial, ULONG newSerial) {
+    if (!ppSerial || ppSerial != oldSerial) return FALSE;
+    ppSerial = newSerial; return TRUE;
+}
+static BOOL PpPollLaunch(ULONG serial, BOOL *started, DWORD *error) {
+    if (!ppDone || ppSerial != serial) return FALSE;
+    *started = ppOk; *error = ppOk ? ERROR_SUCCESS : ERROR_ACCESS_DENIED;
+    ppSerial = 0; return TRUE;
+}
 #include "../../project-hub/src/parts/app_activation.c"
 
 static BOOL IsLighting(HWND window) {
@@ -308,16 +398,19 @@ static BOOL IsLighting(HWND window) {
 static BOOL IsNotes(HWND window) {
     return window->klass && wcscmp(window->klass, L"AgentNotesWnd") == 0;
 }
+static BOOL IsDns(HWND window) {
+    return window->klass && wcscmp(window->klass, L"KBLSuiteDnsPilotWindow") == 0;
+}
 static void EnableChildReveal(HWND window) {
-    /* Same-integrity Notes needs no ChangeWindowMessageFilterEx exception. */
-    if (IsNotes(window)) { window->revealEnabled = TRUE; return; }
     int before = childTimers;
     insideChild = TRUE;
-    CHECK((IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
+    CHECK((IsDns(window) ? DnsWindowCreate(window) : IsNotes(window) ? NotesWindowCreate(window) :
+           IsLighting(window) ? LightingWindowCreate(window) : GuardWindowCreate(window)) == 0);
     insideChild = FALSE;
-    CHECK(childTimers - before == (IsLighting(window) ? 3 : 2));
+    CHECK(childTimers - before == (IsNotes(window) ? 0 : IsDns(window) ? 1 : IsLighting(window) ? 4 : 2));
 }
 static BOOL HandleChildReveal(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
+    if (IsDns(window)) return HandleHubDnsReveal(window, msg, wp, lp);
     if (IsNotes(window)) return HandleHubNotesReveal(window, msg, wp, lp);
     return IsLighting(window) ? HandleHubLightingReveal(window, msg, wp, lp)
                               : HandleHubPanelReveal(window, msg, wp, lp);
@@ -342,6 +435,9 @@ static HWND Window(int i, const wchar_t *klass, DWORD pid, BOOL visible, BOOL ic
     return &windows[i];
 }
 static void Reset(const char *name) {
+    ppConfigured = ppDone = FALSE; ppStartOk = ppOk = TRUE;
+    ppSerial = 0; ppStarts = ppCancels = 0;
+
     scenario = name;
     memset(windows, 0, sizeof(windows)); memset(scans, 0, sizeof(scans));
     memset(&g_openRequest, 0, sizeof(g_openRequest));
@@ -355,7 +451,11 @@ static void Reset(const char *name) {
     shellSetsError = TRUE;
     errorDetails[0] = L'\0';
     revealPosts = childShows = filterCalls = childTimers = 0;
-    insideChild = g_quitting = FALSE; postOk = inputOk = TRUE;
+    insideChild = g_quitting = FALSE; postOk = filterOk = inputOk = propertyOk = TRUE;
+    propertySets = propertyRemoves = 0;
+    inputReads = inputChangeAt = inputFailAt = 0;
+    eventOpens = eventSignals = eventCloses = showWrites = showDeletes = 0;
+    eventAvailable = TRUE; eventPending = showPending = FALSE;
     queuedWindow = NULL;
     lastFocused = lastPositioned = NULL; footer[0] = L'\0';
     shellPids[1] = 77; shellPids[2] = 88;
@@ -366,6 +466,120 @@ static void Reset(const char *name) {
     recoveryMonitor = &monitors[0];
     foreground = Window(0, L"Hub", 1, TRUE, FALSE);
 }
+static void GuardLightingHandoffScenarios(void) {
+    for (int child = 0; child < 2; child++) {
+        const wchar_t *klass = child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
+        const wchar_t *image = child ? L"KeyboardLighting.exe" : btg;
+        int (*duplicate)(BOOL, HANDLE) = child ? LightingDuplicate : GuardDuplicate;
+        void (*legacyPoll)(HWND) = child ? LightingLegacyPoll : GuardLegacyPoll;
+
+        Reset("guarded capability is per-window, exact-valued and removable");
+        HWND app = Window(1, klass, 11, FALSE, FALSE);
+        EnableChildReveal(app);
+        CHECK(propertySets == 1 && SuiteWindowRevealReady(app) && !SuiteWindowRevealReady(g_hwnd));
+        CHECK(!SuiteWindowRevealReady(NULL));
+        app->revealCapability = (HANDLE)(UINT_PTR)2;
+        CHECK(!SuiteWindowRevealReady(app) && !SuiteTryGuardedWindowReveal(app) && revealPosts == 0);
+        app->revealCapability = SUITE_WINDOW_REVEAL_READY_VALUE;
+        insideChild = TRUE; SuiteClearWindowReveal(app); insideChild = FALSE;
+        CHECK(propertyRemoves == 1 && !SuiteWindowRevealReady(app) && !app->revealCapability);
+
+        for (int failure = 0; failure < 2; failure++) {
+            Reset("failed admission/property creation never advertises a current receiver");
+            app = Window(1, klass, 11, FALSE, FALSE);
+            if (failure) propertyOk = FALSE; else filterOk = FALSE;
+            EnableChildReveal(app);
+            CHECK(!SuiteWindowRevealReady(app) && propertySets == failure);
+            CHECK(HubOpenApp(image, NULL, NULL));
+            CHECK(showCalls == 1 && focusCalls == 1 && foreground == app);
+        }
+
+        for (int failure = 1; failure <= 2; failure++) {
+            Reset("missing original or policy-time input fails closed even if the next query recovers");
+            app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+            inputFailAt = failure;
+            CHECK(HubOpenApp(image, NULL, NULL));
+            CHECK(!g_openRequest.active && revealPosts == 0 && showCalls == 0 && focusCalls == 0);
+        }
+
+        for (int race = 0; race < 2; race++) {
+            Reset("input changes or becomes unreadable between Hub policy and the private post");
+            app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+            if (race) inputFailAt = 3; else inputChangeAt = 3;
+            CHECK(HubOpenApp(image, NULL, NULL));
+            CHECK(inputReads == 3 && revealPosts == 0 && !queuedWindow);
+            CHECK(showCalls == 0 && positionCalls == 0 && focusCalls == 0 && launchCalls == 0);
+            if (race) inputOk = FALSE;
+            HubPollOpen(); CHECK(!g_openRequest.active && revealPosts == 0);
+        }
+
+        Reset("fresh Hub posts carry the original request input and never parallel a foreign reveal");
+        app = Window(1, klass, 11, FALSE, TRUE); EnableChildReveal(app);
+        tick = UINT32_MAX + 100ULL;
+        CHECK(HubOpenApp(image, NULL, NULL));
+        CHECK(revealPosts == 1 && queuedLp == (LPARAM)g_openRequest.inputTick && queuedWp == 99);
+        CHECK(showCalls == 0 && positionCalls == 0 && focusCalls == 0);
+        DeliverReveal(); HubPollOpen();
+        CHECK(childShows == 1 && foreground == app && !g_openRequest.active);
+
+        Reset("a Guard/Prism pending startup also loses permission before an HWND exists");
+        availableMutex = child ? L"Local\\Tests_KeyboardLighting_SingleInstance_v2" : L"Local\\Tests_BluetoothGuard_SingleInstance";
+        CHECK(HubOpenApp(image, NULL, NULL));
+        CHECK(g_openRequest.active && launchCalls == 0);
+        inputTick++; HubPollOpen();
+        CHECK(!g_openRequest.active && revealPosts == 0 && focusCalls == 0);
+
+        for (int failure = 0; failure < 5; failure++) {
+            Reset("direct duplicate owns one guarded reveal, never a delayed file/event echo");
+            app = Window(1, klass, 11, FALSE, TRUE); app->maximized = TRUE;
+            HWND dialog = Window(2, L"Dialog", 11, TRUE, FALSE);
+            app->popup = dialog; dialog->owner = app;
+            EnableChildReveal(app);
+            if (failure == 3) inputOk = FALSE;
+            if (failure == 4) postOk = FALSE;
+            CHECK(duplicate(FALSE, (HANDLE)(uintptr_t)1001) == 0);
+            CHECK(mutexCloses == 1 && grantCalls == 1 && lastGranted == 11);
+            CHECK(eventOpens == 0 && eventSignals == 0 && eventCloses == 0 && showWrites == 0);
+            CHECK(!eventPending && !showPending && showCalls == 0 && positionCalls == 0 && focusCalls == 0);
+            CHECK(revealPosts == (failure == 3 ? 0 : 1));
+            if (failure == 1) inputTick++;
+            if (failure == 2) tick += SUITE_WINDOW_REVEAL_MAX_AGE_MS + 1;
+            if (queuedWindow) DeliverReveal();
+            insideChild = TRUE; legacyPoll(app); legacyPoll(app); insideChild = FALSE;
+            CHECK(childShows == (failure ? 0 : 1));
+            CHECK(showDeletes == 0 && !queuedWindow && launchCalls == 0);
+            if (!failure) CHECK(foreground == dialog && app->maximized && lastShow == SW_RESTORE);
+            else CHECK(foreground == g_hwnd);
+        }
+
+        Reset("silent duplicates never reveal or emit any signal");
+        app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+        CHECK(duplicate(TRUE, (HANDLE)(uintptr_t)1001) == 0);
+        CHECK(mutexCloses == 1 && grantCalls == 0 && revealPosts == 0 && showWrites == 0 && eventOpens == 0);
+
+        Reset("guarded duplicate cleanup tolerates an absent mutex handle");
+        app = Window(1, klass, 11, FALSE, FALSE); EnableChildReveal(app);
+        CHECK(duplicate(FALSE, NULL) == 0 && mutexCloses == 0 && revealPosts == 1);
+        DeliverReveal(); CHECK(foreground == app);
+
+        for (int event = 0; event < 2; event++) {
+            Reset("older receivers keep the original direct Open file/event compatibility route");
+            app = Window(1, klass, 11, FALSE, FALSE); eventAvailable = event;
+            CHECK(duplicate(FALSE, (HANDLE)(uintptr_t)1001) == 0);
+            CHECK(revealPosts == 0 && eventOpens == 1 && eventSignals == event && eventCloses == event);
+            CHECK(showWrites == child && mutexCloses == 1 && lastGranted == 11);
+            insideChild = TRUE; legacyPoll(app); legacyPoll(app); insideChild = FALSE;
+            CHECK(childShows == child + event && showDeletes == child);
+            CHECK(!eventPending && !showPending && launchCalls == 0);
+        }
+
+        Reset("an older instance still starting has no HWND and keeps its legacy wake signal");
+        CHECK(duplicate(FALSE, (HANDLE)(uintptr_t)1001) == 0);
+        CHECK(mutexCloses == 1 && grantCalls == 0 && revealPosts == 0 && eventSignals == 1 && showWrites == child);
+    }
+    puts("Guard/Prism fresh-input and duplicate handoff scenarios passed");
+}
+
 static void LaunchFailureScenarios(void) {
     const DWORD codes[] = { 2, 3, 5, 193, 225, 267, 740, 1157, 1223, 1260, 67890, 0 };
     const wchar_t *path = L"C:\\Apps\\Bluetooth Guard \x03B1\\BluetoothGuard.exe";
@@ -433,11 +647,52 @@ int main(void) {
     CHECK(filterCalls == 0 && !HandleHubLightingReveal(unregisteredLighting, 0, 0, 0));
     CHECK(HubOpenApp(L"KeyboardLighting.exe", NULL, NULL));
     CHECK(foreground == unregisteredLighting && revealPosts == 0 && launchCalls == 0);
+    Reset("Notes registered-message failure keeps the legacy path without a filter exception");
+    HWND unregisteredNotes = Window(1, L"AgentNotesWnd", 13, FALSE, FALSE);
+    EnableChildReveal(unregisteredNotes);
+    CHECK(filterCalls == 0 && !unregisteredNotes->revealEnabled && !HandleHubNotesReveal(unregisteredNotes, 0, 0, 0));
+    CHECK(HubOpenApp(notes, NULL, NULL));
+    CHECK(foreground == unregisteredNotes && revealPosts == 0 && launchCalls == 0);
+    Reset("Pilot registered-message failure cannot widen admission or start another copy");
+    HWND unregisteredPilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    EnableChildReveal(unregisteredPilot);
+    CHECK(filterCalls == 0 && !unregisteredPilot->revealEnabled && !HandleHubDnsReveal(unregisteredPilot, 0, 0, 0));
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(foreground == unregisteredPilot && revealPosts == 0 && launchCalls == 0);
     registerOk = TRUE;
+    GuardLightingHandoffScenarios();
+
+    /* PrintScreen can be newer input before Windows changes foreground. A
+       pending Guard/Prism Open is not permission to sample that input again. */
+    for (int child = 0; child < 2; child++) {
+        for (int owner = 0; owner < 3; owner++) {
+            Reset("Guard/Prism newer input wins even before foreground leaves Hub or the app");
+            HWND pending = Window(1, child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd", 11, TRUE, FALSE);
+            pending->bounds = (RECT){5000, 200, 5800, 800};
+            EnableChildReveal(pending); applyShow = canFocus = FALSE;
+            CHECK(HubOpenApp(child ? L"KeyboardLighting.exe" : btg, NULL, NULL));
+            CHECK(g_openRequest.active && queuedWindow);
+            if (owner == 1) foreground = pending;
+            if (owner == 2) {
+                HWND dialog = Window(2, L"Dialog", 11, TRUE, FALSE);
+                dialog->owner = pending; pending->popup = dialog;
+                dialog->bounds = (RECT){5000, 200, 5400, 500}; foreground = dialog;
+            }
+            int posts = revealPosts, shows = showCalls, positions = positionCalls, focuses = focusCalls;
+            inputTick++;
+            DeliverReveal(); HubPollOpen();
+            CHECK(!g_openRequest.active && !queuedWindow && childShows == 0);
+            CHECK(revealPosts == posts && showCalls == shows && positionCalls == positions && focusCalls == focuses);
+            CHECK(launchCalls == 0);
+        }
+    }
 
     Reset("Notes Open requests an owning-UI reveal instead of only foreign show calls");
     HWND notesWindow = Window(1, L"AgentNotesWnd", 13, FALSE, TRUE);
-    notesWindow->revealEnabled = TRUE; /* Notes and Hub run asInvoker; no UIPI exception. */
+    EnableChildReveal(notesWindow);
+    CHECK(filterCalls == 1 && notesWindow->revealEnabled); /* Explicit elevated compatibility remains. */
+    HWND unrelated = Window(2, L"UnrelatedWindow", 13, TRUE, FALSE);
+    CHECK(!unrelated->revealEnabled); /* Same process, no process-wide admission. */
     notesWindow->bounds = (RECT){5000, 200, 5800, 800};
     applyShow = canFocus = FALSE;
     CHECK(HubOpenApp(notes, NULL, NULL));
@@ -445,7 +700,7 @@ int main(void) {
     DeliverReveal();
     CHECK(notesWindow->visible && !notesWindow->iconic && foreground == notesWindow);
     CHECK(recoveryMoves == 1 && notesWindow->bounds.left == 560 && notesWindow->bounds.top == 220);
-    CHECK(filterCalls == 0 && lastShow == SW_RESTORE);
+    CHECK(filterCalls == 1 && lastShow == SW_RESTORE);
     HubPollOpen(); CHECK(!g_openRequest.active && launchCalls == 0);
 
     for (int placement = 0; placement < 6; placement++) {
@@ -461,7 +716,7 @@ int main(void) {
         EnableChildReveal(notesWindow); applyShow = canFocus = FALSE;
         CHECK(HubOpenApp(notes, NULL, NULL)); DeliverReveal();
         CHECK(!recoveryMoves && !memcmp(&original, &notesWindow->bounds, sizeof(original)));
-        CHECK(lastShow == SW_SHOW && launchCalls == 0 && filterCalls == 0);
+        CHECK(lastShow == SW_SHOW && launchCalls == 0 && filterCalls == 1);
     }
     Reset("Notes recovers its active offscreen dialog, not its maximized main window");
     notesWindow = Window(1, L"AgentNotesWnd", 13, TRUE, FALSE); notesWindow->maximized = TRUE;
@@ -473,11 +728,11 @@ int main(void) {
     CHECK(foreground == notesPopup && recoveryMoves == 1 && notesPopup->bounds.left == 760);
     CHECK(notesWindow->maximized && notesWindow->bounds.left == 100 && launchCalls == 0);
 
-    /* The actual Guard, Lighting and Notes receivers must pass the same safety,
-       placement, modal, freshness and fallback cases. */
-    for (int child = 0; child < 3; child++) {
-        const wchar_t *testClass = child == 2 ? L"AgentNotesWnd" : child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
-        const wchar_t *testImage = child == 2 ? notes : child ? L"KeyboardLighting.exe" : btg;
+    /* The actual Guard, Lighting, Notes and Pilot receivers must pass the same
+       safety, placement, modal, freshness and fallback cases. */
+    for (int child = 0; child < 4; child++) {
+        const wchar_t *testClass = child == 3 ? L"KBLSuiteDnsPilotWindow" : child == 2 ? L"AgentNotesWnd" : child ? L"TestsKeyboardLightingSuiteWnd" : L"TestsBluetoothGuardModernWnd";
+        const wchar_t *testImage = child == 3 ? L"DnsPilot.exe" : child == 2 ? notes : child ? L"KeyboardLighting.exe" : btg;
         Reset("cross-integrity reveal runs on the owning UI without a new launch");
         HWND guard = Window(1, testClass, 11, FALSE, TRUE);
         guard->maximized = TRUE; EnableChildReveal(guard);
@@ -487,7 +742,7 @@ int main(void) {
         CHECK(launchCalls == 0 && g_openRequest.active);
         DeliverReveal();
         CHECK(foreground == guard && guard->visible && !guard->iconic && guard->maximized);
-        CHECK(childShows == 1 && lastShow == SW_RESTORE && filterCalls == (child == 2 ? 0 : 1));
+        CHECK(childShows == 1 && lastShow == SW_RESTORE && filterCalls == 1);
         HubPollOpen(); CHECK(!g_openRequest.active && launchCalls == 0);
 
         Reset("owning UI preserves a maximized window and focuses the active dialog");
@@ -516,12 +771,17 @@ int main(void) {
         DeliverReveal(); CHECK(childShows == 0 && !guard->visible);
         HubPollOpen(); DeliverReveal(); CHECK(childShows == 1 && foreground == guard);
 
-        Reset("ordinary pointer activity can retry while the Hub still owns foreground");
+        Reset("only a new explicit Guard/Prism Open may renew input; other app policy is unchanged");
         guard = Window(1, testClass, 11, FALSE, FALSE);
         EnableChildReveal(guard); applyShow = canFocus = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL)); inputTick++;
         DeliverReveal(); CHECK(childShows == 0 && g_openRequest.active);
-        HubPollOpen(); DeliverReveal(); CHECK(childShows == 1 && foreground == guard);
+        HubPollOpen();
+        if (child < 2) {
+            CHECK(!g_openRequest.active && !queuedWindow && childShows == 0 && foreground != guard);
+            CHECK(HubOpenApp(testImage, NULL, NULL));
+        }
+        DeliverReveal(); CHECK(childShows == 1 && foreground == guard);
 
         Reset("reveal freshness is DWORD-wrap-safe");
         tick = UINT32_MAX - 50ULL;
@@ -543,15 +803,94 @@ int main(void) {
         guard = Window(1, testClass, 11, FALSE, FALSE);
         EnableChildReveal(guard); inputOk = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL));
-        CHECK(revealPosts == 0 && foreground == guard && launchCalls == 0);
+        CHECK(revealPosts == 0 && launchCalls == 0);
+        if (child < 2) CHECK(!g_openRequest.active && foreground != guard && showCalls == 0 && focusCalls == 0);
+        else CHECK(foreground == guard);
 
-        Reset("blocked private post retains the normal legacy reveal");
+        Reset("failed per-window admission keeps legacy reveal without a wider permission fallback");
+        guard = Window(1, testClass, 11, FALSE, FALSE);
+        filterOk = FALSE; EnableChildReveal(guard);
+        CHECK(filterCalls == 1 && !guard->revealEnabled);
+        CHECK(HubOpenApp(testImage, NULL, NULL));
+        CHECK(foreground == guard && revealPosts == 1 && !queuedWindow && childShows == 0 && launchCalls == 0);
+        CHECK(filterCalls == 1);
+
+        Reset("denied admission and blocked foreign show time out without a restart or second launch");
+        guard = Window(1, testClass, 11, FALSE, TRUE);
+        filterOk = FALSE; EnableChildReveal(guard); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(testImage, NULL, NULL));
+        CHECK(revealPosts == 1 && !queuedWindow && !guard->visible && g_openRequest.active);
+        tick += HUB_OPEN_TIMEOUT_MS; HubPollOpen();
+        CHECK(!g_openRequest.active && !guard->visible && childShows == 0 && launchCalls == 0 && filterCalls == 1);
+
+        Reset("blocked private post cannot echo through an unguarded current Guard/Prism route");
         guard = Window(1, testClass, 11, FALSE, FALSE);
         EnableChildReveal(guard); postOk = FALSE;
         CHECK(HubOpenApp(testImage, NULL, NULL));
-        CHECK(foreground == guard && revealPosts == 1 && childShows == 0 && !queuedWindow);
+        CHECK(revealPosts == 1 && childShows == 0 && !queuedWindow);
+        if (child < 2) CHECK(foreground != guard && showCalls == 0 && positionCalls == 0 && focusCalls == 0);
+        else CHECK(foreground == guard);
 
     }
+
+    for (int placement = 0; placement < 8; placement++) {
+        Reset("Pilot Open preserves connected/maximized/unknown placement, recovers only wholly offscreen");
+        HWND pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+        RECT original = placement == 0 ? (RECT){1850, 200, 2650, 800} :
+            placement == 1 ? (RECT){-1500, -100, -700, 500} : (RECT){5000, 200, 5800, 800};
+        pilot->bounds = original;
+        if (placement == 2) pilot->maximized = TRUE;
+        if (placement == 3) rectOk = FALSE;
+        if (placement == 4) monitorInfoOk = FALSE;
+        if (placement == 5) recoveryMonitor = NULL;
+        if (placement == 7) pilot->iconic = TRUE;
+        EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+        CHECK(filterCalls == 1 && pilot->revealEnabled && revealPosts == 1 && launchCalls == 0);
+        DeliverReveal();
+        CHECK(pilot->visible && !pilot->iconic && foreground == pilot);
+        CHECK(recoveryMoves == (placement >= 6 ? 1 : 0));
+        if (placement < 6) CHECK(!memcmp(&original, &pilot->bounds, sizeof(original)));
+        else CHECK(pilot->bounds.left == 560 && pilot->bounds.top == 220);
+        CHECK(lastShow == (placement == 7 ? SW_RESTORE : SW_SHOW));
+    }
+    Reset("Pilot recovers an offscreen active modal without normalizing or moving the maximized owner");
+    HWND pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, TRUE, FALSE); pilot->maximized = TRUE;
+    HWND pilotPopup = Window(2, L"Dialog", 14, TRUE, FALSE);
+    pilot->popup = pilotPopup; pilotPopup->owner = pilot; pilotPopup->bounds = (RECT){5000, 200, 5400, 500};
+    EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); DeliverReveal();
+    CHECK(pilot->maximized && pilot->bounds.left == 100 && foreground == pilotPopup);
+    CHECK(recoveryMoves == 1 && pilotPopup->bounds.left == 760 && launchCalls == 0);
+
+    for (int shape = 0; shape < 4; shape++) {
+        Reset("Pilot invalid dimensions stay put; oversized and nearest negative work area recover without resizing");
+        HWND unusual = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+        RECT original = shape == 0 ? (RECT){5000, 200, 5000, 800} :
+            shape == 1 ? (RECT){5000, 200, 5800, 200} :
+            shape == 2 ? (RECT){5000, 200, 7500, 1600} : (RECT){-5000, 200, -4200, 800};
+        unusual->bounds = original;
+        if (shape == 3) recoveryMonitor = &monitors[1];
+        EnableChildReveal(unusual); applyShow = canFocus = FALSE;
+        CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); DeliverReveal();
+        CHECK(recoveryMoves == (shape >= 2 ? 1 : 0) && launchCalls == 0);
+        if (shape < 2) CHECK(!memcmp(&original, &unusual->bounds, sizeof(original)));
+        else if (shape == 2) CHECK(unusual->bounds.left == 0 && unusual->bounds.top == 0 &&
+                                  unusual->bounds.right == 2500 && unusual->bounds.bottom == 1400);
+        else CHECK(unusual->bounds.left == -1200 && unusual->bounds.top == 30);
+    }
+    Reset("Pilot ignores a queued reveal if its window no longer exists");
+    pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); pilot->exists = FALSE;
+    DeliverReveal(); CHECK(childShows == 0 && launchCalls == 0);
+
+    Reset("Pilot ignores a hidden former modal and reveals its existing owner instead");
+    pilot = Window(1, L"KBLSuiteDnsPilotWindow", 14, FALSE, FALSE);
+    pilotPopup = Window(2, L"Dialog", 14, FALSE, FALSE); pilot->popup = pilotPopup; pilotPopup->owner = pilot;
+    EnableChildReveal(pilot); applyShow = canFocus = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); DeliverReveal();
+    CHECK(foreground == pilot && !pilotPopup->visible && childShows == 1 && launchCalls == 0);
 
     Reset("cross-integrity Lighting Open must not rely on foreign show or restart");
     HWND lighting = Window(1, L"TestsKeyboardLightingSuiteWnd", 12, FALSE, TRUE);
@@ -688,7 +1027,7 @@ int main(void) {
         HWND app = Window(1, g_openIdentities[i].windowClass, 11, FALSE, FALSE);
         CHECK(HubOpenApp(g_openIdentities[i].exeName, NULL, NULL));
         CHECK(launchCalls == 0 && foreground == app && lastShow == SW_SHOW && lastGranted == 11);
-        CHECK(revealPosts == ((i == 0 || i == 1 || i == 3) ? 1 : 0));
+        CHECK(revealPosts == (i <= 3 ? 1 : 0));
         HubPollOpen(); CHECK(!g_openRequest.active);
     }
     Reset("minimized window restores without normalizing its placement");
@@ -816,6 +1155,67 @@ int main(void) {
     fileExists = FALSE;
     CHECK(!HubOpenApp(notes, NULL, NULL)); CHECK(launchCalls == 0 && !g_openRequest.active);
     LaunchFailureScenarios();
+    Reset("configured Pilot performs only one asynchronous protected cold launch");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 1 && launchCalls == 0 && g_openRequest.launching);
+    tick += 100; HubPollOpen();
+    CHECK(g_openRequest.active && g_openRequest.launching && launchCalls == 0);
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 1 && g_openRequest.launching && ppSerial == g_openRequest.serial);
+    ppDone = TRUE;
+    HWND protectedPilot = Window(1, L"KBLSuiteDnsPilotWindow", 91, FALSE, FALSE);
+    EnableChildReveal(protectedPilot); HubPollOpen();
+    CHECK(!g_openRequest.launching && launchCalls == 0 && ppStarts == 1 && revealPosts == 1);
+    DeliverReveal(); HubPollOpen(); CHECK(!g_openRequest.active && foreground == protectedPilot);
+
+    Reset("protected Scheduler RPC has a bounded UI request without killing a worker");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    tick += HUB_OPEN_TIMEOUT_MS; HubPollOpen();
+    CHECK(!g_openRequest.active && launchCalls == 0 && ppCancels == 1);
+    ppDone = TRUE; HubPollOpen(); CHECK(focusCalls == 0 && launchCalls == 0);
+
+    Reset("a retargeted protected wait still cancels on newer foreground input");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 1 && g_openRequest.launching && g_openRequest.protectedLaunch);
+    foreground = Window(2, L"Other", 501, TRUE, FALSE);
+    HubPollOpen();
+    CHECK(!g_openRequest.active && ppCancels == 1 && launchCalls == 0 && focusCalls == 0);
+    ppDone = TRUE; HubPollOpen(); CHECK(focusCalls == 0 && launchCalls == 0);
+
+    Reset("protected failure never falls through to another shell or elevation attempt");
+    ppConfigured = ppDone = TRUE; ppOk = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL)); HubPollOpen();
+    CHECK(!g_openRequest.active && ppStarts == 1 && launchCalls == 0 && errorDialogs == 1);
+
+    Reset("unavailable protected worker never starts a normal companion");
+    ppConfigured = TRUE; ppStartOk = FALSE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(!g_openRequest.active && ppStarts == 1 && launchCalls == 0);
+
+    Reset("protected Open cannot pass caller-controlled administrative arguments");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", L"-ApplyNow 3 1.1.1.1", NULL));
+    CHECK(!g_openRequest.active && ppStarts == 0 && launchCalls == 0);
+
+    Reset("newer input cancels focus after a completed protected request");
+    ppConfigured = TRUE;
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    foreground = Window(2, L"Other", 501, TRUE, FALSE);
+    ppDone = TRUE; HubPollOpen();
+    CHECK(!g_openRequest.active && launchCalls == 0 && focusCalls == 0);
+
+    Reset("protected launch preference does not bypass an already running Pilot");
+    ppConfigured = TRUE;
+    protectedPilot = Window(1, L"KBLSuiteDnsPilotWindow", 91, FALSE, FALSE);
+    EnableChildReveal(protectedPilot);
+    CHECK(HubOpenApp(L"DnsPilot.exe", NULL, NULL));
+    CHECK(ppStarts == 0 && launchCalls == 0 && revealPosts == 1);
+    DeliverReveal(); HubPollOpen(); CHECK(!g_openRequest.active);
+
     puts("Hub Open activation scenarios passed");
     return 0;
 }

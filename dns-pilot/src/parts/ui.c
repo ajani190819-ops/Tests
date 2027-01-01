@@ -76,13 +76,45 @@ static void DrawBtn(HDC dc, int idx, const wchar_t *label, int primary, int ambe
 }
 
 static void DnsTraySync(void) {
-    int wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) g_trayVisible = 1;
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = 0;
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 0);
+}
+
+/* All three toggle routes (button, tray and Hub one-shot) use the same
+   cancellation/current-intent boundary. No network operation or join here. */
+static void SetPilotAuto(int enabled) {
+    g_auto = enabled != 0;
+    CancelAutomaticWork();
+    g_autoRun = g_testing && g_auto;
+    if (!g_auto && g_testQueued && g_testQueuedAuto) g_testQueued = 0;
+    SaveConfig();
+    if (!g_auto) WCpy(g_status, 512, L"Auto-Pilot disabled. A DNS change already dispatched may still finish.");
+    else if (!g_elevated) WCpy(g_status, 512, L"Auto-Pilot needs administrator rights - click Restart as Admin.");
+    else if (InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0))
+        WCpy(g_status, 512, L"Auto-Pilot remains paused after a failed DNS change. Check adapter DNS before an explicit manual retry.");
+    else if (!g_testing) StartTest(1);
+    else WCpy(g_status, 512, L"Auto-Pilot enabled - the current test will use the selected interval when it finishes.");
+    InvalidateRect(g_hwnd, NULL, FALSE);
+}
+
+static void SetPilotInterval(int minutes) {
+    g_intervalMin = minutes;
+    CancelAutomaticWork();
+    g_autoRun = g_testing && g_auto;
+    SaveConfig();
+    if (g_intervalMin == 0)
+        WCpy(g_status, 512, L"Interval: Auto/live watch - 20% and 20 ms faster for 3 rounds, 60 s settle gap and health revert. Auto-Pilot must be ON.");
+    else {
+        _snwprintf(g_status, 511, L"Interval set to %d minutes. Auto-Pilot must be ON; the current test can finish normally.", g_intervalMin);
+        g_status[511] = L'\0';
     }
+    if (g_auto && g_elevated && !g_testing && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) StartTest(1);
+    InvalidateRect(g_hwnd, NULL, FALSE);
+}
+
+static void CyclePilotInterval(void) {
+    int steps[6] = { 0, 15, 30, 60, 120, 300 }, current = 2;
+    for (int i = 0; i < 6; i++) if (steps[i] == g_intervalMin) current = i;
+    SetPilotInterval(steps[(current + 1) % 6]);
 }
 
 /* The Hub sends this as a local one-shot rather than a window command, because
@@ -91,9 +123,7 @@ static void ApplyHubAutoToggle(void) {
     DWORD attr = GetFileAttributesW(g_hubTogglePath);
     if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) ||
         !DeleteFileW(g_hubTogglePath)) return;
-    g_auto = !g_auto;
-    SaveConfig();
-    InvalidateRect(g_hwnd, NULL, FALSE);
+    SetPilotAuto(!g_auto);
 }
 
 static BOOL ApplyHubExit(void) {
@@ -198,15 +228,16 @@ static void PaintAll(HWND hwnd) {
 
     wchar_t autoLabel[48];
     wchar_t intLabel[48];
-    _snwprintf(autoLabel, 47, L"Auto-Pilot: %s", g_auto ? L"ON" : L"OFF");
+    BOOL applyPaused = InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0) != 0;
+    _snwprintf(autoLabel, 47, L"Auto-Pilot: %s", !g_auto ? L"OFF" : applyPaused ? L"PAUSED" : L"ON");
     autoLabel[47] = L'\0';
     if (g_intervalMin == 0) WCpy(intLabel, 48, L"Interval: Auto");
     else _snwprintf(intLabel, 47, L"Every %d min", g_intervalMin);
     intLabel[47] = L'\0';
-    DrawBtn(mem, BTN_TEST, L"Test & Rank", 1, 0);
+    DrawBtn(mem, BTN_TEST, g_testing ? L"Testing..." : g_testQueued ? L"Test queued..." : L"Test & Rank", 1, 0);
     DrawBtn(mem, BTN_APPLY, L"Apply Fastest", 0, 0);
     DrawBtn(mem, BTN_SPEED, g_speedBusy ? L"Testing Speed..." : L"Speed Test", 0, g_speedBusy ? 1 : 0);
-    DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto);
+    DrawBtn(mem, BTN_AUTO, autoLabel, 0, g_auto && !applyPaused);
     DrawBtn(mem, BTN_INTERVAL, intLabel, 0, 0);
     DrawBtn(mem, BTN_ADMIN, g_elevated ? L"Running as Admin" : L"Restart as Admin", 0, 0);
 
@@ -349,6 +380,11 @@ static void UpdateStatusAfterTest(void) {
         Widen(g_rows[g_best4].ip, ip4, 64);
         _snwprintf(g_status, 511, L"Fastest IPv4: %s %s (%d ms)  |  no working IPv6 resolver  |  press Apply Fastest",
                    n4, ip4, g_rows[g_best4].med);
+    } else if (g_best6 >= 0) {
+        wchar_t name[64], ip[64];
+        Widen(SERVERS[g_rows[g_best6].srv].name, name, 64);
+        Widen(g_rows[g_best6].ip, ip, 64);
+        _snwprintf(g_status, 511, L"Fastest IPv6: %s %s (%d ms)  |  no working IPv4 resolver  |  press Apply Fastest", name, ip, g_rows[g_best6].med);
     } else {
         wcsncpy(g_status, L"No resolver answered over UDP or TCP port 53 - this network may block outside DNS.", 511);
     }
@@ -383,18 +419,20 @@ static void UpdateStatusAfterTest(void) {
 }
 
 static void DoApplyFastest(int announce) {
+    if (g_best4 < 0 && g_best6 < 0) {
+        wcsncpy(g_status, L"Run Test & Rank first - nothing to apply.", 511);
+        InvalidateRect(g_hwnd, NULL, FALSE);
+        return;
+    }
     if (!g_elevated) {
         wchar_t args[384], wv[5][128];
         const char *pick[5];
-        if (g_best4 < 0 && g_best6 < 0) {
-            wcsncpy(g_status, L"Run Test & Rank first - nothing to apply.", 511);
-            InvalidateRect(g_hwnd, NULL, FALSE);
-            return;
-        }
         pick[0] = g_best4 >= 0 ? g_rows[g_best4].ip : "-";
-        pick[1] = (g_best4 >= 0 && SERVERS[g_rows[g_best4].srv].v4b[0]) ? SERVERS[g_rows[g_best4].srv].v4b : "-";
+        pick[1] = g_best4 >= 0 ? ResolverSecondary(g_rows[g_best4].srv, 4, g_rows[g_best4].ip) : "-";
+        if (!pick[1][0]) pick[1] = "-";
         pick[2] = g_best6 >= 0 ? g_rows[g_best6].ip : "-";
-        pick[3] = (g_best6 >= 0 && SERVERS[g_rows[g_best6].srv].v6b[0]) ? SERVERS[g_rows[g_best6].srv].v6b : "-";
+        pick[3] = g_best6 >= 0 ? ResolverSecondary(g_rows[g_best6].srv, 6, g_rows[g_best6].ip) : "-";
+        if (!pick[3][0]) pick[3] = "-";
         for (int i = 0; i < 4; i++) Widen(pick[i], wv[i], 128);
         _snwprintf(args, 383, L"-ApplyNow %d %s %s %s %s", g_ifIndex, wv[0], wv[1], wv[2], wv[3]);
         args[383] = L'\0';
@@ -404,29 +442,63 @@ static void DoApplyFastest(int announce) {
         return;
     }
     const char *v4a = g_best4 >= 0 ? g_rows[g_best4].ip : "";
-    const char *v4b = (g_best4 >= 0 && SERVERS[g_rows[g_best4].srv].v4b[0]) ? SERVERS[g_rows[g_best4].srv].v4b : "";
+    const char *v4b = g_best4 >= 0 ? ResolverSecondary(g_rows[g_best4].srv, 4, v4a) : "";
     const char *v6a = g_best6 >= 0 ? g_rows[g_best6].ip : "";
-    const char *v6b = (g_best6 >= 0 && SERVERS[g_rows[g_best6].srv].v6b[0]) ? SERVERS[g_rows[g_best6].srv].v6b : "";
-    ApplyDns((int)g_ifIndex, v4a, v4b, v6a, v6b);
-    SaveConfig();
-    if (announce) {
-        wchar_t n4[64];
-        Widen(g_best4 >= 0 ? SERVERS[g_rows[g_best4].srv].name : "", n4, 64);
-        _snwprintf(g_status, 511, L"Applied: IPv4 via %s  |  IPv6 via %s  |  DNS cache flushed",
-                   g_best4 >= 0 ? n4 : L"(unchanged)",
-                   g_best6 >= 0 ? L"tested winner" : L"(unchanged)");
-        g_status[511] = L'\0';
-        InvalidateRect(g_hwnd, NULL, FALSE);
-    }
+    const char *v6b = g_best6 >= 0 ? ResolverSecondary(g_rows[g_best6].srv, 6, v6a) : "";
+    wchar_t success[512], n4[64] = L"-", n6[64] = L"-", ip4[64] = L"-", ip6[64] = L"-";
+    if (g_best4 >= 0) { Widen(SERVERS[g_rows[g_best4].srv].name, n4, 64); Widen(v4a, ip4, 64); }
+    if (g_best6 >= 0) { Widen(SERVERS[g_rows[g_best6].srv].name, n6, 64); Widen(v6a, ip6, 64); }
+    _snwprintf(success, 511, L"Applied: IPv4 %s %s   |   IPv6 %s %s", n4, ip4, n6, ip6);
+    success[511] = L'\0';
+    StartDnsChange(v4a, v4b, v6a, v6b, announce, success);
 }
 
+/* Called by every existing timer: completion is not dependent on delivery of
+   an untagged worker message, or solely on the fast emblem timer. */
+static void PollPilotWork(void) {
+    if (g_quitting) return;
+    PollWatch();
+    int finished = PollTest();
+    if (finished < 0) {
+        _snwprintf(g_status, 511, L"DNS test stopped at its time limit (%d/%d endpoints finished). Partial ranks are available; no automatic DNS change. Press Test & Rank to retry.", g_testedCount, g_rowCount);
+        g_status[511] = L'\0';
+    } else if (finished > 0) {
+        UpdateStatusAfterTest();
+        g_watchDirty = 1;
+        if (g_autoRun && g_auto && g_elevated && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) {
+            if (g_intervalMin == 0) StartWatch();
+            else if ((g_best4 >= 0 && strcmp(g_rows[g_best4].ip, g_curV4)) ||
+                     (g_best6 >= 0 && strcmp(g_rows[g_best6].ip, g_curV6))) DoApplyFastest(0);
+        }
+        g_autoRun = 0;
+    }
+    if (g_testQueued && !g_testing && !DnsBackgroundBusy()) {
+        int automatic = g_testQueuedAuto;
+        g_testQueued = 0;
+        if (!automatic || (g_auto && g_elevated && !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)))
+            StartTest(automatic);
+    }
+    if (finished) InvalidateRect(g_hwnd, NULL, FALSE);
+}
+
+#include "hub_controls.c"
+
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg==WM_TIMER && wp==SC_TIMER) {
+        PollPilotWork(); ScServerPoll(&g_controlServer,ControlRead,ControlRun); return 0;
+    }
+    if (HandleHubDnsReveal(hwnd, msg, wp, lp)) return 0;
     if (msg == SuiteTaskbarCreatedMessage()) {
         g_trayVisible = 0;
         DnsTraySync();
         return 0;
     }
     switch (msg) {
+    case WM_CREATE:
+        ScServerOpen(&g_controlServer,SC_DNS);
+        SetTimer(hwnd,SC_TIMER,50,NULL);
+        EnableHubDnsReveal(hwnd);
+        return 0;
     case WM_PAINT:
         PaintAll(hwnd);
         return 0;
@@ -444,46 +516,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         int b = HitBtn(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
         if (b == BTN_TEST) {
             StartTest(0);
-            wcsncpy(g_status, L"Testing - real DNS queries to every listed resolver...", 511);
-            InvalidateRect(hwnd, NULL, FALSE);
         } else if (b == BTN_APPLY) {
             DoApplyFastest(1);
         } else if (b == BTN_SPEED) {
             StartSpeedTest();
         } else if (b == BTN_AUTO) {
-            g_auto = !g_auto;
-            SaveConfig();
-            if (g_auto && !g_elevated) {
-                wcsncpy(g_status, L"Auto-Pilot needs administrator rights - click Restart as Admin.", 511);
-            } else if (g_auto && g_intervalMin == 0) {
-                if (g_lastTestAt == 0 && !g_testing) StartTest(1);
-                else RebuildWatch();
-                WCpy(g_status, 512,
-                     L"Auto-Pilot enabled (live watch) - it switches the instant a rival is clearly "
-                     L"and consistently faster. Switching mid-game is safe - existing "
-                     L"connections are never touched.");
-            } else {
-                _snwprintf(g_status, 511, L"Auto-Pilot %s - re-tests every %d min and only switches when clearly faster.",
-                           g_auto ? L"enabled" : L"disabled", g_intervalMin);
-            }
-            g_status[511] = L'\0';
-            InvalidateRect(hwnd, NULL, FALSE);
+            SetPilotAuto(!g_auto);
         } else if (b == BTN_INTERVAL) {
-            int steps[6] = { 0, 15, 30, 60, 120, 300 };
-            int cur = 2;
-            for (int i = 0; i < 6; i++) if (steps[i] == g_intervalMin) cur = i;
-            g_intervalMin = steps[(cur + 1) % 6];
-            SaveConfig();
-            if (g_intervalMin == 0) {
-                WCpy(g_status, 512,
-                     L"Auto mode: live watch - switches only when a rival is 20%/20 ms faster, "
-                     L"3 rounds in a row, 60 s settle gap, auto-revert if it dies.");
-                RebuildWatch();
-            } else {
-                _snwprintf(g_status, 511, L"Auto-Pilot interval set to %d minutes.", g_intervalMin);
-            }
-            g_status[511] = L'\0';
-            InvalidateRect(hwnd, NULL, FALSE);
+            CyclePilotInterval();
         } else if (b == BTN_ADMIN) {
             if (!g_elevated) {
                 RelaunchElevated(L"-TakeOver");
@@ -500,25 +540,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
     }
-    case WM_APP_DONE:
-        UpdateStatusAfterTest();
-        if (g_autoRun && g_intervalMin == 0) {
-            RebuildWatch();
-        } else if (g_autoRun) {
-            int better = 0;
-            if (g_best4 >= 0) {
-                Row *b = &g_rows[g_best4];
-                if (g_curV4[0] && strcmp(b->ip, g_curV4) != 0) {
-                    better = 1;   /* unknown current latency: only switch if the current is a stale pick */
-                } else if (!g_curV4[0]) {
-                    better = 1;
-                }
-            }
-            if (better) DoApplyFastest(0);
-        }
-        InvalidateRect(hwnd, NULL, FALSE);
-        return 0;
     case WM_TIMER:
+        PollPilotWork();
         if (wp == 2) {
             InvalidateRect(hwnd, &g_rcEmblem, FALSE);
             return 0;
@@ -529,18 +552,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (ApplyHubExit()) return 0;
             return 0;
         }
-        if (wp == 1 && g_auto && g_elevated && !g_testing) {
+        if (wp == 1 && g_auto && g_elevated && !g_testing &&
+            !InterlockedCompareExchange(&g_dnsApplyPaused, 0, 0)) {
             ULONGLONG now = GetTickCount64();
-            if (g_intervalMin == 0) {
-                /* live watch on a worker thread: cheap probes every tick and a
-                   full re-rank twice an hour - probe timeouts can never stall
-                   the UI or the switch path */
-                if (InterlockedCompareExchange(&g_watchBusy, 0, 0) == 0) {
-                    InterlockedExchange(&g_watchBusy, 1);
-                    HANDLE hW = CreateThread(NULL, 0, WatchThread, NULL, 0, NULL);
-                    if (hW) CloseHandle(hW);
-                }
+            if (!g_testComplete) {
+                if (g_lastTestAt == 0 || now - g_lastTestAt >= 30000ULL) StartTest(1);
+            } else if (g_intervalMin == 0) {
                 if (g_lastTestAt == 0 || now - g_lastTestAt >= AUTO_FULLTEST_MS) StartTest(1);
+                else StartWatch();
             } else {
                 if (g_lastTestAt == 0 || now - g_lastTestAt >= (ULONGLONG)g_intervalMin * 60000ULL)
                     StartTest(1);
@@ -557,9 +576,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             StartTest(0);
             return 0;
         case IDM_TRAY_AUTO:
-            g_auto = !g_auto;
-            SaveConfig();
-            InvalidateRect(hwnd, NULL, FALSE);
+            SetPilotAuto(!g_auto);
             return 0;
         case IDM_TRAY_QUIT:
             g_quitting = 1;
@@ -593,6 +610,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        KillTimer(hwnd,SC_TIMER);
+        ScServerClose(&g_controlServer);
+        g_quitting = 1;
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
         KillTimer(hwnd, 3);
@@ -601,13 +621,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_trayVisible = 0;
         g_statsRun = 0;
         InterlockedExchange(&g_exitStop, 1);
-        /* Never free g_watchCs while a watch tick can still hold it - that
-           race crashed on exit whenever Auto-Pilot was mid-tick. Park the
-           thread first (bounded wait); if it is somehow still winding down we
-           leave the section for the process teardown to reclaim. */
-        for (int t = 0; t < 150 && InterlockedCompareExchange(&g_watchBusy, 0, 0); t++) Sleep(10);
-        if (!InterlockedCompareExchange(&g_watchBusy, 0, 0))
-            DeleteCriticalSection(&g_watchCs);
+        InterlockedExchange(&g_test.stop, 1);
+        CancelAutomaticWork();
+        /* Workers own static run snapshots until process teardown, and never
+           enter this UI snapshot lock. Quit does not wait on network/tools or
+           claim that an already-dispatched DNS command was rolled back. */
+        DeleteCriticalSection(&g_watchCs);
         PostQuitMessage(0);
         return 0;
     }
@@ -617,6 +636,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+/* Report a startup failure locally instead of leaving a windowless process.
+   Callers capture the original Windows code before cleanup can replace it. */
+static int ReportDnsStartupFailure(const wchar_t *stage, DWORD error) {
+    wchar_t details[384];
+    _snwprintf(details, 383,
+               L"DNS Pilot could not %ls.\n\nWindows error %lu.\n\n"
+               L"The app has stopped rather than continuing without a usable window.",
+               stage, (unsigned long)error);
+    details[383] = L'\0';
+    MessageBoxW(NULL, details, L"DNS Pilot - startup failed", MB_OK | MB_ICONERROR);
+    return 1;
 }
 
 static void RequestHubOneShot(const wchar_t *name) {
@@ -646,6 +678,7 @@ static void RequestHubExit(void) { RequestHubOneShot(L"hub-exit.flag"); }
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) {
     (void)hPrev;
     (void)nShow;
+    if (cmdLine && !wcsncmp(cmdLine,L"--hub-control",13)) return DnsControlHelper();
     WSADATA wsa;
     g_exitMsg = RegisterWindowMessageW(L"KBLSuiteDnsPilot_Exit");
 
@@ -675,10 +708,15 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                                   wcsstr(cmdLine, L"-TakeOver") != NULL));
     if (!skipSingle) {
         HANDLE hMu = CreateMutexW(NULL, TRUE, SINGLE_MUTEX_NAME);
+        if (!hMu) return ReportDnsStartupFailure(L"verify its single running instance", GetLastError());
         if (GetLastError() == ERROR_ALREADY_EXISTS) {
             HWND other = FindWindowW(L"KBLSuiteDnsPilotWindow", NULL);
             if (other) {
-                ShowWindow(other, SW_RESTORE);
+                DWORD pid = 0;
+                GetWindowThreadProcessId(other, &pid);
+                if (pid) AllowSetForegroundWindow(pid);
+                SuitePostWindowReveal(other);
+                ShowWindowAsync(other, IsIconic(other) ? SW_RESTORE : SW_SHOW);
                 SetForegroundWindow(other);
             }
             if (hMu) CloseHandle(hMu);
@@ -692,7 +730,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     g_elevated = IsElevated();
     LoadConfig();
-    EnsureAutostart();
+    /* A protected on-demand launch is not a new startup approval. Never
+       recreate the legacy task (or point it at another writable image) here. */
+    if (!cmdLine || !wcsstr(cmdLine, L"-ProtectedLaunch")) EnsureAutostart();
     BuildRows();
     FindActiveAdapter();
 
@@ -731,12 +771,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                 else
                     a[i][0] = '\0';
             }
-            ApplyDns(idx, a[1], a[2], a[3], a[4]);
+            return ApplyDns(idx, a[1], a[2], a[3], a[4]) ? 0 : 1;
         }
-        return 0;
     }
 
-    g_dpi = GetDeviceCaps(GetDC(NULL), LOGPIXELSX);
     {
         HDC sdc = GetDC(NULL);
         g_dpi = GetDeviceCaps(sdc, LOGPIXELSX);
@@ -745,6 +783,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_fontUI = CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
     g_fontTitle = CreateFontW(-S(19), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
     g_fontBtn = CreateFontW(-S(12), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, 0, 0, 0, 0, 0, L"Segoe UI");
+
+    /* Window creation/show APIs can reenter WndProc. Paint takes g_statsCs
+       and shutdown uses g_watchCs, so both must exist BEFORE the first HWND. */
+    InitializeCriticalSection(&g_watchCs);
+    InitializeCriticalSection(&g_statsCs);
 
     WNDCLASSEXW wc;
     ZeroMemory(&wc, sizeof(wc));
@@ -756,7 +799,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     g_hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1));
     wc.hIcon = g_hIcon;
     wc.lpszClassName = L"KBLSuiteDnsPilotWindow";
-    RegisterClassExW(&wc);
+    if (!RegisterClassExW(&wc)) {
+        DWORD error = GetLastError();
+        WSACleanup();
+        return ReportDnsStartupFailure(L"register its window class", error);
+    }
 
     RECT wrc = { 0, 0, S(980), S(780) };
     AdjustWindowRectEx(&wrc, WS_OVERLAPPEDWINDOW, FALSE, 0);
@@ -765,6 +812,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
                              CW_USEDEFAULT, CW_USEDEFAULT,
                              wrc.right - wrc.left, wrc.bottom - wrc.top,
                              NULL, NULL, hInst, NULL);
+    if (!g_hwnd) {
+        DWORD error = GetLastError();
+        WSACleanup();
+        return ReportDnsStartupFailure(L"create its main window", error);
+    }
 
     /* dark title bar matching the background + smooth corners (dwmapi is
        loaded dynamically so the PE imports stay clean) */
@@ -786,20 +838,18 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     BOOL silent = (cmdLine && (wcsstr(cmdLine, L"-Silent") != NULL ||
                                wcsstr(cmdLine, L"--silent") != NULL));
     if (!silent) { ShowWindow(g_hwnd, SW_SHOW); SetForegroundWindow(g_hwnd); }
-    InitializeCriticalSection(&g_watchCs);
     SetTimer(g_hwnd, 1, 10000, NULL);
     SetTimer(g_hwnd, 2, 50, NULL);     /* emblem spin repaint */
     SetTimer(g_hwnd, 3, 2000, NULL);   /* lightweight unified-tray fallback */
 
     /* live stats strip: 1 Hz, one worker thread, ping + passive counters */
-    InitializeCriticalSection(&g_statsCs);
     HANDLE hS = CreateThread(NULL, 0, StatsThread, NULL, 0, NULL);
     if (hS) CloseHandle(hS);
 
     /* every start kicks off a real test right away - including a quiet
        tray start, so an autostarted pilot benchmarks from the moment it
        appears instead of idling until someone opens the window */
-    StartTest(0);
+    StartTest(g_auto);
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0)) {

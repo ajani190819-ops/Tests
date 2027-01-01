@@ -297,6 +297,40 @@ class OrcaExportEvidenceTests(unittest.TestCase):
 
 
 class OwnerHandoffContractTests(unittest.TestCase):
+    def test_hub_consolidation_plan_covers_real_catalogue_and_preserves_approval_boundaries(self):
+        import re
+        path = ROOT / "docs/HUB-CONSOLIDATION-PLAN.md"
+        text = path.read_text()
+        normalized = " ".join(text.split()).lower()
+        catalogue = json.loads((ROOT / "suite-apps.json").read_text())
+        expected = {app["id"] for app in catalogue["apps"]} | {"hub", "appreview"}
+        rows = re.findall(r"(?m)^\| `([^`]+)` -", text)
+        self.assertEqual(set(rows), expected)
+        self.assertEqual(len(rows), len(expected))
+        self.assertEqual(set(re.findall(r"(?m)^\| (HC-\d{2}) -", text)),
+                         {f"HC-{i:02}" for i in range(6)})
+        for phrase in ("owner-authorized hub v3 implementation", "four app-owned adapters",
+                       "independent existing app engines", "read-only dns pilot details page",
+                       "dns reads those at startup", "not existing apis", "one logical state owner",
+                       "public json/tsv remains inert", "separate consent", "native verification kit",
+                       "before the plan is reviewed", "not a working live bridge",
+                       "arena link windows", "historical design reference",
+                       "existing saved-state ownership", "no data is moved"):
+            with self.subTest(boundary=phrase):
+                self.assertIn(phrase, normalized)
+        for link in re.findall(r"\]\(([^)]+)\)", text):
+            with self.subTest(link=link):
+                self.assertNotIn("://", link, "use local verified source/doc anchors")
+                target = (path.parent / link.split("#", 1)[0]).resolve()
+                self.assertTrue(target.is_relative_to(ROOT))
+                self.assertTrue(target.is_file())
+        feed = json.loads((ROOT / "project-hub/data/project-feed.json").read_text())
+        tasks = {task["id"]: task for task in feed["tasks"]}
+        self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["state"], "done")
+        self.assertEqual(tasks["FUTURE.hub-consolidation.plan"]["percent"], 100)
+        self.assertIn(tasks["FUTURE.hub-consolidation"]["state"], ("active", "verification"))
+        self.assertNotEqual(tasks["FUTURE.hub-consolidation"]["percent"], 100)
+
     def test_lighting_owner_removed_log_prerequisite_without_removing_safeguards(self):
         agents = " ".join((ROOT / "AGENTS.md").read_text().split())
         self.assertIn("Fresh owner logs are optional, not an edit gate", agents)
@@ -336,15 +370,23 @@ class OwnerHandoffContractTests(unittest.TestCase):
         checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
         rows = dict(re.findall(r"(?m)^\| [^|]+ \| ([A-Z]+-[0-9]{2}) \| ([^|]+) \|$", checklist))
         self.assertEqual(len(rows), 20)
-        for ident in ("APP-01", "OPS-01", "KBL-01", "BT-01", "APP-02", "APP-03", "APP-04",
+        for ident in ("APP-01", "KBL-01", "BT-01", "APP-02", "APP-03", "APP-04",
                       "WX-01", "WX-02", "WX-03", "APP-05"):
             self.assertIn("Owner-reported good", rows[ident])
-        self.assertIn("no new Guard outcome", rows["APP-01"])
+        self.assertIn("CURRENT: prior Pilot Open report retained", rows["APP-01"])
+        self.assertIn("Lighting retained", rows["APP-01"])
+        self.assertIn("Pilot UAC owner-reported good", rows["OPS-01"])
+        self.assertIn("DEFERRED / NONBLOCKING", rows["OPS-01"])
+        self.assertIn("staged worker foundation not integrated", rows["OPS-01"])
+        self.assertIn("no new installed proof", rows["OPS-01"])
+        self.assertIn("Balance/Steady/backups/Tray DEFERRED", rows["KBL-01"])
+        self.assertIn("no new Guard Open/security outcome", rows["APP-01"])
         self.assertIn("no separately executed physical-hold test", rows["KBL-01"])
         for ident in ("ORCA-04", "ORCA-05"):
             self.assertIn("PARKED", rows[ident])
         self.assertIn("DEFERRED", rows["PLAN-02"])
-        self.assertIn("CURRENT", rows["PLAN-01"])
+        self.assertIn("Automatic preview selected", rows["PLAN-01"])
+        self.assertIn("handoff BLOCKED", rows["PLAN-01"])
         self.assertIn("settings/setup", rows["PLAN-01"])
         self.assertIn("printer/filament read-only", rows["PLAN-01"])
         self.assertIn("no autosave", rows["PLAN-01"])
@@ -395,9 +437,56 @@ class OwnerHandoffContractTests(unittest.TestCase):
         runbook = " ".join((ROOT / paths[1]).read_text().split())
         self.assertIn("earlier unresolved status is superseded", runbook)
         self.assertIn("not proof of the owner's exact intermittent cause", runbook)
-        self.assertIn("No new Guard outcome", runbook)
+        self.assertIn("No new Guard Open/security outcome", runbook)
         self.assertIn("no new owner test/log request", runbook)
         self.assertIn("maximized placement is unchanged", runbook)
+
+    def test_latest_tray_report_reopens_app05_without_closing_the_remaining_plan(self):
+        import re
+        state = (ROOT / ".agent/STATE.md").read_text()
+        checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
+        runbook = (ROOT / ".agent/runbooks/test-hub-startup-tray.md").read_text()
+        report = (ROOT / "docs/REMAINING-WORK-REPORT.md").read_text()
+        rows = dict(re.findall(r"(?m)^\| [^|]+ \| ([A-Z]+-[0-9]{2}) \| ([^|]+) \|$", checklist))
+        self.assertIn("APP-05 CURRENT", state)
+        self.assertIn("CURRENT: tray reunification reopened", rows["APP-05"])
+        self.assertIn("Historical MONITOR", rows["APP-05"])
+        self.assertIn("native acceptance OPEN", rows["APP-05"])
+        self.assertIn("18 failures", runbook)
+        self.assertIn("not the exact owner-PC trigger", runbook)
+        self.assertIn("on every reconciliation", runbook)
+        self.assertIn("not the separate Lighting", checklist)
+        self.assertIn("Pilot UAC owner-reported good", state)
+        current = " ".join(report.split("## Released request", 1)[0].split())
+        self.assertIn("Mostly handled by the owner", current)
+        self.assertIn("DEFERRED / NONBLOCKING", current)
+        self.assertIn("FUTURE.hub-consolidation", current)
+        self.assertIn("FUTURE.neural", current)
+        for boundary in ("separate consent", "Balance/Steady", "independent legacy", "without exporting",
+                         "PAUSED", "PARKED", "DEFERRED", "reconciliation OPEN"):
+            self.assertIn(boundary, report)
+
+    def test_pilot_uac_acceptance_does_not_close_guard_prism_capture_failure(self):
+        state = (ROOT / ".agent/STATE.md").read_text()
+        checklist = (ROOT / ".agent/runbooks/owner-verification-checklist.md").read_text()
+        snipping = " ".join((ROOT / ".agent/runbooks/test-windows-snipping.md").read_text().split())
+        report = " ".join((ROOT / "docs/REMAINING-WORK-REPORT.md").read_text().split())
+        self.assertIn("Pilot UAC owner-reported good", state)
+        self.assertNotIn("Pilot/UAC next", state)
+        self.assertNotIn("Guard/Prism PrintScreen next", state)
+        self.assertIn("owner-handled/nonblocking, not new physical proof", state)
+        current = snipping.split("## Latest owner acceptance", 1)[0]
+        self.assertIn("DEFERRED / NONBLOCKING", current)
+        self.assertIn("not newly proved by a physical key test", current)
+        self.assertIn("no suite-wide UAC claim", checklist)
+        self.assertIn("Bluetooth Guard and Prism Lighting still failing", snipping.replace("**", ""))
+        self.assertIn("failing stage/modes remain unconfirmed", snipping)
+        self.assertIn("not a proven capture cause", snipping)
+        self.assertIn("PrintScreen itself", snipping.replace("**", ""))
+        self.assertIn("normal screenshot/full-screen/recording", snipping)
+        self.assertIn("No new logs", snipping)
+        self.assertIn("no new capture fix is claimed", report.replace("**", ""))
+        self.assertIn("no separately executed physical-hold test", checklist)
 
     def test_orca_selected_scope_retains_approval_and_host_thread_boundaries(self):
         roadmap = " ".join((ROOT / "docs/ROADMAP.md").read_text().split())

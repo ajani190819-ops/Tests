@@ -7,6 +7,14 @@ callbacks ran. Native/current-slice preview without exporting remains OPEN.
 The confirmed Orca 2.5.2/custom modified-Ender-3 profile is not changed or
 spoofed. Orca research remains PARKED.
 
+Automatic preview is now the selected target, without the former worker/lighting
+prerequisites. The refreshed26-file host review found no supported final
+processed-slice handoff/native reload for this custom profile, so integration is
+**BLOCKED**, not completed by this viewer. `GCodeExportFinished` is before the
+post-processing chain; a folder watcher or last export is not current-slice
+identity. No plugin behavior, callback, capability, profile or permission changes.
+[Source-level handoff review](ROADMAP.md#current-slice-handoff-review).
+
 ## Use
 
 1. In the repository download, open

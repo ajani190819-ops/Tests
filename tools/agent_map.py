@@ -30,6 +30,8 @@ C_FILES = [
     "app-review/src/app_review.c",
     # Shared source outside an app src/ tree; every native header adapter includes it.
     "shared/win32/suite_emblem.c",
+    "shared/suite_control_model.h",
+    "shared/win32/suite_control.h",
 ]
 
 PY_GLOBS = ["tools/*.py", "tests/*.py"]
@@ -39,7 +41,7 @@ C_KEYWORDS = {
     "typedef", "struct", "enum", "union", "static", "extern", "case",
 }
 
-FUNC_RE = re.compile(r"^(?:static\s+)?(?:const\s+)?[\w\*]+\s+\**(\w+)\s*\(")
+FUNC_RE = re.compile(r"^(?:static\s+)?(?:inline\s+)?(?:const\s+)?[\w\*]+\s+\**(\w+)\s*\(")
 SECTION_RE = re.compile(r"/\*[\s=-]*(?:----+|====+|=+)\s*(.+?)\s*(?:----+|====+|=+)[\s=-]*\*/")
 GLOBAL_RE = re.compile(r"^static\s+[^;=]*?\b(g_\w+)\s*(?:\[|=|;|\s*,)")
 
@@ -127,7 +129,7 @@ def build():
     ]
     for path in c_file_list() + [p for pat in PY_GLOBS for p in sorted(
             str(q.relative_to(ROOT)) for q in ROOT.glob(pat))]:
-        entries, globals_ = (scan_c(path) if path.endswith(".c") else scan_py(path))
+        entries, globals_ = (scan_c(path) if path.endswith((".c", ".h")) else scan_py(path))
         parts.append(f"## {path}")
         parts.append("")
         for lineno, kind, name, purpose in entries:

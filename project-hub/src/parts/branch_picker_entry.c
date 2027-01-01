@@ -93,6 +93,7 @@ static INT_PTR CALLBACK TextPromptProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp
 static INT_PTR PromptTextInput(HWND hwnd, const wchar_t *label, const wchar_t *preset,
                                wchar_t *out, int outCap, BOOL withBrowse,
                                const wchar_t *okLabel) {
+    hwnd = HubDialogOwner(hwnd); /* native modal dialogs disable the whole shell */
     static BYTE buf[1400];
     ZeroMemory(buf, sizeof(buf));
     BYTE *p = buf;
@@ -170,6 +171,7 @@ static void SetActiveBranch(HWND hwnd, const wchar_t *branch) {
        re-enables automatic following in Settings. */
     SaveBranchCfg(branch);
     SaveFollowLatestTestBranch(FALSE);
+    HubProjectRefresh();
     {
         wchar_t msg[160];
         _snwprintf(msg, 159, L"Download branch set to '%s' - refreshing update checks.", branch);
@@ -219,6 +221,11 @@ static void ShowBranchMenu(HWND hwnd) {
 
 static void HandleActionCommand(HWND hwnd, int id) {
     wchar_t p[MAX_PATH];
+    if (id==ID_APP_CONTROLS) { HubControlsOpen(hwnd); return; }
+    if (id == ID_PROJECT_UPDATES || id == ID_PROJECT_PLAN || id == ID_PROJECT_REQUEST) {
+        HubProjectOpen(hwnd, id == ID_PROJECT_UPDATES ? 0 : id == ID_PROJECT_PLAN ? 1 : 2);
+        return;
+    }
     /* dynamic branch-menu entries carry an index into the fetched list */
     if (id >= ID_MENU_BRANCH_BASE && id < ID_MENU_BRANCH_CUSTOM) {
         int idx = id - ID_MENU_BRANCH_BASE;
@@ -236,6 +243,7 @@ static void HandleActionCommand(HWND hwnd, int id) {
     if (HandleOrcaPluginCommand(hwnd, id)) return;
     switch (id) {
     case ID_BTN_REFRESH_ALL:
+        HubProjectRefresh();
         RefreshProjectStatuses();
         EnqueueTask(TASK_CHECK_REMOTE);
         break;
@@ -482,6 +490,8 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         HubTrayInit();
         InitCardDefinitions();
         RefreshProjectStatuses();
+        HubProjectStart();
+        HubShellInit(hwnd);
         SetTimer(hwnd, 1, 2000, NULL);
         SetTimer(hwnd, 2, 50, NULL);    /* emblem spin repaint */
         /* Agent Notes is user-opened only; startup refreshes suite status but
@@ -498,6 +508,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                          suggested->bottom - suggested->top,
                          SWP_NOZORDER | SWP_NOACTIVATE);
         }
+        HubShellDpi(hwnd);
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
     }
@@ -505,8 +516,11 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_GETMINMAXINFO: {
         int dpi = GetWinDpi(hwnd);
         MINMAXINFO *mmi = (MINMAXINFO *)lp;
-        mmi->ptMinTrackSize.x = S(720, dpi);
-        mmi->ptMinTrackSize.y = S(460, dpi);
+        MONITORINFO monitor; ZeroMemory(&monitor,sizeof(monitor)); monitor.cbSize=sizeof(monitor);
+        RECT work={0,0,S(720,dpi),S(460,dpi)};
+        if (GetMonitorInfoW(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&monitor)) work=monitor.rcWork;
+        mmi->ptMinTrackSize.x = min(S(720, dpi),work.right-work.left);
+        mmi->ptMinTrackSize.y = min(S(460, dpi),work.bottom-work.top);
         return 0;
     }
 
@@ -522,10 +536,12 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_SIZE:
+        HubShellLayout(hwnd);
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
 
     case WM_MOUSEWHEEL: {
+        if (g_hsPage!=HS_HOME) return SendMessageW(g_hsViewport,msg,wp,lp);
         ComputeLayout(hwnd);
         int delta = GET_WHEEL_DELTA_WPARAM(wp);
         int dpi = GetWinDpi(hwnd);
@@ -537,11 +553,17 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_KEYDOWN: {
+        if (wp == VK_F7) { HubControlsOpen(hwnd); return 0; }
+        if (wp == VK_F6 || ((GetKeyState(VK_CONTROL) & 0x8000) && (wp == 'U' || wp == 'P'))) {
+            HubProjectOpen(hwnd, wp == 'U' ? 0 : wp == 'P' ? 1 : 2);
+            return 0;
+        }
+        if (g_hsPage!=HS_HOME) break;
         int dpi = GetWinDpi(hwnd);
         RECT cli;
         GetClientRect(hwnd, &cli);
         ComputeLayout(hwnd);
-        int page = cli.bottom - HubHeaderHeight(cli.right, dpi) - S(42, dpi);
+        int page = cli.bottom - HubContentTop(cli.right, dpi) - S(42, dpi);
         if (wp == VK_NEXT) g_scrollY += page;
         else if (wp == VK_PRIOR) g_scrollY -= page;
         else if (wp == VK_END) g_scrollY = g_maxScrollY;
@@ -603,7 +625,12 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (HubTrayMeasureMenuItem((MEASUREITEMSTRUCT *)lp)) return TRUE;
         break;
 
+    case WM_NOTIFY:
+        if (HubShellNotify(lp)) return 0;
+        break;
+
     case WM_DRAWITEM:
+        if (HubShellDrawTab((const DRAWITEMSTRUCT *)lp)) return TRUE;
         if (HubTrayDrawMenuItem((const DRAWITEMSTRUCT *)lp)) return TRUE;
         break;
 
@@ -625,6 +652,12 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_HUB_REFRESH:
         RefreshProjectStatuses();
+        HubShellLayout(hwnd);
+        return 0;
+
+    case WM_HUB_PROJECT:
+        HubProjectWindowRefresh();
+        InvalidateRect(hwnd, NULL, FALSE);
         return 0;
 
     case WM_HUB_STATUS:
@@ -651,6 +684,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_TIMER:
+        HubControlsPoll();
         if (wp == HUB_OPEN_TIMER) { HubPollOpen(); return 0; }
         if (wp == 2) {
             /* Emblem spin only - keep this light so the animated mark
@@ -664,6 +698,8 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         /* Verify the shell still owns our icon, even when its restart
            broadcast was missed. Failed registration releases suite ownership
            for fallback icons; later polls recover without restarting apps. */
+        HubProjectPoll();
+        InvalidateRect(hwnd, &g_rcProjectStrip, FALSE);
         HubTrayEnsureLive();
         /* The agent app writes only an opaque active-wait token locally. The
            Hub owns the one notification-area icon and relays the generic
@@ -675,6 +711,7 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetForegroundWindow(hwnd);
         }
         RefreshProjectStatuses();
+        HubShellLayout(hwnd);
         {
             /* Every 5th tick = 10s - one third of the emblem's 30s
              * rotation: quietly re-check GitHub for Hub & app updates so
@@ -693,7 +730,11 @@ static LRESULT CALLBACK HubWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        InterlockedExchange(&g_hpClosing, 1);
+        if (g_hpStop) SetEvent(g_hpStop);
         HubCancelOpen();
+        HubControlsShutdown();
+        HubShellShutdown();
         HubTrayRemove();
         ReleaseWayfinderEmblem();
         PostQuitMessage(0);
@@ -767,6 +808,8 @@ static BOOL ApplyStagedHubUpdate(PWSTR cmdLine) {
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) {
     (void)hPrev; (void)nShow;
+    int protectedSetupResult = 1;
+    if (PpHandleCommandLine(&protectedSetupResult)) return protectedSetupResult;
     if (cmdLine && wcsstr(cmdLine, L"--apply-self-update=") != NULL)
         return ApplyStagedHubUpdate(cmdLine) ? 0 : 1;
     g_hInst = hInst;
@@ -820,8 +863,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     HANDLE hWorker = CreateThread(NULL, 0, HubWorkerThread, NULL, 0, NULL);
 
     int dpi = GetWinDpi(NULL);
-    g_hwnd = CreateWindowExW(0, wc.lpszClassName, APP_TITLE,
-                             WS_OVERLAPPEDWINDOW,
+    g_hwnd = CreateWindowExW(WS_EX_CONTROLPARENT, wc.lpszClassName, APP_TITLE,
+                             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                              CW_USEDEFAULT, CW_USEDEFAULT, S(860, dpi), S(700, dpi),
                              NULL, NULL, hInst, NULL);
 
@@ -830,6 +873,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+        if (HubShellKey(&msg)) continue;
+        if (HubProjectKey(&msg)) continue;
+        if ((msg.hwnd==g_hwnd || IsChild(g_hwnd,msg.hwnd)) &&
+            IsDialogMessageW(g_hwnd,&msg)) { HsFocusVisible(); continue; }
         if (g_hvWindow && (msg.hwnd == g_hvWindow || IsChild(g_hvWindow, msg.hwnd)) &&
             IsDialogMessageW(g_hvWindow, &msg)) continue;
         TranslateMessage(&msg);
@@ -842,7 +889,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
     CloseHandle(g_qSem);
     if (g_showEvent) CloseHandle(g_showEvent);
     if (g_hMutex) CloseHandle(g_hMutex);
-    DeleteCriticalSection(&g_cs);
+    if (HubProjectStop()) DeleteCriticalSection(&g_cs);
     CoUninitialize();
     return 0;
 }

@@ -27,25 +27,30 @@ Long narrative belongs in Drive, with short offline build/safety facts in Git.
 
 ## Agent Notes wait and receipt protocol
 
-- `.agent/INBOX.md` is the durable delivery checkpoint. Immediately **before**
-  reading it, run `checkpoint="$(python3 tools/agent_notes_state.py checkpoint)"`;
-  immediately **after** that real checkpoint, run `python3 tools/agent_notes_state.py mark-read "$checkpoint"`.
-  The helper
-  acknowledges only receipts that existed before the read, so a note arriving
-  mid-checkpoint cannot be falsely called read. Never infer read from time,
-  HTTP success, or a process being alive.
-- Immediately before an Arena reply or question tool that leaves the agent
-  waiting for owner input, run `python3 tools/agent_notes_state.py waiting`.
-  It publishes only a generic wait state; do not put private Arena question
-  text in the public receiver status.
-- When input arrives or no owner response is needed, run
+- Hosted checkpoint/import/read/ack is required on input, between batches and
+  before final push. Local `ack0`/missing state/empty inbox is not remote evidence.
+  Failed access means unverified, not empty or Read.
+- Before reading `.agent/INBOX.md`, run
+  `checkpoint="$(python3 tools/agent_notes_state.py checkpoint)"`;
+  actually read it, then immediately `python3 tools/agent_notes_state.py mark-read "$checkpoint"`.
+  Only earlier receipts qualify. Fetch/import, time, HTTP success or a live
+  process never means Read; later arrivals remain unread.
+- Before a reply/question that waits for the owner, run
+  `python3 tools/agent_notes_state.py waiting`. Publish only generic wait/id,
+  never private question text. On input or when no response is needed, run
   `python3 tools/agent_notes_state.py clear-wait`.
-- This protocol proves local inbox persistence and a later checkpoint read.
-  It cannot promise a displayed notification or live delivery through a
-  sleeping device, disconnected client, network, server, or Arena outage.
+- Proof is persistence plus a later real read, not notifications/instant delivery
+  through sleeping devices, disconnected clients or network/server/Arena outages.
   Hosted import/ack/wait: `.agent/runbooks/test-agent-notes-hosted.md`.
   Drive fallback: `agent-notes/README.md`; check between batches and at finish.
   Docs Saved is not Read; acknowledge only entries actually read.
+
+## Public Hub checkpoints
+
+Owner approved sanitized public project metadata, not live Arena telemetry.
+Maintain a new request ID/title at each owner message and publish coarse stages
+only at genuine milestones (including waiting/blocked). Use the feed helper and
+metadata-only exception in `rules/release.md`; never expose private reasoning.
 
 ## Owner preferences
 

@@ -1,0 +1,620 @@
+{
+  "schema": 1,
+  "branch": "arena/5a040876-tests",
+  "revision": 20,
+  "published": "2026-11-16T22:32:43Z",
+  "request": {
+    "id": "hub-v3-controls-20261116",
+    "title": "Build Hub v3 shared app controls",
+    "stage": "complete",
+    "state": "complete",
+    "percent": 100,
+    "updated": "2026-11-16T22:32:43Z",
+    "last": "Hub 3.0.0 and four companion adapters are published. Exact public payloads, reproducible builds, regression/mutation gates, Windows/Linux CI and Guide/Master synchronization are verified.",
+    "next": "Use the normal selected-branch update for Hub and the four companions. Installed acceptance and advanced/private/privileged/host integrations remain separate; retain native fallbacks, consent and the deferred queue."
+  },
+  "steps": [
+    {
+      "label": "Confirm inventory and independent owners",
+      "state": "done"
+    },
+    {
+      "label": "Build shared controls and app adapters",
+      "state": "done"
+    },
+    {
+      "label": "Run regression, mutation and build gates",
+      "state": "done"
+    },
+    {
+      "label": "Verify release and native test boundaries",
+      "state": "done"
+    },
+    {
+      "label": "Publish release and synchronize the retained plan",
+      "state": "done"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "APP-01",
+      "category": "Hub & Windows",
+      "state": "verification",
+      "stage": "Software delivered; acceptance open",
+      "percent": -1,
+      "order": 0,
+      "title": "App opening and DNS Pilot runtime",
+      "last": "Pilot 2.8.82 repairs unfinished testing, Auto selection and interval paths. Pilot UAC and Lighting opening are owner-reported good; other launch routes remain unclaimed.",
+      "next": "Retain normal-use verification without reopening accepted UAC or requiring fresh logs."
+    },
+    {
+      "id": "APP-01.hub-visibility",
+      "category": "Hub & Windows",
+      "state": "verification",
+      "stage": "Software delivered; installed acceptance open",
+      "percent": 100,
+      "order": 100,
+      "title": "Hub updates, request progress and project plan",
+      "last": "Hub 2.8.83 is public. All three views, software gates, release CI and Guide/Master synchronization are complete.",
+      "next": "Installed visual, accessibility, online-refresh and upgrade acceptance remains separate. Follow the revised preview/microphone/future-work plan; deferred worker or lighting tasks are not prerequisites."
+    },
+    {
+      "id": "APP-01.plan-order",
+      "category": "Hub & Windows",
+      "state": "verification",
+      "stage": "Software released; installed acceptance open",
+      "percent": 100,
+      "order": 150,
+      "title": "Priority ordering, drag-and-drop and layout cleanup",
+      "last": "Hub 2.8.84 implements global insertion ordering across categories, explicit pins, matching arrows and drag controls, and cleaner project views. Local software and failure-path gates pass.",
+      "next": "Use the normal Hub update on this branch. Installed appearance, keyboard, DPI, accessibility, refresh and upgrade acceptance stays open without blocking the revised active queue."
+    },
+    {
+      "id": "APP-02",
+      "category": "Hub & Windows",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 200,
+      "title": "Hub everyday use",
+      "last": "The owner reports current general use good; existing safeguards remain.",
+      "next": "Monitor normal use; no new soak or detailed certification is claimed."
+    },
+    {
+      "id": "APP-03",
+      "category": "Hub & Windows",
+      "state": "verification",
+      "stage": "Native visual acceptance open",
+      "percent": -1,
+      "order": 300,
+      "title": "Suite layout and Tri-Spoke rendering",
+      "last": "Layout/icons were owner-reported good. The shared rotating emblem sharpness repair has software coverage.",
+      "next": "Retain native Windows appearance acceptance; icon redesign remains paused."
+    },
+    {
+      "id": "APP-04",
+      "category": "Hub & Windows",
+      "state": "owner-good",
+      "stage": "Owner-reported good; tooling separate",
+      "percent": -1,
+      "order": 400,
+      "title": "App review and capture reference",
+      "last": "AppReview is an on-demand utility for explicitly selected running-window captures and read-only checks. The separate native verification kit remains manual/unrun; prior current-use approval is retained.",
+      "next": "Keep selected-window utility reports, native-kit execution and physical PrintScreen acceptance distinct. No automatic capture, blocked-app launch or repeat matrix is requested."
+    },
+    {
+      "id": "APP-05",
+      "category": "Hub & Windows",
+      "state": "verification",
+      "stage": "Source repair; installed acceptance open",
+      "percent": -1,
+      "order": 500,
+      "title": "Unified Hub tray",
+      "last": "Hub 2.8.81 repaired retry/reconciliation gaps for six companions. The intermittent installed symptom is not declared resolved.",
+      "next": "Verify normal Explorer/sign-in/soak behavior separately from the Lighting Tray task."
+    },
+    {
+      "id": "OPS-01",
+      "category": "Protected workers",
+      "state": "deferred",
+      "stage": "Owner mostly handled; integration deferred",
+      "percent": -1,
+      "order": 600,
+      "title": "Guard and Prism protected workers",
+      "last": "The owner says the former worker/capture priority is mostly dealt with and not needed as an active blocker. The staged worker foundations remain source-only, not a completed production integration.",
+      "next": "Retain the approved split and safety history, but do not resume worker implementation unless requested. Never elevate the writable Prism dependency chain or retry security-blocked Guard."
+    },
+    {
+      "id": "OPS-01.capture",
+      "category": "Protected workers",
+      "state": "deferred",
+      "stage": "Owner mostly handled; further tests deferred",
+      "percent": -1,
+      "order": 700,
+      "title": "Physical PrintScreen and ordinary Snipping",
+      "last": "The owner says the earlier capture follow-up is largely handled. No new physical-key test or technical cause is claimed by this planning update.",
+      "next": "No repeat capture matrix or worker prerequisite is scheduled. Reopen only if requested; retain the no-remap, no-hook, no-security-bypass boundary."
+    },
+    {
+      "id": "BT-01",
+      "category": "Bluetooth",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 800,
+      "title": "Bluetooth Guard everyday use",
+      "last": "Current use is owner-reported good. Known pause/button wording is recorded, not falsely marked fixed.",
+      "next": "Preserve approval, address-only actions, profiles and independent retries; no new wording priority is inferred."
+    },
+    {
+      "id": "KBL-01",
+      "category": "Lighting",
+      "state": "verification",
+      "stage": "General use good; follow-up reprioritized",
+      "percent": -1,
+      "order": 900,
+      "title": "Prism Lighting",
+      "last": "General use, Open and M4 approvals are retained. The owner has largely handled output/face-follow concerns and deferred Balance/Steady/backups and independent Tray follow-up.",
+      "next": "Only the genuine-direction capability decision remains on the active list; no sensor activation or repeated logs. Other lighting follow-up remains retained but deferred."
+    },
+    {
+      "id": "KBL-01.direction",
+      "category": "Lighting",
+      "state": "blocked",
+      "stage": "Supported capability and separate consent required",
+      "percent": -1,
+      "order": 75,
+      "title": "Genuine microphone direction",
+      "last": "Array metadata is known, but genuine synchronized-channel/driver bearing support is unproved. No directional input is activated.",
+      "next": "Establish genuine synchronized-channel or driver-bearing support without activating input. If unsupported, record that limit rather than guessing; any use still needs separate explicit consent."
+    },
+    {
+      "id": "KBL-01.leds",
+      "category": "Lighting",
+      "state": "deferred",
+      "stage": "Owner mostly handled; tuning deferred",
+      "percent": -1,
+      "order": 1100,
+      "title": "Real LEDs, Bar and face-follow feel",
+      "last": "The owner says the LED/Bar/face-follow item is largely dealt with and does not need to remain a blocker. No new calibration or physical measurement is claimed.",
+      "next": "Keep current effects, input consent and earlier repairs unchanged. Do not resume output tuning or collect new evidence unless requested."
+    },
+    {
+      "id": "KBL-01.backups",
+      "category": "Lighting",
+      "state": "deferred",
+      "stage": "Owner-deprioritized; not an active blocker",
+      "percent": -1,
+      "order": 1200,
+      "title": "Balance, Steady and manual backups",
+      "last": "The owner is not currently concerned about Balance/Steady/manual-backup follow-up. Existing delivered software and prior approvals are retained; installed verification is not invented.",
+      "next": "Retain this item for later, without making it a prerequisite for preview, neural planning or Hub consolidation. No new backup, restore or settings change is requested."
+    },
+    {
+      "id": "KBL-01.tray",
+      "category": "Lighting",
+      "state": "deferred",
+      "stage": "Owner-deprioritized; not an active blocker",
+      "percent": -1,
+      "order": 1300,
+      "title": "Independent Lighting Tray",
+      "last": "The owner is not currently concerned about the independent Lighting Tray follow-up. Its software/history is retained; this is separate from APP-05 unified Hub tray acceptance.",
+      "next": "Keep current tray/startup preferences. Resume only if requested; do not treat independent Tray acceptance as an active prerequisite."
+    },
+    {
+      "id": "WX-01",
+      "category": "Weather",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 1400,
+      "title": "Weather planner",
+      "last": "The owner reports the planner good; provider/native-kit details are not newly certified.",
+      "next": "Preserve exact-point odds, attribution, caching and staging. No new measurement or repeat acceptance request."
+    },
+    {
+      "id": "WX-02",
+      "category": "Weather",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 1500,
+      "title": "Weather map and desktop",
+      "last": "The owner reports the live map/desktop good; provider/native-kit details are not newly certified.",
+      "next": "Preserve exact-point odds, attribution, caching and staging. No new measurement or repeat acceptance request."
+    },
+    {
+      "id": "WX-03",
+      "category": "Weather",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 1600,
+      "title": "Weather position experience",
+      "last": "The owner reports the actual-position experience good; provider/native-kit details are not newly certified.",
+      "next": "Preserve exact-point odds, attribution, caching and staging. No new measurement or repeat acceptance request."
+    },
+    {
+      "id": "HUD-01",
+      "category": "Spatial HUD",
+      "state": "owner-good",
+      "stage": "Current experience owner-reported good",
+      "percent": -1,
+      "order": 1700,
+      "title": "Spatial HUD current experience",
+      "last": "The current purple-panel experience is owner-reported good. Original Classic Affine, Captured Mesh and World-Space Texture are not claimed restored.",
+      "next": "Keep the historical scope boundary; do not reopen retired methods without a scope decision."
+    },
+    {
+      "id": "ORCA-01",
+      "category": "Orca",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 1800,
+      "title": "Orca plugin setup",
+      "last": "Prior approval remains. No new independently documented configuration/export result is inferred from source checks.",
+      "next": "Preserve the history and separate plugin identities; no automatic print, preset save or renewed matrix request."
+    },
+    {
+      "id": "ORCA-02",
+      "category": "Orca",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 1900,
+      "title": "Physical print history",
+      "last": "Prior approval remains. No new independently documented physical print result is inferred from source checks.",
+      "next": "Preserve the history and separate plugin identities; no automatic print, preset save or renewed matrix request."
+    },
+    {
+      "id": "ORCA-03",
+      "category": "Orca",
+      "state": "owner-good",
+      "stage": "Owner-reported good",
+      "percent": -1,
+      "order": 2000,
+      "title": "Orca host execution",
+      "last": "Prior approval remains. No new independently documented host callback/output result is inferred from source checks.",
+      "next": "Preserve the history and separate plugin identities; no automatic print, preset save or renewed matrix request."
+    },
+    {
+      "id": "ORCA-04",
+      "category": "Orca",
+      "state": "parked",
+      "stage": "No coding approval",
+      "percent": -1,
+      "order": 2100,
+      "title": "Wake and seam research",
+      "last": "Research remains parked; prior narrative is not implementation approval.",
+      "next": "Wait for explicit reprioritization after the current queue."
+    },
+    {
+      "id": "ORCA-05",
+      "category": "Orca",
+      "state": "parked",
+      "stage": "No coding approval",
+      "percent": -1,
+      "order": 2200,
+      "title": "Curved-boundary research",
+      "last": "Research remains parked; no new experiment is started.",
+      "next": "Wait for explicit reprioritization after the current queue."
+    },
+    {
+      "id": "NAME-01",
+      "category": "Naming",
+      "state": "owner-good",
+      "stage": "Owner-reported good; icon work paused",
+      "percent": -1,
+      "order": 2300,
+      "title": "Suite naming and branding",
+      "last": "Weather Report, Prism Lighting and Undahang naming is retained; own-app lighting branding is unchanged.",
+      "next": "Keep stable package/capability aliases and approved artwork. Icon redesign and renumbering remain paused."
+    },
+    {
+      "id": "PLAN-01",
+      "category": "Planning & preview",
+      "state": "blocked",
+      "stage": "Supported final processed-slice handoff unavailable",
+      "percent": 10,
+      "order": 50,
+      "title": "Orca preview and plan reconciliation",
+      "last": "Reviewed Orca 2.5.2 host and slicing bindings: the custom-profile path provides no supported final processed-slice handoff or native preview reload. GCodeExportFinished precedes post-processing; the exported-file viewer remains partial.",
+      "next": "Keep this selected target visible until a supported handoff exists or a distinct host change is explicitly scoped. Do not substitute a folder watcher, mapped-file overwrite, brand spoofing, guessed API or manual export."
+    },
+    {
+      "id": "PLAN-01.reconcile",
+      "category": "Planning & preview",
+      "state": "queued",
+      "stage": "Missing requests remain unreconciled",
+      "percent": -1,
+      "order": 2500,
+      "title": "Recover missing requests without dropping history",
+      "last": "The known 20 IDs and prior approvals remain. This compact mirror is not proof that every unsaved request was recovered.",
+      "next": "Add any genuinely recovered omissions explicitly; preserve the full Master To-Do List history."
+    },
+    {
+      "id": "PLAN-02",
+      "category": "Planning & preview",
+      "state": "deferred",
+      "stage": "First optimization shipped",
+      "percent": -1,
+      "order": 2600,
+      "title": "Further caching and workers",
+      "last": "The measured first optimization shipped; additional caches/parallel workers are deferred.",
+      "next": "Do not reopen optimization or request a new owner benchmark without reprioritization."
+    },
+    {
+      "id": "FUTURE.neural",
+      "category": "Future experiments",
+      "state": "deferred",
+      "stage": "Retained future work; deferred items are not blockers",
+      "percent": -1,
+      "order": 2700,
+      "title": "Future neural-network experiments",
+      "last": "Neural-network experimentation remains listed and has not started. The owner has deprioritized worker/capture and lighting follow-ups; they are not mandatory gates.",
+      "next": "Resolve the remaining active scope and define a bounded offline experiment before training. No microphone/camera activation, runtime learning or silent app integration is authorized."
+    },
+    {
+      "id": "NAME-01.icons",
+      "category": "Naming",
+      "state": "paused",
+      "stage": "Owner-paused",
+      "percent": -1,
+      "order": 2800,
+      "title": "Icon redesign and series renumbering",
+      "last": "Existing approved names/artwork are retained. Icon redesign and renumbering are paused, not deleted or completed.",
+      "next": "Wait for explicit owner reprioritization; no redesign, new numbering or regeneration is started."
+    },
+    {
+      "id": "FUTURE.hub-consolidation",
+      "category": "Future experiments",
+      "state": "verification",
+      "stage": "First v3 controls released; acceptance open",
+      "percent": 85,
+      "order": 2750,
+      "title": "Reorganize selected app controls into Hub",
+      "last": "Hub 3.0.0 shared controls are public with verified app artifacts, full regression/mutation gates, passing Windows/Linux CI and synchronized Guide/Master records. The completed design and history remain.",
+      "next": "Use the normal update for Hub and the four changed companions. Installed acceptance and advanced/private/privileged/host integration remain separate; native fallbacks and the retained deferred queue stay intact."
+    },
+    {
+      "id": "FUTURE.hub-consolidation.plan",
+      "category": "Future experiments",
+      "state": "done",
+      "stage": "Design proposal delivered; no runtime changes",
+      "percent": 100,
+      "order": 2760,
+      "title": "Hub consolidation control and process map",
+      "last": "Documented existing app interfaces, candidate Hub pages, retained engine and settings owners, consent/privacy/privilege boundaries, six rollout phases and per-phase verification gates.",
+      "next": "Completed design remains the compatibility map for the owner-authorized v3 implementation. Preserve independent owners, native fallbacks, history and all retained boundaries."
+    }
+  ],
+  "releases": [
+    {
+      "id": "hub-3.0.0",
+      "date": "2026-11-16",
+      "version": "Hub 3.0.0",
+      "title": "Shared app controls, independent engines",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "App controls (F7) workspace with native fallbacks, visible local reply age and real app-owned local interfaces. Existing five top controls, catalogue and local project ordering remain."
+        },
+        {
+          "app": "DNS Pilot",
+          "kind": "added",
+          "text": "Live Auto, interval and benchmark state; explicit Auto/interval/Test/Apply through the existing controller and fixed-purpose UAC helper. Admission is not completed DNS or network success."
+        },
+        {
+          "app": "Prism Lighting",
+          "kind": "added",
+          "text": "Exact master and scoped Keyboard/Bar brightness, speed, on/off and procedural effects. Sensor-enabled and input-reactive setups remain native-only; no hardware acknowledgment is invented."
+        },
+        {
+          "app": "Audio Switcher",
+          "kind": "added",
+          "text": "Output/default/volume/mute and per-session levels through the existing COM owner, with exact endpoint/session-instance identity and native remembered levels."
+        },
+        {
+          "app": "Weather Report",
+          "kind": "added",
+          "text": "Existing saved-place selection, forecast refresh and accepted point ensemble odds. Regional/provider coverage remains secondary; no duplicate provider or location poller."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "Notes privacy, Guard security and Orca/Minecraft host limits stay explicit. No new Notes writer, blocked launch retry, sensor consent, startup migration or process merger."
+        }
+      ]
+    },
+    {
+      "id": "hub-2.8.84",
+      "date": "2026-11-16",
+      "version": "Hub 2.8.84",
+      "title": "Priority ordering and calmer project views",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "Drag grips, clear insertion feedback and edge auto-scroll for local Project plan ordering, with safe cancellation and keyboard alternatives."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "One manual order across categories, with explicitly pinned items in a separate top section. Filtered moves preserve the relative order of all other items, including hidden rows."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "Cleaner Project plan, Updates and Current request: clearer headings, pane proportions and a compact toolbar, with secondary draft/reset actions in More. Main catalogue, settings and branding are unchanged."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "fixed",
+          "text": "Priority arrows now use the same insertion rule as drag and disable at ineligible edges. Equal ranks, checked-save failures, stable selection and branch/revision cancellation have regression coverage; installed acceptance stays open."
+        }
+      ]
+    },
+    {
+      "id": "hub-2.8.83",
+      "date": "2026-11-16",
+      "version": "Hub 2.8.83",
+      "title": "Project visibility",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "Rounded suite-wide Updates timeline with app filters and Added, Changed and Fixed groups."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "Explicit current-request checkpoint progress above General apps, with last-update and offline/old-checkpoint labels."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "added",
+          "text": "Categorized project-plan mirror with search, stage filters, local ordering, pins and draft requests."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "Progress uses deliberately published public summaries, not private chat, internal reasoning or elapsed-time guesses. Draft requests are local and not sent automatically."
+        }
+      ]
+    },
+    {
+      "id": "pilot-2.8.82",
+      "date": "2026-11-16",
+      "version": "Hub 2.8.82",
+      "title": "DNS Pilot runtime repair",
+      "state": "released",
+      "changes": [
+        {
+          "app": "DNS Pilot",
+          "kind": "fixed",
+          "text": "Bounded nonblocking probe deadlines, owned benchmark workers and honest partial-result handling repair verified unfinished-test paths."
+        },
+        {
+          "app": "DNS Pilot",
+          "kind": "fixed",
+          "text": "Responsive background Auto/interval operations, current-intent handling and distinct backup-secondary addresses."
+        },
+        {
+          "app": "Project Hub",
+          "kind": "changed",
+          "text": "Embeds the matching Pilot payload while preserving accepted UAC, settings/startup choices and normal protected-payload update consent."
+        },
+        {
+          "app": "DNS Pilot",
+          "kind": "changed",
+          "text": "Local software and exact-head CI verified; installed owner-network/desktop acceptance remains open. No diagnosed owner-PC cause is claimed."
+        }
+      ]
+    },
+    {
+      "id": "workers-9b69be7",
+      "date": "2026-11-16",
+      "version": "Source 9b69be7",
+      "title": "Protected-worker foundation",
+      "state": "source-only",
+      "changes": [
+        {
+          "app": "Protected workers",
+          "kind": "added",
+          "text": "Disconnected control/token, connected-peer sampling and protected-storage verification foundations."
+        },
+        {
+          "app": "Protected workers",
+          "kind": "changed",
+          "text": "No application integrates these modules yet. Production transport, running-image binding, setup, narrow device integration and physical acceptance remain open."
+        }
+      ]
+    },
+    {
+      "id": "hub-2.8.81",
+      "date": "2026-11-16",
+      "version": "Hub 2.8.81",
+      "title": "Unified tray reconciliation",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "fixed",
+          "text": "Shared reconciliation retries rejected companion-icon removals and recovers silently lost or duplicate-broadcast fallback registrations."
+        },
+        {
+          "app": "Suite companions",
+          "kind": "changed",
+          "text": "Keeps fallbacks, callbacks and startup preferences. Installed Explorer/sign-in/soak acceptance remains separate and open."
+        }
+      ]
+    },
+    {
+      "id": "hub-2.8.80",
+      "date": "2026-11-16",
+      "version": "Hub 2.8.80",
+      "title": "Guard and Prism focus handoff",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Project Hub",
+          "kind": "fixed",
+          "text": "Newer user input revokes pending Open focus requests before another foreground handoff."
+        },
+        {
+          "app": "Bluetooth Guard",
+          "kind": "fixed",
+          "text": "Uses one guarded reveal instead of duplicate delayed activation; current failed posts do not cause unguarded fallback."
+        },
+        {
+          "app": "Prism Lighting",
+          "kind": "fixed",
+          "text": "Uses the same guarded reveal while preserving placement and engine settings. This is not physical PrintScreen acceptance."
+        }
+      ]
+    },
+    {
+      "id": "undahang-0.0.58",
+      "date": "2026-11-16",
+      "version": "Undahang 0.0.58",
+      "title": "Fan defaults and retained safeguards",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Undahang",
+          "kind": "changed",
+          "text": "Explicit 50 percent fan default/fallback with the retained independent S127 primary-fan ceiling. PWM is not voltage conversion."
+        },
+        {
+          "app": "Undahang",
+          "kind": "changed",
+          "text": "Save is subsequently owner-reported good; wall/curl and supported automatic current-slice preview remain separate open work."
+        }
+      ]
+    },
+    {
+      "id": "infill-0.4.13",
+      "date": "2026-11-16",
+      "version": "Infill 0.4.13",
+      "title": "Independent plugin settings Save",
+      "state": "released",
+      "changes": [
+        {
+          "app": "Unlayered Infill",
+          "kind": "fixed",
+          "text": "Sandbox-compatible plain-button settings Save, shared with the independent Undahang capability pages."
+        },
+        {
+          "app": "Unlayered Infill",
+          "kind": "changed",
+          "text": "Preserves engine behavior, configuration/unknown fields, two capabilities and manual preset-save boundaries."
+        }
+      ]
+    }
+  ]
+}

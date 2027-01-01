@@ -7,10 +7,9 @@
    once the DNS is set. Both IPv4 and IPv6 are ranked separately and the
    winners (plus their secondary) are applied to the active adapter.
 
-   Auto-Pilot re-tests on an interval and switches ONLY when the new best is
-   meaningfully faster than what is applied (>=15% and >=8ms) and nothing
-   full-screen is in the foreground - so it never resets the connection in
-   the middle of what you are doing.
+   Auto-Pilot uses completed ranks on the selected interval, or live-watch
+   margins/streaks/cooldown with a health revert. Network tests and DNS changes
+   run off the UI thread; Auto and Interval remain usable during that work.
 
    Setting DNS needs administrator rights; the app says so plainly and can
    relaunch itself elevated for Auto-Pilot sessions. */
@@ -29,6 +28,7 @@
 #include <math.h>
 #include <stdint.h>
 #include "../../shared/win32/hub_tray_host.h"
+#include "../../shared/win32/window_reveal.h"
 #include "../../shared/win32/suite_emblem.c"
 
 #ifndef GGI_MARK_NONEXISTING_GLYPHS
@@ -37,7 +37,6 @@
 
 #define APP_TITLE_W   L"DNS Pilot"
 #define APP_DIR_NAME  L"\\DnsPilot"
-#define WM_APP_DONE   (WM_APP + 1)
 #define SINGLE_MUTEX_NAME L"Local\\Tests_DnsPilot_SingleInstance"
 
 #define COL_BG        RGB(24, 27, 36)
@@ -67,4 +66,5 @@
 #include "parts/elevation.c"
 #include "parts/config.c"
 #include "parts/auto_watch.c"
+#include "parts/window_activation.c"
 #include "parts/ui.c"

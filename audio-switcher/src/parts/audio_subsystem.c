@@ -6,12 +6,14 @@ typedef struct {
     wchar_t              name[256];
     wchar_t              id[512];
     BOOL                 is_default;
+    BOOL                 id_exact; /* shared controls never bind a truncated/missing ID */
     IMMDevice            *device;
     IAudioEndpointVolume *vol;
 } AudioEndpoint;
 
 typedef struct {
     wchar_t      name[256];        /* label shown in the UI */
+    wchar_t      instance_id[1024]; /* OS session-instance identity; never the display name/PID */
     wchar_t      key[256];         /* lowercase exe basename: the persistence key */
     wchar_t      exe_path[MAX_PATH]; /* full image path, surfaced by --diag */
     DWORD        process_id;
@@ -22,6 +24,7 @@ typedef struct {
     ISimpleAudioVolume *svol;
 } AudioSession;
 
+static uint64_t g_audioControlEpoch=1;
 static AudioEndpoint   g_endpoints[32];
 static int             g_endpoint_count = 0;
 static int             g_default_endpoint_idx = -1;
@@ -180,9 +183,11 @@ static HRESULT endpoints_refresh(void) {
         cv->Item(coll, i, (void**)&dev);
         if (!dev) continue;
 
+        g_endpoints[g_endpoint_count].id_exact = FALSE;
         LPWSTR dev_id = NULL;
         hr = CALL_VTBL1(dev, GetId, &dev_id);
         if (SUCCEEDED(hr) && dev_id) {
+            g_endpoints[g_endpoint_count].id_exact = dev_id[0] && wcslen(dev_id) < 512;
             wcsncpy(g_endpoints[g_endpoint_count].id, dev_id, 511);
             g_endpoints[g_endpoint_count].id[511] = L'\0';
             CoTaskMemFree(dev_id);

@@ -1,5 +1,63 @@
 # Project changelog
 
+## 2026-11-16 (Project Hub 3.0.0 - shared app controls)
+
+* Adds App controls (F7) beside Updates/Project plan, with explicit DNS, Lighting,
+  Audio and Weather operations through the existing app-owned engines/state.
+  Preserves catalogue/top controls, Settings, project ordering/pins/drafts,
+  startup, single-instance/show/modal/tray and native fallbacks.
+* Adds bounded identity/version/generation/deadline-aware local interfaces,
+  retained replies and no automatic mutation retry. Lost acknowledgment stays
+  unknown; accepted, saved/pending, engine presence and hardware results differ.
+* Keeps DNS mutation behind an explicit fixed-purpose same-image UAC helper;
+  no Hub elevation or generic broker. Keeps input-reactive/sensor-enabled
+  Lighting setups native-only. Preserves exact master, linked-zone saves,
+  Core Audio identities/remembered levels, Weather point odds and provider owner.
+* Keeps Notes private single-writer, Guard security and Orca/Minecraft host
+  limits explicit. No sensor activation, protected-worker migration, blocked
+  retry, automatic capture, neural work or unsupported preview workaround.
+  [Controls contract](docs/HUB-CONTROLS.md) and
+  [verification/acceptance](.agent/runbooks/test-hub-controls.md).
+
+## 2026-11-16 (Project Hub 2.8.84 - priority ordering and cleaner project views)
+
+* Replaces category-limited rank swaps with global insertion ordering across
+  categories. Pins remain an explicit separate top section. Equal ranks are
+  handled deterministically; unavailable/no-op moves do not claim success.
+* Adds drag grips, a sky drop-position mark, edge auto-scroll and cancellation,
+  using the same ordering rule as buttons, Ctrl+Up/Down and the context menu.
+  Filters preserve all other visible/hidden items' relative order.
+* Cleans Project plan, Updates and Current request with contextual headings,
+  better pane proportions, a compact toolbar and secondary draft/reset actions
+  in More. Keeps native keyboard access, stable selection/detail scroll and
+  branch/user-local disk-first persistence with honest failure feedback.
+* Leaves main catalogue, settings, branding/Tri-Spoke, other app payloads and
+  all approvals/consent/startup choices unchanged. Copy request remains manual
+  clipboard handoff. Installed visual/native/owner acceptance stays distinct.
+  [Ordering contract](docs/HUB-PROJECT-VISIBILITY.md) and
+  [verification boundaries](.agent/runbooks/test-hub-project-visibility.md).
+
+## 2026-11-16 (Project Hub 2.8.83 - project visibility)
+
+* Adds a fixed rounded Current request strip above General apps, with explicit
+  published milestone progress, checkpoint time and click-through steps/last/next
+  details. No elapsed-time percentage or live/private Arena telemetry.
+* Adds suite-wide Updates with app filters, dates/versions and independent
+  scrolling Added / Changed / Fixed detail groups in mint, sky and amber.
+* Adds categorized searchable Project plan/status filters, retaining all20 IDs,
+  approvals and pending/paused/parked/deferred work. Local pins/order/drafts are
+  branch/user-scoped; editing cannot approve, complete or reprioritize the public
+  plan. Copy request is clipboard-only, not remote Arena prompt submission.
+* Uses a strict bounded public feed and independent branch-aware worker with
+  embedded/cache fallback, complete-body framing, monotonic acceptance, explicit
+  old/offline/invalid labels and checked local saves. Reviewed metadata-only
+  checkpoints do not move RELEASED or publish unfinished application code.
+* Preserves Soft Slate/Tri-Spoke, current app controls, settings/startup choices,
+  single-instance/reveal/tray and close/prove-stopped update safeguards. Only Hub
+  changes; other app payloads are unchanged. Installed/native/physical acceptance
+  remains distinct. [Design](docs/HUB-PROJECT-VISIBILITY.md) and
+  [verification](.agent/runbooks/test-hub-project-visibility.md).
+
 ## 2026-11-16 (Prism Lighting - ASUS receiver; physical M4 acceptance open)
 
 * Preserves all eight bits of ASUS 0x5A action IDs. High-bit events such as the

@@ -22,9 +22,12 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 REG = ROOT / "tools" / "mutations.json"
-FULL_TESTS = ("tests.test_windows_apps", "tests.test_agent_notes", "tests.test_agent_notes_hosted", "tests.test_mutation_runner",
+FULL_TESTS = ("tests.test_windows_apps", "tests.test_tray_reunification", "tests.test_protected_pilot", "tests.test_agent_notes", "tests.test_agent_notes_hosted", "tests.test_mutation_runner",
               "tests.test_hub_vault", "tests.test_review_tools", "tests.test_app_review", "tests.test_orca_settings_ui",
               "tests.test_wave_print_safeguards")
+FULL_TESTS += ("tests.test_protected_worker_protocol", "tests.test_protected_worker_identity",
+               "tests.test_protected_worker_peer", "tests.test_protected_worker_storage")
+FULL_TESTS += ("tests.test_dns_pilot_runtime", "tests.test_hub_project", "tests.test_hub_controls", "tests.test_hub_shell")
 CACHE = Path.home() / ".cache" / "tests_mutate"
 
 

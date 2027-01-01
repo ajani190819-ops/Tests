@@ -24,6 +24,7 @@ static const HubAppIdentity g_openIdentities[] = {
 typedef struct {
     BOOL active;
     BOOL launching;
+    BOOL protectedLaunch;
     ULONG serial;
     wchar_t imagePath[MAX_PATH];
     const HubAppIdentity *identity;
@@ -37,6 +38,7 @@ typedef struct {
 
 static HubOpenRequest g_openRequest;
 static ULONG g_openSerial;
+static void HubReportOpenFailure(const wchar_t *imagePath, const wchar_t *dir, DWORD error);
 
 static const HubAppIdentity *HubIdentityForImage(const wchar_t *imagePath) {
     const wchar_t *name = ImageFileNameW(imagePath);
@@ -67,6 +69,7 @@ static BOOL CALLBACK HubFindOpenWindow(HWND hwnd, LPARAM lp) {
 }
 
 static void HubCancelOpen(void) {
+    PpCancelLaunch();
     g_openRequest.active = FALSE;
     KillTimer(g_hwnd, HUB_OPEN_TIMER);
 }
@@ -88,6 +91,12 @@ static void HubBeginOpen(const wchar_t *imagePath, const HubAppIdentity *identit
     SetTimer(g_hwnd, HUB_OPEN_TIMER, 100, NULL);
 }
 
+static BOOL HubOpenIsGuardOrLighting(void) {
+    return g_openRequest.identity &&
+           (!_wcsicmp(g_openRequest.identity->exeName, L"BluetoothGuard.exe") ||
+            !_wcsicmp(g_openRequest.identity->exeName, L"KeyboardLighting.exe"));
+}
+
 /* Use async show/position calls so a hung foreign UI cannot hang the Hub.
  * SW_SHOW preserves a maximized window; SW_RESTORE is only for minimized ones.
  * Never use HWND_TOPMOST, synthetic input, or a global foreground-lock change.
@@ -96,6 +105,14 @@ static void HubRevealWindow(HWND app) {
     DWORD pid = 0;
     GetWindowThreadProcessId(app, &pid);
     if (pid) AllowSetForegroundWindow(pid);
+    /* Updated Guard/Lighting receivers advertise one guarded owning-UI path.
+       Do not also queue foreign ShowWindowAsync/SetWindowPos operations that
+       cannot reject newer input, even when the private post fails. */
+    if (HubOpenIsGuardOrLighting() && SuiteWindowRevealReady(app)) {
+        if (g_openRequest.haveInputTick)
+            (void)SuitePostWindowRevealForInput(app, g_openRequest.inputTick);
+        return;
+    }
     /* Guard and Lighting keep their elevation contracts. Ask their own UI
        to reveal itself through the single show-only message permitted across
        UIPI. Keep the async route for older builds and other native apps. */
@@ -105,9 +122,15 @@ static void HubRevealWindow(HWND app) {
         SuitePostWindowReveal(app);
     /* Notes is also a resident tray app. Let its own UI perform the reveal
        and offscreen recovery; retain async fallback for older Notes builds.
-       Both apps are asInvoker, so no message-filter/security change is needed. */
+       Notes retains its elevation contract and admits only this registered
+       show request on its own window; no command or policy channel is added. */
     if (g_openRequest.identity &&
         _wcsicmp(g_openRequest.identity->exeName, L"AgentNotes.exe") == 0)
+        SuitePostWindowReveal(app);
+    /* Pilot can also be an elevated, tray-hidden resident. The existing
+       process must reveal itself; Open is not a DNS action or an admin retry. */
+    if (g_openRequest.identity &&
+        _wcsicmp(g_openRequest.identity->exeName, L"DnsPilot.exe") == 0)
         SuitePostWindowReveal(app);
     ShowWindowAsync(app, IsIconic(app) ? SW_RESTORE : SW_SHOW);
     HWND target = GetLastActivePopup(app);
@@ -118,6 +141,15 @@ static void HubRevealWindow(HWND app) {
 }
 
 static BOOL HubOpenMayTakeForeground(void) {
+    /* New input (including PrintScreen before its overlay owns foreground)
+       revokes a pending Guard/Lighting Open even while Hub/the child still
+       owns foreground. Never refresh that old request with the newer input.
+       Keep the other apps' accepted launch/consent behavior unchanged. */
+    if (HubOpenIsGuardOrLighting()) {
+        LASTINPUTINFO input = { sizeof(input), 0 };
+        if (!g_openRequest.haveInputTick || !GetLastInputInfo(&input) ||
+            input.dwTime != g_openRequest.inputTick) return FALSE;
+    }
     HWND foreground = GetForegroundWindow();
     DWORD pid = 0;
     if (foreground) GetWindowThreadProcessId(foreground, &pid);
@@ -129,7 +161,26 @@ static BOOL HubOpenMayTakeForeground(void) {
 }
 
 static void HubPollOpen(void) {
-    if (!g_openRequest.active || g_openRequest.launching) return;
+    if (!g_openRequest.active) return;
+    if (g_openRequest.launching) {
+        BOOL started = FALSE;
+        DWORD error = ERROR_SUCCESS;
+        if (!PpPollLaunch(g_openRequest.serial, &started, &error)) {
+            if (g_openRequest.protectedLaunch &&
+                (GetTickCount64() >= g_openRequest.deadline || !HubOpenMayTakeForeground())) {
+                HubCancelOpen();
+                SetFooterStatus(L"Protected Pilot opening did not finish for this request. No fallback or foreground retry was attempted.", 0);
+            }
+            return;
+        }
+        g_openRequest.launching = FALSE;
+        g_openRequest.deadline = GetTickCount64() + HUB_OPEN_TIMEOUT_MS;
+        if (!started) {
+            HubCancelOpen();
+            HubReportOpenFailure(g_openRequest.imagePath, NULL, error);
+            return;
+        }
+    }
     if (GetTickCount64() >= g_openRequest.deadline) {
         HubCancelOpen();
         SetFooterStatus(L"The app did not expose a window in time. No second instance was started. Retry Open when it is ready.", 0);
@@ -217,6 +268,10 @@ static BOOL HubOpenApp(const wchar_t *imagePath, const wchar_t *args, const wcha
         /* Repeated clicks refresh user intent, not the process count. */
         HubOpenRequest prior = g_openRequest;
         HubBeginOpen(imagePath, identity, prior.window, &prior.processes);
+        if (prior.launching && PpRetargetLaunch(prior.serial, g_openRequest.serial)) {
+            g_openRequest.launching = TRUE;
+            g_openRequest.protectedLaunch = prior.protectedLaunch;
+        }
         HubPollOpen();
         return TRUE;
     }
@@ -255,6 +310,15 @@ static BOOL HubOpenApp(const wchar_t *imagePath, const wchar_t *args, const wcha
 
     HubBeginOpen(imagePath, identity, NULL, NULL);
     ULONG serial = g_openRequest.serial;
+    if (identity && !_wcsicmp(identity->exeName, L"DnsPilot.exe") && PpConfigured()) {
+        g_openRequest.launching = TRUE;
+        g_openRequest.protectedLaunch = TRUE;
+        if ((args && args[0]) || !PpStartLaunch(imagePath, serial)) {
+            HubCancelOpen();
+            SetFooterStatus(L"Protected Pilot opening is unavailable or still finishing. No fallback or second launch was attempted.", 0);
+        } else SetFooterStatus(L"Verifying approved protected Pilot opening...", 0);
+        return TRUE;
+    }
     SHELLEXECUTEINFOW launch;
     ZeroMemory(&launch, sizeof(launch));
     launch.cbSize = sizeof(launch);

@@ -242,13 +242,7 @@ static void HandleHitAction(HWND hwnd, int hitIdx) {
 }
 
 static void KeyboardTraySync(void) {
-    BOOL wantOwnIcon = !SuiteHubOwnsTray();
-    if (wantOwnIcon && !g_trayVisible) {
-        if (Shell_NotifyIconW(NIM_ADD, &g_nid)) g_trayVisible = TRUE;
-    } else if (!wantOwnIcon && g_trayVisible) {
-        Shell_NotifyIconW(NIM_DELETE, &g_nid);
-        g_trayVisible = FALSE;
-    }
+    g_trayVisible = SuiteReconcileTrayIcon(&g_nid, g_trayVisible, 0);
 }
 
 /* Hub writes this one-shot only after proving the app is running. A file is
@@ -317,8 +311,11 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         KeyboardTraySync();
         return 0;
     }
+    if (msg==WM_TIMER && wp==SC_TIMER) { ScServerPoll(&g_controlServer,ControlRead,ControlRun); return 0; }
     switch (msg) {
     case WM_CREATE:
+        ScServerOpen(&g_controlServer,SC_LIGHTING);
+        SetTimer(hwnd,SC_TIMER,50,NULL);
         ApplyModernWindowFrame(hwnd);
         EnableHubLightingReveal(hwnd);
         SetTimer(hwnd, 1, 45, NULL);  /* 22 FPS live preview & slider debounce */
@@ -567,6 +564,9 @@ static LRESULT CALLBACK KblWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_DESTROY:
+        KillTimer(hwnd,SC_TIMER);
+        ScServerClose(&g_controlServer);
+        SuiteClearWindowReveal(hwnd);
         CancelMicrophoneProbe();
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
@@ -706,9 +706,13 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmdLine, int nShow) 
             DWORD pid = 0;
             if (running) GetWindowThreadProcessId(running, &pid);
             if (pid) AllowSetForegroundWindow(pid);
-            WriteAtomicUtf8(g_showPath, "1");
-            HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
-            if (ev) { SetEvent(ev); CloseHandle(ev); }
+            /* Do not leave a second file/event reveal behind a current
+               receiver's guarded request. Legacy windows retain both paths. */
+            if (!SuiteTryGuardedWindowReveal(running)) {
+                WriteAtomicUtf8(g_showPath, "1");
+                HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, SHOW_EVENT_NAME);
+                if (ev) { SetEvent(ev); CloseHandle(ev); }
+            }
         }
         if (hMutex) CloseHandle(hMutex);
         return 0;
