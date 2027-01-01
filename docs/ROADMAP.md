@@ -19,9 +19,11 @@ Worker/capture and physical LED/Bar/face work
 is mostly owner-handled/nonblocking. Balance/Steady/manual backups and independent
 Lighting Tray follow-up is deferred, not done. None is a mandatory preview or
 neural prerequisite. Genuine microphone direction remains capability- and
-separately-consent-gated. Neural work remains unstarted. Four real app-control
-adapters are delivered in Hub3.0.0; private/privileged and host-specific expansion
-stays limited by safe APIs. No training, sensitive input activation or process
+separately-consent-gated. Neural work remains unstarted. Four app-control adapters are delivered in Hub3.0.0. The corrected one-window
+shell is implemented in3.0.1; NEXT actual Notes composer/queue and
+further normal app interfaces. Shell plus partial adapters is not completed
+integration. Repeated UAC remains OPEN; private/privileged and host-specific
+work still respects the existing owners and safe APIs. No training, sensitive input activation or process
 merger is introduced. Existing engines and native fallbacks stay intact.
 All20 stable parent IDs/history remain; missing-request reconciliation OPEN,
 icons/renumbering PAUSED, ORCA-04/05 PARKED and PLAN-02 optimization DEFERRED.

@@ -4,7 +4,29 @@ This concise Git entry point preserves the active artifact and its offline role.
 
 The full pre-migration narrative and history are preserved in the [Tests Repository Documentation Archive](https://docs.google.com/document/d/1XTRAFNzKzrKLyo5BrGinvtbg-RQoNAymHIWEg6Ba7io/edit?usp=drivesdk). Git retains only material required to build, run, test, release, or recover the project offline.
 
-## Hub v3 - shared app controls
+## One-window shell (3.0.1; app integration still open)
+
+Top navigation keeps **Home**, **Projects / reports**, **App controls (partial)**
+and **Settings** in the same main Hub frame. The existing Current request,
+Updates and Project plan are real retained pages, as is Settings; leaving a page
+no longer destroys/reopens a second workspace. F6/Ctrl+U/Ctrl+P/F7 select those
+same pages. Ctrl+Tab / Ctrl+Shift+Tab cycle pages; Alt+Home returns to Home. Esc
+first cancels a project drag or native dropdown, otherwise returns Home.
+
+Small/high-DPI screens scroll the existing project/Settings canvas with focused
+controls brought into view. Native prompts belong to the main frame. Catalogue,
+priority/pins/drafts, app state/owners, instance/tray/reveal/startup choices and
+update safeguards remain. Only Hub's payload changes in this chunk.
+
+**Not yet full integration:** the app-controls page still contains only the
+four bounded adapters below. The actual Notes composer and durable queue are
+next, then further normal app workflows. Repeated UAC is a separate unresolved
+report; modal-owner cleanup is not a UAC fix. `.agent/RELEASED` alone names the
+published implementation, not a source heading or a branch tip.
+[Shell contract and verification](../.agent/runbooks/test-hub-shell.md) ·
+[Full corrected scope](../docs/HUB-CONSOLIDATION-PLAN.md).
+
+## Previous bounded Hub v3 release - shared app controls
 
 **App controls (F7)** beside Updates/Project plan opens real DNS, Lighting, Audio and
 Weather controls backed by the existing app-owned engines/state. Nothing starts

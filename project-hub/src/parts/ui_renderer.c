@@ -147,7 +147,7 @@ static int HubHeaderHeight(int width, int dpi) {
 }
 
 static int HubContentTop(int width, int dpi) {
-    return HubHeaderHeight(width, dpi) + S(118, dpi);
+    return HubHeaderHeight(width, dpi) + S(44 + 118, dpi);
 }
 
 static void ComputeLayout(HWND hwnd) {
@@ -182,7 +182,7 @@ static void ComputeLayout(HWND hwnd) {
         bx -= S(9, dpi);
     }
 
-    SetRect(&g_rcProjectStrip, pad, headerH + S(10, dpi), w - pad, headerH + S(106, dpi));
+    SetRect(&g_rcProjectStrip, pad, headerH + S(44 + 10, dpi), w - pad, headerH + S(44 + 106, dpi));
     int projectRight = w - pad - S(12, dpi);
     for (int i = 2; i >= 0; i--) {
         int bw = S(g_projectBtns[i].widthPx, dpi);
@@ -238,6 +238,7 @@ static int HitTestButtons(POINT pt, int headerBottom, int footerTop) {
         if (g_topBtns[i].hidden) continue;
         if (PtInRect(&g_topBtns[i].rc, pt)) return g_topBtns[i].id;
     }
+    if (g_hsPage != HS_HOME) return 0;
     for (int i = 0; i < 3; i++)
         if (PtInRect(&g_projectBtns[i].rc, pt)) return g_projectBtns[i].id;
     if (PtInRect(&g_rcProjectStrip, pt)) return ID_PROJECT_REQUEST;
@@ -338,6 +339,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
     FillCanvasRect(px, w, h, 0, footerTop, w, h, COL_FOOTER_BG);
 
     int bodyTop = HubContentTop(w, dpi);
+    if (g_hsPage == HS_HOME) {
     /* Clipped project cards: the checkpoint strip stays fixed while they scroll. */
     int saved = SaveDC(hdc);
     IntersectClipRect(hdc, 0, bodyTop + 1, w, footerTop - 1);
@@ -466,6 +468,7 @@ static void PaintHubWindow(HWND hwnd, HDC targetDc, const RECT *updRc) {
     RestoreDC(hdc, saved);
 
     PaintProjectStrip(hdc, px, w, h, dpi);
+    }
 
     /* Header: Suite Tri-Spoke Core Emblem + natural title + calm subtitle + rounded buttons */
     int embSz = S(52, dpi);

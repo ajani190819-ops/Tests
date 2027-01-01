@@ -121,8 +121,8 @@ static int fixtureUi(const wchar_t *image) {
     INITCOMMONCONTROLSEX controls={sizeof(controls),ICC_STANDARD_CLASSES}; InitCommonControlsEx(&controls);
     WNDCLASSW wc; ZeroMemory(&wc,sizeof(wc)); wc.lpfnWndProc=DefWindowProcW; wc.hInstance=g_hInst; wc.lpszClassName=L"TestsHubV3FixtureOwner";
     RegisterClassW(&wc); HWND owner=CreateWindowW(wc.lpszClassName,L"Fixture owner",WS_OVERLAPPEDWINDOW,0,0,400,400,NULL,NULL,g_hInst,NULL);
-    HC_CHECK(owner); HC_CHECK(HubWndProc(owner,WM_KEYDOWN,VK_F7,0)==0);
-    HWND workspace=g_hcWindow; HC_CHECK(workspace); HubControlsOpen(owner);
+    HC_CHECK(owner); ShowWindow(owner,SW_SHOWNOACTIVATE); HC_CHECK(HubWndProc(owner,WM_KEYDOWN,VK_F7,0)==0);
+    HWND workspace=g_hcWindow; HC_CHECK(workspace); HC_CHECK(GetAncestor(workspace,GA_ROOT)==owner && (GetWindowLongPtrW(workspace,GWL_STYLE)&WS_CHILD)); HubControlsOpen(owner);
     HC_CHECK(g_hcWindow==workspace && g_hcApps && g_hcList && SendMessageW(g_hcApps,CB_GETCOUNT,0,0)==9); scenarios++;
     HC_CHECK(IsWindowVisible(HcField(HC_AUTO)) && !IsWindowEnabled(HcField(HC_AUTO)) && !g_hcLive && !g_hcHelper); scenarios++;
     g_hcApp=1; HcPage(); static ScSnapshot view; fixtureSnapshot(&view,SC_LIGHTING,10); HcAccept(&view);
@@ -161,7 +161,7 @@ static int fixtureUi(const wchar_t *image) {
     uint64_t end=GetTickCount64()+3000;
     while (g_hcClient.phase!=SC_IO_DONE && GetTickCount64()<end) { ScClientPoll(&g_hcClient); Sleep(5); }
     HC_CHECK(g_hcClient.phase==SC_IO_DONE && g_hcClient.result==SC_IO_UNKNOWN && !g_hcClient.pipe);
-    DestroyWindow(owner);
+    HubShellShutdown(); DestroyWindow(owner);
     g_hcHelper=CreateEventW(NULL,TRUE,FALSE,NULL); HC_CHECK(g_hcHelper); HubControlsShutdown(); HC_CHECK(!g_hcHelper); scenarios++;
     return 0;
 }

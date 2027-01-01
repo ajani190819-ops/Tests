@@ -508,7 +508,7 @@ static void HpEditLocal(int id) {
     if (id==HP_ADD || (id==HP_RENAME && HpDraftSelected())) {
         wchar_t title[HP_TITLE]=L""; char utf8[HP_TITLE];
         if (id==HP_RENAME) HpWide(task->title,title,HP_TITLE);
-        if (PromptTextInput(g_hpWindow,L"Local draft title (not sent or started):",title,title,HP_TITLE,FALSE,L"Save draft")!=IDOK) return;
+        if (PromptTextInput(HubDialogOwner(g_hpWindow),L"Local draft title (not sent or started):",title,title,HP_TITLE,FALSE,L"Save draft")!=IDOK) return;
         /* Trim surrounding spaces, never silently truncate UTF-8. */
         wchar_t *start=title; while (*start==L' ') start++;
         size_t n=wcslen(start); while (n && start[n-1]==L' ') start[--n]=0;
@@ -530,10 +530,10 @@ static void HpEditLocal(int id) {
             wcscpy(g_hpLocalNotice,L"Already at this section's edge, or local order is full. Pins stay at the top."); HpSourceLabel(); return;
         }
     } else if (id==HP_REMOVE && HpDraftSelected()) {
-        if (MessageBoxW(g_hpWindow,L"Remove this local draft? The published plan will not change.",L"Remove local draft",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return;
+        if (MessageBoxW(HubDialogOwner(g_hpWindow),L"Remove this local draft? The published plan will not change.",L"Remove local draft",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return;
         if (!HpRemoveDraft(&candidate,selectedId)) return;
     } else if (id==HP_RESET) {
-        if (MessageBoxW(g_hpWindow,L"Reset local pins and ordering to the published order? Your drafts will remain.",L"Reset local order",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return;
+        if (MessageBoxW(HubDialogOwner(g_hpWindow),L"Reset local pins and ordering to the published order? Your drafts will remain.",L"Reset local order",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return;
         memset(candidate.items,0,sizeof(candidate.items)); candidate.count=0;
     } else return;
     HpCommitLocal(&candidate); HpUpdateButtons();
@@ -708,7 +708,7 @@ static LRESULT CALLBACK HpWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
     switch (msg) {
     case WM_NCCREATE: g_hpWindow=hwnd; break;
     case WM_CREATE: {
-        ApplyModernWindowFrame(hwnd); g_hpBrush=CreateSolidBrush(COL_BG); g_hpControlBrush=CreateSolidBrush(COL_BTN_BG);
+        g_hpBrush=CreateSolidBrush(COL_BG); g_hpControlBrush=CreateSolidBrush(COL_BTN_BG);
         for (int i=0;i<HP_BUTTON_COUNT;i++) g_hpButtons[i]=CreateWindowExW(0,L"BUTTON",g_hpButtonLabels[i],WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd,(HMENU)(INT_PTR)g_hpButtonIds[i],g_hInst,NULL);
         g_hpSearch=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,0,0,0,0,hwnd,(HMENU)HP_SEARCH,g_hInst,NULL);
         SendMessageW(g_hpSearch,EM_SETLIMITTEXT,191,0); SendMessageW(g_hpSearch,EM_SETCUEBANNER,TRUE,(LPARAM)L"Search titles, IDs or stages");
@@ -725,7 +725,7 @@ static LRESULT CALLBACK HpWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         HpWindowFonts(hwnd); HubProjectWindowRefresh(); HpSetPage(g_hpPage); SetTimer(hwnd,1,30000,NULL); return 0;
     }
     case WM_GETMINMAXINFO: { MINMAXINFO *m=(MINMAXINFO *)lp; int dpi=GetWinDpi(hwnd); m->ptMinTrackSize.x=S(820,dpi); m->ptMinTrackSize.y=S(560,dpi); return 0; }
-    case WM_DPICHANGED: { HpCancelDrag(); HpWindowFonts(hwnd); RECT *r=(RECT *)lp; SetWindowPos(hwnd,NULL,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE); HpLayout(hwnd); return 0; }
+    case WM_DPICHANGED: { HpCancelDrag(); HpWindowFonts(hwnd); HpLayout(hwnd); return 0; }
     case WM_SIZE: if (!g_hpDetail) return 0; HpLayout(hwnd); InvalidateRect(g_hpDetail,NULL,FALSE); return 0;
     case WM_TIMER: HpSourceLabel(); return 0;
     case WM_ERASEBKGND: return 1;
@@ -749,12 +749,12 @@ static LRESULT CALLBACK HpWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         if (id>=HP_UP && id<=HP_COPY) { HpEditLocal(id); return 0; }
         if (!g_hpRebuilding && ((id==HP_SEARCH && event==EN_CHANGE) || ((id==HP_CATEGORY || id==HP_FILTER) && event==CBN_SELCHANGE))) { HpBuildRows(TRUE); return 0; }
         if (!g_hpRebuilding && id==HP_LIST && event==LBN_SELCHANGE) { g_hpDetailScroll=0; HpUpdateButtons(); InvalidateRect(g_hpDetail,NULL,FALSE); return 0; }
-        if (id==IDCANCEL) { DestroyWindow(hwnd); return 0; }
+        if (id==IDCANCEL) { HubShellSelect(HubDialogOwner(hwnd),HS_HOME); return 0; }
         break;
     }
     case WM_ACTIVATE: if (LOWORD(wp)==WA_INACTIVE) HpCancelDrag(); break;
     case WM_CANCELMODE: HpCancelDrag(); break;
-    case WM_CLOSE: HpCancelDrag(); DestroyWindow(hwnd); return 0;
+    case WM_CLOSE: HpCancelDrag(); HubShellSelect(HubDialogOwner(hwnd),HS_HOME); return 0;
     case WM_DESTROY:
         HpCancelDrag(); KillTimer(hwnd,1); free(g_hpView); g_hpView=NULL; g_hpRowCount=0; g_hpAllCount=0;
         if (g_hpFont) DeleteObject(g_hpFont); if (g_hpTitleFont) DeleteObject(g_hpTitleFont); if (g_hpHeroFont) DeleteObject(g_hpHeroFont);
@@ -768,22 +768,25 @@ static LRESULT CALLBACK HpWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 static BOOL HubProjectKey(MSG *msg) {
     if (msg->message!=WM_KEYDOWN || !g_hpWindow || (msg->hwnd!=g_hpWindow && !IsChild(g_hpWindow,msg->hwnd))) return FALSE;
     if (msg->wParam==VK_ESCAPE && g_hpDrag.armed) { HpCancelDrag(); return TRUE; }
-    if (msg->wParam==VK_ESCAPE) { DestroyWindow(g_hpWindow); return TRUE; }
+    if (msg->wParam==VK_ESCAPE) { HubShellSelect(HubDialogOwner(g_hpWindow),HS_HOME); return TRUE; }
     if (g_hpPage==1 && GetFocus()==g_hpList && (GetKeyState(VK_CONTROL)&0x8000)) {
         if (msg->wParam==VK_UP || msg->wParam==VK_DOWN) { HpEditLocal(msg->wParam==VK_UP ? HP_UP:HP_DOWN); return TRUE; }
         if (msg->wParam=='C') { HpCopyRequest(); return TRUE; }
     }
     return FALSE;
 }
-static void HubProjectOpen(HWND owner, int page) {
+static void HubProjectEnsure(HWND parent, int page) {
     HubProjectPoll();
-    if (g_hpWindow) { HubProjectWindowRefresh(); HpSetPage(page); ShowWindow(g_hpWindow,SW_RESTORE); SetForegroundWindow(g_hpWindow); return; }
+    if (g_hpWindow) { HubProjectWindowRefresh(); if (g_hpPage!=page) HpSetPage(page); return; }
     WNDCLASSEXW wc; memset(&wc,0,sizeof(wc)); wc.cbSize=sizeof(wc); wc.hInstance=g_hInst; wc.hCursor=LoadCursorW(NULL,IDC_ARROW);
     wc.lpszClassName=L"TestsHubProjectDetail"; wc.lpfnWndProc=HpDetailProc; RegisterClassExW(&wc);
-    wc.lpszClassName=L"TestsHubProjectWindow"; wc.lpfnWndProc=HpWindowProc; wc.hIcon=g_appIcon; wc.hIconSm=g_appIcon; RegisterClassExW(&wc);
-    int dpi=GetWinDpi(owner); g_hpPage=page; g_hpLocal.branch[0]=0;
-    RECT parent; GetWindowRect(owner,&parent);
-    g_hpWindow=CreateWindowExW(0,wc.lpszClassName,L"Project Hub - Updates and project plan",WS_OVERLAPPEDWINDOW,
-        parent.left+S(24,dpi),parent.top+S(24,dpi),S(980,dpi),S(720,dpi),owner,NULL,g_hInst,NULL);
-    if (g_hpWindow) { ShowWindow(g_hpWindow,SW_SHOWNORMAL); SetForegroundWindow(g_hpWindow); }
+    wc.lpszClassName=L"TestsHubProjectWindow"; wc.lpfnWndProc=HpWindowProc; RegisterClassExW(&wc);
+    g_hpPage=page; g_hpLocal.branch[0]=0;
+    g_hpWindow=CreateWindowExW(WS_EX_CONTROLPARENT,wc.lpszClassName,L"Projects and reports",
+        WS_CHILD|WS_CLIPCHILDREN|WS_CLIPSIBLINGS,0,0,1,1,parent,NULL,g_hInst,NULL);
+}
+static void HubProjectOpen(HWND owner, int page) {
+    HWND parent=HubShellPageParent(owner); if (!parent) return;
+    HubProjectEnsure(parent,page);
+    HubShellSelect(owner,HS_PROJECTS);
 }

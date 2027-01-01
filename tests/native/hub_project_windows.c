@@ -141,7 +141,7 @@ int wmain(void) {
     g_hpFeed=(HpFeed *)calloc(1,sizeof(*g_hpFeed)); HP_CHECK(g_hpFeed && HpParse(bytes,length,g_hpBranch,g_hpFeed));
     /* No HubWndProc/InitAllPaths: never enumerate/install/launch the suite. */
     g_hwnd=CreateWindowExW(0,L"STATIC",L"Isolated Hub project fixture",WS_OVERLAPPEDWINDOW,0,0,1000,800,NULL,NULL,g_hInst,NULL); HP_CHECK(g_hwnd);
-    HubProjectOpen(g_hwnd,0); HP_CHECK(g_hpWindow && g_hpView); HWND original=g_hpWindow;
+    HubProjectOpen(g_hwnd,0); HP_CHECK(g_hpWindow && g_hpView); HP_CHECK(GetAncestor(g_hpWindow,GA_ROOT)==g_hwnd && (GetWindowLongPtrW(g_hpWindow,GWL_STYLE)&WS_CHILD)); HWND original=g_hpWindow;
     ShowWindow(g_hpWindow,SW_HIDE); HP_CHECK(!g_hpThread && !g_hpWake && !g_hpStop);
     HP_CHECK(SendMessageW(g_hpList,LB_GETCOUNT,0,0)>0);
     int scenarios=1;
@@ -202,7 +202,7 @@ int wmain(void) {
     wcscpy(g_activeBranch,L"arena/different-branch");
     HP_CHECK(!HpCommitLocal(&local)); HP_CHECK(g_hpLocal.draftCount==0);
     BOOL online; wchar_t notice[128]; HpFeed *snapshot=HpSnapshot(&online,notice); HP_CHECK(!snapshot); scenarios++;
-    DestroyWindow(g_hpWindow); HP_CHECK(!g_hpWindow); DestroyWindow(g_hwnd);
+    DestroyWindow(g_hpWindow); HP_CHECK(!g_hpWindow); HubShellShutdown(); DestroyWindow(g_hwnd);
     HP_CHECK(DeleteFileW(localFile)); HP_CHECK(RemoveDirectoryW(directory)); free(g_hpFeed); g_hpFeed=NULL;
     DeleteCriticalSection(&g_cs);
     HP_CHECK(scenarios==40);

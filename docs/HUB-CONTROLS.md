@@ -1,9 +1,13 @@
 # Hub v3 app controls
 
 Hub is the shared presentation surface, **not one elevated mega-process**.
-Open **App controls (F7)** beside Updates / Project plan, or press F7 in Hub. The original five top
-buttons, catalogue, Settings, branch-based updates, project ordering/pins/drafts,
-startup choices and native windows remain. Nothing starts merely by opening,
+Candidate3.0.1 selects **App controls (partial)** inside the one-window shell;
+the Home strip action and F7 select the same child page, not a separate popup.
+Home, all three Projects / reports views and Settings share that frame. This
+shell plus four adapters is **not complete app/workflow integration**; the real
+Notes composer/queue is next. [Shell contract and verification](../.agent/runbooks/test-hub-shell.md).
+The original five top buttons, catalogue, branch-based updates, project
+ordering/pins/drafts, startup choices and necessary native fallbacks remain. Nothing starts merely by opening,
 changing or refreshing a page. Explicit **Native window** keeps the existing
 show-or-launch route. Guard is deliberately not relaunched from this page.
 
@@ -98,7 +102,8 @@ protected-update consent, startup/tray/show choices and app-owned formats and
 unknown fields. Guard, Notes, App Review, Orca and Minecraft payloads are not
 changed by this feature. No force-push, main merge or automatic process move.
 
-The source version is Hub **3.0.0**. Only [RELEASED](../.agent/RELEASED) identifies
+The shell source version is Hub **3.0.1**; the bounded adapters were
+released in3.0.0. Only [RELEASED](../.agent/RELEASED) identifies
 a published app implementation: verified implementation commit, then separate
 marker commit, pushed together. An unfinished branch tip or inert public
 checkpoint is not a release. Rollback retains app-owned state and native

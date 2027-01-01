@@ -141,7 +141,7 @@ static void HcRequest(uint32_t op,int row,int value) {
             (unsigned long long)q.session,(unsigned long long)q.generation,(unsigned long long)q.sequence,q.op,q.value);
         unsigned serial=g_hcSerial; /* ShellExecute/UAC can pump window messages. */
         SHELLEXECUTEINFOW launch; ZeroMemory(&launch,sizeof(launch)); launch.cbSize=sizeof(launch);
-        launch.fMask=SEE_MASK_NOCLOSEPROCESS|SEE_MASK_FLAG_NO_UI; launch.hwnd=g_hcWindow;
+        launch.fMask=SEE_MASK_NOCLOSEPROCESS|SEE_MASK_FLAG_NO_UI; launch.hwnd=HubDialogOwner(g_hcWindow);
         launch.lpVerb=L"runas"; launch.lpFile=image; launch.lpParameters=args; launch.nShow=SW_HIDE;
         if (!ShellExecuteExW(&launch) || !launch.hProcess) {
             if (g_hcSerial!=serial) return;
@@ -226,7 +226,7 @@ static void HubControlsPoll(void) {
             g_hcNextPoll=0; HcUpdate();
         }
     }
-    if (!g_hcWindow || g_hcApp>3 || HcBusy() || GetTickCount64()<g_hcNextPoll) return;
+    if (!g_hcWindow || !IsWindowVisible(g_hcWindow) || g_hcApp>3 || HcBusy() || GetTickCount64()<g_hcNextPoll) return;
     HWND focus=GetFocus();
     if (focus==HcField(HC_VALUE) || focus==HcField(HC_MASTER) || focus==HcField(HC_SPEED) ||
         focus==HcField(HC_EFFECT) || focus==HcField(HC_INTERVAL)) return;
@@ -381,10 +381,10 @@ static void HcFocusVisible(void) {
 static void HcCommand(int id) {
     const ScRow *row=HcRow(); int value=0;
     if (id==HC_NATIVE) {
-        if (g_hcApp==0) HandleActionCommand(g_hcWindow,ID_DNS_OPEN);
-        else if (g_hcApp==1) HandleActionCommand(g_hcWindow,ID_KBL_OPEN);
-        else if (g_hcApp==2) HandleActionCommand(g_hcWindow,ID_AUDIOSWITCHER_OPEN);
-        else if (g_hcApp==4) HandleActionCommand(g_hcWindow,ID_NOTES_OPEN);
+        if (g_hcApp==0) HandleActionCommand(HubDialogOwner(g_hcWindow),ID_DNS_OPEN);
+        else if (g_hcApp==1) HandleActionCommand(HubDialogOwner(g_hcWindow),ID_KBL_OPEN);
+        else if (g_hcApp==2) HandleActionCommand(HubDialogOwner(g_hcWindow),ID_AUDIOSWITCHER_OPEN);
+        else if (g_hcApp==4) HandleActionCommand(HubDialogOwner(g_hcWindow),ID_NOTES_OPEN);
         else if (g_hcApp==3) {
             for (int i=BUILTIN_CARD_COUNT;i<g_cardCount;i++) if (!_wcsicmp(g_cards[i].id,L"weatherradar")) { HandleVerb(i,L"open"); break; }
         }
@@ -419,7 +419,7 @@ static LRESULT CALLBACK HcWndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch (msg) {
     case WM_NCCREATE: g_hcWindow=hwnd; return DefWindowProcW(hwnd,msg,wp,lp);
     case WM_CREATE: {
-        ApplyModernWindowFrame(hwnd); g_hcBrush=CreateSolidBrush(COL_BG); g_hcInput=CreateSolidBrush(COL_CARD_BG);
+        g_hcBrush=CreateSolidBrush(COL_BG); g_hcInput=CreateSolidBrush(COL_CARD_BG);
         ZeroMemory(g_hcFields,sizeof(g_hcFields)); g_hcScrollX=g_hcScrollY=0;
         g_hcApps=HcCreate(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,HC_APP);
         for (int i=0;i<9;i++) SendMessageW(g_hcApps,CB_ADDSTRING,0,(LPARAM)g_hcNames[i]);
@@ -457,7 +457,7 @@ static LRESULT CALLBACK HcWndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_SIZE: HcLayout(); InvalidateRect(hwnd,NULL,FALSE); return 0;
     case WM_DPICHANGED: {
         HcFonts(); const RECT *r=(const RECT *)lp;
-        if (r) SetWindowPos(hwnd,NULL,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);
+        (void)r; /* parent shell owns child position */
         HcLayout(); return 0;
     }
     case WM_GETMINMAXINFO: {
@@ -469,7 +469,7 @@ static LRESULT CALLBACK HcWndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         m->ptMinTrackSize.x=min(S(800,dpi),width); m->ptMinTrackSize.y=min(S(620,dpi),height); return 0;
     }
     case WM_COMMAND:
-        if (LOWORD(wp)==IDCANCEL) { DestroyWindow(hwnd); return 0; }
+        if (LOWORD(wp)==IDCANCEL) { HubShellSelect(HubDialogOwner(hwnd),HS_HOME); return 0; }
         if (LOWORD(wp)==HC_APP && HIWORD(wp)==CBN_SELCHANGE) {
             g_hcApp=(int)SendMessageW(g_hcApps,CB_GETCURSEL,0,0); HcPage(); HcLayout();
         } else if (LOWORD(wp)==HC_LIST && HIWORD(wp)==LBN_SELCHANGE) HcUpdate();
@@ -510,11 +510,11 @@ static LRESULT CALLBACK HcWndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         PaintEmblemBlit(dc,S(24,dpi),S(14,dpi),S(44,dpi)); SetBkMode(dc,TRANSPARENT); SelectObject(dc,g_hcTitleFont); SetTextColor(dc,COL_TEXT_PRIMARY);
         RECT title={S(84,dpi),S(12,dpi),max(r.right,S(784,dpi))-S(24,dpi),S(42,dpi)}; DrawTextW(dc,L"App controls",-1,&title,DT_SINGLELINE|DT_VCENTER);
         SelectObject(dc,g_hcFont); SetTextColor(dc,COL_TEXT_SECONDARY); title.top=S(46,dpi); title.bottom=S(68,dpi);
-        DrawTextW(dc,L"One interface. Existing app engines and native fallbacks.",-1,&title,DT_SINGLELINE|DT_END_ELLIPSIS);
+        DrawTextW(dc,L"Existing bounded controls. Full app-page migration is still in progress.",-1,&title,DT_SINGLELINE|DT_END_ELLIPSIS);
         if (saved) RestoreDC(dc,saved);
         EndPaint(hwnd,&ps); return 0;
     }
-    case WM_CLOSE: DestroyWindow(hwnd); return 0;
+    case WM_CLOSE: HubShellSelect(HubDialogOwner(hwnd),HS_HOME); return 0;
     case WM_DESTROY:
         ++g_hcSerial; ScClientCancel(&g_hcClient); g_hcLive=FALSE; g_hcWindow=NULL;
         memset(&g_hcView,0,sizeof(g_hcView));
@@ -530,16 +530,15 @@ static void HubControlsShutdown(void) {
     ScClientCancel(&g_hcClient); /* static buffers remain owned through process exit */
     if (g_hcHelper) { CloseHandle(g_hcHelper); g_hcHelper=NULL; } /* never terminate admitted work */
 }
-static void HubControlsOpen(HWND owner) {
-    if (g_hcWindow) { ShowWindow(g_hcWindow,SW_RESTORE); SetForegroundWindow(g_hcWindow); return; }
+static void HubControlsEnsure(HWND parent) {
+    if (g_hcWindow) return;
     WNDCLASSEXW wc; ZeroMemory(&wc,sizeof(wc)); wc.cbSize=sizeof(wc); wc.lpfnWndProc=HcWndProc;
-    wc.hInstance=g_hInst; wc.hCursor=LoadCursorW(NULL,IDC_ARROW); wc.hIcon=g_appIcon; wc.lpszClassName=L"TestsHubControlsV3";
-    RegisterClassExW(&wc); int dpi=GetWinDpi(owner);
-    MONITORINFO monitor; ZeroMemory(&monitor,sizeof(monitor)); monitor.cbSize=sizeof(monitor);
-    RECT work={0,0,S(980,dpi),S(740,dpi)};
-    if (GetMonitorInfoW(MonitorFromWindow(owner,MONITOR_DEFAULTTONEAREST),&monitor)) work=monitor.rcWork;
-    int width=min(S(980,dpi),work.right-work.left),height=min(S(740,dpi),work.bottom-work.top);
-    HWND window=CreateWindowExW(WS_EX_CONTROLPARENT,wc.lpszClassName,L"App controls - Project Hub",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|WS_HSCROLL|WS_VSCROLL,
-        work.left+(work.right-work.left-width)/2,work.top+(work.bottom-work.top-height)/2,width,height,owner,NULL,g_hInst,NULL);
-    if (window) { ShowWindow(window,SW_SHOWNORMAL); SetForegroundWindow(window); }
+    wc.hInstance=g_hInst; wc.hCursor=LoadCursorW(NULL,IDC_ARROW); wc.lpszClassName=L"TestsHubControlsV3";
+    RegisterClassExW(&wc);
+    CreateWindowExW(WS_EX_CONTROLPARENT,wc.lpszClassName,L"App controls - migration in progress",
+        WS_CHILD|WS_CLIPCHILDREN|WS_CLIPSIBLINGS|WS_HSCROLL|WS_VSCROLL,0,0,1,1,parent,NULL,g_hInst,NULL);
+}
+static void HubControlsOpen(HWND owner) {
+    HWND parent=HubShellPageParent(owner); if (!parent) return;
+    HubControlsEnsure(parent); HubShellSelect(owner,HS_APPS);
 }

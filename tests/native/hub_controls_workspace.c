@@ -37,6 +37,7 @@ static uint64_t g_hcSequence,g_hcNextPoll,g_hcSnapshotAt,now=1000,targetSession=
 static DWORD targetPid=71,lastError;
 static wchar_t notice[1024],edit[64];
 static uint64_t launched[6];
+static HWND HubDialogOwner(HWND owner) { return owner; }
 static BOOL HcBusy(void) { return busy; }
 static uint64_t GetTickCount64(void) { return now; }
 static DWORD GetLastError(void) { return lastError; }

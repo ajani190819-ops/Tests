@@ -4875,8 +4875,11 @@ class SuiteFolderInstallTests(unittest.TestCase):
                       "the current steady/dither setting is mislabeled in Hub Settings")
         self.assertIn("wc.hbrBackground = NULL;", page,
                       "the Settings window can erase to the system's white window brush")
-        self.assertIn("ApplyModernWindowFrame(g_setHwnd);", page,
-                      "Settings does not use the Hub's dark native window frame")
+        entry = (ROOT / "project-hub/src/parts/branch_picker_entry.c").read_text(encoding="utf-8")
+        self.assertIn("ApplyModernWindowFrame(hwnd);", entry,
+                      "Settings must retain the main Hub's dark native window frame")
+        self.assertNotIn("ApplyModernWindowFrame(g_setHwnd)", page,
+                         "An in-place child page must not acquire a second native frame")
         self.assertIn("DrawSettingsCard(dc, dpi, client.right", page,
                       "Settings cards are not inset to the live window width")
         self.assertIn("Brightness hotkeys:", page,

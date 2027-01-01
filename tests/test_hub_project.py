@@ -726,7 +726,7 @@ class ProjectIntegrationTests(unittest.TestCase):
             self.assertIn(marker, ui)
         self.assertIn("for (int i=8;i<=10;i++) ShowWindow(g_hpButtons[i],SW_HIDE)", ui)
         key = ui[ui.index("static BOOL HubProjectKey"):ui.index("static void HubProjectOpen(HWND owner, int page) {")]
-        self.assertLess(key.index("VK_ESCAPE && g_hpDrag.armed"), key.index("DestroyWindow(g_hpWindow)"))
+        self.assertLess(key.index("VK_ESCAPE && g_hpDrag.armed"), key.index("HubShellSelect(HubDialogOwner(g_hpWindow),HS_HOME)"))
         rebuild = ui[ui.index("static void HpBuildRows"):ui.index("static void HubProjectWindowRefresh")]
         self.assertLess(rebuild.index("HpCancelDrag()"), rebuild.index("g_hpRowCount=0"))
         refresh = ui[ui.index("static void HubProjectWindowRefresh"):ui.index("static void HpSetPage")]

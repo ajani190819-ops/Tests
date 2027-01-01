@@ -19,26 +19,29 @@ this newer prompt-burst report is fixed. No additional log request.
 
 ### Small delivery chunks and acceptance
 
-1. **This checkpoint:** correct the scope and hosted-check instructions; open
-   a draft pull request on the active branch without merging. No runtime,
-   binary, version or RELEASED change; no integration or UAC fix is claimed.
-2. **Next code chunk - shared shell:** in-place top navigation for Home,
-   project views and Settings. Preserve all three project views, global local
-   ordering, explicit Pin/Unpin, hidden-item stability and disk-first saves.
-   Existing navigation/shortcuts must select shell pages, not substitute another
-   top-level workspace. Verify focus/keyboard, resizing/DPI/scrolling, modal
-   ownership, single-instance reveal, tray/startup and update/close safeguards.
-3. **Notes app page:** provide the real composer, durable queue and honest
-   pairing/Saved/Read behavior inside that shell, not just receipt controls or
-   an Open button. Retain one private outbox/receipt writer and the existing
+1. **Scope checkpoint (227e99f):** corrected the acceptance and opened draft
+   PR18; no merge. That documentation-only checkpoint changed no app payload.
+2. **Shared shell - implemented in3.0.1:** native top navigation now
+   selects Home, the existing three project/report views, the explicitly partial
+   app-controls page and Settings in the same Hub frame. The pages are owned
+   children, not foreign reparenting or replacement launcher windows. Leaving
+   a page retains its controls, project filters/details and local edits. Native
+   dialogs use the root owner; scrolling/focus, keyboard and DPI have one shell
+   position owner. Home ordering/pins/hidden-item stability/disk-first saves,
+   existing instance/tray/reveal/update routes and independent engines remain.
+   This completes the first code chunk, **not actual app/workflow integration**.
+   [Shell contract, checks and unclaimed acceptance](../.agent/runbooks/test-hub-shell.md).
+3. **NEXT - Notes app page:** provide the actual composer, durable queue and
+   honest pairing/Saved/Read behavior inside the shell, not just receipt controls
+   or an Open button. Retain one private outbox/receipt writer and the existing
    retry/privacy contract; navigation alone must not send or acknowledge notes.
-4. **Other app pages:** migrate real useful workflows in bounded chunks using
+4. **Other app pages:** migrate normal useful workflows in bounded chunks using
    existing owners. State every still-native/host-only function explicitly;
    do not equate the previous limited controls with complete app interfaces.
-5. **Repeated UAC:** inspect actual elevation entry points and duplicate launch
-   paths before selecting a repair. Reduce unnecessary repeated prompts without
-   disabling UAC, elevating Hub/the writable Prism dependency chain, inventing
-   a generic execution broker or reviving deferred protected-worker work.
+5. **Repeated UAC - OPEN:** inspect actual elevation entry points and duplicate
+   launch paths before selecting a repair. Root-modal ownership is a shell fix,
+   **not** a diagnosis or repair of repeated prompts. No UAC disabling, elevated
+   Hub/writable Prism chain, generic broker or deferred-worker revival.
 
 Batch independent reads and use targeted development checks, not repeated broad
 campaigns for documentation edits. Behavior changes retain regression/mutation,
@@ -53,7 +56,7 @@ two recovered notes do not prove every previously missing request was recovered.
 **Owner-authorized Hub v3 implementation: bounded controls software-delivered.** The planning-first task was
 completed at `d721f98`; the owner then explicitly authorized combining real
 controls in Hub. That design history is retained, not a request for another
-app choice or another approval of the settled scope. Source now selects3.0.0;
+app choice or another approval of the settled scope. That bounded release selected3.0.0; the shell source is3.0.1;
 [RELEASED](../.agent/RELEASED) remains the exact app-release authority.
 
 The native **App controls (F7)** workspace is wired to four app-owned adapters: DNS,

@@ -113,10 +113,11 @@ Within the three owned project views, use contextual headings, quiet timestamp/
 source labels and a compact toolbar. Project plan keeps Move up/down, Pin/Unpin,
 Add draft and More; Rename/Remove/Reset belong in the native More/context menu.
 Copy request has a distinct sky action surface. The request view has no irrelevant
-search or list. Keep the main catalogue, top controls, settings and branding
-unchanged. Local edits always have a local-only label and checked-save feedback.
+search or list. Keep the Home catalogue, five top controls and branding; Settings belongs
+to the shared frame, not a second presentation window. Local edits always have a local-only label and checked-save feedback.
 
-Views resize down to 820x560 logical outer pixels. Wrap detail paragraphs; keep
+Project pages retain an820x560 logical content minimum; the shared viewport
+scrolls it on a smaller monitor instead of forcing a second frame. Wrap detail paragraphs; keep
 search, controls, footer, selected-row focus and independent scroll ownership
 inside client bounds without overlapping Copy request and status feedback.
 Main Hub access: Updates / Project plan strip buttons, F6 for Current request,
@@ -124,8 +125,7 @@ Ctrl+U / Ctrl+P, and the existing utility menu. Inside Project plan, Tab/arrows
 navigate native controls; Ctrl+Up/Down inserts before/after the adjacent visible
 item within the same pin section, across categories. Ctrl+C copies; right-click/
 Shift+F10 exposes actions. Drag only from the grip, show one sky insertion line,
-and auto-scroll near list edges. Esc cancels drag first, otherwise closes the
-view. No automatic popup, foreground theft on refresh or remote send.
+and auto-scroll near list edges. Esc cancels drag first, otherwise returns Home without destroying the page. No automatic popup, foreground theft on refresh or remote send.
 
 Freshness and offline/invalid/old-feed labels are independent of progress. Poll
 success is not a new work checkpoint. No ETA, internal reasoning, automatic
@@ -141,9 +141,42 @@ Native controls expose real accessible item text, explicit unknown/stale/pending
 states and named actions. The canonical Tri-Spoke header and Soft Slate rounded
 buttons/canvas are reused, not foreign-window reparenting or synthetic UI input.
 
-The initial980x740/minimum800x620 logical outer window is bounded to the monitor
-work area. A smaller/high-DPI viewport uses native horizontal/vertical scrolling
-of the minimum784x560 content canvas, with Tab focus brought into view. Summary,
+Within the shared frame, the controls page retains its minimum784x560 logical
+content canvas and its own horizontal/vertical scrolling. Do not wrap a second
+scroller around it. Tab focus is brought into view. Summary,
 rows and explicit controls have separate space; edit focus pauses polling.
 Advanced/native-only controls are labelled honestly. No icon redesign, series
 renumbering, automatic popup, private data publication or sensor activation.
+
+## 6. One-window Hub navigation (3.0.1 shell)
+
+Use one native root/title bar and the existing canonical Tri-Spoke header, five
+utility controls and footer. Reserve44 logical pixels below the header for
+native accessible tabs: **Home**, **Projects / reports**, **App controls (partial)**,
+**Settings**. A slate canvas, rounded9-10px tab surfaces, restrained sky selected
+border/fill and a native focus rectangle match the suite. Keep real tab item text
+for accessibility; narrow widths may ellipsize visually, not remove the name.
+Tab widths adapt to the available client area; no new icons/renumbering.
+
+Home retains its Current request strip and scrollable catalogue. Hide both its
+paint and hit-testing off Home. Project/report views and Settings are our own
+WS_CHILD pages; no extra title bars, foreign reparenting or synthetic UI input.
+Leaving a page retains controls, local edits/filter/details and focus/scroll.
+Close native combo popups and cancel preview-only drags before hiding a page.
+Status polling must not synthesize unchanged resizes that cancel a drag.
+
+The root minimum720x460 logical outer size is clamped to the monitor work area.
+Projects retain820x560 logical content, Settings640x772; an outer two-axis
+viewport reveals focused controls on small/high-DPI screens. Only that shell
+owns page placement; child DPI handlers must not apply top-level screen bounds.
+Settings relayout changes geometry/fonts, never preference values or consent.
+Native dialogs disable the root, not only a child. No shortcut may navigate
+behind a disabled/modal owner. Tab/Shift+Tab traverse the shared strip/pages;
+native arrows select tabs, Ctrl+Tab / Ctrl+Shift+Tab cycle pages, Alt+Home returns
+Home and F6/Ctrl+U/Ctrl+P/F7 retain their actions. Esc cancels a drag/dropdown
+first, then navigates Home. No automatic foreground theft or popup on refresh.
+
+The third tab must remain explicitly **partial** until actual normal app
+interfaces are implemented. The shell is the first chunk, not completion of
+Notes, other app workflows, repeated UAC or installed visual/accessibility
+acceptance. [Verification and limits](../.agent/runbooks/test-hub-shell.md).

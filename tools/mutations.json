@@ -1371,10 +1371,10 @@
   },
   {
     "id": "set-16",
-    "file": "project-hub/src/parts/settings_page.c",
-    "old": "ApplyModernWindowFrame(g_setHwnd);",
-    "new": "/* Dark Settings frame omitted. */",
-    "label": "Settings loses the Hub's dark native title bar and frame",
+    "file": "project-hub/src/parts/branch_picker_entry.c",
+    "old": "ApplyModernWindowFrame(hwnd);",
+    "new": "/* Shared Hub/Settings frame omitted. */",
+    "label": "Settings retains the main Hub's dark native frame after becoming an in-place page",
     "tests": [
       "tests.test_windows_apps.SuiteFolderInstallTests.test_hub_settings_page_writes_the_apps_own_files"
     ]
@@ -26458,6 +26458,466 @@
     "label": "App controls retain the advertised keyboard-only F7 entry",
     "tests": [
       "tests.test_hub_controls.ControlIntegrationTests.test_workspace_has_real_native_controls_no_second_engine_or_writer_and_preserves_lifecycle"
+    ]
+  },
+  {
+    "id": "hub-shell-01",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "return position<0 ? 0 : position>maximum ? maximum : position;",
+    "new": "return position<0 ? position : position>maximum ? maximum : position;",
+    "label": "Never retain a negative outer scroll offset",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_scroll_offsets_are_clamped_to_the_actual_viewport"
+    ]
+  },
+  {
+    "id": "hub-shell-02",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "return position<0 ? 0 : position>maximum ? maximum : position;",
+    "new": "return position<0 ? 0 : position>maximum ? position : position;",
+    "label": "Never scroll past the available canvas",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_scroll_offsets_are_clamped_to_the_actual_viewport"
+    ]
+  },
+  {
+    "id": "hub-shell-03",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (first<position || last-first>view) position=first;",
+    "new": "if (first>position || last-first>view) position=first;",
+    "label": "Reveal the leading focus edge without moving already visible controls",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_focus_reveal_preserves_visible_items_and_reaches_both_edges"
+    ]
+  },
+  {
+    "id": "hub-shell-04",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "position=last-view;",
+    "new": "position=last;",
+    "label": "Reveal the trailing focus edge relative to viewport height",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_focus_reveal_preserves_visible_items_and_reaches_both_edges"
+    ]
+  },
+  {
+    "id": "hub-shell-05",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "S(820,dpi) : page==HS_SETTINGS",
+    "new": "S(640,dpi) : page==HS_SETTINGS",
+    "label": "Retain the full project canvas on narrow screens",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_logical_minimums_scale_without_nested_controls_scrolling"
+    ]
+  },
+  {
+    "id": "hub-shell-06",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "S(772,dpi) : 0;",
+    "new": "S(660,dpi) : 0;",
+    "label": "Keep the Settings footer reachable at every DPI",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_logical_minimums_scale_without_nested_controls_scrolling"
+    ]
+  },
+  {
+    "id": "hub-shell-07",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "return page==HS_PROJECTS ? g_hpWindow",
+    "new": "return page==HS_PROJECTS ? g_hcWindow",
+    "label": "Route Projects to its own real page, not the app controls",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-08",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "return root ? root : owner;",
+    "new": "(void)root; return owner;",
+    "label": "Native dialogs must use the top-level Hub as their owner",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_modal_owner_is_the_one_root_not_a_child_page"
+    ]
+  },
+  {
+    "id": "hub-shell-09",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "page<HS_HOME || page>=HS_PAGE_COUNT",
+    "new": "page<HS_APPS || page>=HS_PAGE_COUNT",
+    "label": "Admit Home and Projects as well as the other pages",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-10",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "|| !IsWindowEnabled(root) || !HubShellInit(root)",
+    "new": "|| !HubShellInit(root)",
+    "label": "Refuse navigation while a modal disables the main window",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_invalid_disabled_and_failed_pages_never_replace_the_current_page"
+    ]
+  },
+  {
+    "id": "hub-shell-11",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "|| !IsWindowEnabled(root) || !HubShellInit(root)",
+    "new": "|| !IsWindowEnabled(root)",
+    "label": "A failed shell initialization is not permission to open a page",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_invalid_disabled_and_failed_pages_never_replace_the_current_page"
+    ]
+  },
+  {
+    "id": "hub-shell-12",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (page!=HS_HOME && !next)",
+    "new": "if (!next)",
+    "label": "Home must not require a synthetic child workspace",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-13",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (changing) { HpCancelDrag(); HsCloseDropdowns(previous); }",
+    "new": "if (changing) { HsCloseDropdowns(previous); }",
+    "label": "Page changes cancel preview-only project drags",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-14",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (previous && previous!=next) ShowWindow(previous,SW_HIDE);",
+    "new": "if (previous && previous==next) ShowWindow(previous,SW_HIDE);",
+    "label": "Only one page stays visible after navigation",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-15",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "g_hsPages[g_hsPage].focus=focus;",
+    "new": "g_hsPages[g_hsPage].focus=0;",
+    "label": "Retain the outgoing page focus for the next visit",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-16",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "g_hsPage=page; g_hoverId=0;",
+    "new": "g_hsPage=page; g_hsPages[page].x=g_hsPages[page].y=0; g_hoverId=0;",
+    "label": "Returning to a page must not reset its outer scroll state",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_navigation_reuses_pages_preserves_state_and_hides_only_the_previous_page"
+    ]
+  },
+  {
+    "id": "hub-shell-17",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "IsChild(page,focus) && IsWindowEnabled(focus)",
+    "new": "IsWindow(page) && IsWindowEnabled(focus)",
+    "label": "Never resume a live but unrelated page or navigation handle",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_focus_is_restored_and_stale_handles_fall_back_to_a_live_tabstop"
+    ]
+  },
+  {
+    "id": "hub-shell-18",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "HS_PAGE_COUNT-1 : 1;",
+    "new": "1 : 1;",
+    "label": "Ctrl Shift Tab cycles backward through the shared pages",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_global_shortcuts_work_from_children_and_cycle_in_both_directions"
+    ]
+  },
+  {
+    "id": "hub-shell-19",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "(msg->hwnd!=g_hsRoot && !IsChild(g_hsRoot,msg->hwnd))",
+    "new": "FALSE",
+    "label": "Global shortcuts apply only to the main Hub and its children",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_keyboard_routing_refuses_modals_other_windows_and_unrelated_events"
+    ]
+  },
+  {
+    "id": "hub-shell-20",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "|| !IsWindowEnabled(g_hsRoot) ||",
+    "new": "||",
+    "label": "Do not consume shell shortcuts while the owner is disabled by a modal",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_keyboard_routing_refuses_modals_other_windows_and_unrelated_events"
+    ]
+  },
+  {
+    "id": "hub-shell-21",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "(msg->message!=WM_KEYDOWN && msg->message!=WM_SYSKEYDOWN)",
+    "new": "(msg->message!=WM_KEYDOWN)",
+    "label": "Alt Home must accept the real system-key message",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_global_shortcuts_work_from_children_and_cycle_in_both_directions"
+    ]
+  },
+  {
+    "id": "hub-shell-22",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (msg->wParam==VK_F7)",
+    "new": "if (FALSE && msg->wParam==VK_F7)",
+    "label": "F7 from a child reaches the same in-place app-controls page",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_global_shortcuts_work_from_children_and_cycle_in_both_directions"
+    ]
+  },
+  {
+    "id": "hub-shell-23",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (g_hsPage==HS_PROJECTS && g_hpDrag.armed)",
+    "new": "if (FALSE)",
+    "label": "Escape cancels an active drag before leaving Projects",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_escape_first_cancels_drag_or_dropdown_then_navigates_home"
+    ]
+  },
+  {
+    "id": "hub-shell-24",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "&& SendMessageW(focus,CB_GETDROPPEDSTATE,0,0)) return FALSE;",
+    "new": "&& FALSE) return FALSE;",
+    "label": "An open native combo consumes Escape before page navigation",
+    "tests": [
+      "tests.test_hub_shell.ShellModelTests.test_escape_first_cancels_drag_or_dropdown_then_navigates_home"
+    ]
+  },
+  {
+    "id": "hub-shell-25",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (EqualRect(&current,&wanted)) return;",
+    "new": "if (FALSE) return;",
+    "label": "Stable status refresh must not resize a child and cancel its drag",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_resize_dpi_scroll_focus_and_teardown_have_one_position_owner"
+    ]
+  },
+  {
+    "id": "hub-shell-26",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "pass<3",
+    "new": "pass<0",
+    "label": "Scrollbar changes must converge across both viewport axes",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_resize_dpi_scroll_focus_and_teardown_have_one_position_owner"
+    ]
+  },
+  {
+    "id": "hub-shell-27",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "int x=HsRevealOffset(state->x,child.left,child.right,canvas.right,view.right);",
+    "new": "int x=0;",
+    "label": "Tab focus must reveal the horizontal as well as vertical edge",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_resize_dpi_scroll_focus_and_teardown_have_one_position_owner"
+    ]
+  },
+  {
+    "id": "hub-shell-28",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "if (changing) { HpCancelDrag(); HsCloseDropdowns(previous); }",
+    "new": "if (changing) { HpCancelDrag(); }",
+    "label": "Hide must close the outgoing native combo popup",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_resize_dpi_scroll_focus_and_teardown_have_one_position_owner"
+    ]
+  },
+  {
+    "id": "hub-shell-29",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "WS_CHILD|WS_CLIPCHILDREN|WS_CLIPSIBLINGS,0,0,1,1,parent",
+    "new": "WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|WS_CLIPSIBLINGS,0,0,1,1,parent",
+    "label": "Projects must not regain a second top-level frame",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
+    ]
+  },
+  {
+    "id": "hub-shell-30",
+    "file": "project-hub/src/parts/settings_page.c",
+    "old": "WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,",
+    "new": "WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,",
+    "label": "Settings must remain an in-place child page",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
+    ]
+  },
+  {
+    "id": "hub-shell-31",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "WS_CHILD|WS_CLIPCHILDREN|WS_CLIPSIBLINGS|WS_HSCROLL",
+    "new": "WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|WS_CLIPSIBLINGS|WS_HSCROLL",
+    "label": "Existing controls must not regain their separate F7 popup",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
+    ]
+  },
+  {
+    "id": "hub-shell-32",
+    "file": "project-hub/src/parts/branch_picker_entry.c",
+    "old": "WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,",
+    "new": "WS_OVERLAPPEDWINDOW,",
+    "label": "Root painting must clip its own child pages",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
+    ]
+  },
+  {
+    "id": "hub-shell-33",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "if (g_hpPage!=page) HpSetPage(page);",
+    "new": "HpSetPage(page);",
+    "label": "Reopening the selected project view must not erase its filters",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_revisiting_the_project_page_does_not_reset_filters_details_or_local_edits"
+    ]
+  },
+  {
+    "id": "hub-shell-34",
+    "file": "project-hub/src/parts/ui_renderer.c",
+    "old": "if (g_hsPage != HS_HOME) return 0;",
+    "new": "if (FALSE) return 0;",
+    "label": "Hidden Home buttons must not react behind another page",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_home_hit_testing_and_paint_are_not_active_beneath_another_page"
+    ]
+  },
+  {
+    "id": "hub-shell-35",
+    "file": "project-hub/src/parts/ui_renderer.c",
+    "old": "if (g_hsPage == HS_HOME) {",
+    "new": "if (TRUE) {",
+    "label": "Another page must not paint the Home catalogue underneath itself",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_home_hit_testing_and_paint_are_not_active_beneath_another_page"
+    ]
+  },
+  {
+    "id": "hub-shell-36",
+    "file": "project-hub/src/parts/ui_renderer.c",
+    "old": "+ S(44 + 118, dpi);",
+    "new": "+ S(118, dpi);",
+    "label": "Reserve the fixed navigation strip above Home content",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_home_hit_testing_and_paint_are_not_active_beneath_another_page"
+    ]
+  },
+  {
+    "id": "hub-shell-37",
+    "file": "project-hub/src/parts/branch_picker_entry.c",
+    "old": "IsDialogMessageW(g_hwnd,&msg)",
+    "new": "IsDialogMessageW(g_hsViewport,&msg)",
+    "label": "Tab traversal must include the shared navigation and child pages",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_tab_and_keyboard_wiring_is_accessible_reachable_and_modal_safe"
+    ]
+  },
+  {
+    "id": "hub-shell-38",
+    "file": "project-hub/src/parts/branch_picker_entry.c",
+    "old": "hwnd = HubDialogOwner(hwnd);",
+    "new": "/* Child retained as modal owner. */",
+    "label": "Project text prompts disable the whole presentation, not only a child",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_tab_and_keyboard_wiring_is_accessible_reachable_and_modal_safe"
+    ]
+  },
+  {
+    "id": "hub-shell-39",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "!g_hcWindow || !IsWindowVisible(g_hcWindow) || g_hcApp>3",
+    "new": "!g_hcWindow || g_hcApp>3",
+    "label": "Hidden app controls stop scheduling background read requests",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_the_shell_is_not_a_private_writer_engine_launcher_or_claim_of_full_integration"
+    ]
+  },
+  {
+    "id": "hub-shell-40",
+    "file": "project-hub/src/parts/shell_pages.c",
+    "old": "L\"App controls (partial)\"",
+    "new": "L\"All apps integrated\"",
+    "label": "The transitional page must not claim full app interfaces",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_the_shell_is_not_a_private_writer_engine_launcher_or_claim_of_full_integration"
+    ]
+  },
+  {
+    "id": "hub-shell-41",
+    "file": "tools/test_hub_shell_windows.py",
+    "old": "and not run.stderr:",
+    "new": "and True:",
+    "label": "Native shell evidence refuses any stderr",
+    "tests": [
+      "tests.test_hub_shell.ShellNativeRunnerTests.test_native_success_requires_exact_sentinel_empty_stderr_and_zero_exit"
+    ]
+  },
+  {
+    "id": "hub-shell-42",
+    "file": "tools/test_hub_shell_windows.py",
+    "old": "run.stdout.strip() == SENTINEL",
+    "new": "run.stdout.strip().startswith(SENTINEL)",
+    "label": "Native shell evidence requires the exact complete sentinel",
+    "tests": [
+      "tests.test_hub_shell.ShellNativeRunnerTests.test_native_success_requires_exact_sentinel_empty_stderr_and_zero_exit"
+    ]
+  },
+  {
+    "id": "hub-shell-43",
+    "file": ".github/workflows/ci.yml",
+    "old": "python tools/test_hub_shell_windows.py --output $shellOutput",
+    "new": "python tools/test_hub_shell_windows.py --compile-only --output $shellOutput",
+    "label": "Windows CI executes rather than merely compiles the shell fixture",
+    "tests": [
+      "tests.test_hub_shell.ShellNativeRunnerTests.test_windows_ci_executes_the_isolated_fixture_and_retains_its_evidence"
+    ]
+  },
+  {
+    "id": "hub-shell-44",
+    "file": "project-hub/src/parts/project_window.c",
+    "old": "case WM_CLOSE: HpCancelDrag(); HubShellSelect(HubDialogOwner(hwnd),HS_HOME);",
+    "new": "case WM_CLOSE: HpCancelDrag(); DestroyWindow(hwnd);",
+    "label": "Leaving Projects retains its page and draft/filter state",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
+    ]
+  },
+  {
+    "id": "hub-shell-45",
+    "file": "project-hub/src/parts/settings_page.c",
+    "old": "if (msg == WM_CLOSE) { HubShellSelect(HubDialogOwner(hwnd),HS_HOME);",
+    "new": "if (msg == WM_CLOSE) { DestroyWindow(hwnd);",
+    "label": "Leaving Settings retains its existing controls and preferences",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
+    ]
+  },
+  {
+    "id": "hub-shell-46",
+    "file": "project-hub/src/parts/control_workspace.c",
+    "old": "case WM_CLOSE: HubShellSelect(HubDialogOwner(hwnd),HS_HOME);",
+    "new": "case WM_CLOSE: DestroyWindow(hwnd);",
+    "label": "Closing a child controls page navigates Home instead of discarding it",
+    "tests": [
+      "tests.test_hub_shell.ShellIntegrationTests.test_all_workspaces_are_our_own_child_pages_with_one_main_frame"
     ]
   }
 ]

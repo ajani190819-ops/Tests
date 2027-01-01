@@ -90,6 +90,19 @@ wrong-branch and out-of-order feeds preserve the last valid snapshot with a clea
 source/freshness label. A branch switch cannot display the previous branch's
 request as current. A failed or truncated response never partially replaces data.
 
+## Shared presentation shell (3.0.1)
+
+Current request, Updates and Project plan now occupy the same retained child
+page under **Projects / reports** in the main Hub. Home strip actions, F6,
+Ctrl+U and Ctrl+P select that page/view; native More/context menus and manual
+Copy request are unchanged. Switching top pages does not clear filters/details,
+local priority/pins/drafts or move hidden items. Escape cancels a drag/dropdown
+first, otherwise returns Home instead of destroying a separate project window.
+The shell viewport handles narrow/high-DPI reachability; prompts use the root
+owner. Feed parsing/cache/publication, one global order and disk-first saves
+are unchanged. This is a presentation chunk, not complete app integration.
+[Shell checks](../.agent/runbooks/test-hub-shell.md).
+
 ## Publication workflow
 
 1. Maintain only the reviewed public JSON source. Use the checkpoint command for

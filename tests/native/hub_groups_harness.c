@@ -42,6 +42,8 @@ static ProjectCard g_cards[MAX_APPS];
 static HICON g_cardIcons[MAX_APPS];
 static char loadedIcons[MAX_APPS][128];
 static int failIconLoad;
+enum { HS_HOME, HS_PROJECTS, HS_APPS, HS_SETTINGS };
+static int g_hsPage=HS_HOME;
 static int g_cardCount, g_scrollY, g_maxScrollY;
 static RECT g_rcEmblem;
 static ActionBtn g_topBtns[5];
@@ -381,6 +383,9 @@ static void layoutScenario(void) {
             CHECK(fixedStrip.left==S(28,dpi) && fixedStrip.right==width-S(28,dpi));
             CHECK(fixedStrip.top>header && fixedStrip.bottom<content);
             CHECK(HitTestButtons((POINT){fixedStrip.left+S(14,dpi),fixedStrip.top+S(14,dpi)},header,foot)==ID_PROJECT_REQUEST);
+            g_hsPage=HS_PROJECTS;
+            CHECK(HitTestButtons((POINT){fixedStrip.left+S(14,dpi),fixedStrip.top+S(14,dpi)},header,foot)==0);
+            g_hsPage=HS_HOME;
             for (int project=0;project<2;project++) {
                 RECT button=g_projectBtns[project].rc;
                 CHECK(button.left>fixedStrip.left && button.right<fixedStrip.right && button.top>fixedStrip.top && button.bottom<fixedStrip.bottom);

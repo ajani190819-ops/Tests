@@ -2,14 +2,14 @@
 
 ## Next
 
-Next: one Hub window, top tabs for Home, projects/reports, apps and Settings.
-3.0.0 F7 popup/four adapters != requested integration. Shell first, Notes UI
-next; repeated-UAC report OPEN, source unspecified. Small chunks; draft PR,
-no merge. `docs/HUB-CONSOLIDATION-PLAN.md` has correction gates.
-Two hosted notes actually read/remote-acked; missing-request reconciliation OPEN.
-Owners/fallbacks, order/pins/3views, manual Copy and inert feed stay.
-Workers/capture/LED/face nonblocking; backups/Tray deferred. Preview handoff
-and mic capability/consent BLOCKED; neural unstarted. No additional log request.
+Hub3.0.1: shared Home/projects/partial-controls/Settings shell wired.
+NEXT actual Notes composer/queue, one private writer; not full integration.
+Gates: `test-hub-shell.md`; full2692/2692,899 clean pre/post,568 restored.
+Repeated UAC OPEN, cause unconfirmed. Draft PR18, no merge.
+Scope: `docs/HUB-CONSOLIDATION-PLAN.md`. Two hosted notes read/remote-acked;
+request reconciliation OPEN. Order/pins/3views/manual Copy/inert feed stay.
+Workers/capture/LED/face nonblocking; backups/Tray deferred. Handoff and mic
+capability/consent BLOCKED; neural unstarted. No additional log request.
 
 ## Focus / retained 20 IDs
 
@@ -56,8 +56,8 @@ and mic capability/consent BLOCKED; neural unstarted. No additional log request.
 - **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 - **FUTURE.neural:** retained after relevant active scope, no training/input use.
   Deferred items are not prerequisites.
-- **FUTURE.hub-consolidation:** one-window correction OPEN; prior controls released,
-  design done. Preserve settings/startup/privilege/consent; no process merger.
+- **FUTURE.hub-consolidation:** shell wired, real Notes/app interfaces NEXT;
+  prior controls released, design done. Preserve settings/startup/privilege/consent; no process merger.
 
 ## Safety / delivery
 

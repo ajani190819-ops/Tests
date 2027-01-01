@@ -276,7 +276,7 @@ class ProtectedPilotTests(unittest.TestCase):
         self.assertLess(activation.index('if (app) {', activation.index('static BOOL HubOpenApp')),
                         activation.index('PpConfigured()', activation.index('static BOOL HubOpenApp')))
         settings = (ROOT / 'project-hub/src/parts/settings_page.c').read_text()
-        self.assertIn('if (id == IDS_PROTECTED_PILOT && code == BN_CLICKED) { PpShowSetupMenu(hwnd); return 0; }', settings)
+        self.assertIn('if (id == IDS_PROTECTED_PILOT && code == BN_CLICKED) { PpShowSetupMenu(HubDialogOwner(hwnd)); return 0; }', settings)
         entry = (ROOT / 'dns-pilot/src/parts/ui.c').read_text()
         self.assertIn('if (!cmdLine || !wcsstr(cmdLine, L"-ProtectedLaunch")) EnsureAutostart();', entry)
         for forbidden in ('TerminateThread', 'TASK_LOGON_SERVICE_ACCOUNT', 'AdjustTokenPrivileges',

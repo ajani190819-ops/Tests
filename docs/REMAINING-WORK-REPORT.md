@@ -11,21 +11,26 @@ UAC report remains OPEN with source/cause unconfirmed; no fix is claimed and no
 additional logs are requested. Earlier specific Pilot approval is history, not
 a suite-wide UAC result.
 
-This small checkpoint corrects scope and Notes-check instructions and opens a
-draft PR without merging. No app source, EXE, version or release marker changes.
-**Next:** shared in-place shell/navigation; then the real Notes composer/queue
-page and further app workflows in bounded chunks. Native fallbacks and one
-private Notes writer remain; narrow controls or launch buttons are not full
-interfaces. Keep required behavior/release gates and all20 IDs,32 known items,
-completed design/history/approvals, pending/deferred work and reconciliation OPEN.
-[Corrected scope, chunks and acceptance](HUB-CONSOLIDATION-PLAN.md).
+The shared-window shell is now implemented as the first3.0.1 code chunk:
+Home, all three existing projects/reports views, transitional App controls and
+Settings are our own child pages in one Hub frame. Navigating away retains local
+controls/filters/details; shortcuts select the same pages and native modals use
+the root. Main instance/tray/reveal/update/stop-before-replace routes and project
+ordering/pins/disk-first persistence are retained. The controls tab is explicitly
+**partial**; no Notes composer, new app workflow or UAC repair is claimed.
+
+**NEXT:** actual Notes composer/queue in that shell through the lifetime single
+private writer, then further normal app workflows. Draft PR18 stays open and
+unmerged. [Shell checks and remaining native acceptance](../.agent/runbooks/test-hub-shell.md).
+Keep all20 IDs,32 known items, completed design/history/approvals and pending/
+deferred work; reconciliation stays OPEN. [Full corrected scope](HUB-CONSOLIDATION-PLAN.md).
 
 ## Previous delivery - bounded Hub v3 app controls
 
 Planning-first is complete. The owner then authorized genuine shared controls
 backed by existing independent app-owned engines/state and native fallbacks.
-The [full inventory / HC map](HUB-CONSOLIDATION-PLAN.md) is retained. Source now
-selects3.0.0 with a connected App controls (F7) workspace and four real adapters:
+The [full inventory / HC map](HUB-CONSOLIDATION-PLAN.md) is retained. The3.0.0
+release introduced a connected App controls (F7) workspace and four real adapters:
 DNS Auto/interval/Test/Apply, exact/procedural Lighting controls, Core Audio
 output/session controls, and saved-place/forecast Weather controls.
 
@@ -65,7 +70,7 @@ not fabricated native/hardware acceptance or completion of deferred work.
 | KBL-01.tray — independent Lighting Tray | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Keep separate from APP-05 unified Hub tray; do not change startup/preferences. |
 | PLAN-01 — automatic current-slice preview without exporting | **Selected; supported final-output handoff BLOCKED** | Source review of Orca2.5.2 confirms no exposed final processed-slice/native reload route for the custom profile. The chosen-export viewer is partial, not that feature. [Boundary](ROADMAP.md#current-slice-handoff-review). |
 | FUTURE.neural — neural experimentation | **Retained future work; not started** | Define a bounded experiment after relevant active scope. The owner-deferred items above are not mandatory gates. No training, runtime learning or sensor use. |
-| FUTURE.hub-consolidation — one-window Hub app integration | **Correction authorized; implementation OPEN** | Next shared shell, then actual Notes/app interfaces. Prior four adapters and the separate F7 popup are not the requested integration. Keep native ownership/fallbacks and installed acceptance separate. |
+| FUTURE.hub-consolidation — one-window Hub app integration | **Correction authorized; implementation OPEN** | Shell implemented; NEXT actual Notes/app interfaces. Shell plus four partial adapters is not complete workflow integration. Keep native ownership/fallbacks and installed acceptance separate. |
 
 Previous Hub2.8.84 release history: implementation
 `4e704d52a3b160a10d36bfc344ce76c6c5348373`, separate marker commit
