@@ -12,6 +12,14 @@ Use the enabled `supabase` connector; discover its tools first. The project ID
 above came from project creation/list readback. If disabled, ask the owner to
 turn it on. No service key in the app, Git, chat, logs or client URL.
 
+Run a bounded hosted checkpoint on input, between work batches and before final
+push. A local `ack0`, absent `.agent/NOTES_STATE.json` or empty local inbox is
+NOT a remote unread query. An old outage is not evidence of the current state;
+when checking is authorized, make the bounded query. On an access/provider
+block, stop and report that stage as unverified; never relabel it as zero notes
+or Read, or rewrite a blocked query to bypass the provider. PC Queued, server
+Saved, agent import/read and remote Read acknowledgment are distinct states.
+
 1. On input, run the normal local `clear-wait`; call `execute_query` on this
    project with `SELECT public.agent_notes_wait(false,'');`.
 2. Before reading notes, query `SELECT public.agent_notes_checkpoint();`.
@@ -125,6 +133,18 @@ No note bodies, device/pairing secrets, retry keys or receipt IDs belong in
 public records. The older Notes icon-style report is held under PAUSED icon
 work, not implemented or treated as permission to resume it.
 
-Next is the physical PrintScreen/ordinary Snipping Tool issue. This is an
-acceptance-documentation update only: no source, binary or release-marker
-change and no additional app update for the owner.
+## Later active-work recovery checkpoint
+
+Two later pending messages reached the hosted service but had not been read by
+the earlier local-only checks. A bounded hosted checkpoint recovered both; the
+agent imported them, took and actually read the local inbox checkpoint, marked
+that exact checkpoint Read and acknowledged only those two remote receipts.
+The operator returned2; a subsequent bounded hosted checkpoint returned no unread
+entries at that instant. This is actual service-side acknowledgment, not proof
+of the owner's current queue/badge refresh or a promise about future delivery.
+No queue reset, resend, extra note, credential retrieval or app update was used.
+Private bodies, retry keys, receipts and checkpoint proofs remain private.
+
+The current next task is the one-window correction in
+`docs/HUB-CONSOLIDATION-PLAN.md`, not the historical capture queue. This recovery
+checkpoint changes guidance/status only; the app and RELEASED remain unchanged.

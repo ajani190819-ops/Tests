@@ -2,19 +2,19 @@
 
 ## Next
 
-Hub3.0.0 released: F7 controls + DNS/Lighting/Audio/Weather owners.
-Next: normal-use acceptance; advanced/private/host limits stay native.
-Independent owners/native fallbacks; no sensor/Notes/Guard broker.
-Order/pins/3views preserved; Copy manual, feed inert.
-Workers/capture/LED/face nonblocking; backups/Tray deferred.
-Preview host-handoff BLOCKED; export viewer partial. Mic support/consent gated;
-neural unstarted. Plan-first done, v3 authorized; `test-hub-controls.md`.
-No additional log request.
+Next: one Hub window, top tabs for Home, projects/reports, apps and Settings.
+3.0.0 F7 popup/four adapters != requested integration. Shell first, Notes UI
+next; repeated-UAC report OPEN, source unspecified. Small chunks; draft PR,
+no merge. `docs/HUB-CONSOLIDATION-PLAN.md` has correction gates.
+Two hosted notes actually read/remote-acked; missing-request reconciliation OPEN.
+Owners/fallbacks, order/pins/3views, manual Copy and inert feed stay.
+Workers/capture/LED/face nonblocking; backups/Tray deferred. Preview handoff
+and mic capability/consent BLOCKED; neural unstarted. No additional log request.
 
 ## Focus / retained 20 IDs
 
 - **APP-01:** Pilot2.8.82 software repair published; owner-network OPEN.
-  UAC/Lighting Open good/no repeat; other routes unclaimed; nothing visible/offscreen cause unclaimed.
+  Prior UAC/Lighting Open good; new UAC burst unconfirmed; nothing visible/offscreen cause unclaimed.
   `test-dns-pilot-runtime.md` / `test-hub-open-to-front.md`.
 - **APP-02:** use good. **APP-03:** layout/icons good; shared spin repair
   software verified, native appearance OPEN. **APP-04:** AppReview selected capture;
@@ -23,7 +23,7 @@ No additional log request.
 - **APP-05 CURRENT:** intermittent reunification;2.8.81 retry repair, native OPEN.
   Keep fallbacks/preferences/historical startup approval; independent Tray !=
   Hub tray. `test-hub-startup-tray.md`.
-- **OPS-01:** Pilot UAC owner-reported good. Guard/Prism split approved;
+- **OPS-01:** Historical Pilot UAC owner-reported good. Guard/Prism split approved;
   peer/storage source staged, not wired/released; nonblocking/deferred.
   Pipe/image/setup/task/device/native gates not certified.
   Never elevate Prism's writable dependency chain wholesale.
@@ -56,8 +56,8 @@ No additional log request.
 - **PLAN-02:**8.14x shipped; caches/workers DEFERRED, no benchmark ask.
 - **FUTURE.neural:** retained after relevant active scope, no training/input use.
   Deferred items are not prerequisites.
-- **FUTURE.hub-consolidation:** first v3 controls released; advanced/native acceptance OPEN;
-  design done. No silent settings/startup/privilege/consent migration or merger.
+- **FUTURE.hub-consolidation:** one-window correction OPEN; prior controls released,
+  design done. Preserve settings/startup/privilege/consent; no process merger.
 
 ## Safety / delivery
 
@@ -66,8 +66,8 @@ No additional log request.
 - Guard225/no-UAC != safe/false-positive/resolved. Never retry blocked launch,
   Allow/Restore, exclusions, security/policy bypass, evasion/repackaging or
   elevation for evidence. Collector remains read-only/ordinary.
-- Notes receipts/waits separate; hosted DB-auth outage, no retry or Read claim.
-  Desktop OPEN; user-opened only, sound opt-in. Checkpoint/ack between batches.
+- Notes: hosted checkpoint/import/read/ack, not local ack0. Desktop OPEN;
+  user-opened only, sound opt-in. No background/instant-read promise.
 - Emblem: shared/win32/suite_emblem.c / SuiteEmblemDibPixel;30s/art/cache release.
 - Public feed inert: no telemetry, private export or approval/update authority.
   RELEASED moves only in a second commit.

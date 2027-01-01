@@ -1,6 +1,26 @@
 # Remaining-work implementation report
 
-## Current delivery - bounded Hub v3 app controls
+## Current request - single-window Hub correction (implementation OPEN)
+
+The intended presentation is **one Hub window**, with top tabs for the existing
+Home/catalogue, project plan/report views, actual app pages including Notes and
+Settings. Hub3.0.0's separate F7 controls window is not that integration. Two
+hosted messages were actually recovered/read and remotely acknowledged; their
+private content/identifiers are not public delivery metadata. The newer repeated
+UAC report remains OPEN with source/cause unconfirmed; no fix is claimed and no
+additional logs are requested. Earlier specific Pilot approval is history, not
+a suite-wide UAC result.
+
+This small checkpoint corrects scope and Notes-check instructions and opens a
+draft PR without merging. No app source, EXE, version or release marker changes.
+**Next:** shared in-place shell/navigation; then the real Notes composer/queue
+page and further app workflows in bounded chunks. Native fallbacks and one
+private Notes writer remain; narrow controls or launch buttons are not full
+interfaces. Keep required behavior/release gates and all20 IDs,32 known items,
+completed design/history/approvals, pending/deferred work and reconciliation OPEN.
+[Corrected scope, chunks and acceptance](HUB-CONSOLIDATION-PLAN.md).
+
+## Previous delivery - bounded Hub v3 app controls
 
 Planning-first is complete. The owner then authorized genuine shared controls
 backed by existing independent app-owned engines/state and native fallbacks.
@@ -45,7 +65,7 @@ not fabricated native/hardware acceptance or completion of deferred work.
 | KBL-01.tray — independent Lighting Tray | Owner-deprioritized; **DEFERRED / NONBLOCKING** | Keep separate from APP-05 unified Hub tray; do not change startup/preferences. |
 | PLAN-01 — automatic current-slice preview without exporting | **Selected; supported final-output handoff BLOCKED** | Source review of Orca2.5.2 confirms no exposed final processed-slice/native reload route for the custom profile. The chosen-export viewer is partial, not that feature. [Boundary](ROADMAP.md#current-slice-handoff-review). |
 | FUTURE.neural — neural experimentation | **Retained future work; not started** | Define a bounded experiment after relevant active scope. The owner-deferred items above are not mandatory gates. No training, runtime learning or sensor use. |
-| FUTURE.hub-consolidation — selected app controls in Hub | **First v3 controls software-delivered; acceptance open** | Four real shared-control adapters and native fallback; retain installed acceptance. Private/privileged/host-specific expansion and installed acceptance remain separate. |
+| FUTURE.hub-consolidation — one-window Hub app integration | **Correction authorized; implementation OPEN** | Next shared shell, then actual Notes/app interfaces. Prior four adapters and the separate F7 popup are not the requested integration. Keep native ownership/fallbacks and installed acceptance separate. |
 
 Previous Hub2.8.84 release history: implementation
 `4e704d52a3b160a10d36bfc344ce76c6c5348373`, separate marker commit

@@ -1,6 +1,56 @@
 # Hub consolidation plan
 
-**Status: owner-authorized Hub v3 implementation; first bounded controls software-delivered.** The planning-first task was
+## Current correction: one presentation window, not a controls popup
+
+**Owner-authorized; implementation OPEN.** The intended product is one Hub
+window with top navigation between the existing Home/catalogue, the project
+plan/report views, actual app interfaces (including Notes) and Settings. The
+separate App controls (F7) window in3.0.0 does **not** satisfy this. Four bounded
+adapters, boundary explanations or native launch buttons must not be labelled
+full app integration. One presentation window does not require one executable:
+retain independent engines/state and explicit native fallbacks where hardware,
+privilege, privacy or the host requires them.
+
+Two hosted messages were recovered, actually read and remotely acknowledged.
+Their private bodies/identifiers remain outside public records. Retain the
+repeated-UAC issue as a separate OPEN report; its source and cause are not yet
+established. Earlier Pilot-specific approval remains historical, not proof that
+this newer prompt-burst report is fixed. No additional log request.
+
+### Small delivery chunks and acceptance
+
+1. **This checkpoint:** correct the scope and hosted-check instructions; open
+   a draft pull request on the active branch without merging. No runtime,
+   binary, version or RELEASED change; no integration or UAC fix is claimed.
+2. **Next code chunk - shared shell:** in-place top navigation for Home,
+   project views and Settings. Preserve all three project views, global local
+   ordering, explicit Pin/Unpin, hidden-item stability and disk-first saves.
+   Existing navigation/shortcuts must select shell pages, not substitute another
+   top-level workspace. Verify focus/keyboard, resizing/DPI/scrolling, modal
+   ownership, single-instance reveal, tray/startup and update/close safeguards.
+3. **Notes app page:** provide the real composer, durable queue and honest
+   pairing/Saved/Read behavior inside that shell, not just receipt controls or
+   an Open button. Retain one private outbox/receipt writer and the existing
+   retry/privacy contract; navigation alone must not send or acknowledge notes.
+4. **Other app pages:** migrate real useful workflows in bounded chunks using
+   existing owners. State every still-native/host-only function explicitly;
+   do not equate the previous limited controls with complete app interfaces.
+5. **Repeated UAC:** inspect actual elevation entry points and duplicate launch
+   paths before selecting a repair. Reduce unnecessary repeated prompts without
+   disabling UAC, elevating Hub/the writable Prism dependency chain, inventing
+   a generic execution broker or reviving deferred protected-worker work.
+
+Batch independent reads and use targeted development checks, not repeated broad
+campaigns for documentation edits. Behavior changes retain regression/mutation,
+Windows build/check and full delivery gates, then verified implementation and
+separate release-marker commits. Draft work is not a release. All20 stable
+parent IDs,32 known plan items, the completed design child, approvals/history
+and deferred work remain; missing-request reconciliation stays **OPEN**. These
+two recovered notes do not prove every previously missing request was recovered.
+
+## Previous bounded release (history; not the corrected acceptance)
+
+**Owner-authorized Hub v3 implementation: bounded controls software-delivered.** The planning-first task was
 completed at `d721f98`; the owner then explicitly authorized combining real
 controls in Hub. That design history is retained, not a request for another
 app choice or another approval of the settled scope. Source now selects3.0.0;
